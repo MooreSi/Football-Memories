@@ -36,3 +36,17 @@ it("deleting the selected run drops it from the picker and opens the next run",a
  expect(within(picker).queryByRole('option',{name:/Riverside vs Northgate/})).not.toBeInTheDocument();
  expect(picker).toHaveValue(second);
 });
+it("shows when each run was made, next to its name, in local time",async()=>{
+ // Owner, 28 November 2026: "next to the analysis run name add in a date and timestamp".
+ const made=new Date(2026,10,28,8,4).toISOString(),first="a".repeat(32),second="b".repeat(32);
+ vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+  if(url.endsWith('/samples'))return Response.json([{id:'match-a',label:'Riverside vs Northgate',duration_s:600}]);
+  if(url.endsWith('/jobs'))return Response.json([{id:first,sample_id:'match-a',state:'queued',created_at:made},{id:second,sample_id:'match-a',state:'queued'}]);
+  return Response.json({id:first,state:'queued'});
+ }));
+ renderWithProviders(<VideoLabPage/>);
+ const picker=await screen.findByRole('combobox',{name:'Analysis run'});
+ expect(within(picker).getByRole('option',{name:/^Riverside vs Northgate · 28 Nov 2026, 08:04 · 10 min · aaaaaaaa/})).toBeInTheDocument();
+ // A run without a recorded time shows no invented one.
+ expect(within(picker).getByRole('option',{name:/^Riverside vs Northgate · 10 min · bbbbbbbb/})).toBeInTheDocument();
+});
