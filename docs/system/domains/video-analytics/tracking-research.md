@@ -46,3 +46,20 @@ ball is in play, so those labels mean "a football".
 Downloading datasets and installing a training package (ultralytics, in its own environment, not
 the worker runtime) both need the owner's go-ahead. Uploading match frames to Roboflow's hosted
 models for a quick test would send footage of children to a third party: do not, unless asked.
+
+## Role model tried: appearance alone does not carry roles across matches (28 November 2026)
+
+Owner: "also train the role detector". Built as a classifier on the people the detector already finds
+(player / goalkeeper / referee / not a player), head trained on the worker's pinned SportsReID
+embeddings (Core ML, Neural Engine; no download). Train: Universe players + Veo sets and every person
+in the frozen spec 760 audits and kept track labels of RCW v CG, RCW v RMC and the Veo trial (8,105
+crops, 465 "not a player"). Test: this session's assistant audits of Wolves (2 windows) and Stoke.
+- With a "not a player" class: Wolves 46-50% right (players and referees called spectators); "not a
+  player" only came from amateur Veo footage, so the class partly learned the footage, not the role.
+- Without it: Wolves 78-80% (players 90%, referees 49-66%, keepers 41-62%), but Stoke 32%: 69 of 187
+  players called goalkeepers.
+- Not wired in. Referee and keeper kits change every match; the lab's per-match kit learning from
+  your labels already reaches 96-98% on players' teams. What does carry across matches is context
+  (standing off the pitch, adult height beside the players, standing still on a touchline), which
+  the lab already uses (outline, sideline tracks, one referee on the pitch). Files:
+  `~/Football-Ball-Model/role/` (crops, emb.npy, index.json), `tools/role_*.py`.
