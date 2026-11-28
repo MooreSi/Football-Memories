@@ -69,7 +69,7 @@ None needed (no Hudl access).
   panorama and bundle solve identical; outline proposal different (IoU 0.82 / 0.24 vs CPU).
 - [x] the difference is the outline fit's instability, not the GPU: CPU + 1e-4 grey-level noise
   moves the CPU outline as far (IoU 0.74 / 0.21) and near the GPU's (0.90 / 0.83). Every GPU step
-  matches OpenCV to float rounding. Follow-up: make the outline fit stable.
+  matches OpenCV to float rounding. Fixed in spec 860: CPU and GPU outlines now agree (IoU 0.994-0.998).
 - [x] GPU per-operation (mini): line filter ~30 ms vs 45-68 ms per view (CPU single thread); matching
   2.1 ms per pair batched = CPU 2.1 ms; topk on Metal 3x slower than two min passes; unpadded
   per-pair shapes grew Metal memory to 30 GB (fixed).

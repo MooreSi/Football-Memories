@@ -1,3 +1,14 @@
+## Automatic pitch outline made stable; CPU and GPU now agree (spec 860) (28 November 2026)
+
+Owner: "Yes" to fixing the unstable outline found in spec 850. Worker 19fb7b1 (branch
+codex/remote-progress-indoor), deployed to both Macs (MacBook backup `src.d3e0543`; digests
+ff755012...; heartbeat ready, GPU on both). Centre circles are now found by a deterministic vote
+instead of random pair sampling, and an implausibly large circle no longer vetoes a pitch. On the
+16 atlases with an accepted outline: stability 0.918 -> 0.996 mean; agreement with accepted outlines
+0.953 -> 0.933 (one unverified outline, RCW v Eagles). Live on the MacBook, Wolves CPU (90d7f3ea,
+65.8 s) and GPU (e898f56e, 63.1 s) outlines agree at IoU 0.998; Wolves' outline now follows the
+court boundary. Details: `docs/todo/football-memories/860-stable-pitch-outline.md`. App unchanged.
+
 ## Camera and pitch on the GPU, a CPU/GPU setting, and a comparison (spec 850) (28 November 2026)
 
 Owner: build the GPU version of camera and pitch, "do a run on both and have a toggle".

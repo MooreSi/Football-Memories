@@ -480,7 +480,9 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   is 13x slower because frames are copied back.
 - GPU mode (PyTorch MPS): line filter and descriptor matching only. Metal compiles a graph per array
   shape: pad to fixed shapes or memory grows without bound (30 GB seen). `topk` is slow on Metal.
-- Gotcha: the automatic outline fit is unstable. Invisible input noise (1e-4 grey levels) can move
-  it to a different outline (IoU 0.21 on Stoke). Do not judge a compute or code change by whether
-  the outline moved; compare the camera solve and the line masks, and fix the fit's instability.
+- The automatic outline fit was unstable (1e-4 grey-level noise moved it, IoU 0.21 on Stoke):
+  random pair sampling for the centre circle. Fixed in spec 860 by a deterministic vote; stability
+  over 16 accepted atlases 0.918 -> 0.996, CPU and GPU outlines now agree. Still a near-tie on RCW v
+  Eagles (e1e0cf6c). To check an outline change, use the captured-input evaluation in spec 860:
+  compare against accepted outlines and stability, and look at the atlas, not one run's IoU.
 
