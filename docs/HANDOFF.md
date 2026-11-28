@@ -29,7 +29,7 @@ another game; research Roboflow/GitHub; "near 100%".
 Verification: frontend 1266 pass on the branch (8 new tests, each red first), typecheck, build. Backend,
 gateway, worker unchanged. No Hudl or Veo access: everything ran on runs and clips already on the mini.
 RELEASED: main 8fa204a (= e74fe68 + the three commits; 1257 pass, typecheck, build there). Updater built
-it as latest; only the admin library moved with  (capture idle first). Admin web/backend/capture
+it as latest; only the admin library moved with `_move` (capture idle first). Admin web/backend/capture
 on 8fa204a, backend 200, no tracebacks, bundle has the kit-spread code. Not checked on the live page:
 Chrome's session showed "Admin testing area" (lab needs the admin's verification), left for the owner.
 
