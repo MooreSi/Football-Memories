@@ -496,10 +496,20 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   `render_type === "panorama"`). `listVideos` accepts a `render_type` filter. A
   match carries `has_panorama_video`, `panorama_video_availability` (one value is
   `restoring`) and `is_requesting_panorama_video_restore`, so the panorama can be
-  archived and need a restore on Veo (a write: not ours to ask for). Not yet seen on
-  the owner's account: the panorama's width/height, file size, and what the
-  `render_settings` string holds (probably the player's projection settings, which
-  would mean the MP4 is not a flat view and needs unwarping before analysis).
+  archived and need a restore on Veo (a write: not ours to ask for).
+- **Seen on the owner's account (owner-approved read, 2026-11-28, RCW vs Leamington,
+  3631 s):** two entries, both `available`, `video/mp4`, signed `c.veocdn.com` URLs,
+  `bit_rate` null. `standard` 1920x1080; `panorama` **2048x2048** (square, so a packed
+  frame, not a flat wide view). Each entry also has `ball_detections`,
+  `ball_corrections`, `camera_directions`, `identifier`, `created`. `render_settings`
+  is **a signed URL** (same file on both entries) to
+  `<match>/panorama/camera_alignment-<uuid>.veo`: the lens alignment Veo's player uses
+  to turn the packed frame into a view. Treat it like a video URL: memory only, never
+  printed (the check script printed it once to the session transcript; nothing in the
+  repo or logs). The match detail had none of the `has_panorama_video` /
+  `panorama_video_availability` fields (None), so read availability from `/videos/`.
+  Not yet looked at: the panorama frame layout, its file size, the `.veo` format, and
+  what the ball/camera fields hold.
   The URL is a working link to the footage, so it is kept in memory only
   (`VeoConnection._videos`), never in `library.json`, a message or a log.
 - Watch/download (spec 260): `_client.media_range` (Range, at most 8 MiB, no
