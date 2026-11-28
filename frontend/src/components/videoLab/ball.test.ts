@@ -84,6 +84,19 @@ describe("trackBall", () => {
     const path = trackBall(samples, W, H);
     expect(path.find(p => Math.abs(p.time_s - 4 / 3) < 1e-6)!.x).toBeCloseTo(940 / W, 2);
   });
+  // 261122 U11 v Wolves (Game 4), Hudl indoors: the detector scores the ball lower on this camera
+  // (median 0.45; Veo windows 0.65-0.89), so a fixed confidence bar dropped nearly every sighting:
+  // window b0546a36 showed the ball at 1 of 720 sampled moments.
+  it("follows a ball the detector is less sure of on this camera: sightings are judged against the run's own", () => {
+    const samples = Array.from({ length: 12 }, (_, i) => ({ time_s: i / 3, balls: [{ box: ball(290 + i * 25, 600).box, score: 0.42 }] }));
+    expect(trackBall(samples, W, H)).toHaveLength(12);
+  });
+  it("picks the ball up again where it reappears after a few unseen seconds", () => {
+    const stretch = (from: number, x: number) => [0, 1, 2].map(i => ({ time_s: from + i / 3, balls: [{ box: ball(x + i * 20, 500).box, score: 0.7 }] }));
+    const unseen = Array.from({ length: 8 }, (_, i) => ({ time_s: 1 + i / 3, balls: [] }));
+    const path = trackBall([...stretch(0, 700), ...unseen, ...stretch(3.67, 1200)], W, H);
+    expect(path.map(p => Math.round(p.time_s * 3))).toEqual([0, 1, 2, 11, 12, 13]);
+  });
   it("leaves gaps where no ball was seen", () => {
     const samples = [{ time_s: 0, balls: [{ box: ball(900, 500).box, score: 0.8 }] }, { time_s: 1 / 3, balls: [] }, { time_s: 2 / 3, balls: [{ box: ball(920, 500).box, score: 0.8 }] }];
     expect(trackBall(samples, W, H).map(p => p.time_s)).toEqual([0, 2 / 3]);

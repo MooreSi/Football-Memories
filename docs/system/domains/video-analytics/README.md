@@ -504,3 +504,21 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   With that outline: 1%. Accept the outline on the run you label.
 - Scoring: `frontend/scripts/export-lab-decisions.mjs <job> <out> [--no-labels] [--remember <job>]`
   writes what the lab shows; the audits are assistant visual audits (not owner ground truth).
+
+## Ball path on low-scoring cameras; what limits the ball (28 November 2026)
+
+- The detector's ball confidence depends on the camera: typical sighting 0.65-0.89 on the Veo and
+  outdoor runs the path was tuned on, 0.45 on Hudl indoors (261122 Wolves). With a fixed bar the path
+  kept 1 of 261 sightings in window b0546a36 (ball shown at 1 of 720 sampled moments). `trackBall` now
+  lifts a run's scores so its typical sighting counts as 0.65 (never lowered, at most 1.6x), and
+  restarting after a real gap (> 1.5 s unseen) costs 1.0 instead of 3.0. Wolves: shown 91 -> 161 of
+  540 (window 1) and 1 -> 85 of 720 (window 2); 0 people/"other" crops added. Outdoor Stoke window
+  (pitch-atlas-690-outdoor-v2) gains ~50 points, some of them flat orange disc cones (boxes ~1.8x
+  wider than tall); a second outdoor match gains 44, nearly all the real ball.
+- Training labels: a crop cannot show whether a ball is in play. On b0546a36 all 261 ball detections
+  were labelled, 243 "Match ball", but 85 of those are one ball resting behind the goal for 45 s (a
+  spare). Read the labels as "a football", not "the match ball"; motion and place decide which.
+- The real limit is the detector (COCO "sports ball"): it finds the in-play ball in roughly 1 sampled
+  frame in 6 on b0546a36, and checking 10 times a second (`refine-moments --whole-clip`) found a ball in
+  40% of frames, the same rate as 3 times a second (6.6 min for 3 min of video). Continuous ball
+  tracking needs a football-trained ball detector, not more path heuristics.

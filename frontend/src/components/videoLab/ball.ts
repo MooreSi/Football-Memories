@@ -27,9 +27,15 @@ const MAX_GAP_S = 1.5;   // a path may skip unseen samples up to this long
 const HELD_S = 4, HELD_W = 0.03; // ...or this long when the ball is in the same spot after (held for a set piece)
 const MISS = 1.0;        // cost of a sample without the ball on the path
 const BREAK = 3.0;       // cost of losing the ball and picking it up somewhere else
+const RESUME = 1.0;      // ...when the ball had been out of sight for longer than MAX_GAP_S (no other ball in between)
 const CENTRE = 1.2;      // preference for the middle of the picture (the camera follows play)
 const JUMP = 2.0;        // cost per picture width moved between sightings
 const FAST = 4.0, CRUISE = 0.6; // extra cost per picture width per second above a fast shot's pace
+// The detector's confidence depends on the camera: a run's typical ball sighting scored 0.65-0.89 on
+// Veo windows but 0.45 on Hudl indoors (261122 Wolves), where a fixed bar dropped nearly every
+// sighting. A run whose typical sighting scores below REF_SCORE has its scores raised to it (at most
+// MAX_LIFT times); higher-scoring runs are left exactly as they were.
+const REF_SCORE = 0.65, MAX_LIFT = 1.6;
 
 const SPARE_S = 6, SPARE_SEEN = 15, SPARE_PX = 12, SPARE_LOOK_S = 15;
 
@@ -66,11 +72,13 @@ export function trackBall(input: BallSample[], width: number, height: number, to
   type Node = { i: number; time_s: number; x: number; y: number; r: number; cost: number; best: number; back: number; held: boolean };
   const nodes: Node[] = [];
   const firstOf: number[] = [];
+  const scores = samples.flatMap(s => s.balls.map(b => b.score)).sort((a, b) => a - b);
+  const lift = scores.length ? Math.min(MAX_LIFT, Math.max(1, REF_SCORE / scores[scores.length >> 1])) : 1;
   samples.forEach((sample, i) => {
     firstOf.push(nodes.length);
     for (const { box, score } of sample.balls) {
       const x = (box[0] + box[2]) / 2 / width, y = (box[1] + box[3]) / 2 / height;
-      nodes.push({ i, time_s: sample.time_s, x, y, r: Math.abs(box[2] - box[0]) / 2 / width, cost: -Math.log(Math.max(score, 1e-3)) + CENTRE * Math.abs(x - 0.5) - MISS, best: 0, back: -1, held: false });
+      nodes.push({ i, time_s: sample.time_s, x, y, r: Math.abs(box[2] - box[0]) / 2 / width, cost: -Math.log(Math.min(1, Math.max(score * lift, 1e-3))) + CENTRE * Math.abs(x - 0.5) - MISS, best: 0, back: -1, held: false });
     }
   });
   firstOf.push(nodes.length);
@@ -82,12 +90,17 @@ export function trackBall(input: BallSample[], width: number, height: number, to
     const pa = toPitch?.(a.time_s, a.x, a.y) ?? null, pb = toPitch?.(b.time_s, b.x, b.y) ?? null;
     return !sound(pa) || !sound(pb) || pa![0] !== pb![0] || Math.hypot(pb![1] - pa![1], pb![2] - pa![2]) <= HELD_W;
   };
-  // Best path ending at each sighting; a path may also start fresh after the best earlier ending.
-  let bestEnded = 0, bestEndedNode = -1, scan = 0;
+  // Best path ending at each sighting; a path may also start fresh after the best earlier ending. A
+  // fresh start is cheap after a real gap (the ball was out of sight, then seen again: indoors with
+  // three checks a second most stretches are a few sightings long), dear while another ball was on the
+  // path moments before (that is switching balls).
+  let bestEnded = 0, bestEndedNode = -1, scan = 0, bestBefore = 0, bestBeforeNode = -1, scanBefore = 0;
   for (let n = 0; n < nodes.length; n++) {
     const node = nodes[n];
     while (scan < firstOf[node.i]) { if (nodes[scan].best < bestEnded) { bestEnded = nodes[scan].best; bestEndedNode = scan; } scan++; }
+    while (scanBefore < firstOf[node.i] && node.time_s - nodes[scanBefore].time_s > MAX_GAP_S) { if (nodes[scanBefore].best < bestBefore) { bestBefore = nodes[scanBefore].best; bestBeforeNode = scanBefore; } scanBefore++; }
     node.best = node.cost + BREAK + bestEnded; node.back = bestEndedNode;
+    if (bestBeforeNode >= 0 && node.cost + RESUME + bestBefore < node.best) { node.best = node.cost + RESUME + bestBefore; node.back = bestBeforeNode; }
     if (bestEndedNode < 0) node.best = node.cost; // the first sighting needs no break
     for (let p = firstOf[node.i] - 1; p >= 0 && node.time_s - nodes[p].time_s <= HELD_S; p--) {
       const prev = nodes[p], gap = node.time_s - prev.time_s;
