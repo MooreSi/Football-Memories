@@ -1,6 +1,7 @@
 # 870: Veo panorama and camera path trial (RCW vs Leamington)
 
-**Status:** Building
+**Status:** Shipped as a trial (app 222b675; worker branch `codex/veo-panorama-trial` 5130371,
+not deployed; run 28 November 2026). The Video Lab feature is a follow-up spec.
 **Sensitive:** YES: Veo media reads (read-only, owner-approved 2026-11-28: "Write the spec,
 implement it and then do a run"). No credential, session or library-file change. `/safe-change`
 applies to the Veo client part.
@@ -28,7 +29,7 @@ frame. Nothing reads them yet, and nobody has measured whether they make better 
    (`media_download`, `.part`, ffprobe-verified, published without overwriting), the calibration
    and camera path (`_client.media_text`: Veo's CDN only, signed allowed, no redirects, size-capped,
    suffix-locked), and Veo's periods; a `sources.json` manifest with sizes, SHA-256, frame counts,
-   periods; no address anywhere. Operator entry `python -m app.connectors.veo.sources`.
+   periods; no address anywhere. Operator entry `python -m app.connectors.veo._sources`.
 2. **Worker, geometry (`veo_camera.py`):** strict calibration and camera-path parsing; packed
    pixel <-> ray <-> pitch metres for both lenses; the follow-cam pose for any frame; pitch
    lines drawn into either view.
@@ -74,8 +75,43 @@ frame. Nothing reads them yet, and nobody has measured whether they make better 
 Owner-approved 2026-11-28: download RCW vs Leamington's two renders (about 5.9 GB), calibration,
 camera path and periods into `~/Football Video Analytics/runtime/panorama-trial-870/`. Read-only.
 
-## Verification (filled in when shipped)
-- [ ] app suite green: <numbers>; worker suite green: <numbers>
-- [ ] no credential, cookie, token or signed link written to the repo, a log or a fixture
-- [ ] nothing on Veo modified; no library file touched
-- [ ] real-account download: done by the assistant on <date>
+## Result (RCW vs Leamington, 17:31-27:31 of the recording, 1799 samples at 3 fps)
+Run folder `~/Football Video Analytics/runtime/panorama-trial-870/run-1/` (not in Git):
+`trial.json`, `positions.csv`, `report.md`, images. 21 min on the mini (detection 1161 s).
+
+| | Panorama | Follow-cam |
+|---|---|---|
+| People on the pitch per sample, p10/median/p90 | 19 / 21 / 23 | 10 / 16 / 20 |
+| Pitch in view | 99% | median 46% |
+| Moving ball found (share of samples) | 0.27 | 0.26 |
+| Person box height px, far / near third (median) | 66 / 134 | 64 / 123 |
+| Detections in tracks >= 30 s (left lens / right lens / follow) | 0.70 / 0.80 | 0.44 |
+
+- **Geometry:** Veo's corners reproduce within 1.48 px. Camera path vs pictures (SIFT):
+  window median 0.71 px (10 checks), whole match median 0.90 px, all 31 checks under 2.5 px;
+  row k within 0.1 px of the best of k-1..k+1 in 26 of 31.
+- **Two views agree:** each follow-cam player lies a median 0.19 m from the nearest panorama
+  player (p75 0.32 m, 95% within 1 m, 27,881 pairs). When both see a moving ball they put it
+  0.09 m apart (median). Both views use Veo's camera pose, so this proves the two mappings
+  agree, not that Veo's pitch is exactly the painted one.
+- **Pitch fit:** both goals sit mid goal line (left goal frame at x -3.5..-1.8, y 23-28; right
+  goal 68.8, 23.3). Veo's outline lies on white paint 26% vs 4% for the same outline moved
+  2 m inside. On the left half a painted line runs up to 2.5 m inside Veo's near touchline:
+  another marking on the 3G or a small error; not settled.
+- **Limits:** 21 on the pitch includes people standing within 1 m outside a line (17% of
+  rows); the static tracker does not link identities across the lens seam; "moving ball"
+  is a heuristic (cones and a ball in the air can fool it); person heights are in packed
+  pixels (the panorama stores lenses squeezed 0.53 across, 0.67 down).
+- Smoke run (30 s, earlier code) in `smoke-1/` is kept beside it.
+
+## Verification
+- [x] app: backend 915 passed (SQLite) and 915 (Postgres), ruff/format/mypy clean, alembic no
+  drift; frontend 1267 passed, typecheck and build OK. Worker: 446 passed, ruff, format,
+  project checks 0 errors. Tests red first (collection error, then the moving-ball tests);
+  two new-test setup bugs fixed before they ever passed (corner labels, a texture SIFT could
+  not match), noted here.
+- [x] no credential, cookie, token or signed link written to the repo, a log or a fixture
+  (download log and every saved file scanned for `veocdn`/`Signature`: none). Earlier the
+  same day one signed calibration link was printed to the session transcript only.
+- [x] nothing on Veo modified; no library file touched (trial folder only)
+- [x] real-account download: done by the assistant on 2026-11-28 (owner-approved)

@@ -1,3 +1,26 @@
+## Veo panorama and camera path trial, spec 870 (28 November 2026)
+
+Owner: "Write the spec, implement it and then do a run" (RCW vs Leamington, Video Lab only).
+- Found: every Veo match lists a `panorama` render (two stacked lenses, 2048x2048), Veo's
+  calibration (`render_settings`: lens model, camera pose, pitch 68 x 46.74 m, corners) and the
+  follow-cam camera path (`camera_directions`: yaw, pitch, vertical view per frame). Nothing has
+  to be fitted: the path matches the pictures to ~1 px across the whole hour. Facts: connectors
+  README "Render types" onwards.
+- App (branch codex/local-video-analytics, 222b675): `veo/_sources.py` + `_client.media_text`
+  save one match's renders, calibration, path and periods into a new folder (never the library).
+  Operator: `cd backend && PYTHONPATH=$PWD uv run python -m app.connectors.veo._sources --title
+  Leamington --out <new folder>`. Not released: nothing in the app calls it.
+- Worker (branch codex/veo-panorama-trial 5130371 on live f2847e5, worktree ~/fm-worker-870, NOT
+  deployed): `veo_camera.py`, `panorama_trial.py`, `football-video veo-panorama-trial`.
+- Run: `~/Football Video Analytics/runtime/panorama-trial-870/run-1/` (17:31-27:31, 1799
+  samples, 21 min, outside the queue, queue idle). Panorama 21 people on the pitch per sample vs
+  follow-cam 16; 99% vs 46% of the pitch in view; 70-80% vs 44% of detections in tracks >= 30 s;
+  the two views put the same players 0.19 m apart (median); ball equally weak (27% vs 26%).
+  Numbers and limits: spec 870 "Result".
+- Next (owner's call): a follow-up spec to make the panorama a Video Lab source (import,
+  job type, review UI, deploy). Open: a painted line up to 2.5 m inside Veo's near touchline on
+  the left half (another marking or a small error).
+
 ## Veo looks for new matches every three hours (28 November 2026)
 
 Owner: "I refreshed the Veo but it hasn't displayed the new game" (261122 RCW vs Leamington).

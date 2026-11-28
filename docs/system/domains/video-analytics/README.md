@@ -11,10 +11,17 @@ stage distribution, not independent video chunks or a claimed speed improvement.
 Split also sends pitch rebuilds (camera-tracking children) of a finished analysis to the
 MacBook as whole jobs, like player matching (owner request, 26 Nov 2026).
 
-Veo sources (28 November 2026): every available Veo match also lists a fixed `panorama`
-render (two stacked 2048x1024 lens images, whole pitch) and a per-frame camera path file for
-the follow-cam, frame-locked to both renders. Neither is used yet. Details and what is still
-unconfirmed: [connectors README, Veo render types](../connectors/README.md).
+Veo sources (28 November 2026, spec 870): every available Veo match also lists a fixed
+`panorama` render (two stacked lens images, whole pitch), Veo's full calibration (lens model,
+camera pose, pitch size) and the follow-cam's camera path, frame-locked to both renders. With
+them, panorama pixels and every follow-cam frame map to pitch metres with nothing fitted: the
+path matches the pictures to ~1 px over a whole match, and the two views place the same
+players a median 0.19 m apart. One trial (RCW vs Leamington, 10 min) saw 21 people on the
+pitch per sample in the panorama vs 16 in the follow-cam, steadier tracks (70-80% of
+detections in tracks >= 30 s vs 44%) and similar person sizes; ball finding is equally weak
+in both. Not yet in Video Lab: [spec 870](../../../todo/football-memories/870-veo-panorama-trial.md),
+code in worker `veo_camera.py` / `panorama_trial.py` (branch `codex/veo-panorama-trial`), file
+facts in the [connectors README](../connectors/README.md).
 
 [How others track players and the ball](tracking-research.md) (28 November 2026): Roboflow and
 GitHub approaches, Universe datasets and licences, what needs the owner's go-ahead.

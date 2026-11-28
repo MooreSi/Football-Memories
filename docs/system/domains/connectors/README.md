@@ -489,6 +489,8 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   by CloudFront with **no cookie or header**; Range answers 206 with
   `Content-Range`; one 1080p match was ~903 MB. `_parse.best_video` prefers
   `standard`, else the first available.
+  The URL is a working link to the footage, so it is kept in memory only
+  (`VeoConnection._videos`), never in `library.json`, a message or a log.
 - **Render types (Veo's public web-app code, read signed out 2026-11-28):** the video
   schema is `{render_type, url, mime_type, width, height, render_settings, thumbnail}`.
   `standard` is the follow-cam; `panorama` is the whole-pitch "Interactive mode" view,
@@ -533,10 +535,26 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   them. Follow-cam at 1 s is a crop of the bottom image. Weak check of the path:
   from 1 s to 6 s col1 falls 0.504 -> 0.466 and the follow-cam pans slightly left
   (scene shifts ~50 px at 1920), so higher col1 = further right and the size fits
-  radians; one 5 s stretch only. Rough size: a far-half player is about half as tall
-  in the panorama as in the follow-cam at its normal zoom.
-  The URL is a working link to the footage, so it is kept in memory only
-  (`VeoConnection._videos`), never in `library.json`, a message or a log.
+  radians; one 5 s stretch only. (A guess that far players are half as tall in the
+  panorama was wrong: see spec 870's run.)
+- **What the two files are (spec 870, confirmed 2026-11-28 on the same match):**
+  `render_settings` is JSON (`calibration_version` 6.2): per-lens `intrinsic_*` (3x3),
+  `distortion_*` (14 terms, OpenCV rational model), `lens_*2camera` (4x4, lenses yawed
+  about +/-45 deg), `camera2world` (camera ~4.9 m up, 26.6 m behind the pitch centre;
+  world x along the pitch, y down, z away, origin at the centre), `camera2logic`,
+  `field_length`/`field_width` (68 x 46.74 m here) and `selected_corners` (four pitch
+  corners Veo chose at 30:22, in the packed frame). Each panorama half is the top
+  3840x1536 of its lens scaled to 2048x1024, left lens on top: Veo's corners reproduce
+  within 1.48 px. `camera_directions` columns are the follow-cam's yaw, pitch (negative =
+  down) and vertical field of view in the logic frame, roll 0, radians: row k used alone
+  puts SIFT matches between follow-cam frame k and the panorama within a median 0.55 px;
+  rows k+/-1 are 2-9 px off. Code: worker `veo_camera.py`.
+- **Saving them (spec 870):** `veo/_sources.py` (`python -m app.connectors.veo._sources
+  --title ... --out <new folder>`) signs in once, lists own recordings, then reads
+  `/videos/`, `/periods/`, the two small files (`_client.media_text`: `.veo` <= 1 MB,
+  `.det` <= 32 MB, Veo's video host only) and both MP4s (`media_download`). Nothing is
+  published unless the path has one row per frame of both renders. Leamington took ~3 min
+  for 5.9 GB on 2026-11-28 (into `~/Football Video Analytics/runtime/panorama-trial-870/`).
 - Watch/download (spec 260): `_client.media_range` (Range, at most 8 MiB, no
   redirects) and `media_download` (one GET into a `.part`), stdlib urllib, host
   locked to c.veocdn.com. The helper serves `/veo/stream/<token>` as 206; the
