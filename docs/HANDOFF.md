@@ -1,3 +1,15 @@
+## Veo looks for new matches every three hours (28 November 2026)
+
+Owner: "I refreshed the Veo but it hasn't displayed the new game" (261122 RCW vs Leamington).
+- Cause: nothing failed. The 22 Nov recording was named on Veo on 28 Nov and only then listed. The
+  family library found it on its own at 13:55; the admin library's list was under six hours old when
+  opened at 15:26, so it waited for the owner's Refresh at 20:09 (card drawn from 20:14).
+- Owner chose every 3 hours: `veoAutoCheck` uses `VEO_RECHECK_MS` (3 h); Hudl keeps 6 h (decision
+  003). main 9f7c540 (test red first; frontend 1258 pass, typecheck, build). Backend unchanged.
+- RELEASED: updater built 9f7c540 as latest; only the admin library moved with `_move` (capture idle).
+  Admin web/backend/capture on 9f7c540, Veo library intact (15 matches incl. Leamington), no tracebacks.
+  The local desktop helper (data/.veo-account) still lacks Leamington: last refreshed 07:17, unused today.
+
 ## MacBook follows the mini's models automatically; DEPLOYED both Macs (28 November 2026)
 
 Owner: the MacBook must always have the mini's models/weights, copied as soon as the mini updates
