@@ -7,13 +7,18 @@ another game; research Roboflow/GitHub; "near 100%".
   Wolves white has none, and kits under chroma 15 never decided. Teams lived only on the labelled
   tracklets (median 4.3 s). `learnKits` now keeps each kit's spread; a colourless TEAM kit decides
   within 3 of its spreads, 2 clear of every other kit, once the other team's kit is known, and never
-  from a pale shade of a colourful kit (found by scoring RCW v RMC, see below). Branch
-  codex/local-video-analytics 18b4d19 + 385bd84.
+  from a pale shade of a colourful kit (found by scoring RCW v RMC) or for someone off the known
+  pitch (found on Stoke: dark coats took our navy). Branch codex/local-video-analytics 18b4d19,
+  385bd84, c035e05.
 - Ball: the detector scores the ball 0.45 on Hudl indoors vs 0.65-0.89 on the Veo runs the path was
   tuned on, so window b0546a36 showed it at 1 of 720 moments. `trackBall` lifts a low-scoring run to
   0.65 (never lowers) and a restart after > 1.5 s unseen costs 1.0 (was 3.0). abe2020.
-- Scores (assistant visual audits, not owner ground truth; audit tooling lived in session scratch): ef10dd16 outfield right 16% -> 98.2% (wrong 0.7%, 423 people on 36 frames); b0546a36 33.8%
-  -> 96.6% with its 29 labels, 95.9% with no labels and only kits remembered from ef10dd16. Frozen
+- Scores (assistant visual audits, not owner ground truth; audit tooling lived in session scratch):
+  ef10dd16 outfield right 16% -> 97.8% (wrong 0.7%, 423 people on 36 frames); b0546a36 33.8% ->
+  95.9% with its 29 labels, 95.2% with no labels and only kits remembered from ef10dd16. Another
+  match: 261108 Stoke re-analysed locally from the stored clip into scratch (old track numbers did
+  not come back, so 11 labels from its first minute, made by the assistant), audit of minutes 1-10:
+  right 86.1% -> 90.4%, wrong 0.5% -> 1.1%, spectators given a team 12.1% -> 12.6%. Frozen
   spec 760 audits (old result folders under runtime/ match them track for track; kept labels):
   RCW v CG, RCW v RMC, Veo trial unchanged. Ball shown: 91 -> 161 of 540 (ef10dd16), 1 -> 85 of
   720 (b0546a36), 0 people/"other" crops added; an outdoor Stoke folder gains ~50 points, some cones.
@@ -26,12 +31,17 @@ another game; research Roboflow/GitHub; "near 100%".
   next step (Roboflow Universe has CC BY 4.0 ball and futsal sets); needs the owner's go-ahead for
   downloads and a training dependency. Track 46 ("opponent player") also covers the yellow keeper
   for 6 s; neither keeper colour is labelled own.
-Verification: frontend 1266 pass on the branch (8 new tests, each red first), typecheck, build. Backend,
+Verification: frontend 1267 pass on the branch (9 new tests, each red first), typecheck, build. Backend,
 gateway, worker unchanged. No Hudl or Veo access: everything ran on runs and clips already on the mini.
 RELEASED: main 8fa204a (= e74fe68 + the three commits; 1257 pass, typecheck, build there). Updater built
 it as latest; only the admin library moved with `_move` (capture idle first). Admin web/backend/capture
 on 8fa204a, backend 200, no tracebacks, bundle has the kit-spread code. Not checked on the live page:
 Chrome's session showed "Admin testing area" (lab needs the admin's verification), left for the owner.
+Then the off-pitch guard: main 47dc2a6 (= 8fa204a + c035e05; 1258 pass, typecheck, build there),
+admin moved the same way (capture idle): web/backend/capture on 47dc2a6, backend 200, no tracebacks.
+Next: (a) a football-trained ball detector (owner go-ahead needed: Universe downloads, a training
+package in its own environment; see video-analytics/tracking-research.md); (b) carry an outline
+accepted on a parent run to its derived runs; (c) the owner labels the yellow keeper.
 
 ## Docker restarted, share leftovers cleared; run picker shows when each run was made (28 November 2026)
 
