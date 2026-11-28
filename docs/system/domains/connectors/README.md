@@ -508,8 +508,18 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   printed (the check script printed it once to the session transcript; nothing in the
   repo or logs). The match detail had none of the `has_panorama_video` /
   `panorama_video_availability` fields (None), so read availability from `/videos/`.
-  Not yet looked at: the panorama frame layout, its file size, the `.veo` format, and
-  what the ball/camera fields hold.
+- **Ball and camera fields (owner-approved peek, 2026-11-28, same match):**
+  `ball_detections` and `ball_corrections` are null on both entries; the panorama has
+  no `thumbnail` (null), so its packed layout is still unseen. `camera_directions` on
+  both entries is the same signed URL to
+  `<match>/standard/machine/<id>/detections_constrained.det`, served `text/csv`, no
+  auth header needed: 108,834 rows (29.974 a second over 3631 s, so one per follow-cam
+  frame), 4 columns, no header. Col1 runs -1.086..+1.065 and changes almost every
+  frame (pan, if radians about +/-61 deg); col2 -0.41..-0.27 and col3 0.62..0.86 move
+  in lockstep (correlation -0.999; tilt and zoom tied together); col4 always 0. Steps
+  are smooth (largest 0.02 a frame, no cuts). Reading: the path of the virtual camera
+  that cuts the follow-cam out of the panorama. Unconfirmed until checked against the
+  footage; the column meanings are an inference.
   The URL is a working link to the footage, so it is kept in memory only
   (`VeoConnection._videos`), never in `library.json`, a message or a log.
 - Watch/download (spec 260): `_client.media_range` (Range, at most 8 MiB, no
