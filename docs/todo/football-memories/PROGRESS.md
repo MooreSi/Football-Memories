@@ -1,3 +1,38 @@
+## Teams keep their kit through camera pans; ball shown on low-scoring cameras (28 November 2026)
+
+Owner (screenshot of run ef10dd16, 261122 U11 v Wolves (Game 4)): tags are lost as the camera pans
+though the kits are clearly different; the ball labelled in Training is not tracked; confirm on
+another game; research Roboflow/GitHub; "near 100%".
+- Teams: Villa claret reads almost colourless in the worker's torso colour (L 17, chroma 12) and
+  Wolves white has none, and kits under chroma 15 never decided. Teams lived only on the labelled
+  tracklets (median 4.3 s). `learnKits` now keeps each kit's spread; a colourless TEAM kit decides
+  within 3 of its spreads, 2 clear of every other kit, once the other team's kit is known, and never
+  from a pale shade of a colourful kit (found by scoring RCW v RMC, see below). Branch
+  codex/local-video-analytics 18b4d19 + 385bd84.
+- Ball: the detector scores the ball 0.45 on Hudl indoors vs 0.65-0.89 on the Veo runs the path was
+  tuned on, so window b0546a36 showed it at 1 of 720 moments. `trackBall` lifts a low-scoring run to
+  0.65 (never lowers) and a restart after > 1.5 s unseen costs 1.0 (was 3.0). abe2020.
+- Scores (assistant visual audits, not owner ground truth; audit tooling lived in session scratch): ef10dd16 outfield right 16% -> 98.2% (wrong 0.7%, 423 people on 36 frames); b0546a36 33.8%
+  -> 96.6% with its 29 labels, 95.9% with no labels and only kits remembered from ef10dd16. Frozen
+  spec 760 audits (old result folders under runtime/ match them track for track; kept labels):
+  RCW v CG, RCW v RMC, Veo trial unchanged. Ball shown: 91 -> 161 of 540 (ef10dd16), 1 -> 85 of
+  720 (b0546a36), 0 people/"other" crops added; an outdoor Stoke folder gains ~50 points, some cones.
+- Findings for the owner: (1) the outline accepted on e898f56e after its shirt-number child b0546a36
+  existed never reached the child, where the labels were made, so the neighbouring court's players
+  (striped/olive kits) were shown and 18-35% took one of our teams; with the outline, 1%. (2) Ball
+  crops cannot show whether a ball is in play: 85 of the 243 "Match ball" labels are one ball
+  resting behind the goal for 45 s. (3) The detector finds the in-play ball in about 1 sampled frame
+  in 6 on b0546a36; 10 checks a second gave the same rate. A football-trained ball detector is the
+  next step (Roboflow Universe has CC BY 4.0 ball and futsal sets); needs the owner's go-ahead for
+  downloads and a training dependency. Track 46 ("opponent player") also covers the yellow keeper
+  for 6 s; neither keeper colour is labelled own.
+Verification: frontend 1266 pass on the branch (8 new tests, each red first), typecheck, build. Backend,
+gateway, worker unchanged. No Hudl or Veo access: everything ran on runs and clips already on the mini.
+RELEASED: main 8fa204a (= e74fe68 + the three commits; 1257 pass, typecheck, build there). Updater built
+it as latest; only the admin library moved with  (capture idle first). Admin web/backend/capture
+on 8fa204a, backend 200, no tracebacks, bundle has the kit-spread code. Not checked on the live page:
+Chrome's session showed "Admin testing area" (lab needs the admin's verification), left for the owner.
+
 ## Docker restarted, share leftovers cleared; run picker shows when each run was made (28 November 2026)
 
 Owner: "restart docker and clear the leftover files, also next to the analysis run name add in a date
