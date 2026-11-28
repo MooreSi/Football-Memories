@@ -524,6 +524,15 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   Windows target `FootballMemories/Veo`. Changing `hudl_keychain.swift` rebuilds
   the small Keychain helper, so macOS may ask once to allow it access to the Hudl item.
 
+## Veo automatic check every three hours (owner report 2026-11-28)
+
+- A recording filmed 22 Nov ("Untitled recording ...") was named "RCW vs Leamington" on
+  Veo on 28 Nov and only then joined `clubs/<slug>/recordings/?filter=own`. One hosted
+  library found it at 13:55 on its own; the admin library had been read within six hours
+  when opened at 15:26, so it waited for a manual Refresh at 20:09. Nothing failed.
+- `veoAutoCheck` now uses `VEO_RECHECK_MS` (3 h) for both the list age and the per-browser
+  last try. Hudl keeps `RECHECK_MS` (6 h, owner decision 003).
+
 ## Veo playback over the network (owner report 2026-11-13)
 
 - The owner opens the app in Safari at `http://192.168.0.53:8765` (seen in the

@@ -7,8 +7,8 @@ import { lastTried, markTried, useReturns, veoAutoCheck } from "../../lib/veoAut
 const TRIED = "fm.veo.autocheck.tried";
 
 /** Owner request 2026-11-15: new Veo matches show in the library without pressing
- *  Refresh. Checked on opening the app and on coming back to it, at most every six
- *  hours. Not on a Veo match page or Clips, where a refresh would stop the video. */
+ *  Refresh. Checked on opening the app and on coming back to it, at most every three
+ *  hours (2026-11-28). Not on a Veo match page or Clips, where a refresh would stop the video. */
 export function useVeoAutoCheck() {
   const status = useVeoStatus();
   const qc = useQueryClient();
