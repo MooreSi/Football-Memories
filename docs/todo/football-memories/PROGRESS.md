@@ -1,3 +1,20 @@
+## Old Video Lab runs deleted on the owner's request (28 November 2026)
+
+Owner: "delete those old test runs for me for all runs up until today", then chose "All before today +
+Wolves tests" when shown the list. Deleted through the gateway's own delete code (as the admin owner):
+59 runs in 30 families, i.e. all 53 runs created before 28 Nov on the mini (10 matches incl. NL v
+Bournville, RMC windows, Stoke, Eagles, Kidderminster) plus today's Wolves tests e5d8391d, 180d3675,
+90f8f3a7, 0a3cc294 (+ its shirt-number child b496f3d5), c25e3d50. Each family was checked to contain
+no kept run first; no refusals. Saved labels of 31 runs copied to `runtime/kept-learning/<id>/`
+(owner decision 018: they no longer teach kits). Kept on the mini: c53dc2b1 (Wolves analysis),
+4cb46faf, 90d7f3ea, e898f56e (owner's labels), b0546a36 (owner's shirt numbers), c568baf2 (veo-trial).
+The 12 runs archived on the MacBook share are untouched (not deletable from the gateway). Training
+stores unchanged (ball-sets, label-sets, training-requests, models).
+Disk: runtime/jobs 3.8 GB (was ~75 GB counted). Free space rose only 35 -> 40 GiB at once: two Time
+Machine local snapshots (27 Nov 07:17, 11:21) still hold the deleted files until macOS expires them.
+The 16 accepted-outline atlases used by spec 860 are gone; their captured fit inputs and the
+evaluator are kept in `runtime/kept-learning/outline-eval/` (pkl per run, runs.json, gt_eval.py).
+
 ## Automatic pitch outline made stable; CPU and GPU now agree (spec 860) (28 November 2026)
 
 Owner: "Yes" to fixing the unstable outline found in spec 850. Worker 19fb7b1 (branch

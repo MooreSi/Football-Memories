@@ -33,6 +33,10 @@ penalty-area line won.
 - Worker 372 pass (stability test red on the old code, plus a negative control), ruff, format,
   project checks. App, gateway and backend unchanged.
 
+## Evaluation inputs
+The 16 atlases were deleted on 28 Nov (owner request). Their captured fit inputs and the evaluator
+are in `~/Football Video Analytics/runtime/kept-learning/outline-eval/` (not in Git).
+
 ## Still open
 - e1e0cf6c: two candidate halfway circles score within 2%; a tie no fit can settle reliably.
 - Near touchlines close to the camera are often missed (Stoke).
