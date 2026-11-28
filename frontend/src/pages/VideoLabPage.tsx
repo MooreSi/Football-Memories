@@ -41,7 +41,7 @@ import type { Appearance, Assignments, Suggestion, VeoTags } from "../components
 
 type Sample = { id: string; label: string; duration_s: number; source_offset_s: number };
 type Summary = { camera_tracking?: { panorama?: { status?: string; reason?: string } }; source_sha256?: string; sampled_frames: number; person_detections: number; ball_detections: number; unique_tracklets: number; ball_observation_coverage: number; football_events_confirmed: number; elapsed_s?: number; quality?: string };
-type Job = { id: string; match_title?: string; sample_id?: string; state: string; progress: number; summary?: Summary; artifacts?: string[]; error?: string; mode?: string; parent_job_id?: string; execution?: string; reid_backend?: string; camera_compute?: string };
+type Job = { id: string; match_title?: string; sample_id?: string; created_at?: string; state: string; progress: number; summary?: Summary; artifacts?: string[]; error?: string; mode?: string; parent_job_id?: string; execution?: string; reid_backend?: string; camera_compute?: string };
 const LEAD = 3, AFTER = 4;
 async function get<T,>(path: string): Promise<T> {
   const response = await fetch(BASE + path, { credentials: "same-origin", cache: "no-store" });
@@ -57,6 +57,11 @@ const isVeo = (v: unknown): v is VeoTags => !!v && Array.isArray((v as VeoTags).
 const isList = (v: unknown): v is Suggestion[] => Array.isArray(v);
 const isAssignments = (v: unknown): v is Assignments => !!v && Array.isArray((v as Assignments).observations) && (v as Assignments).image_width > 0;
 const isAppearance = (v: unknown): v is Appearance => !!v && Array.isArray((v as Appearance).tracks) && Array.isArray((v as Appearance).groups);
+/** When a run was made, in local time ("28 Nov 2026, 08:04"); owner request 28 November 2026. */
+const madeAt = (iso?: string) => {
+  const at = iso ? new Date(iso) : null;
+  return at && !Number.isNaN(at.getTime()) ? at.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+};
 const runLabel = (j: Job) => `${j.id.slice(0, 8)} · ${j.state}${j.mode === "team-enrichment" && j.parent_job_id ? ` · jersey tagging of ${j.parent_job_id.slice(0, 8)}` : j.mode === "review-preparation" && j.parent_job_id ? ` · player grouping of ${j.parent_job_id.slice(0, 8)}` : j.mode === "moment-refinement" && j.parent_job_id ? ` · refined moments of ${j.parent_job_id.slice(0, 8)}` : j.mode === "camera-tracking" && j.parent_job_id ? ` · pitch tracking of ${j.parent_job_id.slice(0, 8)}` : ""}`;
 
 function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueued: (id: string) => void }) {
@@ -283,7 +288,7 @@ function AnalysisTab() {
   return <>
     <VeoAnalysisPicker busy={!!running || !!jobs.data?.some(j=>["queued","running"].includes(j.state))} onQueued={queued} />
     {error && <p role="alert" className="panel p-4 text-warn">{error.message}</p>}
-    {!!jobs.data?.length && <nav className="panel space-y-2 p-3" aria-label="Previous runs"><label className="block text-sm">Analysis run<select className="mt-1 block w-full rounded-lg border border-line bg-ink-900 p-2" value={selected ?? ""} onChange={e=>setSelected(e.target.value)}>{jobs.data.map(j=>{const sample=samples.data?.find(s=>s.id===j.sample_id);const name=j.match_title || sample?.label || j.sample_id || "Uncatalogued run";return <option key={j.id} value={j.id}>{name}{sample?.duration_s?` · ${Math.round(sample.duration_s/60)} min`:""} · {runLabel(j)}</option>;})}</select></label>
+    {!!jobs.data?.length && <nav className="panel space-y-2 p-3" aria-label="Previous runs"><label className="block text-sm">Analysis run<select className="mt-1 block w-full rounded-lg border border-line bg-ink-900 p-2" value={selected ?? ""} onChange={e=>setSelected(e.target.value)}>{jobs.data.map(j=>{const sample=samples.data?.find(s=>s.id===j.sample_id);const name=j.match_title || sample?.label || j.sample_id || "Uncatalogued run";const made=madeAt(j.created_at);return <option key={j.id} value={j.id}>{name}{made?` · ${made}`:""}{sample?.duration_s?` · ${Math.round(sample.duration_s/60)} min`:""} · {runLabel(j)}</option>;})}</select></label>
       {jobs.data.filter(j=>!j.sample_id).map(j=><button key={j.id} className="mr-2 text-xs text-fg-muted" onClick={()=>setSelected(j.id)}>{runLabel(j)}</button>)}
       {selectedRun && <DeleteRun run={selectedRun} runs={jobs.data} name={selectedRun.match_title || samples.data?.find(s=>s.id===selectedRun.sample_id)?.label || `run ${selectedRun.id.slice(0, 8)}`} onDeleted={deleted} />}
     </nav>}

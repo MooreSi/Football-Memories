@@ -1,3 +1,17 @@
+## Docker restarted, share leftovers cleared; run picker shows when each run was made (28 November 2026)
+
+Owner: "restart docker and clear the leftover files, also next to the analysis run name add in a date
+and timestamp".
+- Docker Desktop restarted 13:22 (`docker desktop restart`) after checking: all 47 containers
+  `unless-stopped`, all 8 captures idle, no analysis queued, no image build running. All 47 back in
+  ~15 s; gateway delete-runs-79bdd21 with the same origin and analytics mounts, edge health 200,
+  8 backends 200, local app 8765 200.
+- The restart released the Docker VM's SMB handles: `~/Football-Analytics-Share/jobs/.deleting-*`
+  (13 folders incl. the earlier perm-check probe) held no files any more and were removed. Share 151 GiB free.
+- Video Lab run picker: each run reads "<name> · 28 Nov 2026, 08:04 · <length> · <id> · <state>"
+  (local time, from the job's `created_at`; none shown when a run has no time). Test red first.
+Verification: frontend 1258 pass, build. Backend, gateway, worker unchanged.
+
 ## Camera and pitch on the GPU, a CPU/GPU setting, and a comparison (spec 850) (28 November 2026)
 
 Owner: build the GPU version of camera and pitch, "do a run on both and have a toggle".
