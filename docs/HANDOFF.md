@@ -1,3 +1,17 @@
+## Archived runs and the trial run deleted too (28 November 2026)
+
+Owner (screenshot of the run list): "need to also delete these games analysed"; chose "Keep Wolves".
+- c568baf2 (veo-trial, "NL vs Solihull Moors CB") via the gateway delete code: 0.7 GB, no labels.
+- The 12 runs archived on the MacBook share (24 Nov: Villa v Stoke, Villa U10 v Stoke City, NL v
+  Solihull Moors, RCW v Kidderminster RMC) deleted host-side, since the gateway refuses archived
+  runs: labels of 7 copied to `runtime/kept-learning/<id>/` first, each folder renamed to
+  `.deleting-<id>-*` and removed, then `runtime/archived/<id>.json` and `archived/views/<id>.json`
+  removed. Share free 141 -> 150 GiB of 10.7 GB. 43 files (1.03 GB) remain as busy `.smbdelete*`
+  stubs in the `.deleting-*` folders (and the earlier `.deleting-perm-check`): the Docker VM still
+  holds them. To clear: after the next Docker Desktop restart or share remount (gateway stopped),
+  `rm -rf ~/Football-Analytics-Share/jobs/.deleting-*`. Nothing reads those hidden folders.
+- Run list now: the 5 Wolves runs only (c53dc2b1, 4cb46faf, 90d7f3ea, e898f56e, b0546a36).
+
 ## Old Video Lab runs deleted on the owner's request (28 November 2026)
 
 Owner: "delete those old test runs for me for all runs up until today", then chose "All before today +
