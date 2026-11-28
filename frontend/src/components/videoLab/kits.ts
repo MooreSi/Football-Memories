@@ -137,11 +137,15 @@ function spreads(colour: number[], kit: KitPrototype) {
  * every other kit's range is clearly further away, and the other team's kit is known too (otherwise
  * nothing says what the alternative looks like). Lightness then counts as much as the labelled
  * players' own readings allow: indoors under steady light a white and a claret kit never meet, while
- * outdoors sun and shade widen a kit's spread and lightness counts for less. Referee, "not a player"
- * and kits with no learned spread never decide this way: a black referee kit also fits coats.
+ * outdoors sun and shade widen a kit's spread and lightness counts for less. Referee, "not a player",
+ * kits with no learned spread and pale shades of a colourful kit never decide this way: a black
+ * referee kit also fits coats.
  */
 function colourless(colour: number[], first: KitPrototype, kits: KitPrototype[]) {
   if (!first.spread || !teamKit(first) || !kits.some(k => teamKit(k) && k.team !== first.team)) return false;
+  // A pale shade of a colourful kit is that kit washed out by the sun, and sunlit kits of other colours
+  // wash out the same way (261116 RCW v RMC: yellow and orange both read near white): never decisive.
+  if (kits.some(k => sameKit(k, first) && chroma(k.lab) >= CHROMA)) return false;
   const own = spreads(colour, first);
   return own <= Z_IN && kits.every(k => sameKit(k, first) || spreads(colour, k) - own >= Z_MARGIN);
 }

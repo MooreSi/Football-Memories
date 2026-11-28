@@ -341,6 +341,14 @@ describe("colourless kits that your labels show apart (261122 Wolves indoor: cla
     const teams = kitTimeline([...rows, ...run(83, 60, 63, [15, 129, 124])], learnKits(rows, navyLabels), navyLabels, none);
     expect(teams.at(83, 61)?.team ?? null).toBeNull();
   });
+  it("a washed-out shade of a colourful kit never decides by colour (261116 RCW v RMC low sun: sunlit yellow and orange both read near white)", () => {
+    const sunLabels: TrackLabel[] = [{ track_id: 1, team: "own", role: "player" }, { track_id: 2, team: "opponent", role: "player" }];
+    const rows = [...varied(1, 0, 8, [100, 148, 143], 10, 3), ...varied(2, 0, 5, [115, 171, 143], 12, 4), ...varied(2, 5.33, 8, [189, 133, 135], 12, 3)];
+    const kits = learnKits(rows, sunLabels);
+    expect(kits.filter(k => k.team === "opponent")).toHaveLength(2);
+    const teams = kitTimeline([...rows, ...varied(85, 60, 63, [200, 129, 130], 8, 1)], kits, sunLabels, none);
+    expect(teams.at(85, 61)?.team ?? null).toBeNull();
+  });
   it("a colourless kit decides by colour only once the other team's kit is known as well", () => {
     const ownOnly = wolvesLabels.filter(l => l.team !== "opponent");
     const rows = taught.filter(r => r.track_id !== 2 && r.track_id !== 4);
