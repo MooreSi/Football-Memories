@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import type { VeoStatus } from "../api/veo";
-import { RECHECK_MS } from "./hudlAutoCheck";
 
-/** Owner request 2026-11-15: read the Veo match list on its own when it is over six
- *  hours old (the Hudl rule, owner decision 003). `tried`: when this browser last
- *  asked, so a failed refresh is not repeated within six hours. */
+/** Owner request 2026-11-28: Veo is read every three hours (a match named on Veo
+ *  that afternoon waited for a manual Refresh). Hudl keeps six (owner decision 003). */
+export const VEO_RECHECK_MS = 3 * 3600 * 1000;
+
+/** Owner request 2026-11-15: read the Veo match list on its own when it is over
+ *  VEO_RECHECK_MS old. `tried`: when this browser last asked, so a failed refresh is
+ *  not repeated within that time. */
 export function veoAutoCheck(status: VeoStatus | undefined, tried: number | null, now: number): boolean {
   if (!status?.configured || status.busy) return false;
   const checked = status.library_checked_at;
-  const stale = checked == null || now - checked * 1000 > RECHECK_MS;
-  return stale && (tried == null || now - tried > RECHECK_MS);
+  const stale = checked == null || now - checked * 1000 > VEO_RECHECK_MS;
+  return stale && (tried == null || now - tried > VEO_RECHECK_MS);
 }
 
 /** When this browser last asked a source to re-read its list (per browser, best effort). */
