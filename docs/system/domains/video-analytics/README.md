@@ -486,3 +486,23 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   Eagles (e1e0cf6c). To check an outline change, use the captured-input evaluation in spec 860:
   compare against accepted outlines and stability, and look at the atlas, not one run's IoU.
 
+
+## Colourless kits decide by their learned spread (28 November 2026)
+
+- 261122 U11 v Wolves (Game 4), indoors: Villa claret reads almost colourless in the worker's torso
+  colour (median L 17, chroma 12) and Wolves white has none (L 165, chroma 9). Kits under chroma 15
+  never decided, so a team stayed only on the tracklets you labelled; tracklets last a median 4.3 s
+  and the tags were gone after the first pans (owner report). Measured on run ef10dd16 against an
+  assistant audit of 423 people on 36 frames: outfield players right 16%, unassigned 80%.
+- Now `learnKits` keeps each kit's spread (per channel, from your labelled players' readings) and a
+  colourless TEAM kit decides by colour where the reading is within 3 of its own spreads, every other
+  kit's range is 2 further away, and the other team's kit is known too. Colourful kits are unchanged,
+  and referee/"not a player" kits still never decide by colour (black also fits coats). After: right
+  98.2%, wrong 0.7% (window 1); second window b0546a36 right 96.6% with its 29 labels, and 95.9% with
+  no labels and only the kits remembered from window 1 (same match title), so teaching transfers.
+- Gotcha: a derived run copies its parent's review only when it is created. An outline accepted on the
+  parent later (e898f56e) never reached its shirt-number child (b0546a36), where the labels were made;
+  without it the neighbouring court's players were shown and 18-35% of them took one of our teams.
+  With that outline: 1%. Accept the outline on the run you label.
+- Scoring: `frontend/scripts/export-lab-decisions.mjs <job> <out> [--no-labels] [--remember <job>]`
+  writes what the lab shows; the audits are assistant visual audits (not owner ground truth).
