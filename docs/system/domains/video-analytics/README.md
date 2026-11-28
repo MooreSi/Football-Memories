@@ -11,6 +11,11 @@ stage distribution, not independent video chunks or a claimed speed improvement.
 Split also sends pitch rebuilds (camera-tracking children) of a finished analysis to the
 MacBook as whole jobs, like player matching (owner request, 26 Nov 2026).
 
+Veo sources (28 November 2026): every available Veo match also lists a fixed `panorama`
+render (two stacked 2048x1024 lens images, whole pitch) and a per-frame camera path file for
+the follow-cam, frame-locked to both renders. Neither is used yet. Details and what is still
+unconfirmed: [connectors README, Veo render types](../connectors/README.md).
+
 [How others track players and the ball](tracking-research.md) (28 November 2026): Roboflow and
 GitHub approaches, Universe datasets and licences, what needs the owner's go-ahead.
 

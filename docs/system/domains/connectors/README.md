@@ -520,6 +520,21 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   are smooth (largest 0.02 a frame, no cuts). Reading: the path of the virtual camera
   that cuts the follow-cam out of the panorama. Unconfirmed until checked against the
   footage; the column meanings are an inference.
+- **Partial read of both MP4s (owner-approved, 2026-11-28, same match):** first 8 MiB of
+  each through `_client.media_range`. Both are faststart (`ftyp`, `moov` at offset 20,
+  then `mdat`), so the start alone decodes. `standard` 2,123,276,740 bytes (2.12 GB;
+  the 903 MB match on 2026-11-13 was shorter or lower rate), H.264 High, 1920x1080,
+  ~4.5 Mbit/s. `panorama` 3,773,483,015 bytes (3.77 GB), H.264 High, 2048x2048,
+  ~8.2 Mbit/s. Both 30000/1001 fps, **108,834 frames each, the same count as the
+  `.det` rows**, so the camera path is frame-locked to both renders. Panorama layout
+  (frame at 1 s): two wide-angle lens images stacked, each 2048x1024, top = the left
+  half of the pitch, bottom = the right half, uncorrected barrel distortion, the two
+  overlapping around halfway; the `.veo` alignment file presumably says how to join
+  them. Follow-cam at 1 s is a crop of the bottom image. Weak check of the path:
+  from 1 s to 6 s col1 falls 0.504 -> 0.466 and the follow-cam pans slightly left
+  (scene shifts ~50 px at 1920), so higher col1 = further right and the size fits
+  radians; one 5 s stretch only. Rough size: a far-half player is about half as tall
+  in the panorama as in the follow-cam at its normal zoom.
   The URL is a working link to the footage, so it is kept in memory only
   (`VeoConnection._videos`), never in `library.json`, a message or a log.
 - Watch/download (spec 260): `_client.media_range` (Range, at most 8 MiB, no
