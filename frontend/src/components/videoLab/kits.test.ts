@@ -303,6 +303,52 @@ describe("kitColour", () => {
   });
 });
 
+// 261122 U11 v Wolves (Game 4), job ef10dd16, indoors: our claret kit reads almost colourless in the
+// worker's torso colour (L 17, chroma 12) and Wolves' white has no colour at all (L 165). Neither
+// could decide by colour, so a team label stayed only on the tracklet you labelled and was lost as
+// soon as the camera panned (owner report, 28 Nov 2026). Numbers below are the run's own medians.
+describe("colourless kits that your labels show apart (261122 Wolves indoor: claret against white)", () => {
+  const CLARET = [17, 139, 124.5], WHITE = [165, 135, 132], OFFICIAL = [6, 128, 126], PURPLE = [73, 142, 113];
+  // Readings of one kit vary from frame to frame; a fixed pattern keeps the test repeatable.
+  const wobble = (c: number[], i: number, l: number, ab: number) => [c[0] + l * Math.sin(i * 1.7), c[1] + ab * Math.sin(i * 2.3), c[2] + ab * Math.cos(i * 1.1)];
+  const varied = (track_id: number, from: number, to: number, c: number[], l: number, ab: number) => run(track_id, from, to, c).map((r, i) => ({ ...r, colour_lab: wobble(c, i, l, ab) }));
+  const wolvesLabels: TrackLabel[] = [
+    { track_id: 1, team: "own", role: "player" }, { track_id: 2, team: "opponent", role: "player" },
+    { track_id: 3, team: null, role: "referee" }, { track_id: 4, team: "opponent", role: "goalkeeper" },
+  ];
+  const taught = [...varied(1, 0, 8, CLARET, 6, 3), ...varied(2, 0, 8, WHITE, 12, 3), ...varied(3, 0, 8, OFFICIAL, 3, 1), ...varied(4, 0, 8, PURPLE, 8, 4)];
+  it("learns how much each kit's colour varies across your labelled players", () => {
+    const kits = learnKits(taught, wolvesLabels);
+    const own = kits.find(k => k.team === "own")!, white = kits.find(k => k.team === "opponent" && k.role === "player")!;
+    expect(own.spread).toHaveLength(3);
+    expect(white.spread![0]).toBeGreaterThan(own.spread![0]);
+  });
+  it("an unlabelled player in either kit takes that team by colour, so a pan that ends the tracklet keeps the team", () => {
+    const kits = learnKits(taught, wolvesLabels);
+    const later = [...varied(80, 60, 63, [20, 138, 125], 5, 2), ...varied(81, 60, 63, [158, 134, 131], 10, 2)];
+    const teams = kitTimeline([...taught, ...later], kits, wolvesLabels, none);
+    expect(teams.at(80, 61)).toMatchObject({ team: "own", role: "player", source: "kit" });
+    expect(teams.at(81, 61)).toMatchObject({ team: "opponent", role: "player", source: "kit" });
+  });
+  it("an official in black is never given a team by colour, though our claret is dark too", () => {
+    const kits = learnKits(taught, wolvesLabels);
+    const teams = kitTimeline([...taught, ...varied(82, 60, 63, [8, 128, 127], 2, 1)], kits, wolvesLabels, none);
+    expect(teams.at(82, 61)?.team ?? null).toBeNull();
+  });
+  it("a colourless kit does not decide where another kit's range reaches the reading (navy team, black referee)", () => {
+    const navyLabels: TrackLabel[] = [{ track_id: 1, team: "own", role: "player" }, { track_id: 2, team: "opponent", role: "player" }, { track_id: 3, team: null, role: "referee" }];
+    const rows = [...varied(1, 0, 8, [22, 130, 121], 6, 2), ...varied(2, 0, 8, WHITE, 12, 3), ...varied(3, 0, 8, [10, 128, 126], 4, 1)];
+    const teams = kitTimeline([...rows, ...run(83, 60, 63, [15, 129, 124])], learnKits(rows, navyLabels), navyLabels, none);
+    expect(teams.at(83, 61)?.team ?? null).toBeNull();
+  });
+  it("a colourless kit decides by colour only once the other team's kit is known as well", () => {
+    const ownOnly = wolvesLabels.filter(l => l.team !== "opponent");
+    const rows = taught.filter(r => r.track_id !== 2 && r.track_id !== 4);
+    const teams = kitTimeline([...rows, ...varied(84, 60, 63, [20, 138, 125], 5, 2)], learnKits(rows, ownOnly), ownOnly, none);
+    expect(teams.at(84, 61)?.team ?? null).toBeNull();
+  });
+});
+
 describe("one referee, on the pitch (f2ab96a2: sideline people in the referee's colour were suggested as referees)", () => {
   // A colourful referee kit, so shirt colour alone matches people on the sideline too.
   const GREEN = [120, 90, 170];

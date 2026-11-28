@@ -6,12 +6,15 @@ import type { AppearanceTrack, Assignment, Observation, Role, Team, TrackLabel }
  * Tracklets are short and the tracker sometimes swaps one player for another, so a label on a
  * tracklet cannot simply colour the whole tracklet. Instead each sampled detection is matched to
  * the kits you have labelled (worker `colour_lab`: OpenCV Lab, a and b centred on 128) and a short
- * window of neighbouring samples on the same tracklet decides. Only clearly coloured kits decide on
- * their own; black and dark kits (referee, a keeper in black, coats) look alike, so for them your
- * label or the appearance model still decides.
+ * window of neighbouring samples on the same tracklet decides. Clearly coloured kits decide on their
+ * own. A colourless team kit (white, grey, navy, claret in shadow) decides only where the spread of
+ * your labelled players' readings shows it apart from every other kit in this match (261122 Wolves
+ * indoors: claret against white). Black referee kits and coats look alike, so for them your label or
+ * the appearance model still decides.
  */
 export type KitObservation = Observation & { colour_lab?: number[] | null };
-export type KitPrototype = { team: Team | null; role: Role; lab: number[]; examples: number };
+/** `spread`: how far your labelled players' readings of this kit lie from `lab`, per channel (L, a, b). */
+export type KitPrototype = { team: Team | null; role: Role; lab: number[]; examples: number; spread?: number[] };
 export type TeamTimeline = { at: (track_id: number, time_s: number) => Assignment | undefined; tracks: Map<number, Assignment> };
 
 const RADIUS = 20;      // how far a sample may sit from a kit (Lab units, brightness weighted down)
@@ -24,6 +27,12 @@ const SWAP_S = 2.0;     // a team colour held this long on your dark-kit label i
 const MIN_EXAMPLES = 3;
 const NEAR = 4;         // ...and inside an overlap, where the tracklet's vote cannot be trusted
 const OVERLAP = 0.25;    // boxes overlapping this much (intersection over union) hold two people
+// A colourless team kit decides by colour only within its learned spread (z, in spreads)...
+const Z_IN = 3;
+// ...and when every other kit's own range sits this much further from the reading.
+const Z_MARGIN = 2;
+// Smallest spread trusted per channel (L, a, b), so a handful of steady readings cannot make a kit razor-thin.
+const SPREAD_FLOOR = [6, 2.5, 2.5];
 
 function iou(a: number[], b: number[]) {
   const w = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])), h = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
@@ -47,8 +56,9 @@ export function kitDistance(colour: number[], kit: number[]) {
 const median = (values: number[]) => { const s = [...values].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const centre = (points: number[][]) => [0, 1, 2].map(i => median(points.map(p => p[i])));
 
-/** The colour seen most on a set of samples: densest point, then the median of its neighbours. */
-function mode(points: number[][]): { lab: number[]; examples: number } | null {
+/** The colour seen most on a set of samples: densest point, then the median of its neighbours, and
+ * how far those neighbours lie from it per channel (median absolute deviation, as a standard deviation). */
+function mode(points: number[][]): { lab: number[]; examples: number; spread: number[] } | null {
   if (points.length < MIN_EXAMPLES) return null;
   const step = Math.max(1, Math.floor(points.length / 300));
   let best: number[] = points[0], most = -1;
@@ -63,7 +73,8 @@ function mode(points: number[][]): { lab: number[]; examples: number } | null {
     if (near.length < MIN_EXAMPLES) return null;
     lab = centre(near);
   }
-  return { lab: lab.map(v => Math.round(v * 10) / 10), examples: near.length };
+  const spread = [0, 1, 2].map(i => Math.round(1.4826 * median(near.map(p => Math.abs(p[i] - lab[i]))) * 10) / 10);
+  return { lab: lab.map(v => Math.round(v * 10) / 10), examples: near.length, spread };
 }
 
 const SECOND_SHADE = 0.2; // a second shade (sun or shadow) needs this share of the label's samples
@@ -111,11 +122,35 @@ export function learnKits(rows: KitObservation[], labels: TrackLabel[], remember
 }
 
 const sameKit = (a: KitPrototype, b: KitPrototype) => a.team === b.team && a.role === b.role;
+const teamKit = (k: KitPrototype) => !!k.team && (k.role === "player" || k.role === "goalkeeper");
+
+/** How many of the kit's own spreads a reading lies from it; a kit with no learned spread is measured
+ * by `kitDistance`, scaled so its RADIUS counts as Z_IN. */
+function spreads(colour: number[], kit: KitPrototype) {
+  if (!kit.spread) return kitDistance(colour, kit.lab) * Z_IN / RADIUS;
+  return Math.hypot(...[0, 1, 2].map(i => (colour[i] - kit.lab[i]) / Math.max(kit.spread![i], SPREAD_FLOOR[i])));
+}
 
 /**
- * The decisive kit a sample matches: the nearest of ALL kits, when that one is colourful and clearly
- * nearer than any other. A reading nearest a dark kit is not decided by colour (Stoke: navy shirts went
- * to the nearest colourful kit while only colourful kits were compared).
+ * A colourless team kit (white, grey, black, navy, claret in shadow) decides a reading by colour only
+ * where your labels show it apart in this match: the reading lies within the kit's own learned spread,
+ * every other kit's range is clearly further away, and the other team's kit is known too (otherwise
+ * nothing says what the alternative looks like). Lightness then counts as much as the labelled
+ * players' own readings allow: indoors under steady light a white and a claret kit never meet, while
+ * outdoors sun and shade widen a kit's spread and lightness counts for less. Referee, "not a player"
+ * and kits with no learned spread never decide this way: a black referee kit also fits coats.
+ */
+function colourless(colour: number[], first: KitPrototype, kits: KitPrototype[]) {
+  if (!first.spread || !teamKit(first) || !kits.some(k => teamKit(k) && k.team !== first.team)) return false;
+  const own = spreads(colour, first);
+  return own <= Z_IN && kits.every(k => sameKit(k, first) || spreads(colour, k) - own >= Z_MARGIN);
+}
+
+/**
+ * The decisive kit a sample matches: the nearest of ALL kits, when it is clearly nearer than any other
+ * and either colourful or a colourless team kit your labels show apart in this match (`colourless`).
+ * Otherwise a reading nearest a dark kit is not decided by colour (Stoke: navy shirts went to the
+ * nearest colourful kit while only colourful kits were compared).
  */
 function match(colour: number[] | null | undefined, kits: KitPrototype[], margin = MARGIN): KitPrototype | null {
   if (!valid(colour)) return null;
@@ -123,10 +158,12 @@ function match(colour: number[] | null | undefined, kits: KitPrototype[], margin
   for (const kit of kits) { const d = kitDistance(colour, kit.lab); if (d < d1) { d1 = d; first = kit; } }
   // "Not a player" is said of one person (a coach, a parent, a substitute in team kit): never a colour
   // that claims others (261108 Stoke: one such label claimed 2221 people, 844 in the opponents' kit).
-  if (!first || d1 > RADIUS || chroma(first.lab) < CHROMA || first.role === "other") return null;
+  if (!first || first.role === "other") return null;
   let d2 = Infinity;
   for (const kit of kits) if (!sameKit(kit, first)) d2 = Math.min(d2, kitDistance(colour, kit.lab));
-  return d2 - d1 >= margin ? first : null;
+  if (d2 - d1 < margin) return null;
+  if (chroma(first.lab) >= CHROMA) return d1 <= RADIUS ? first : null;
+  return colourless(colour, first, kits) ? first : null;
 }
 
 /** Kit of a reading so plain that it decides its moment alone (a tracker swap starts exactly here). */
