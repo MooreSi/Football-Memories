@@ -503,6 +503,12 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   near white too, so wrong players went 1 -> 7 of 46 on the frozen spec 760 audit. With the guard, the
   spec 760 audits of RCW v CG, RCW v RMC and the Veo trial score exactly as before (the old result
   folders under runtime/ still match those audits track for track; kept labels in kept-learning/).
+- Off the known pitch a colourless kit never decides (same guard as the dark-team rule). Another match,
+  261108 Stoke (Hudl, re-analysed locally from the stored clip; the old track numbers did not come back,
+  so 11 labels from its first minute were made by the assistant as the owner would): outfield right
+  86.1% -> 90.4%, wrong 0.5% -> 1.1%, spectators given a team 12.1% -> 12.6% (without the guard 17.8%:
+  dark coats along the fence took our navy). Wolves with the guard: 97.8% / 95.9%; officials given a
+  team 4.1% -> 1.0%.
 - Gotcha: a derived run copies its parent's review only when it is created. An outline accepted on the
   parent later (e898f56e) never reached its shirt-number child (b0546a36), where the labels were made;
   without it the neighbouring court's players were shown and 18-35% of them took one of our teams.

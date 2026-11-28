@@ -154,9 +154,10 @@ function colourless(colour: number[], first: KitPrototype, kits: KitPrototype[])
  * The decisive kit a sample matches: the nearest of ALL kits, when it is clearly nearer than any other
  * and either colourful or a colourless team kit your labels show apart in this match (`colourless`).
  * Otherwise a reading nearest a dark kit is not decided by colour (Stoke: navy shirts went to the
- * nearest colourful kit while only colourful kits were compared).
+ * nearest colourful kit while only colourful kits were compared). `onPitch` false (the person stands
+ * off the known pitch) rules out a colourless kit: coats along the fence look like a dark kit.
  */
-function match(colour: number[] | null | undefined, kits: KitPrototype[], margin = MARGIN): KitPrototype | null {
+function match(colour: number[] | null | undefined, kits: KitPrototype[], margin = MARGIN, onPitch = true): KitPrototype | null {
   if (!valid(colour)) return null;
   let first: KitPrototype | null = null, d1 = Infinity;
   for (const kit of kits) { const d = kitDistance(colour, kit.lab); if (d < d1) { d1 = d; first = kit; } }
@@ -167,12 +168,12 @@ function match(colour: number[] | null | undefined, kits: KitPrototype[], margin
   for (const kit of kits) if (!sameKit(kit, first)) d2 = Math.min(d2, kitDistance(colour, kit.lab));
   if (d2 - d1 < margin) return null;
   if (chroma(first.lab) >= CHROMA) return d1 <= RADIUS ? first : null;
-  return colourless(colour, first, kits) ? first : null;
+  return onPitch && colourless(colour, first, kits) ? first : null;
 }
 
 /** Kit of a reading so plain that it decides its moment alone (a tracker swap starts exactly here). */
-function plainly(colour: number[] | null | undefined, kits: KitPrototype[]): KitPrototype | null {
-  const first = match(colour, kits);
+function plainly(colour: number[] | null | undefined, kits: KitPrototype[], onPitch = true): KitPrototype | null {
+  const first = match(colour, kits, MARGIN, onPitch);
   if (!first) return null;
   const d1 = kitDistance(colour!, first.lab);
   let d2 = Infinity;
@@ -239,6 +240,8 @@ export function kitTimeline(rows: KitObservation[], kits: KitPrototype[], labels
     for (const k of kits) { const e = kitDistance(c, k.lab); if (e < d) { d = e; nearest = k; } }
     return nearest && chroma(nearest.lab) < CHROMA && nearest.role !== "goalkeeper" && teamKits.some(k => k.team === darkTeam.team && kitDistance(c, k.lab) <= 2 * RADIUS) ? assignment(darkTeam, "kit", 0.5) : undefined;
   };
+  // Off the known pitch, a colourless kit never decides (unknown or no outline: it may).
+  const standing = (row: KitObservation) => !onPitch || onPitch(row) !== false;
   const canon = new Map<string, KitPrototype>();
   for (const k of kits) if (!canon.has(keyOf(k.team, k.role))) canon.set(keyOf(k.team, k.role), k);
   const label = new Map(labels.map(l => [l.track_id, l]));
@@ -255,12 +258,12 @@ export function kitTimeline(rows: KitObservation[], kits: KitPrototype[], labels
   for (const [track, list] of byTrack) {
     list.sort((a, b) => a.time_s - b.time_s);
     // Shades of one kit vote as that kit.
-    const matched = list.map(r => { const m = match(r.colour_lab, kits); return m && canon.get(keyOf(m.team, m.role))!; });
+    const matched = list.map(r => { const m = match(r.colour_lab, kits, MARGIN, standing(r)); return m && canon.get(keyOf(m.team, m.role))!; });
     // A short window of samples votes, so one odd frame cannot flip a player.
     const decided: ({ kit: KitPrototype; share: number } | null)[] = list.map((r, i) => {
       // A plain reading decides a tracklet's first or last sample, where the tracker has just moved on
       // to someone else; in the middle of another kit it is one odd frame and the window votes.
-      const plain = i === 0 || i === list.length - 1 ? plainly(r.colour_lab, kits) : null;
+      const plain = i === 0 || i === list.length - 1 ? plainly(r.colour_lab, kits, standing(r)) : null;
       if (plain) return { kit: canon.get(keyOf(plain.team, plain.role))!, share: 1 };
       const votes = new Map<KitPrototype, number>();
       let total = 0, inWindow = 0;
@@ -305,7 +308,7 @@ export function kitTimeline(rows: KitObservation[], kits: KitPrototype[], labels
     };
     const overruled = !!mine && mine.role !== "other" && ownKit.length > 0 && !list.some(r => nearestIsMine(r.colour_lab));
     // In an overlap the vote along the tracklet is unreliable, so a nearer kit decides with a smaller lead.
-    const matchedNear = (r: KitObservation) => { const m = match(r.colour_lab, kits, NEAR); return m && canon.get(keyOf(m.team, m.role))!; };
+    const matchedNear = (r: KitObservation) => { const m = match(r.colour_lab, kits, NEAR, standing(r)); return m && canon.get(keyOf(m.team, m.role))!; };
     const values = filled.map((f, i) => {
       const seen = overlapped.has(list[i]) ? matchedNear(list[i]) : null;
       if (seen && f?.kit !== seen) return mine && seen.team === mine.team && seen.role === mine.role ? { team: mine.team, role: mine.role, source: "you" as const, confidence: 1 } : assignment(seen, "kit", 0.5);
