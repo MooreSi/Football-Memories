@@ -63,3 +63,24 @@ crops, 465 "not a player"). Test: this session's assistant audits of Wolves (2 w
   (standing off the pitch, adult height beside the players, standing still on a touchline), which
   the lab already uses (outline, sideline tracks, one referee on the pitch). Files:
   `~/Football-Ball-Model/role/` (crops, emb.npy, index.json), `tools/role_*.py`.
+
+## Pitch keypoint model tried; marking our frames (28 November 2026)
+
+Owner: "build the pitch keypoint model", then "mark some of our frames for the pitch model".
+- YOLO11m-pose on Roboflow football-field-detection v18 (317 broadcast images, 32 keypoints of one
+  adult 11-a-side pitch, CC BY 4.0, downloaded through the owner's Chrome), stopped at epoch 23 of 60
+  (see the GPU note below): keypoint mAP50 0.013 on its own broadcast validation images. On the spec
+  700 hand-marked lines it found halfway points on Villa v Stoke and RCW v CG (median 1.8% and 4.1%
+  of frame height off), nothing on any goal line or on RCW v RMC; on Wolves and NL its points are
+  scattered over open floor/grass. Not wired in.
+- Marking: the template describes one full-size pitch, but our frames show youth pitches laid inside
+  or across 3G pitches with several overlapping line sets (NL, RCW Townsend Meadow) and an indoor
+  futsal court overlaid with other courts (Wolves). Which painted junction is which template point
+  cannot be told reliably frame by frame, and the model's own proposals on our frames were scattered
+  (no pre-labels). No labels were made: wrong ids would teach the model wrong. What is reliably
+  markable is the centre circle and halfway line where visible. In-domain labels of the GAME's pitch
+  are best collected with the lab's pitch marks (spec 800: named points on the ground during review),
+  four exist today. Tools for a careful attempt: `~/Football-Ball-Model/tools/{grid,snap,fit_check}.py`
+  (fit the template to marks and draw every template line back on the frame as a check).
+- GPU gotcha: two Ultralytics trainings on the mini's MPS at once starved the first (2.7 -> 11 s per
+  batch for about an hour; the first minute looked fine). Run one MPS training at a time.
