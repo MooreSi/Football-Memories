@@ -84,3 +84,23 @@ Owner: "build the pitch keypoint model", then "mark some of our frames for the p
   (fit the template to marks and draw every template line back on the frame as a check).
 - GPU gotcha: two Ultralytics trainings on the mini's MPS at once starved the first (2.7 -> 11 s per
   batch for about an hour; the first minute looked fine). Run one MPS training at a time.
+
+## Ball model trained and scored; not switched on (28 November 2026)
+
+Owner: "Yes, build it". YOLO11m on the four Universe sets plus 954 in-domain tiles; full numbers in
+docs/HANDOFF.md. Through the lab's own ball path it roughly doubles the in-play ball shown on indoor
+Hudl (Wolves, match time it never trained on: 12 -> 20 of 39 frames) and ties COCO outdoors (RCW
+38 vs 38, Stoke 15 vs 14), so it failed the gate (clearly better on RCW and Stoke) and is off.
+- The two detectors miss different balls: the football model under-scores large close balls and
+  small far ones that COCO is sure of (0.43-0.78), while COCO's low scores are flat disc cones.
+  Ball model >= 0.40 plus COCO >= 0.50 kept the best of both on all three matches.
+- Held-out gotcha: two Hudl clips of one match can overlap. Wolves c53dc2b1 (training) and
+  1e923280 (test) are different files of `261122 U11 v Wolves (Game 4)` and share match time
+  120-180 s (frames there differ by a mean of 2 grey levels). Check `hudl_match_id` and
+  `source_time_s`, not the file hash, before calling a match held out.
+- Lab gotcha: a run with a whole-clip refinement that carries balls (`dense_tracks.json` with
+  `balls`) takes its ball path from that, not from `detections.jsonl`
+  (`frontend/src/components/videoLab/decisions.ts`), so swapping the detector's ball rows changes
+  nothing there until the refinement is rerun.
+- Tools: `~/Football-Ball-Model/tools/{run_all,variants,score_path,union,sweep}.py` (model on every
+  sampled time; job copies with only the ball rows swapped; path scored at labelled frames).

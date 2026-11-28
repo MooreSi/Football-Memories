@@ -1,25 +1,35 @@
-## IN PROGRESS: football-trained ball model (28 November 2026)
+## Football-trained ball model: built and scored, NOT DEPLOYED, owner's call (28 November 2026)
 
 Owner: "Yes, build it" (download the four Roboflow Universe sets, a training package in its own
-environment, score on held-out matches before switching on). Also asked which other datasets could
-help (answered in chat: pitch keypoints, role-aware detector; nothing downloaded beyond the four).
+environment, score on held-out matches before switching on). Gate given to the owner: it goes live
+only if it clearly beats the current detector on RCW and Stoke. It does not (ties), so it is off.
 - Everything lives outside Git in `~/Football-Ball-Model/` (datasets/raw: football-ball-detection v4
   CC BY 4.0, futsal-ball-detection v4 CC BY 4.0, veo-football-detection v14 MIT, football-players-
   detection v20 CC BY 4.0; `.venv`: python 3.12, torch 2.7.0, ultralytics 8.4.219 with sync=False,
-  coremltools 9.0; tools/; eval/; mine/; runs/). Downloaded through the owner's signed-in Chrome
-  ("Download zip to computer"); no API key used.
-- Held-out scoring (assistant visual labels of every candidate on sampled frames): Wolves window
-  ef10dd16 (60 frames; same match as some training tiles, so not independent), RCW v CG Veo (60) and
-  Stoke Hudl (31): never trained on. Current COCO detector: in-play frames found / false hits
-  13/14, 41/20, 22/60 (Stoke false = flat disc cones). Epoch-1 YOLO11m ball model at 1920 input,
-  0.35 cut: 21/30, 40/45, 15/3 (fewer cones, but bald heads, clasped hands, floor reflections).
-- Fine-tune `runs/ball-v2` from the epoch-1 weights on Universe + 954 in-domain 640 px tiles from
-  RMC, Eagles, NL and Wolves window 2 (assistant-labelled candidates: 148 balls, 611 not; plus the
-  owner's Training labels, with the round wall fixture behind the Wolves goal as not a ball).
-- Worker: branch `codex/ball-model` d9b570a (from live 19fb7b1): optional `"ball"` model in the
-  detector config, hash-checked; balls then come from it alone. Not deployed; detector.json unchanged.
-Next: export ball-v2 to Core ML (tools/export.py, BALL_H/BALL_W for input size), score with
-tools/eval_run.py + tools/score.py, deploy only if it beats COCO on RCW and Stoke.
+  coremltools 9.0; tools/, eval/, mine/, runs/, export/, full/). Downloaded through the owner's
+  signed-in Chrome ("Download zip to computer"); no API key used.
+- Model: YOLO11m, 1 epoch on the Universe sets, then `runs/ball-v2` (3 epochs, 10 layers frozen)
+  adding 954 in-domain 640 px tiles from RMC, Eagles, NL and Wolves clip c53dc2b1 (assistant-
+  labelled candidates, 148 balls, 611 not, plus the owner's Training labels). Weights
+  `snap/ball-v2-best.pt`; Core ML `export/ball-v2-1920.mlpackage` + `.json` (1920x1088, NMS, half).
+- Held-out frames, every candidate labelled by eye (M in play, S ball not in play, N not a ball):
+  RCW v CG Veo (60) and Stoke Hudl (31), never trained on; Wolves ef10dd16 (60), same match as the
+  Wolves training clip, which covers match time 120-360 s, so only its 39 frames before 118 s are
+  unseen.
+- Detector, frames with the in-play ball found / false hits, COCO now vs ball model >= 0.40:
+  Wolves unseen 10/11 vs 21/2; RCW 41/20 vs 39/25; Stoke 22/57 vs 18/12. They miss different
+  balls: the model under-scores large close balls (RCW, 0.31-0.38) and small far ones (Stoke) that
+  COCO scores 0.43-0.78. Model >= 0.40 plus COCO >= 0.50: 90 vs 76 of 151 in play, 57 vs 91 false.
+- Lab ball path (export-lab-decisions on copies of each run with only the ball rows changed),
+  ball shown on the in-play ball at the labelled frames, COCO / model / both: Wolves unseen
+  12 / 20 / 19; RCW 38 / 38 / 39; Stoke 15 / 14 / 14 (wrong 3 / 1 / 4, missed 4 / 8 / 4).
+  Indoor Hudl roughly doubles; outdoor ties.
+- Cost: detector 183 -> 242 ms per frame on the mini.
+- Worker: branch `codex/ball-model` d9b570a (from live 19fb7b1): optional `"ball"` model,
+  hash-checked; balls then come from it alone. The "both" rule is not built. detector.json
+  unchanged on both Macs.
+Next, owner's call: switch on with the "both" rule (worker change, test first; then the worker
+deploy route), or hold and add outdoor tiles (large close balls, small far balls) and retrain.
 
 ## Teams keep their kit through camera pans; ball shown on low-scoring cameras (28 November 2026)
 
