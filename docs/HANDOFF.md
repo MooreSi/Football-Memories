@@ -1,3 +1,26 @@
+## IN PROGRESS: football-trained ball model (28 November 2026)
+
+Owner: "Yes, build it" (download the four Roboflow Universe sets, a training package in its own
+environment, score on held-out matches before switching on). Also asked which other datasets could
+help (answered in chat: pitch keypoints, role-aware detector; nothing downloaded beyond the four).
+- Everything lives outside Git in `~/Football-Ball-Model/` (datasets/raw: football-ball-detection v4
+  CC BY 4.0, futsal-ball-detection v4 CC BY 4.0, veo-football-detection v14 MIT, football-players-
+  detection v20 CC BY 4.0; `.venv`: python 3.12, torch 2.7.0, ultralytics 8.4.219 with sync=False,
+  coremltools 9.0; tools/; eval/; mine/; runs/). Downloaded through the owner's signed-in Chrome
+  ("Download zip to computer"); no API key used.
+- Held-out scoring (assistant visual labels of every candidate on sampled frames): Wolves window
+  ef10dd16 (60 frames; same match as some training tiles, so not independent), RCW v CG Veo (60) and
+  Stoke Hudl (31): never trained on. Current COCO detector: in-play frames found / false hits
+  13/14, 41/20, 22/60 (Stoke false = flat disc cones). Epoch-1 YOLO11m ball model at 1920 input,
+  0.35 cut: 21/30, 40/45, 15/3 (fewer cones, but bald heads, clasped hands, floor reflections).
+- Fine-tune `runs/ball-v2` from the epoch-1 weights on Universe + 954 in-domain 640 px tiles from
+  RMC, Eagles, NL and Wolves window 2 (assistant-labelled candidates: 148 balls, 611 not; plus the
+  owner's Training labels, with the round wall fixture behind the Wolves goal as not a ball).
+- Worker: branch `codex/ball-model` d9b570a (from live 19fb7b1): optional `"ball"` model in the
+  detector config, hash-checked; balls then come from it alone. Not deployed; detector.json unchanged.
+Next: export ball-v2 to Core ML (tools/export.py, BALL_H/BALL_W for input size), score with
+tools/eval_run.py + tools/score.py, deploy only if it beats COCO on RCW and Stoke.
+
 ## Teams keep their kit through camera pans; ball shown on low-scoring cameras (28 November 2026)
 
 Owner (screenshot of run ef10dd16, 261122 U11 v Wolves (Game 4)): tags are lost as the camera pans
