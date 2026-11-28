@@ -19,8 +19,12 @@ player matching configs) to the MacBook at start, on any config change and on a 
 between jobs, over the node SSH key; hash-checked both sides, content-addressed store, atomic
 switch, nothing removed. Remote/Split work waits while the MacBook is out of step. Deployed while
 idle; a forced drift on the MacBook was repaired in 45 s (1.0 GB, all five models). Worker details:
-`docs/NODE_EXECUTION.md` and `docs/HANDOFF.md` in the worker repo. Not synced: action spotter and
-shirt-number reader (need their own environments on the MacBook).
+`docs/NODE_EXECUTION.md` and `docs/HANDOFF.md` in the worker repo.
+Then (owner "Yes, set them up", worker f2847e5): the action spotter and shirt-number reader run on
+the MacBook too, in `~/Football-Video-Node/v2-env` (same 192 packages as the mini's v2 env) with a
+copied T-DEED checkout; their weights are in the sync and the environment is compared by digest.
+Same-input outputs match the mini (spotter scores <= 1.8e-7; shirt numbers 24/24 identical).
+Remote shirt numbers now run on the MacBook.
 
 ## Football-trained ball model beside COCO; DEPLOYED both Macs (28 November 2026)
 
