@@ -1,3 +1,15 @@
+## MacBook follows the mini's models automatically; DEPLOYED both Macs (28 November 2026)
+
+Owner: the MacBook must always have the mini's models/weights, copied as soon as the mini updates
+them. Worker branch `codex/model-sync` (40eb3c2, record 5661b6d; on the ball-model deployment).
+The mini worker copies its model set (detector loaded at start incl. the ball model, the three
+player matching configs) to the MacBook at start, on any config change and on a 60 s drift check,
+between jobs, over the node SSH key; hash-checked both sides, content-addressed store, atomic
+switch, nothing removed. Remote/Split work waits while the MacBook is out of step. Deployed while
+idle; a forced drift on the MacBook was repaired in 45 s (1.0 GB, all five models). Worker details:
+`docs/NODE_EXECUTION.md` and `docs/HANDOFF.md` in the worker repo. Not synced: action spotter and
+shirt-number reader (need their own environments on the MacBook).
+
 ## Football-trained ball model beside COCO; DEPLOYED both Macs (28 November 2026)
 
 Owner: "Yes, build it" (download the four Roboflow Universe sets, a training package in its own

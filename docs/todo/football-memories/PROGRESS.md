@@ -1,3 +1,10 @@
+## MacBook model sync; DEPLOYED both Macs (28 November 2026)
+
+- Done: worker `model_sync` (codex/model-sync 40eb3c2) keeps the MacBook on the mini's exact
+  models automatically; live drift repair verified (45 s, 1.0 GB).
+- Next: first real Remote/Split job on the new worker; owner decision on running the action
+  spotter and shirt-number reader on the MacBook too.
+
 ## Football-trained ball model beside COCO; DEPLOYED both Macs (28 November 2026)
 
 Owner: "Yes, build it" (download the four Roboflow Universe sets, a training package in its own
