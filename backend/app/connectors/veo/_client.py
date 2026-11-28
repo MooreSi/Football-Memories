@@ -353,6 +353,27 @@ def media_download(
     return total
 
 
+# Spec 870 (owner-approved, 2026-11-28): a match's lens calibration (`render_settings`,
+# `.veo` JSON, ~2.5 KB) and follow-cam camera path (`camera_directions`, `.det` CSV, ~3.5 MB
+# an hour), both signed links on Veo's video host.
+TEXT_LIMITS = {".veo": 1_000_000, ".det": 32_000_000}
+
+
+def media_text(url: str, opener: Opener | None = None) -> bytes:
+    """One of a match's small analysis files from Veo's video host, size-capped by type."""
+    suffix = "." + urlsplit(url).path.rsplit(".", 1)[-1].lower()
+    limit = TEXT_LIMITS.get(suffix)
+    if limit is None:
+        raise CaptureError("The Veo connection only reads Veo's own match files.")
+    with _fetch(url, {}, opener, 60, (suffix,), signed=True) as response:
+        if response.status != 200:
+            raise CaptureError("Veo's match file answered in a way the app does not expect.")
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise CaptureError("Veo's match file was larger than expected; it was not kept.")
+    return bytes(data)
+
+
 IMAGE_LIMIT = 2_000_000
 
 
