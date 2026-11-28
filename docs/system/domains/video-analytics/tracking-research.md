@@ -85,15 +85,20 @@ Owner: "build the pitch keypoint model", then "mark some of our frames for the p
 - GPU gotcha: two Ultralytics trainings on the mini's MPS at once starved the first (2.7 -> 11 s per
   batch for about an hour; the first minute looked fine). Run one MPS training at a time.
 
-## Ball model trained and scored; not switched on (28 November 2026)
+## Ball model trained and scored; on beside COCO (28 November 2026)
 
 Owner: "Yes, build it". YOLO11m on the four Universe sets plus 954 in-domain tiles; full numbers in
 docs/HANDOFF.md. Through the lab's own ball path it roughly doubles the in-play ball shown on indoor
 Hudl (Wolves, match time it never trained on: 12 -> 20 of 39 frames) and ties COCO outdoors (RCW
-38 vs 38, Stoke 15 vs 14), so it failed the gate (clearly better on RCW and Stoke) and is off.
+38 vs 38, Stoke 15 vs 14), so alone it failed the gate (clearly better on RCW and Stoke). The owner
+chose the combined detector, live on both Macs since 28 November 2026 (worker a0dda70).
 - The two detectors miss different balls: the football model under-scores large close balls and
   small far ones that COCO is sure of (0.43-0.78), while COCO's low scores are flat disc cones.
-  Ball model >= 0.40 plus COCO >= 0.50 kept the best of both on all three matches.
+  Ball model >= 0.40 plus COCO >= 0.50 kept the best of both on all three matches; that is what runs
+  (`"ball"` entry with `"coco_threshold"` in the worker's detector.json).
+- Two-Mac gotcha: the MacBook handshake compared only the COCO model's hash. Anything else that
+  changes detections (here the ball model and its cuts) must be pinned in `remote-node.json` and
+  checked in the probe and the detect reply, or a Split run mixes two detectors silently.
 - Held-out gotcha: two Hudl clips of one match can overlap. Wolves c53dc2b1 (training) and
   1e923280 (test) are different files of `261122 U11 v Wolves (Game 4)` and share match time
   120-180 s (frames there differ by a mean of 2 grey levels). Check `hudl_match_id` and

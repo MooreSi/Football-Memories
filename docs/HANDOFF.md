@@ -1,8 +1,9 @@
-## Football-trained ball model: built and scored, NOT DEPLOYED, owner's call (28 November 2026)
+## Football-trained ball model beside COCO; DEPLOYED both Macs (28 November 2026)
 
 Owner: "Yes, build it" (download the four Roboflow Universe sets, a training package in its own
 environment, score on held-out matches before switching on). Gate given to the owner: it goes live
-only if it clearly beats the current detector on RCW and Stoke. It does not (ties), so it is off.
+only if it clearly beats the current detector on RCW and Stoke. Alone it does not (ties); the owner
+chose "Build combined": ball model >= 0.40 plus COCO's own balls >= 0.50.
 - Everything lives outside Git in `~/Football-Ball-Model/` (datasets/raw: football-ball-detection v4
   CC BY 4.0, futsal-ball-detection v4 CC BY 4.0, veo-football-detection v14 MIT, football-players-
   detection v20 CC BY 4.0; `.venv`: python 3.12, torch 2.7.0, ultralytics 8.4.219 with sync=False,
@@ -25,11 +26,19 @@ only if it clearly beats the current detector on RCW and Stoke. It does not (tie
   12 / 20 / 19; RCW 38 / 38 / 39; Stoke 15 / 14 / 14 (wrong 3 / 1 / 4, missed 4 / 8 / 4).
   Indoor Hudl roughly doubles; outdoor ties.
 - Cost: detector 183 -> 242 ms per frame on the mini.
-- Worker: branch `codex/ball-model` d9b570a (from live 19fb7b1): optional `"ball"` model,
-  hash-checked; balls then come from it alone. The "both" rule is not built. detector.json
-  unchanged on both Macs.
-Next, owner's call: switch on with the "both" rule (worker change, test first; then the worker
-deploy route), or hold and add outdoor tiles (large close balls, small far balls) and retrain.
+- Worker: branch `codex/ball-model` a0dda70 (on live 19fb7b1 + 357cf9e): `"ball"` entry with
+  `"coco_threshold"` keeps COCO's sure balls beside the model, one report per ball. The MacBook
+  handshake pinned only the COCO hash, so a node without the ball model would have mixed COCO-only
+  balls into Split: the ball model and both cuts are now in the probe, readiness, detect task and
+  reply. Tests red first; 387 pass. The built detector on the held-out frames: in-play ball found
+  in 89 of 151 frames, 60 false (COCO 76, 91).
+- DEPLOYED (worker 767d691 has the record): model on both Macs, `"ball"` in both detector.json,
+  `ball_model` in the mini's remote-node.json (all with `.before-ball` backups), code digest
+  d20312ce... on both, fresh heartbeat local and remote ready. Real Split check on a 10 s Wolves
+  clip: reply accepted, 20 of 21 frames with identical balls; a COCO-only mini refuses it.
+- Applies to new analyses only: existing runs keep their COCO balls until analysed again.
+Next: a real job through the app on the new detector; outdoor tiles (large close balls, small far
+balls) for a retrain.
 
 ## Teams keep their kit through camera pans; ball shown on low-scoring cameras (28 November 2026)
 
