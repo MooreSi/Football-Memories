@@ -498,6 +498,11 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   and referee/"not a player" kits still never decide by colour (black also fits coats). After: right
   98.2%, wrong 0.7% (window 1); second window b0546a36 right 96.6% with its 29 labels, and 95.9% with
   no labels and only the kits remembered from window 1 (same match title), so teaching transfers.
+- A pale shade of a colourful kit never decides this way. First version did: on 261116 RCW v RMC (low
+  sun) Kidderminster orange learned a near-white second shade [189,133,135] and sunlit RCW yellow reads
+  near white too, so wrong players went 1 -> 7 of 46 on the frozen spec 760 audit. With the guard, the
+  spec 760 audits of RCW v CG, RCW v RMC and the Veo trial score exactly as before (the old result
+  folders under runtime/ still match those audits track for track; kept labels in kept-learning/).
 - Gotcha: a derived run copies its parent's review only when it is created. An outline accepted on the
   parent later (e898f56e) never reached its shirt-number child (b0546a36), where the labels were made;
   without it the neighbouring court's players were shown and 18-35% of them took one of our teams.
