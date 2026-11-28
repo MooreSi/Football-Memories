@@ -11,6 +11,9 @@ and timestamp".
 - Video Lab run picker: each run reads "<name> · 28 Nov 2026, 08:04 · <length> · <id> · <state>"
   (local time, from the job's `created_at`; none shown when a run has no time). Test red first.
 Verification: frontend 1258 pass, build. Backend, gateway, worker unchanged.
+RELEASED: main e74fe68 (= 8db4f75 + this; 1249 pass, build there; captures idle). Updater built it;
+only the admin library moved with `_move` (release rule); families take it in their own auto-update
+round. Admin web/backend/capture on e74fe68, backend 200, bundle has the time label.
 
 ## Archived runs and the trial run deleted too (28 November 2026)
 
