@@ -487,8 +487,19 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   the match checked (keys include `render_type`, `url`, `height`, `mime_type`,
   `bit_rate`). The URL is `https://c.veocdn.com/...mp4`, no query string, served
   by CloudFront with **no cookie or header**; Range answers 206 with
-  `Content-Range`; one 1080p match was ~903 MB. Which `render_type` values exist is
-  not confirmed: `_parse.best_video` prefers `standard`, else the first available.
+  `Content-Range`; one 1080p match was ~903 MB. `_parse.best_video` prefers
+  `standard`, else the first available.
+- **Render types (Veo's public web-app code, read signed out 2026-11-28):** the video
+  schema is `{render_type, url, mime_type, width, height, render_settings, thumbnail}`.
+  `standard` is the follow-cam; `panorama` is the whole-pitch "Interactive mode" view,
+  also an `video/mp4` entry (Veo's player picks it with
+  `render_type === "panorama"`). `listVideos` accepts a `render_type` filter. A
+  match carries `has_panorama_video`, `panorama_video_availability` (one value is
+  `restoring`) and `is_requesting_panorama_video_restore`, so the panorama can be
+  archived and need a restore on Veo (a write: not ours to ask for). Not yet seen on
+  the owner's account: the panorama's width/height, file size, and what the
+  `render_settings` string holds (probably the player's projection settings, which
+  would mean the MP4 is not a flat view and needs unwarping before analysis).
   The URL is a working link to the footage, so it is kept in memory only
   (`VeoConnection._videos`), never in `library.json`, a message or a log.
 - Watch/download (spec 260): `_client.media_range` (Range, at most 8 MiB, no
