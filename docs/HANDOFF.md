@@ -1,3 +1,13 @@
+## Merged branches deleted (28 November 2026)
+
+Owner: "delete the merged branches". 27 app branches removed from GitHub: 20 fully merged and 7
+release (`-deploy`) branches whose code is in main (only handoff-note commits were left). Tips,
+restorable with `git push origin <sha>:refs/heads/<name>`: codex/admin-grouped-tournaments-preview ca138dc; codex/admin-player-lab e6b2023; codex/analytics-archive-deploy 01e4cb5; codex/encode-progress-deploy 29f6b26; codex/estimated-player-minutes 0ee9991; codex/goal-pitch-deploy e659405; codex/hudl-analysis-init-deploy 17bda1d; codex/keeper-attribution 70bbc49; codex/match-player-stats 3aa8ee8; codex/player-action-profile-ui 9cc446e; codex/player-goals-offsides e27c6b7; codex/player-individual-actions 49b5820; codex/player-label-filter 2f81736; codex/player-record-stats f92f80d; codex/position-player-performance 23b19b5; codex/reel-seek-deploy 584c895; codex/restyle-usage-deploy 9429c6e; codex/season-performance 2cbd4e7; codex/separate-player-lab-tab 552b65e; codex/shared-login-investigation 00d54e7; codex/team-kits c12ab55; codex/tournament-library 2669f8a; codex/tournament-release 8e95438; codex/tournament-report-release 33cea20; codex/training-names-deploy 5755a12; codex/veo-incremental-check 6a67f81; crests/junior-grassroots-hub 6138b56.
+Local copies kept where a worktree has them checked out. Left: main, codex/local-video-analytics
+(46 commits, conflicts with main), codex/veo-analytics-research (2 doc commits),
+codex/veo-incremental-refresh (a Veo cache fix that may be superseded by main's Veo checks).
+Worker repo: codex/model-sync merged into codex/local-pipeline (8f3e4ca), 14 branches deleted.
+
 ## Veo looks for new matches every three hours (28 November 2026)
 
 Owner: "I refreshed the Veo but it hasn't displayed the new game" (261122 RCW vs Leamington).
