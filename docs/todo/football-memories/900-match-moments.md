@@ -125,6 +125,10 @@ halves. `match-moments-v1` (a18ae13 code; thresholds shot 0.9, goal 0.3, out of 
 
 ## Limits (say these with any number)
 - One match, one camera, one pitch: held-out windows of the same match, not other matches.
+  First unseen-match check (29 Nov, v2, the 3-min TFA Lions window above, RCW's yellow as own):
+  F1 0.20 on kind, 0.10 with team against Veo's 10 events there (shot 1 of 2, goal kick 1 of 1,
+  out of play 0 of 4; two goals and two kick-offs Veo does not have). Ten events is a small test,
+  but it says the model does not carry over to another match yet.
 - Veo's events are Veo's own AI, not ground truth. Veo logs about half the throw-ins it shows, so
   throw-ins cannot align well; shots versus out-of-play is Veo's judgement (15 of the spurious
   shots sit on a Veo out-of-play).

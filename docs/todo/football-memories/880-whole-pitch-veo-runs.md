@@ -280,4 +280,11 @@ path files, and range reads of both renders (about 1 GB per window). Nothing on 
       of on-pitch follow-cam people linked (spec 900 records the runs)
 - [x] browser: Video Lab on a real Leamington whole-pitch window through a read-only stand-in for
       the lab API, desktop and 375 px (no sideways scroll), the switch keeps the moment
-- [ ] real-account check: not done (needs the owner's yes; reads about 1 GB from Veo per window)
+- [ ] real-account check: a first app-prepared window exists (job 53b97e88, 260928 RCW vs TFA
+      Lions, 3 min from 20:00, Split, created 29 Nov 15:22) and FAILED in the worker: "The follow-cam
+      frame rate is not the camera file's". The clip is right (5395 frames evenly at 30000/1001); the
+      capture container's FFmpeg leaves the last frame without a duration, so frames / duration
+      read 29.976. Fixed in worker 3ba9b5e (deployed both Macs 29 Nov ~16:30). A scratch copy of
+      the job (`runtime/align-tfa-repro`, Local) then completed: camera check median 1.53 px, worst
+      1.76 px, corners 7.3 px (Leamington 1.48 px). The live job stays failed: run it again from
+      Video Lab to get it in the app.

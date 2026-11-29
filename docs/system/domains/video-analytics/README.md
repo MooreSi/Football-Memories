@@ -634,6 +634,12 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   no better, but training on each window twice (sampled and 10/s ball) and running on the sampled
   ball lifted held-out alignment to 0.754 / 0.726 (v2). A model records its feature list and refuses
   to load under a different one, so feature changes ship with a retrained model.
+- Gotcha (first app-cut whole-pitch window, job 53b97e88): the capture container's FFmpeg leaves the
+  last frame of a passthrough cut without a duration, so the clip lasts frames - 1 frame times and
+  the engine's frames / duration rate reads 29.976 for 29.970. Frame times come from the decoder,
+  so only whole_pitch's rate check used it; it now accepts either duration (worker 3ba9b5e).
+- On another match (TFA Lions, 3 min) v2 scored F1 0.20 / 0.10: trained on one match it has learnt
+  that match, not football in general. More matches are needed before trusting it elsewhere.
 
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 

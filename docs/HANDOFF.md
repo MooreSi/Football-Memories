@@ -1,3 +1,19 @@
+## First app-cut whole-pitch window fixed; first unseen-match check of match moments (29 November 2026)
+
+- Job 53b97e88 (260928 RCW vs TFA Lions, 3 min, Split, 15:22) failed with ValueError (the worker
+  stores only the type). Reproduced on a scratch copy (`runtime/align-tfa-repro`, Local, live models):
+  "The follow-cam frame rate is not the camera file's". The clip is right; the capture container's
+  FFmpeg leaves the last frame without a duration (frames / duration = 29.976 for 29.970). Worker
+  3ba9b5e accepts either duration at the camera file's rate (a 25 fps clip is still refused); test
+  seen failing. DEPLOYED both Macs: coordinator 3ba9b5e + kickstart; MacBook `src.fe5370d` backup,
+  veo_pitch.py copied, code digest 7bc95b2d... on both, remote_ready true.
+- The scratch rerun completed (camera check 1.53 px median, corners 7.3 px). The live job is still
+  failed: the owner can run it again from Video Lab.
+- Match moments v2 on that window (unseen match; RCW's yellow as own): F1 0.20 kind, 0.10 with team
+  against Veo's 10 events. Two phantom goals and kick-offs, RCW's shot given to the opponent. The
+  model has learnt Leamington, not football in general: [owner decision 022](owner-decisions/022-match-moments-training-matches.md)
+  (more Veo matches) is now the blocker, recorded with this result.
+
 ## Match moments model v2 (spec 900): DEPLOYED (29 November 2026)
 
 Continuing the owner's goal (app moments aligned with Veo's on RCW vs Leamington).

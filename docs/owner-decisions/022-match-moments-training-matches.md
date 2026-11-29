@@ -13,7 +13,10 @@ more of your Veo matches to train on, and which ones?
   trained on half the match it scores 0.60, on four fifths 0.74, and v2's gain came from feeding
   each window twice (with a denser ball). Other ideas on Leamington alone (extra signals,
   ensembles) stayed within seed noise.
-- A second match is also the only real test of how well it works on games it has not seen.
+- A second match is also the only real test of how well it works on games it has not seen. The
+  first such test (29 Nov: the 3-minute TFA Lions window you prepared, already on this Mac, no new
+  Veo read) went badly: F1 0.20 on kind, 0.10 with team. On its own match it is good; on another it
+  is not yet usable. More matches is what fixes that.
 - Veo reads, read only: each match's whole-pitch video (panorama render, about 3.7 GB for an hour)
   plus two small files (calibration, camera path). Its follow-cam too (about 2.1 GB) unless the
   match is already saved in the library. Nothing on Veo changes.

@@ -1,3 +1,13 @@
+## Whole-pitch frame-rate check fixed (worker 3ba9b5e); DEPLOYED both Macs (29 November 2026)
+
+Job 53b97e88's failure reproduced on a scratch copy with the full traceback, then fixed. Verification
+(real commands): new test seen failing against the old check and passing after; a 25 fps guard test
+(passed before and after, by design); worker `.venv/bin/python -m pytest -q` exit 0; `ruff check` and
+`ruff format --check` clean. Deploy: coordinator detached at 3ba9b5e, kickstart; MacBook copy, code
+digest 7bc95b2d... on both, remote_ready true. Scratch rerun of the job (Local) completed. First
+unseen-match score of match moments v2: F1 0.20 / 0.10 on that window (10 Veo events). Not done:
+the live job re-run (owner's own run).
+
 ## Match moments model v2, spec 900; DEPLOYED both Macs (29 November 2026)
 
 Worker main fe5370d (`last_touch` feature; `train-moments --dense-ball`), model
