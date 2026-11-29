@@ -268,3 +268,27 @@ export function sidelineByPitch(doc: PeopleDoc, pitch: PitchLink[], size: { leng
   return new Set([...tally].filter(([, [seen, out]]) => seen >= SIDE_SEEN && out / seen >= SIDE_SHARE).map(([key]) => key));
 }
 
+const BAND_M = 4, STILL_M = 4, STAND_S = 8;
+
+/**
+ * Follow-cam runs with a pitch on the ground: a person followed for STAND_S or more whose middle
+ * place is within BAND_M of the far touchline (or beyond it) and who stays within STILL_M of it
+ * nine-tenths of the time is sideline: no label needed. On NL vs Boldmere dca3fdc1 this is 33 of the owner's 57
+ * labelled sideline people and none of their 24 labelled players, keepers and referee (without the
+ * time bar: 52 and none, but a winger who pauses by the line would count). `paths` are per person,
+ * in pitch metres (x along, y from the near touchline).
+ */
+export function sidelineByStillness(paths: Map<number, { time_s: number; x: number; y: number }[]>, size: { width_m: number }): Set<number> {
+  const out = new Set<number>(), middle = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
+  for (const [key, path] of paths) {
+    if (key < IDENTITY_KEY || path.length < 2 || path[path.length - 1].time_s - path[0].time_s < STAND_S) continue;
+    const mx = middle(path.map(p => p.x)), my = middle(path.map(p => p.y));
+    // The far touchline only: the camera stands on the near one, where the people in view are players
+    // (NL vs Boldmere: our number 8 waiting by the near line was the one player this rule took).
+    if (my < size.width_m - BAND_M) continue;
+    const away = path.map(p => Math.hypot(p.x - mx, p.y - my)).sort((a, b) => a - b);
+    if (away[Math.floor(0.9 * (away.length - 1))] < STILL_M) out.add(key);
+  }
+  return out;
+}
+

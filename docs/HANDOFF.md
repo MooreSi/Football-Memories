@@ -22,6 +22,9 @@ Full account, numbers and what was ruled out: [spec 930](todo/football-memories/
   355 -> 650, four audited frames 48 of about 50 on-pitch people right and 0 on the wrong team
   (assistant audit, not owner truth). TFA Lions whole-pitch, real end-to-end scratch run: pitch
   tracks 548 -> 145; follow-cam detections of a person followed a minute or more 13% -> 41%.
+- Follow-cam runs with no labels: people standing by the far touchline for 8 s or more are sideline
+  on their own (NL vs Boldmere: 3,383 detections with zero labels; none of the owner's labelled
+  players flagged; near touchline excluded after it took our number 8).
 - Ball: a spare-ball rule was tried and reverted (it also dropped real sightings); nothing shipped.
   The detector is the limit; training data from the owner's footage is the next step.
 - For the owner to do: open an older run and press "Update people" (new run, labels carry over),

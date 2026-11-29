@@ -14,7 +14,7 @@ import { ballPath, pitchSource, sidelineTracks, trackPaths } from "./livePitch";
 import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } from "./analyticsTags";
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
-import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, type PeopleDoc, type PitchLink } from "./identityLayer";
+import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, type PeopleDoc, type PitchLink } from "./identityLayer";
 
 /**
  * The Video Lab's own decisions as plain functions: the page calls them inside its memos, and the
@@ -155,6 +155,11 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   }
   if (i.pitch?.length && i.pitchSize) for (const key of sidelineByPitch(i.people, i.pitch, i.pitchSize)) {
     if (!layer.byKey.has(key)) verdicts.set(key, { team: null, role: "other", source: "model", confidence: 0.85 });
+  }
+  // Follow-cam runs with a pitch on the ground: people who stand by a touchline for many seconds.
+  const ground = !i.pitch?.length && camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, review?.pitch_size ?? ASSUMED_PITCH) : null;
+  if (ground) for (const key of sidelineByStillness(trackPaths(rekeyRows(rows ?? [], layer.index), ground), review?.pitch_size ?? ASSUMED_PITCH)) {
+    if (!layer.byKey.has(key) && !verdicts.has(key)) verdicts.set(key, { team: null, role: "other", source: "model", confidence: 0.7 });
   }
   const inner = kitTimeline(inSpace(rekeyRows(shown, layer.index), space), kits, layer.labels, verdicts, onPitch);
   return identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people);

@@ -124,6 +124,17 @@ identity length, ball shown on the match ball.
 - Match moments (model v3, trained on the old tracker's tracks) on TFA Lions old vs new tracks:
   12 vs 11 moments, kinds matched to Veo's within 3 s 5 vs 4 of 10 (one shot no longer flagged).
 
+### Sideline people with no labels, follow-cam runs (29 November 2026)
+- `sidelineByStillness`: a person followed for 8 s or more whose middle place is within 4 m of the
+  far touchline (or beyond it) and who stays within 4 m of it nine-tenths of the time is sideline.
+  NL vs Boldmere against the owner's labels: 33 of 57 labelled sideline people and none of the 24
+  labelled players, keepers and referee. Without the 8 s bar it caught 52 and still none, but a
+  winger pausing by the line would count. Far side only: with both touchlines it took our number 8
+  waiting by the near line (33 detections); the camera stands on the near side.
+- With none of the owner's labels the lab now marks 3,383 of the run's 14,414 detections sideline
+  (0 before; 4,697 with all 89 labels); one frame looked at: the far-touchline group grey, every
+  on-pitch player left for the kit decision. With the labels nothing changes (0 detections differ).
+
 ### Part D, ball: tried, not shipped
 - Rule tried in the lab: a ball that turns up again at one spot off the pitch (3 sightings over
   8 s) is a spare. On NL vs Boldmere it removed the ball beyond the fence, and with it about a

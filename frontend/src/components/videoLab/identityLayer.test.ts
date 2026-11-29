@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, isPeopleDoc, joinByPitchTracks, rekeyRows, sidelineByPitch, type PeopleDoc } from "./identityLayer";
+import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, isPeopleDoc, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, type PeopleDoc } from "./identityLayer";
 import type { Assignment, TrackLabel } from "./labTypes";
 import type { TeamTimeline } from "./kits";
 
@@ -202,5 +202,21 @@ describe("sidelineByPitch (whole-pitch runs)", () => {
   });
   it("says nothing about a person the panorama barely linked", () => {
     expect(sidelineByPitch(base, [{ id: 41, samples: [at(1, 8, 30, 49), at(2, 8, 30, 49)] }], size).size).toBe(0);
+  });
+});
+
+describe("sidelineByStillness (follow-cam runs)", () => {
+  const size = { length_m: 73, width_m: 46 };
+  const stand = (x: number, y: number, seconds: number) => Array.from({ length: seconds * 3 }, (_, i) => ({ time_s: i / 3, x: x + (i % 2) * 0.4, y }));
+  const run = (y: number, seconds: number) => Array.from({ length: seconds * 3 }, (_, i) => ({ time_s: i / 3, x: 10 + i * 1.5, y }));
+  it("someone who stands by the far touchline for many seconds is sideline; players are not", () => {
+    const paths = new Map([
+      [IDENTITY_KEY + 1, stand(30, 47, 20)],   // a parent beyond the far touchline
+      [IDENTITY_KEY + 2, stand(30, 23, 20)],   // a keeper-like figure standing in midfield
+      [IDENTITY_KEY + 3, run(44, 10)],         // a winger running down the line
+      [IDENTITY_KEY + 4, stand(50, 45, 4)],    // a full-back who pauses by the line for four seconds
+      [IDENTITY_KEY + 5, stand(12, 1, 30)],    // our player waiting by the near touchline, beside the camera
+    ]);
+    expect([...sidelineByStillness(paths, size)]).toEqual([IDENTITY_KEY + 1]);
   });
 });
