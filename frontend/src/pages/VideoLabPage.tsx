@@ -37,6 +37,7 @@ import { buildMoments, filterMoments, type Filter } from "../components/videoLab
 import { rememberKits } from "../components/videoLab/kits";
 import { ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labCamera, labKits, labOffPitch, labPanorama, labRows, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
+import { isMatchMoments, momentsAsAnalytics } from "../components/videoLab/matchMoments";
 import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../components/videoLab/labTypes";
 
 type Sample = { id: string; label: string; duration_s: number; source_offset_s: number };
@@ -89,6 +90,8 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   const dense = useJobFile(job.id, "dense_tracks.json", has("dense_tracks.json"), isDense);
   const shirtReads = useJobFile(job.id, "jersey_candidates.json", has("jersey_candidates.json"), isShirtCandidates);
   const motion = useJobFile(job.id, "camera_motion.json", has("camera_motion.json"), isCameraMotion);
+  // App spec 900: a whole-pitch run's match moments model (unconfirmed suggestions trained on Veo's events).
+  const matchMoments = useJobFile(job.id, "match_moments.json", has("match_moments.json"), isMatchMoments);
   const calibrationBenchmark=useJobFile(job.id,"pitch_calibration_benchmark.json",has("pitch_calibration_benchmark.json"),isCalibrationBenchmark);
   const atlas=has("pitch_atlas.json")&&has("pitch_atlas.jpg");
   const panorama=useJobFile(job.id,atlas?"pitch_atlas.json":"pitch_panorama.json",atlas||(has("pitch_panorama.json")&&has("pitch_panorama.jpg")),isPanorama);
@@ -129,8 +132,11 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, camera), [dense.data, detections.data, assignments.data, camera]);
   const [showBall, setShowBall] = useState(true);
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
-  const analytics = useMemo(() => labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame: { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }, timeline }),
-    [allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline]);
+  // A whole-pitch run with a match moments model gives its moments instead (teams by the kit you taught).
+  const ownKit = useMemo(() => kits.find(k => k.team === "own" && k.role === "player")?.lab, [kits]);
+  const analytics = useMemo(() => matchMoments.data ? momentsAsAnalytics(matchMoments.data, ownKit)
+    : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame: { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }, timeline }),
+    [matchMoments.data, ownKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline]);
   const moments = useMemo(() => buildMoments({ veo: veo.data, suggestions: suggestions.data, review, teams, analytics }), [veo.data, suggestions.data, review, teams, analytics]);
   const visible = useMemo(() => filterMoments(moments, filter), [moments, filter]);
   const current = cursor !== null ? visible[cursor] ?? null : visible.find(m => Math.abs(m.time - at) <= LEAD) ?? null;

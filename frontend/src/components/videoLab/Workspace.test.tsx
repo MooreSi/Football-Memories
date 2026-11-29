@@ -31,6 +31,7 @@ function serve(artifacts = FULL) {
     if (url.endsWith(`/jobs/${"b".repeat(32)}`)) return Response.json({ id: "b".repeat(32), state: "queued", progress: 0 });
     if (url.endsWith("/review")) return Response.json({ revision: 0, source_sha256: sha, events: [], identities: [], reviewed_intervals: [], review_complete: false });
     if (url.endsWith("veo_tags.json")) return Response.json({ events: [{ id: "veo-team-1", type: "corner", side: "own", time_s: 10 }], highlights: [] });
+    if (url.endsWith("match_moments.json")) return Response.json({ version: 1, label_origin: "analytics_model", model_sha256: "c".repeat(64), kits_ab: [[150, 175], [137, 97]], own_ref_ab: [150, 175], moments: [{ type: "SHOT", side: "own", time_s: 25, source_time_s: 770, score: 0.8, rule: null, label_origin: "analytics_model", confirmed: false }] });
     if (url.endsWith("event_suggestions.json")) return Response.json([{ id: "tdeed-pass-1", type: "pass", time_s: 20, score: 0.7, actor_candidates: [{ track_id: 2, evidence: "ball_nearest", distance: 0.2 }] }, { id: "tdeed-drive-2", type: "drive", time_s: 30, score: 0.6, actor_candidates: [] }]);
     if (url.endsWith("team_assignments.json")) return Response.json({ image_width: 1920, image_height: 1080, observations: [{ track_id: 2, time_s: 0, team_id: null, role: "unknown", image_box: [0.1, 0.1, 0.2, 0.4] }] });
     if (url.endsWith("track_appearance.json")) return Response.json({ groups: [{ id: 0, size: 2, colour_hex: "#ff0000", examples: [2, 3] }], tracks: [{ track_id: 2, group: 0, start_s: 0, end_s: 40, thumb: 0, v: [1, 0], kit: [150, 170, 150] }, { track_id: 3, group: 0, start_s: 0, end_s: 40, thumb: 1, v: [1, 0], kit: [150, 170, 150] }], sprite: { file: "track_thumbs.jpg", cols: 50, w: 32, h: 64 } });
@@ -159,4 +160,12 @@ it("records the analysed video with progress and can be cancelled without saving
     expect(await within(downloads).findByText(/Export cancelled\. Nothing was saved\./)).toBeInTheDocument();
     expect(within(downloads).getByRole("button", { name: "Export analysed video" })).toBeEnabled();
   } finally { if (!had) delete proto.captureStream; }
+});
+
+
+it("a whole-pitch run's match moments model shows its moments in the rail as pitch analytics (app spec 900)", async () => {
+  serve([...FULL, "match_moments.json"]); renderWithProviders(<VideoLabPage />);
+  const rail = await screen.findByRole("complementary", { name: "Match moments" });
+  await userEvent.click(await within(rail).findByRole("button", { name: /shot/i }));
+  expect(played).toHaveBeenLastCalledWith(22);
 });

@@ -16,6 +16,8 @@ export const ANALYTICS_TYPES = [
   "possession", "contested_possession", "ball_out_of_play", "throw", "goal_kick", "corner", "free_kick",
   "defensive_third_entry", "midfield_third_entry", "attacking_third_entry", "penalty_area_entry",
   "pass", "cross", "chance", "on_target", "goal",
+  // App spec 900: kinds only the match moments model gives (matchMoments.ts).
+  "kick_off", "shot", "foul", "penalty",
 ] as const;
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
 export type AnalyticsTag = { id: string; type: AnalyticsType; team: Team | null; time_s: number; end_s: number; track_id: number | null; evidence: string };

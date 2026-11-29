@@ -1,0 +1,49 @@
+import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
+
+/* App spec 900: match moments a whole-pitch Veo run's model suggested (the worker's
+ * match_moments.json): Veo-style events (kick-off, shot, goal, out of play, restarts) with the team,
+ * spotted from every player's pitch position, the ball and Veo's camera path by a model trained on
+ * Veo's own match events. Always unconfirmed suggestions, shown as pitch analytics, never as Veo tags.
+ *
+ * Teams: the worker learns the two kits of the window. When it was given the kit you taught
+ * (own_ref_ab) its "own" is our team; otherwise its "own" is only its first kit (kits_ab[0]), so the
+ * page maps the teams by the kit you taught here, and with none taught shows no team. */
+export type MatchMoment = { type: string; side: "own" | "opponent"; time_s: number; source_time_s: number; score: number; rule: string | null; label_origin: string; confirmed: boolean };
+export type MatchMoments = { version: number; label_origin: string; model_sha256: string | null; kits_ab: number[][] | null; own_ref_ab: number[] | null; moments: MatchMoment[] };
+
+const KINDS: Record<string, AnalyticsType> = {
+  "KICK OFF": "kick_off", SHOT: "shot", GOAL: "goal", "OUT OF PLAY": "ball_out_of_play", "GOAL KICK": "goal_kick",
+  "CORNER KICK": "corner", "THROW IN": "throw", FOUL: "foul", "FREE KICK": "free_kick", "PENALTY KICK": "penalty",
+};
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+export function isMatchMoments(value: unknown): value is MatchMoments {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Partial<MatchMoments>;
+  return typeof v.version === "number" && Array.isArray(v.moments) && v.moments.every(m =>
+    !!m && typeof m.type === "string" && (m.side === "own" || m.side === "opponent") && finite(m.time_s) && finite(m.score));
+}
+
+/** Which of the file's kits is ours: the file's own word when it was given a taught kit, else the
+ * kit nearer (in a, b) the one you taught; null when neither is known. */
+function ourKitIndex(file: MatchMoments, ownKit?: number[]): 0 | 1 | null {
+  if (file.own_ref_ab) return 0;
+  if (!ownKit || ownKit.length < 3 || !file.kits_ab || file.kits_ab.length < 2) return null;
+  const [, a, b] = ownKit;
+  const d = file.kits_ab.map(([ka, kb]) => Math.hypot(a - ka, b - kb));
+  return d[0] <= d[1] ? 0 : 1;
+}
+
+export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[]): AnalyticsTag[] {
+  const ours = ourKitIndex(file, ownKit);
+  const team = (side: "own" | "opponent") => ours === null ? null : (side === "own") === (ours === 0) ? "own" : "opponent";
+  return file.moments.flatMap((m, i) => {
+    const type = KINDS[m.type];
+    if (!type) return [];
+    return [{
+      id: `moment-${type}-${i}-${Math.round(m.time_s * 100)}`, type, team: team(m.side), time_s: m.time_s, end_s: m.time_s, track_id: null,
+      evidence: `Match moments model, ${Math.round(m.score * 100)}%${m.rule ? ` (${m.rule} rule)` : ""}: trained on Veo's match events, unconfirmed`,
+    }];
+  });
+}
