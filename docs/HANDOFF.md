@@ -1,3 +1,26 @@
+## Branches tidied across the three repositories (29 November 2026)
+
+Owner: "everything should just be in main ... review what you can merge safely without destroying
+any work ... tidy it all up".
+- App (this repo): codex/veo-incremental-refresh 1174634 and codex/veo-analytics-research 208f449
+  deleted after tagging them `archive/veo-incremental-refresh` and `archive/veo-analytics-research`
+  (annotated tags on GitHub, not merged). The first is spec 380's refresh cache reuse, superseded by
+  spec 460 (6a67f81), which deliberately keeps manual Refresh a full re-read. The second's crest code
+  is already in main (70433b2); the rest is the 23 Nov Veo/AWS research doc and draft spec 540.
+- Left on GitHub: main; codex/training-team-setup (spec 890 draft, a session was working on it today);
+  codex/local-video-analytics (65 ahead of main, 19 behind; a session had uncommitted Video Lab work on
+  it today). Besides ~45 record commits and specs 870/880 it holds four code commits never released to
+  main: b7ddd6d (player stats: share of clips per team phase), eb9c98e (count every repeat of an action
+  label, five more action stats), 8e14bd3 (tag label census) and 222b675 (Veo panorama sources). Merging
+  it releases those to every family, so it needs the owner's go-ahead and the session to finish first.
+- Gateway (football-memories-frontend): codex/delete-runs (the live gateway image) and
+  codex/run-placement merged into main 58344d2 (gateway 585 passed, updater 25); the other 15 branches
+  deleted, all contained in main. Only main remains. Its HANDOFF lists the tips.
+- Worker (Football-Video-Analytics): `codex/local-pipeline` renamed to `main` (now the default);
+  three contained branches deleted. Left: codex/whole-pitch-runs (spec 880, active) and
+  codex/veo-detector-draft (conflicts with main in teams.py; owner to decide). Its HANDOFF lists the tips.
+- Local clones: merged local branches without a worktree deleted; worktrees and their branches untouched.
+
 ## Docker restarted, share leftovers cleared; run picker shows when each run was made (28 November 2026)
 
 Owner: "restart docker and clear the leftover files, also next to the analysis run name add in a date
