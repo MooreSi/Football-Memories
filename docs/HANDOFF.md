@@ -1,3 +1,16 @@
+## Video Lab says which runs saw the whole pitch (29 November 2026)
+
+- Owner: the Whole pitch toggle "disappeared" on NL vs Boldmere. Not a regression: both windows
+  (dca3fdc1 16:21, 21543618 16:41) went out without the Whole pitch tick. The admin capture's ticket
+  folders have no `panorama.mp4`/`veo_camera.json` for them (RCW vs TFA Lions at 15:21 does), and the
+  clips start on whole seconds (a whole-pitch cut snaps to Veo frames). Same web and helper build for
+  all three. To get it, analyse the window again with the tick on.
+- On main: the run list adds "whole pitch" or "follow-cam only" to each finished Veo run; a
+  follow-cam-only Veo run says so above the video, with how to get the whole pitch. Hudl runs,
+  unfinished runs and follow-on steps carry no label. Frontend only; released by the updater.
+- Still open: [owner decision 020](owner-decisions/020-whole-pitch-by-default.md) (tick by default).
+  The tick starts unticked on each page load and clears when you switch to Training and back.
+
 ## Spec 920: Video Lab windows from Hudl's extra-wide angle (29 November 2026)
 
 - Owner: "capture the ExtraWideTactical angle for matches where this is available for improved

@@ -666,3 +666,17 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   because the handle layers read the SVG's on-screen box; handle sizes and arrow-key steps are divided
   by the zoom. A pan starts only after 4 px so clicks and edge double-clicks still reach the layers.
 
+
+## Run labels: whole pitch or follow-cam only (29 November 2026)
+
+- A run is whole-pitch when it has both `veo_geometry.json` and `pitch_tracks.json` (the page's
+  `wholePitch`); the Follow-cam / Whole pitch toggle also needs `panorama_view.mp4` and a geometry
+  file that validates. The run list and a note above the video now say which a Veo run is.
+- Gotcha: `veo_tags.json` does not mark a Veo run; Hudl runs write the same file. The gateway names
+  imported samples `<source>-<job id>` (`video_analytics_veo.py`), so a `veo-` sample id is the Veo
+  test. Published scratch runs (`veo-leamington-whole-w1`) keep it too.
+- Gotcha: the picker's Whole pitch tick starts unticked on every page load and clears when the
+  Analysis tab unmounts (Training and back). NL vs Boldmere (29 Nov) went out twice without it and
+  read as "the toggle disappeared". How to tell after the fact: the helper's ticket folder
+  (`/data/.veo-account/analysis/<ticket>` in the capture container) has `panorama.mp4` and
+  `veo_camera.json` only for whole-pitch cuts, and the sample record carries `veo_calibration`.

@@ -1,3 +1,17 @@
+## Video Lab run labels: whole pitch or follow-cam only (29 November 2026)
+
+| Task | Status |
+|---|---|
+| Diagnose NL vs Boldmere's missing toggle (tick off; helper tickets show no panorama) | done |
+| Run list label and follow-cam-only note above the video (`VideoLabPage.tsx` `runView`) | done, 3 tests, each seen failing |
+
+Verification: frontend `npm test` 232 files / 1331 tests passed, typecheck and build OK (rerun on
+top of 33d683f). Backend not run: no backend file changed. Browser: read-only harness over the real
+runtime runs (no POSTs, review saves in memory), Vite hosted mode at 1440 and 375 wide: NL vs
+Boldmere both "follow-cam only" with the note and no toggle; the four published Leamington runs
+"whole pitch" with the toggle and no note; Hudl and follow-on runs unlabelled; no page overflow at
+375. Not looked at signed in on the hosted admin page.
+
 ## Spec 920: Hudl extra-wide angle for Video Lab windows (29 November 2026)
 
 | Task | Status |

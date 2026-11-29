@@ -50,3 +50,28 @@ it("shows when each run was made, next to its name, in local time",async()=>{
  // A run without a recorded time shows no invented one.
  expect(within(picker).getByRole('option',{name:/^Riverside vs Northgate · 10 min · bbbbbbbb/})).toBeInTheDocument();
 });
+it("says which finished Veo runs saw the whole pitch; other runs say nothing about it",async()=>{
+ // Owner, 29 Nov 2026: a Veo run analysed without the Whole pitch tick looked the same as one with it.
+ const failed="a".repeat(32),whole="b".repeat(32),follow="c".repeat(32),hudl="d".repeat(32),child="e".repeat(32);
+ const veoFiles=['sample.mp4','summary.json','veo_tags.json'];
+ vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+  if(url.endsWith('/samples'))return Response.json([{id:'veo-match-a',label:'Riverside vs Northgate',duration_s:600},{id:'hudl-match-b',label:'City vs Town',duration_s:300}]);
+  if(url.endsWith('/jobs'))return Response.json([
+   {id:failed,sample_id:'veo-match-a',state:'failed'},
+   {id:whole,sample_id:'veo-match-a',state:'complete',artifacts:[...veoFiles,'veo_geometry.json','pitch_tracks.json','panorama_view.mp4']},
+   {id:follow,sample_id:'veo-match-a',state:'complete',artifacts:veoFiles},
+   // Hudl offers no whole pitch, so its runs carry no label (its tags file has the same name).
+   {id:hudl,sample_id:'hudl-match-b',state:'complete',artifacts:veoFiles},
+   {id:child,sample_id:'veo-match-a',state:'complete',mode:'moment-refinement',parent_job_id:follow,artifacts:veoFiles},
+  ]);
+  return Response.json({id:failed,state:'failed'});
+ }));
+ renderWithProviders(<VideoLabPage/>);
+ const picker=await screen.findByRole('combobox',{name:'Analysis run'});
+ expect(within(picker).getByRole('option',{name:/^Riverside vs Northgate · 10 min · whole pitch · bbbbbbbb · complete$/})).toBeInTheDocument();
+ expect(within(picker).getByRole('option',{name:/^Riverside vs Northgate · 10 min · follow-cam only · cccccccc · complete$/})).toBeInTheDocument();
+ expect(within(picker).getByRole('option',{name:/^City vs Town · 5 min · dddddddd · complete$/})).toBeInTheDocument();
+ expect(within(picker).getByRole('option',{name:/^Riverside vs Northgate · 10 min · eeeeeeee · complete · refined moments of cccccccc$/})).toBeInTheDocument();
+ // A run that did not finish has no files to tell.
+ expect(within(picker).getByRole('option',{name:/^Riverside vs Northgate · 10 min · aaaaaaaa · failed$/})).toBeInTheDocument();
+});

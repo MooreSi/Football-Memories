@@ -33,13 +33,14 @@ const observations = [0, 1, 2, 3].flatMap(t => [
 ]);
 
 let puts: Record<string, unknown>[] = [];
-function serve(artifacts = WHOLE, saved: Record<string, unknown> = {}) {
+function serve(artifacts = WHOLE, saved: Record<string, unknown> = {}, run: Record<string, unknown> = {}) {
   puts = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/_portal/api/me")) return Response.json({ csrf_token: "synthetic-csrf" });
     if (url.endsWith("/samples")) return Response.json([]);
     if (init?.method === "PUT") { const body = JSON.parse(init.body as string) as Record<string, unknown>; puts.push(body); return Response.json({ ...body, revision: (body.revision as number) + 1 }); }
-    const job = { id: JOB, state: "complete", progress: 1, summary: { source_sha256: sha, sampled_frames: 4, person_detections: 8, ball_detections: 0, unique_tracklets: 2, ball_observation_coverage: 0, football_events_confirmed: 0, veo_calibration: veoCalibration }, artifacts };
+    const job = { id: JOB, state: "complete", progress: 1, summary: { source_sha256: sha, sampled_frames: 4, person_detections: 8, ball_detections: 0, unique_tracklets: 2, ball_observation_coverage: 0, football_events_confirmed: 0, veo_calibration: veoCalibration }, artifacts, ...run };
+    if (url.endsWith("veo_tags.json")) return Response.json({ events: [], highlights: [] });
     if (url.endsWith("/jobs")) return Response.json([job]);
     if (url.endsWith(`/jobs/${JOB}`)) return Response.json(job);
     if (url.endsWith("/review")) return Response.json({ revision: 1, source_sha256: sha, events: [], identities: [], reviewed_intervals: [], review_complete: false, track_labels: [{ track_id: 2, team: "own", role: "player" }, { track_id: 3, team: "opponent", role: "player" }], group_labels: [], rejected_suggestions: [], ...saved });
@@ -187,4 +188,27 @@ it("offers no whole-pitch view on a run without it", async () => {
   await screen.findByRole("region", { name: "Pre-analysis check" });
   expect(screen.queryByRole("group", { name: "Video view" })).not.toBeInTheDocument();
   expect(screen.queryByText("This run uses Veo's own pitch calibration.")).not.toBeInTheDocument();
+});
+
+// Owner, 29 Nov 2026: NL vs Boldmere was analysed without the Whole pitch tick, and nothing said so;
+// the run just had no toggle, which read as the toggle disappearing.
+it("says a Veo run analysed without the whole pitch is follow-cam only, in the run list and above the video", async () => {
+  const followSummary = { source_sha256: sha, sampled_frames: 4, person_detections: 8, ball_detections: 0, unique_tracklets: 2, ball_observation_coverage: 0, football_events_confirmed: 0 };
+  serve(["sample.mp4", "team_assignments.json", "summary.json", "veo_tags.json"], {}, { sample_id: `veo-${JOB}`, summary: followSummary });
+  renderWithProviders(<VideoLabPage />);
+  const picker = await screen.findByRole("combobox", { name: "Analysis run" });
+  expect(within(picker).getByRole("option", { name: / · follow-cam only · bbbbbbbb · complete$/ })).toBeInTheDocument();
+  const results = await screen.findByRole("region", { name: "Analysis results" });
+  const note = await within(results).findByText(/^Follow-cam only\./);
+  // It says how to get the whole pitch next time.
+  expect(note.closest("p")).toHaveTextContent(/Whole pitch \(Veo panorama\)/);
+  expect(screen.queryByRole("group", { name: "Video view" })).not.toBeInTheDocument();
+});
+
+it("names a whole-pitch run in the run list and adds no follow-cam note", async () => {
+  serve(WHOLE, {}, { sample_id: `veo-${JOB}` }); renderWithProviders(<VideoLabPage />);
+  const picker = await screen.findByRole("combobox", { name: "Analysis run" });
+  expect(within(picker).getByRole("option", { name: / · whole pitch · bbbbbbbb · complete$/ })).toBeInTheDocument();
+  await screen.findByRole("group", { name: "Video view" });
+  expect(screen.queryByText(/^Follow-cam only\./)).not.toBeInTheDocument();
 });
