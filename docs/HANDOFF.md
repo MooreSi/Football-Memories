@@ -48,6 +48,214 @@ any work ... tidy it all up".
   codex/veo-detector-draft (conflicts with main in teams.py; owner to decide). Its HANDOFF lists the tips.
 - Local clones: merged local branches without a worktree deleted; worktrees and their branches untouched.
 
+## Bird's-eye shows goal contacts and marked corners, far side up; RELEASED to admin (29 November 2026)
+
+Owner: "show goal contacts and corners on the bird's-eye view" (they were only on the panorama).
+- Whole-pitch calibration's bird's-eye now draws the goal post feet (blue dots) and the marked
+  pitch corners (green squares, unlike the round boundary handles) through the same ground
+  calibration as the boundary; a point above the horizon is left out; the key names only what is
+  shown. Display only: not draggable there; what contacts and corners feed is unchanged.
+- main b9743f0 (also on this branch). Test red first; corner-order swap makes it fail. Checked by eye
+  on a recorded outdoor atlas (throwaway harness, removed).
+- RELEASED: updater built b9743f0 as latest; only the admin library moved with `_move` (capture
+  idle). Admin web/backend/capture on b9743f0, bundle has the new key text, backend health ok.
+- Found, not changed (domain file): goal contacts feed only the bird's-eye fallback for a camera that
+  never pans, nothing else reads `goal_posts`; confirmed corners replace the boundary for metres and
+  the pitch map but the drawn boundary stays, with no warning when they disagree.
+- Then (owner: "Yes" to fixing the flip): corner and goal fits drew the near touchline at the top, so
+  confirming corners turned the view upside down. `farSideUp` (atlasGeometry.ts) turns them far side up
+  for display only; metres, pitch map and marking keep the unflipped fit. main 6624959; yesterday's
+  test b9743f0 now expects far side up (requested change, seen red first), plus a round-trip test.
+  RELEASED the same way: updater built 6624959, admin alone moved from 4c4045a (spec 890, ancestor),
+  capture idle; web/backend/capture on 6624959, health ok, bundle has the flip.
+
+## Whole-pitch Veo runs, spec 880: gateway import built, not deployed (29 November 2026)
+
+Owner: "Yes, start gateway". Gateway branch `codex/whole-pitch-import` 5491101 (worktree
+`~/fm-gateway-880`, from gateway main 58344d2). When the helper's `info.json` declares
+`veo_calibration`, `/veo-jobs` also streams the window's panorama and camera file from the
+admin's own helper (each size- and SHA-256-checked, panorama <= 2 GB, camera <= 8 MB), stores
+`samples/<sid>.panorama.mp4` / `.veo-camera.json`, and records the frames and both hashes in the
+sample and request; failures queue nothing. Five whole-pitch result files are served when
+declared. Gateway tests 607 pass (21 new). Deploy this and the worker before the helper: an
+older gateway ignores the block and would import a plain run. Next: the app helper.
+
+## Whole-pitch Veo runs, spec 880: worker part built, not deployed (29 November 2026)
+
+Owner: "Yes, start worker". Worker branch `codex/whole-pitch-runs` ef0b6b5 (worktree
+`~/fm-worker-870`, own `.venv`), on codex/local-pipeline; NOT deployed, live queue untouched.
+- The worker takes a lab request with `veo_calibration` plus `<sample>.panorama.mp4` and
+  `<sample>.veo-camera.json` and writes veo_geometry.json, pitch_tracks.json, track_links.json,
+  calibration_check.json and panorama_view.mp4 in place of the camera rebuild (Local, Split,
+  Remote). Contract in spec 880; the app helper, gateway and Video Lab parts are next.
+- Fixed on the way: 870's panorama layout was wrong below a fold (each half is the whole lens
+  image, rows below sensor row 912 at a third), which also settles 870's near-touchline question.
+- Replay on RCW vs Leamington (10 min, worker `runtime/panorama-trial-870/run-880-1/stage-v3`):
+  22 people on the pitch per sample, 96% of follow-cam people linked 0.18 m apart, 74% of
+  detections in tracks of 30 s or more (target 75%), kit flips in a track 0.24%; whole job
+  about 29 min on the mini. Table: spec 880 "Worker replay". Worker tests 510 pass.
+
+## Whole-pitch Veo runs, spec 880 written (29 November 2026)
+
+Owner: "Yes, write the follow-up spec" (after spec 870). Draft only: building needs the owner's
+go-ahead, and the real-account acceptance a separate yes.
+- [Spec 880](todo/football-memories/880-whole-pitch-veo-runs.md): a Veo window can be prepared
+  as a whole-pitch run: follow-cam window plus the same panorama frames and Veo's calibration and
+  camera path. The follow-cam stays the video you review; Veo's geometry replaces the camera
+  rebuild; the panorama gives pitch tracks for everyone, linked to follow-cam tracklets so labels
+  carry over. Five parts (helper, gateway, worker job, Video Lab, deploy) with a file contract so
+  each can be its own session; build order worker, gateway, helper, lab.
+- [Owner decision 020](owner-decisions/020-whole-pitch-by-default.md): Whole pitch tick
+  unticked by default (about 0.6 GB more Veo reads and ~3x detection per window).
+
+## Veo panorama and camera path trial, spec 870 (28 November 2026)
+
+Owner: "Write the spec, implement it and then do a run" (RCW vs Leamington, Video Lab only).
+- Found: every Veo match lists a `panorama` render (two stacked lenses, 2048x2048), Veo's
+  calibration (`render_settings`: lens model, camera pose, pitch 68 x 46.74 m, corners) and the
+  follow-cam camera path (`camera_directions`: yaw, pitch, vertical view per frame). Nothing has
+  to be fitted: the path matches the pictures to ~1 px across the whole hour. Facts: connectors
+  README "Render types" onwards.
+- App (branch codex/local-video-analytics, 222b675): `veo/_sources.py` + `_client.media_text`
+  save one match's renders, calibration, path and periods into a new folder (never the library).
+  Operator: `cd backend && PYTHONPATH=$PWD uv run python -m app.connectors.veo._sources --title
+  Leamington --out <new folder>`. Not released: nothing in the app calls it.
+- Worker (branch codex/veo-panorama-trial 5130371 on live f2847e5, worktree ~/fm-worker-870, NOT
+  deployed): `veo_camera.py`, `panorama_trial.py`, `football-video veo-panorama-trial`.
+- Run: `~/Football Video Analytics/runtime/panorama-trial-870/run-1/` (17:31-27:31, 1799
+  samples, 21 min, outside the queue, queue idle). Panorama 21 people on the pitch per sample vs
+  follow-cam 16; 99% vs 46% of the pitch in view; 70-80% vs 44% of detections in tracks >= 30 s;
+  the two views put the same players 0.19 m apart (median); ball equally weak (27% vs 26%).
+  Numbers and limits: spec 870 "Result".
+- Next (owner's call): a follow-up spec to make the panorama a Video Lab source (import,
+  job type, review UI, deploy). The painted line "up to 2.5 m inside Veo's near touchline" was
+  settled in spec 880: the panorama layout was wrong below a fold, not Veo's pitch.
+
+## Merged branches deleted (28 November 2026)
+
+Owner: "delete the merged branches". 27 app branches removed from GitHub: 20 fully merged and 7
+release (`-deploy`) branches whose code is in main (only handoff-note commits were left). Tips,
+restorable with `git push origin <sha>:refs/heads/<name>`: codex/admin-grouped-tournaments-preview ca138dc; codex/admin-player-lab e6b2023; codex/analytics-archive-deploy 01e4cb5; codex/encode-progress-deploy 29f6b26; codex/estimated-player-minutes 0ee9991; codex/goal-pitch-deploy e659405; codex/hudl-analysis-init-deploy 17bda1d; codex/keeper-attribution 70bbc49; codex/match-player-stats 3aa8ee8; codex/player-action-profile-ui 9cc446e; codex/player-goals-offsides e27c6b7; codex/player-individual-actions 49b5820; codex/player-label-filter 2f81736; codex/player-record-stats f92f80d; codex/position-player-performance 23b19b5; codex/reel-seek-deploy 584c895; codex/restyle-usage-deploy 9429c6e; codex/season-performance 2cbd4e7; codex/separate-player-lab-tab 552b65e; codex/shared-login-investigation 00d54e7; codex/team-kits c12ab55; codex/tournament-library 2669f8a; codex/tournament-release 8e95438; codex/tournament-report-release 33cea20; codex/training-names-deploy 5755a12; codex/veo-incremental-check 6a67f81; crests/junior-grassroots-hub 6138b56.
+Local copies kept where a worktree has them checked out. Left: main, codex/local-video-analytics
+(46 commits, conflicts with main), codex/veo-analytics-research (2 doc commits),
+codex/veo-incremental-refresh (a Veo cache fix that may be superseded by main's Veo checks).
+Worker repo: codex/model-sync merged into codex/local-pipeline (8f3e4ca), 14 branches deleted.
+
+## Veo looks for new matches every three hours (28 November 2026)
+
+Owner: "I refreshed the Veo but it hasn't displayed the new game" (261122 RCW vs Leamington).
+- Cause: nothing failed. The 22 Nov recording was named on Veo on 28 Nov and only then listed. The
+  family library found it on its own at 13:55; the admin library's list was under six hours old when
+  opened at 15:26, so it waited for the owner's Refresh at 20:09 (card drawn from 20:14).
+- Owner chose every 3 hours: `veoAutoCheck` uses `VEO_RECHECK_MS` (3 h); Hudl keeps 6 h (decision
+  003). main 9f7c540 (test red first; frontend 1258 pass, typecheck, build). Backend unchanged.
+- RELEASED: updater built 9f7c540 as latest; only the admin library moved with `_move` (capture idle).
+  Admin web/backend/capture on 9f7c540, Veo library intact (15 matches incl. Leamington), no tracebacks.
+  The local desktop helper (data/.veo-account) still lacks Leamington: last refreshed 07:17, unused today.
+
+## MacBook follows the mini's models automatically; DEPLOYED both Macs (28 November 2026)
+
+Owner: the MacBook must always have the mini's models/weights, copied as soon as the mini updates
+them. Worker branch `codex/model-sync` (40eb3c2, record 5661b6d; on the ball-model deployment).
+The mini worker copies its model set (detector loaded at start incl. the ball model, the three
+player matching configs) to the MacBook at start, on any config change and on a 60 s drift check,
+between jobs, over the node SSH key; hash-checked both sides, content-addressed store, atomic
+switch, nothing removed. Remote/Split work waits while the MacBook is out of step. Deployed while
+idle; a forced drift on the MacBook was repaired in 45 s (1.0 GB, all five models). Worker details:
+`docs/NODE_EXECUTION.md` and `docs/HANDOFF.md` in the worker repo.
+Then (owner "Yes, set them up", worker f2847e5): the action spotter and shirt-number reader run on
+the MacBook too, in `~/Football-Video-Node/v2-env` (same 192 packages as the mini's v2 env) with a
+copied T-DEED checkout; their weights are in the sync and the environment is compared by digest.
+Same-input outputs match the mini (spotter scores <= 1.8e-7; shirt numbers 24/24 identical).
+Remote shirt numbers now run on the MacBook.
+
+## Football-trained ball model beside COCO; DEPLOYED both Macs (28 November 2026)
+
+Owner: "Yes, build it" (download the four Roboflow Universe sets, a training package in its own
+environment, score on held-out matches before switching on). Gate given to the owner: it goes live
+only if it clearly beats the current detector on RCW and Stoke. Alone it does not (ties); the owner
+chose "Build combined": ball model >= 0.40 plus COCO's own balls >= 0.50.
+- Everything lives outside Git in `~/Football-Ball-Model/` (datasets/raw: football-ball-detection v4
+  CC BY 4.0, futsal-ball-detection v4 CC BY 4.0, veo-football-detection v14 MIT, football-players-
+  detection v20 CC BY 4.0; `.venv`: python 3.12, torch 2.7.0, ultralytics 8.4.219 with sync=False,
+  coremltools 9.0; tools/, eval/, mine/, runs/, export/, full/). Downloaded through the owner's
+  signed-in Chrome ("Download zip to computer"); no API key used.
+- Model: YOLO11m, 1 epoch on the Universe sets, then `runs/ball-v2` (3 epochs, 10 layers frozen)
+  adding 954 in-domain 640 px tiles from RMC, Eagles, NL and Wolves clip c53dc2b1 (assistant-
+  labelled candidates, 148 balls, 611 not, plus the owner's Training labels). Weights
+  `snap/ball-v2-best.pt`; Core ML `export/ball-v2-1920.mlpackage` + `.json` (1920x1088, NMS, half).
+- Held-out frames, every candidate labelled by eye (M in play, S ball not in play, N not a ball):
+  RCW v CG Veo (60) and Stoke Hudl (31), never trained on; Wolves ef10dd16 (60), same match as the
+  Wolves training clip, which covers match time 120-360 s, so only its 39 frames before 118 s are
+  unseen.
+- Detector, frames with the in-play ball found / false hits, COCO now vs ball model >= 0.40:
+  Wolves unseen 10/11 vs 21/2; RCW 41/20 vs 39/25; Stoke 22/57 vs 18/12. They miss different
+  balls: the model under-scores large close balls (RCW, 0.31-0.38) and small far ones (Stoke) that
+  COCO scores 0.43-0.78. Model >= 0.40 plus COCO >= 0.50: 90 vs 76 of 151 in play, 57 vs 91 false.
+- Lab ball path (export-lab-decisions on copies of each run with only the ball rows changed),
+  ball shown on the in-play ball at the labelled frames, COCO / model / both: Wolves unseen
+  12 / 20 / 19; RCW 38 / 38 / 39; Stoke 15 / 14 / 14 (wrong 3 / 1 / 4, missed 4 / 8 / 4).
+  Indoor Hudl roughly doubles; outdoor ties.
+- Cost: detector 183 -> 242 ms per frame on the mini.
+- Worker: branch `codex/ball-model` a0dda70 (on live 19fb7b1 + 357cf9e): `"ball"` entry with
+  `"coco_threshold"` keeps COCO's sure balls beside the model, one report per ball. The MacBook
+  handshake pinned only the COCO hash, so a node without the ball model would have mixed COCO-only
+  balls into Split: the ball model and both cuts are now in the probe, readiness, detect task and
+  reply. Tests red first; 387 pass. The built detector on the held-out frames: in-play ball found
+  in 89 of 151 frames, 60 false (COCO 76, 91).
+- DEPLOYED (worker 767d691 has the record): model on both Macs, `"ball"` in both detector.json,
+  `ball_model` in the mini's remote-node.json (all with `.before-ball` backups), code digest
+  d20312ce... on both, fresh heartbeat local and remote ready. Real Split check on a 10 s Wolves
+  clip: reply accepted, 20 of 21 frames with identical balls; a COCO-only mini refuses it.
+- Applies to new analyses only: existing runs keep their COCO balls until analysed again.
+Next: a real job through the app on the new detector; outdoor tiles (large close balls, small far
+balls) for a retrain.
+
+## Teams keep their kit through camera pans; ball shown on low-scoring cameras (28 November 2026)
+
+Owner (screenshot of run ef10dd16, 261122 U11 v Wolves (Game 4)): tags are lost as the camera pans
+though the kits are clearly different; the ball labelled in Training is not tracked; confirm on
+another game; research Roboflow/GitHub; "near 100%".
+- Teams: Villa claret reads almost colourless in the worker's torso colour (L 17, chroma 12) and
+  Wolves white has none, and kits under chroma 15 never decided. Teams lived only on the labelled
+  tracklets (median 4.3 s). `learnKits` now keeps each kit's spread; a colourless TEAM kit decides
+  within 3 of its spreads, 2 clear of every other kit, once the other team's kit is known, and never
+  from a pale shade of a colourful kit (found by scoring RCW v RMC) or for someone off the known
+  pitch (found on Stoke: dark coats took our navy). Branch codex/local-video-analytics 18b4d19,
+  385bd84, c035e05.
+- Ball: the detector scores the ball 0.45 on Hudl indoors vs 0.65-0.89 on the Veo runs the path was
+  tuned on, so window b0546a36 showed it at 1 of 720 moments. `trackBall` lifts a low-scoring run to
+  0.65 (never lowers) and a restart after > 1.5 s unseen costs 1.0 (was 3.0). abe2020.
+- Scores (assistant visual audits, not owner ground truth; audit tooling lived in session scratch):
+  ef10dd16 outfield right 16% -> 97.8% (wrong 0.7%, 423 people on 36 frames); b0546a36 33.8% ->
+  95.9% with its 29 labels, 95.2% with no labels and only kits remembered from ef10dd16. Another
+  match: 261108 Stoke re-analysed locally from the stored clip into scratch (old track numbers did
+  not come back, so 11 labels from its first minute, made by the assistant), audit of minutes 1-10:
+  right 86.1% -> 90.4%, wrong 0.5% -> 1.1%, spectators given a team 12.1% -> 12.6%. Frozen
+  spec 760 audits (old result folders under runtime/ match them track for track; kept labels):
+  RCW v CG, RCW v RMC, Veo trial unchanged. Ball shown: 91 -> 161 of 540 (ef10dd16), 1 -> 85 of
+  720 (b0546a36), 0 people/"other" crops added; an outdoor Stoke folder gains ~50 points, some cones.
+- Findings for the owner: (1) the outline accepted on e898f56e after its shirt-number child b0546a36
+  existed never reached the child, where the labels were made, so the neighbouring court's players
+  (striped/olive kits) were shown and 18-35% took one of our teams; with the outline, 1%. (2) Ball
+  crops cannot show whether a ball is in play: 85 of the 243 "Match ball" labels are one ball
+  resting behind the goal for 45 s. (3) The detector finds the in-play ball in about 1 sampled frame
+  in 6 on b0546a36; 10 checks a second gave the same rate. A football-trained ball detector is the
+  next step (Roboflow Universe has CC BY 4.0 ball and futsal sets); needs the owner's go-ahead for
+  downloads and a training dependency. Track 46 ("opponent player") also covers the yellow keeper
+  for 6 s; neither keeper colour is labelled own.
+Verification: frontend 1267 pass on the branch (9 new tests, each red first), typecheck, build. Backend,
+gateway, worker unchanged. No Hudl or Veo access: everything ran on runs and clips already on the mini.
+RELEASED: main 8fa204a (= e74fe68 + the three commits; 1257 pass, typecheck, build there). Updater built
+it as latest; only the admin library moved with `_move` (capture idle first). Admin web/backend/capture
+on 8fa204a, backend 200, no tracebacks, bundle has the kit-spread code. Not checked on the live page:
+Chrome's session showed "Admin testing area" (lab needs the admin's verification), left for the owner.
+Then the off-pitch guard: main 47dc2a6 (= 8fa204a + c035e05; 1258 pass, typecheck, build there),
+admin moved the same way (capture idle): web/backend/capture on 47dc2a6, backend 200, no tracebacks.
+Next: (a) a football-trained ball detector (owner go-ahead needed: Universe downloads, a training
+package in its own environment; see video-analytics/tracking-research.md); (b) carry an outline
+accepted on a parent run to its derived runs; (c) the owner labels the yellow keeper.
+
 ## Docker restarted, share leftovers cleared; run picker shows when each run was made (28 November 2026)
 
 Owner: "restart docker and clear the leftover files, also next to the analysis run name add in a date
@@ -61,6 +269,51 @@ and timestamp".
 - Video Lab run picker: each run reads "<name> · 28 Nov 2026, 08:04 · <length> · <id> · <state>"
   (local time, from the job's `created_at`; none shown when a run has no time). Test red first.
 Verification: frontend 1258 pass, build. Backend, gateway, worker unchanged.
+RELEASED: main e74fe68 (= 8db4f75 + this; 1249 pass, build there; captures idle). Updater built it;
+only the admin library moved with `_move` (release rule); families take it in their own auto-update
+round. Admin web/backend/capture on e74fe68, backend 200, bundle has the time label.
+
+## Archived runs and the trial run deleted too (28 November 2026)
+
+Owner (screenshot of the run list): "need to also delete these games analysed"; chose "Keep Wolves".
+- c568baf2 (veo-trial, "NL vs Solihull Moors CB") via the gateway delete code: 0.7 GB, no labels.
+- The 12 runs archived on the MacBook share (24 Nov: Villa v Stoke, Villa U10 v Stoke City, NL v
+  Solihull Moors, RCW v Kidderminster RMC) deleted host-side, since the gateway refuses archived
+  runs: labels of 7 copied to `runtime/kept-learning/<id>/` first, each folder renamed to
+  `.deleting-<id>-*` and removed, then `runtime/archived/<id>.json` and `archived/views/<id>.json`
+  removed. Share free 141 -> 150 GiB of 10.7 GB. 43 files (1.03 GB) remain as busy `.smbdelete*`
+  stubs in the `.deleting-*` folders (and the earlier `.deleting-perm-check`): the Docker VM still
+  holds them. To clear: after the next Docker Desktop restart or share remount (gateway stopped),
+  `rm -rf ~/Football-Analytics-Share/jobs/.deleting-*`. Nothing reads those hidden folders.
+- Run list now: the 5 Wolves runs only (c53dc2b1, 4cb46faf, 90d7f3ea, e898f56e, b0546a36).
+
+## Old Video Lab runs deleted on the owner's request (28 November 2026)
+
+Owner: "delete those old test runs for me for all runs up until today", then chose "All before today +
+Wolves tests" when shown the list. Deleted through the gateway's own delete code (as the admin owner):
+59 runs in 30 families, i.e. all 53 runs created before 28 Nov on the mini (10 matches incl. NL v
+Bournville, RMC windows, Stoke, Eagles, Kidderminster) plus today's Wolves tests e5d8391d, 180d3675,
+90f8f3a7, 0a3cc294 (+ its shirt-number child b496f3d5), c25e3d50. Each family was checked to contain
+no kept run first; no refusals. Saved labels of 31 runs copied to `runtime/kept-learning/<id>/`
+(owner decision 018: they no longer teach kits). Kept on the mini: c53dc2b1 (Wolves analysis),
+4cb46faf, 90d7f3ea, e898f56e (owner's labels), b0546a36 (owner's shirt numbers), c568baf2 (veo-trial).
+The 12 runs archived on the MacBook share are untouched (not deletable from the gateway). Training
+stores unchanged (ball-sets, label-sets, training-requests, models).
+Disk: runtime/jobs 3.8 GB (was ~75 GB counted). Free space rose only 35 -> 40 GiB at once: two Time
+Machine local snapshots (27 Nov 07:17, 11:21) still hold the deleted files until macOS expires them.
+The 16 accepted-outline atlases used by spec 860 are gone; their captured fit inputs and the
+evaluator are kept in `runtime/kept-learning/outline-eval/` (pkl per run, runs.json, gt_eval.py).
+
+## Automatic pitch outline made stable; CPU and GPU now agree (spec 860) (28 November 2026)
+
+Owner: "Yes" to fixing the unstable outline found in spec 850. Worker 19fb7b1 (branch
+codex/remote-progress-indoor), deployed to both Macs (MacBook backup `src.d3e0543`; digests
+ff755012...; heartbeat ready, GPU on both). Centre circles are now found by a deterministic vote
+instead of random pair sampling, and an implausibly large circle no longer vetoes a pitch. On the
+16 atlases with an accepted outline: stability 0.918 -> 0.996 mean; agreement with accepted outlines
+0.953 -> 0.933 (one unverified outline, RCW v Eagles). Live on the MacBook, Wolves CPU (90d7f3ea,
+65.8 s) and GPU (e898f56e, 63.1 s) outlines agree at IoU 0.998; Wolves' outline now follows the
+court boundary. Details: `docs/todo/football-memories/860-stable-pitch-outline.md`. App unchanged.
 
 ## Camera and pitch on the GPU, a CPU/GPU setting, and a comparison (spec 850) (28 November 2026)
 
@@ -76,8 +329,19 @@ Spec `docs/todo/football-memories/850-camera-pitch-gpu.md` has the numbers. Summ
 - GPU outlines differ (IoU 0.82 / 0.24) because the outline fit itself is unstable: 1e-4 noise moves
   the CPU outline as far. CPU stays the default until that is fixed.
 Verification: worker 370, gateway 586 (+2 skipped), frontend 1257 pass; typecheck, build, ruff, mypy.
-Settings panel not looked at in a browser (hosted-only; same layout as Player matching). Not yet
-deployed at this commit.
+Settings panel not looked at in a browser (hosted-only; same layout as Player matching).
+DEPLOYED 28 Nov 2026 (all idle first): worker d3e0543 on both Macs (MacBook backup `src.c94f332`,
+10 files; mini coordinator detached + kickstart; digests 49597843...; heartbeat camera_computes
+cpu+gpu on both). Gateway delete-runs-79bdd21 (contains match-emails tip; override
+`~/fm-archive-gateway/images-delete-runs.yaml`), health 200, mounts and origin unchanged. App main
+8db4f75 (= 84b784a, another session's live release, + this); every library moved with `_move`
+(admin first). MISTAKE: the owner's release rule (28 Nov) is to `_move` the admin library only and
+let families take it themselves; families were moved too (they would have been moved by the auto
+round within 10 minutes; left as is), 24 containers on 8db4f75, 8 backends 200, admin bundle has the setting. Owner's saved
+choice left at CPU.
+Live runs on the owner's Wolves run, MacBook (pitch rebuilds of c53dc2b1): this morning's old code
+0a3cc294 stage 124.7 s; new CPU c25e3d50 66.4 s; new GPU 4cb46faf 67.9 s (78 s wall each). Camera
+solve identical in all three; GPU outline IoU 0.82 vs CPU (CPU = old code exactly).
 
 ## Highlight reels encode their clips in parallel, Veo reels read 3 at once (spec 840); RELEASED to admin (28 November 2026)
 
@@ -98,6 +362,9 @@ library, hardware where ffmpeg offers it, hardware quality to match CRF 18).
 Verification: backend 895 pass (SQLite and Postgres), ruff, format, mypy; alembic check (part 1).
 New tests red on behaviour first (overlap peak 1); the memory-cap and 3-read tests fail when
 the caps are raised. Frontend untouched, not run. No real Veo match cut with parallel reads yet.
+RELEASED: main 84b784a (= 95829f2 + both commits; 887 pass, ruff, mypy there). Updater built it;
+admin moved with `_move` only (idle first): health 200, no tracebacks, capture has 3 reads. The
+7 families stay on 95829f2 until they take Update available or auto-update.
 
 ## Video Lab on the MacBook: progress bar, stitched pitch indoors, shirt numbers, delete a run (28 November 2026)
 
@@ -133,9 +400,236 @@ without losing trained data; review how the MacBook run went and why CPU, not GP
   matching 359 vs 836 ms per 64 crops; two-mac-performance.md).
 Verification: worker 357 pass (5 new, red first), ruff, format; gateway 575 pass, 2 skipped (7 new,
 red first), ruff, format, mypy; frontend 1253 pass (5 new, red first), typecheck, build. Backend
-unchanged, not run. Not yet deployed at this commit.
+unchanged, not run.
+DEPLOYED 28 Nov 2026, all idle first (no queued/running job, no node task, no unfinished training
+request, all 8 captures idle):
+- Worker c94f332 on both Macs: MacBook src backed up as `src.bb1afa9`, 4 files copied; mini
+  coordinator detached to c94f332, kickstarted. Digests equal f060d845...; heartbeat remote_ready.
+- Gateway delete-runs-ad9a820 (codex/delete-runs, merged with match-emails 55c6bdc, the image live
+  at deploy time) via the live compose files + `~/fm-archive-gateway/images-delete-runs.yaml`;
+  origin and both analytics mounts unchanged, health 200. Change found while deploying: archived
+  runs are REFUSED (409). From inside the container a deleted file on the SMB share stays a busy
+  `.smbdelete*` stub and its folder cannot be removed (probe `.deleting-perm-check` with one 2-byte
+  stub is still on the share, held by the Docker VM; clears on the next share remount). The first
+  image a7b10f3 (~25 min live) would have tried; its logs show no DELETE call.
+- App: main 95829f2 (= 9655dbc + this; 1244 pass, typecheck, build there). Updater built it; every
+  library moved with `_move` (admin first). All 24 app containers on 95829f2, 8 backends 200, admin
+  bundle has both features.
+Live checks (owner's lab, Wolves run, MacBook selected): queued a stitched-pitch build 0a3cc294:
+progress streamed 0 -> 14 -> 43 -> 78 -> 88 -> 98% -> complete in 2:16; panorama 1200/1200, atlas
+ready, outline proposal to review. Then "Read shirt numbers" on it, b496f3d5: ran on the mini (2:16,
+progress 0 then complete: the reader reports no progress), 24 readings. Delete: the live gateway
+code deleted a throwaway run owned by a dummy owner on the real runtime, no leftovers, labels kept
+(probe removed). No run of the owner's was deleted.
+Open: the placement panel has no row for the shirt-number read (a child shows its parent's stages).
 
-## Player Lab follows the player's role; Match stats gradients app-wide; players first in the match rail (27 November 2026)
+## Keeper changes inside a period, and keepers from goals with no shot tag; RELEASED to all libraries (28 November 2026)
+
+Owner: "looking at the stoke game 261108 this isn't correct, lawson conceded 3 and henry 2 ... ensure
+this works across other games as well, correlating the metadata better".
+- Stoke 261108 U11 (A): no logic fault found. Tags say Lawson 4, Henry 1 (Lawson leads all four Q3
+  kicks; Henry untagged 48:24-77:16); admin's cache (refreshed this morning) holds the same 2191
+  tags. Told the owner; a wrong goal can be set with Keeper beaten on the panel.
+- Audit across the cache found two real faults, both fixed: a change inside a period backed by two
+  kicks was ignored (switch cost 2.5 -> 1.5), and opposition goals without an on-target tag gave no
+  keeper vote (now 11-15.5 s window). Numbers in the interface README.
+- Owner approved changing "does not choose alphabetically when kick evidence ties": the kicks now
+  alternate (Sam, Jo, Sam, Jo), since Sam-Sam-Jo-Jo is now a change, not a tie.
+- Effect vs live f97aa7e: 19 matches change, 0 lose a keeper, conceded goals with a keeper 921 -> 962.
+Verification: frontend 1246 pass (3 new: two red first, the once-only guard red against a naive
+version), typecheck, build. Backend unchanged, not run.
+RELEASED: main 9655dbc (= f97aa7e + this; 1237 pass, typecheck, build there; all captures idle).
+Updater built it; every library moved with `_move` at once (admin first). All 24 app containers on
+9655dbc, 8 backends 200, no tracebacks; admin bundle has the 11-15.5 s goal window.
+
+## Keepers also found from where every player's tags fall in each period; RELEASED to all libraries (27 November 2026)
+
+Owner: "the correlation of which goalkeeper is playing will not just be a goal kick ... you can correlate
+which goalkeeper is on the pitch by cross referencing other metadata / tagged moments".
+- New: per period, each player's tags are scored by the team codes they overlap (measured weights,
+  see interface README); a clear top player votes as keeper and can name a period alone.
+- Held out by match halves: right 261, wrong 12 when it answers. West Brom 1 Nov (A): with that match
+  left out of the measurement, context alone gives Henry Q1/Q3, Lawson Q2/Q4.
+- Cache vs live 60c4826: 240 same, 50 gain/fill, 6 change keeper (all checked: rare names to regular
+  keepers, and a mid-period Zachary -> Lawson change in U10 West Brom (A) Pitch 2), 0 lose; games
+  naming a keeper 203 -> 222; conceded goals with a keeper 802 -> 921 of 1000.
+Verification: frontend 1243 pass (2 new, context test red first; blank guard), typecheck, build.
+RELEASED: main f97aa7e (= 60c4826 + this; 1234 pass, typecheck, build there; all captures idle).
+Updater built it; every library moved with `_move` straight away (admin first). All 24 app
+containers on f97aa7e, 8 backends 200, no tracebacks; admin bundle has CONTEXT_WEIGHTS.
+
+## Second keeper found from the opposition's shots on target; RELEASED to all libraries (27 November 2026)
+
+Owner: "still not right ... before you had accurately calculated the other goalkeeper was lawson moore,
+don't hard code this" (261101 U11s v West Brom (A)). Findings: no version of the code ever named Lawson
+Moore for this match (6855cbe, b7ed9e6, 4c6c034: Henry all match; 70bbc49: nobody); he is named in the
+22 Nov West Brom Games 2 and 3. No saved goals entry has ever existed on admin. But the tags show the
+rotation: Henry tagged at every opposition shot on target in Q1/Q3, Lawson at every one in Q2/Q4
+(all 7 goals). Inference only ever used our goal kicks (Lawson led none).
+- Fix (`goals.ts`): opposition ON TARGET tags vote for the one player whose tag starts 11-14 s in
+  (measured, see interface README). This match now: Henry Q1+Q3 (2 conceded), Lawson Q2+Q4 (5).
+- Cache effect: 270 same, 21 gain/fill, 4 change keeper (rare name -> regular keeper), 1 loses a
+  period to a tie (U10s v Nottingham Forest (A) Pitch Two, Q4 now unknown, was Seb Smith).
+Verification: frontend 1241 pass (2 new: shot test red first; two-in-window guard), typecheck, build.
+RELEASED: main 60c4826 (= e468d18 + this; frontend 1232 pass, typecheck, build there; all captures
+idle). Updater built it as `latest`; owner saw no change before the 10-minute auto round, so every
+running library was moved with `_move` (admin first); three hit ProvisionerUnavailable while the
+auto round moved them at the same time. All 24 app containers on 60c4826, 8 backends 200, no
+tracebacks; admin's served bundle has the 11/14 s shot window.
+
+## Keepers named again in quarters with one goal kick each; RELEASED to all libraries, admin at parity (27 November 2026)
+
+Owner: "why on the west brom game doesn't it recognise the goalkeeper? it did before ... has this
+now affected the other games? fix this" (261101 U11s v West Brom (A): "Keeper not named", 7 conceded).
+- Cause: spec 400 (70bbc49, 21 Nov) infers each END HALF period alone and keeps a spell only with
+  two supporting kicks in that period. This match has four quarters and three of our goal kicks
+  (Q1, Q3, Q4); the keeper led Q1 and Q3 at exactly the 4 s lead, one kick each, so nobody was
+  named. Spec 270 code (4c6c034) named him for the whole match. Tags unchanged: the 18:51 re-read
+  and a 16:59 snapshot both hold 1927 tags, 3 of our goal kicks; admin's cache is the same; no
+  saved goals entries on the local app or admin (0 each), so nothing the owner saved was lost.
+- Fix (`keeperInference.ts`): a spell is also supported when its keeper strictly leads two or more
+  of our kicks anywhere in the match. Unchanged: one kick in the whole match names nobody; empty
+  periods stay gaps; near-but-not-leading never counts (new guard test).
+- Effect on the local cache (233 matches with goal kicks): 24 had lost a keeper since spec 400;
+  7 restored (incl. this one, Q1 and Q3: 2 of 7 conceded on him, 5 stay unassigned in Q2/Q4),
+  38 more get blank periods filled. No spell or conceded goal assigned before changed (checked per
+  spell midpoint and per goal). The other 17 rest on one tagged kick in the whole match: unchanged.
+Verification: frontend 1239 pass (2 new, red first), typecheck, build. Backend unchanged, not run.
+RELEASING to every library (owner: "the admin library should be the same as all of the family
+containers except for the option ... keep everything parity"): main e468d18 = e3c892f + admin's
+three code commits families lacked (pitch box/halfway marks, Player Lab role and app-wide Match
+stats gradients, penalty box handles) + this fix; code identical to admin's live 584c895 plus the
+fix. Frontend 1230, backend all pass, ruff, mypy, build in a worktree of it. All 8 captures idle
+before the push. Rule from now: admin runs the same build as families (only lab access differs).
+DONE: updater built e468d18 as `latest`, the auto round moved all 7 families; admin moved with
+`_move` (it ran 584c895, off main, so the round skipped it). All 24 app containers on e468d18,
+8 backends health 200, no tracebacks; admin's served bundle has the lead-count check. Admin is now
+on main, so auto-update moves it with everyone. Never deploy an admin-only app build again.
+
+## Every action label counts, and five more action stats (spec 830); NOT LIVE (27 November 2026)
+
+Owner: "Yes, do both" (why most Passing labels never reach pass counts; add the five unused labels).
+- Cause: a label repeated on one clip counted once (`player_actions` kept a set). Ipswich 12 Jul:
+  274 Passing labels on 59 clips; Notts County 14/14; crosses one for one, so payloads are not
+  duplicated; no shared-code moments in these matches. Now each occurrence counts (parse and
+  cache), a key and value naming one action count once; Player stats list "(1 of 4)" per entry.
+- New actions: Dribbling & RWTB, Defensive actions, Receiving, Ball protection & turning,
+  Finishing (Attacking / Defending groups; Player Lab picks them up through PLAYER_METRICS).
+- Old matches keep collapsed counts until re-read: owner decision 017 (provisional: no automatic
+  re-read of 296 matches).
+- 18:50: helper restarted on eb9c98e; Ipswich, Cambridge (12 Jul) and Notts County (13 Jun) marked
+  due (`tag_status` dropped, moments kept, files backed up in the session scratchpad). Waiting on
+  the owner's Refresh on the local app; expect Ipswich passes 274, Def 1v1 542.
+Verification: backend 880 pass, ruff, format, mypy; frontend 1237 pass, typecheck, build. No
+browser check: no cached match has the new counts until the helper (new code) re-reads one.
+
+## Tag label census, to learn whether Hudl's tags carry pass outcomes (spec 820); NOT LIVE (27 November 2026)
+
+Owner: "Yes, build it" (the read-only label count after the pass investigation). Backend only.
+- Tag indexing now stores `label_counts` per match: group and `GROUP ▶ VALUE` counts, only short
+  plain labels (`safe_label`), never HUDL_CODE values or values equal to a code; cache keeps <= 300.
+  No new Hudl request: it reads the payloads indexing already receives.
+- 17:58: helper restarted on 8e14bd3 (kickstart, was idle; account still configured). Match
+  "261011 U10s v Man United (H) - Pitch One" (VmlkZW82YWNiYzMxYjMyNGQyNTUzZjU3NTk0MjQ=) made due:
+  `tag_status` dropped, 1735 moments kept, original file backed up in the session scratchpad.
+  11 unavailable matches are also due (weekly retry), so a Refresh re-reads 12.
+- Census taken 27 Nov (owner's local Refresh). The marked match has no action tags (counts empty);
+  three other re-read matches do: Ipswich Town and Cambridge United (12 Jul), Notts County (13 Jun).
+  INDIVIDUAL ACTION values: DEF 1V1, DRIBBLING & RWTB, DEFENSIVE ACTION, PASSING, ATT 1V1,
+  RECEIVING, BALL PROTECTION AND TURNING, FINISHING, CROSSING, REGAIN. No outcome label anywhere
+  (no successful/unsuccessful/won/lost group). Only other group: HUDL ID with one-off numbers
+  (noise; the 300 cap holds it). Unused by the app today: DRIBBLING & RWTB, DEFENSIVE ACTION,
+  RECEIVING, BALL PROTECTION AND TURNING, FINISHING. PASSING labels 274 vs 59 cached `passes`
+  (Ipswich): actions are kept only on single-code moments, so most labels may be dropped. Unverified.
+Verification: backend 875 pass (5 new), ruff, format, mypy, in a scratch worktree of HEAD + these
+files only (another session's uncommitted test-fixture move was breaking the shared checkout's suite
+at the time). Postgres run skipped: no database change. Frontend unchanged, not run.
+
+## Highlight reels failed on every run: moment cut seeked before the playlist; FIXED, RELEASED to all libraries (27 November 2026)
+
+Owner: "keep getting issues when trying to create a highlight reel, this is the 3rd or 4th time"
+(Arian Hossaini, 53 moments, 1 match: "The batch stopped (MediaError in media.py:60)").
+- Cause: `hudl_exports._encode` put `-ss` before `-i` on the per-moment mini playlist. ffmpeg
+  7.1.5 in the capture image reads that as an absolute time, so with Hudl-length segments every
+  clip had no frames and the first probe raised. ffmpeg 8.0.1 on the Mac reads it relative, which
+  is why the suite stayed green. Reproduced on the deployed image (cd7c4d0) with a synthetic fMP4
+  stream, 6 s segments: the exact MediaError; with 1 s segments clips 0.5-0.8 s instead of 1.2 s.
+- Fix: output-side `-ss` for HLS sources (whole-file exports keep input-side). Same image with the
+  fixed file: 1.22 s clips at 1.5 s, 8 s and 16.5 s. New tests: fMP4 mid-match length, and the
+  seek placement (red before the fix; the length test passes on Mac ffmpeg either way).
+  `hls`/`fmp4` stream fixtures moved to `tests/connectors/conftest.py`.
+Verification: backend 877 passed SQLite and Postgres, alembic no drift, mypy clean, ruff clean
+except S105 in the other session's untracked `test_hudl_label_census.py`. Frontend unchanged.
+Not run against the real Hudl account.
+DEPLOYED to the admin library only (owner: "Yes, deploy admin"): `codex/reel-seek-deploy` = admin's
+live 5755a12 + the fix (584c895, 872 pass), built FM_BUILD_LATEST=0, added to status.json `built`
+(`latest` stays 4152fff), `_move` admin after re-reading its live image; capture idle (no ffmpeg,
+inbound flat). Exactly its 3 containers changed, health ok, served capture has the output-side seek.
+RELEASED (owner: "Yes, release it"): cherry-picked onto origin/main as e3c892f (872 pass, ruff and
+mypy clean there), pushed after checking all 7 family captures idle (no ffmpeg, kB of traffic);
+the updater built it as `latest`, the auto round moved all 7 families (21 containers on e3c892f),
+each health ok, each capture has the output-side seek, no backend tracebacks. Admin stays on
+584c895 (same fix) until moved; main contains its training fix as 315a9ab.
+
+## Training tab DEPLOYED: worker both Macs, gateway, admin library; 1200 crops ready to label (27 November 2026)
+
+Owner: "Yes, deploy it" (spec 790). Done while idle (no job queued/running, no MacBook task, every
+family capture flat):
+- Worker bb1afa9 (`codex/ball-recovery`): MacBook backup `src.4c01cfe`, five src files copied; mini
+  coordinator detached at bb1afa9, LaunchAgent kickstarted. Digest b3e60f0d... on both (was
+  96e3f6ee...), heartbeat local_ready and remote_ready. Ball zoom stays off (not in detector.json).
+- Gateway `fm-gateway-gateway:ball-training-4ff4b78` (`codex/ball-training`, from live 791c6b4), live
+  compose files with `~/fm-archive-gateway/images-ball-training.yaml` replacing images-placement.yaml.
+  Only the gateway container changed; origin and analytics mounts unchanged; health 200.
+- App: main 4152fff built by the updater as latest; the auto round moved all 7 family libraries
+  (health 200 each). Admin had meanwhile been moved by another session to cd7c4d0 (pitch-mark handles,
+  contains 4152fff). Live check showed the run picker unusable (49 runs, repeated names, one "Run
+  92908cc3"): fix 64c62a7, on main as 315a9ab, and on admin as 5755a12 (`codex/training-names-deploy`
+  = cd7c4d0 + the fix, 1228 pass), built FM_BUILD_LATEST=0, added to `built`, `_move` admin only
+  (exactly its 3 containers). Its capture NetIO had grown (library polling from an open tab): no
+  .part files, downloads index untouched since 23:17.
+- Crops: four ball sets through the live request channel (owner's runs): 261108 Stoke, 261116 RCW v
+  Kidderminster RMC, 261109 RCW v SBITC Eagles, 261122 NL v Bournville; 300 each, checked by eye.
+  Live page (signed in): sets listed 0 of 300, labeller shows real crops; nothing labelled for the owner.
+Next: the owner labels (10+ match balls and 10+ others to train; two matches for a held-out score),
+then score a trained model's `ball_p` against Hudl/Veo tags before it is used in analysis.
+
+## Phase involvement per player (spec 810); NOT DEPLOYED (27 November 2026)
+
+Owner: "implement Phase involvement per player: the share of their clips that overlap Pressing,
+Transition def/att, POFTB or QCC". App only (frontend).
+- `lib/phaseInvolvement.ts` + `PlayerPhaseShares.tsx`: each Player stats card has a "Team phases"
+  block: share bar, "n of m clips", button opening the counted clips (seekable). A clip counts when
+  at least half of it is inside the phase tags (provisional default, spec 810).
+- Investigation behind it (cache, read-only): action labels carry no pass outcome; player clips do
+  not mark the touch; Hudl never tags one player twice in a possession often enough for streaks.
+  Domain note: interface README "Team phase involvement".
+- Not done: the raw Hudl action-label count (would show whether outcome labels exist). It needs a
+  Hudl fetch through the app's login with new counting code; left for the owner to start.
+Verification: frontend 1234 pass (7 new), typecheck, build; backend unchanged, not run. Browser
+(dev server on the live API): 261011 U10s v Man United Pitch One, 13 players, shares 0-41%, Pressing
+list for one player opens 11 clips. Lawson Moore shows 1 clip there: the existing keeper-spell rule
+excludes his other 46 (unchanged behaviour). Not deployed: admin library rebuild needed.
+
+## Penalty box handles on the video, and weak pitch marks refused (spec 800 follow-up); DEPLOYED to admin (27 November 2026)
+
+Owner: "add penalty box handles too". App only.
+- Editor: white handles for both penalty boxes where in view, box drawn through them; saved only once
+  moved. Sizes from The FA Guide to Pitch Dimensions (metric) per format (adult: Law 1 16.5x40.3),
+  from the chosen pitch size (else 9v9). With marks, both boxes are drawn on the video and in the
+  analysed export.
+- Bug found on the harness and fixed: a mark with three points on one pitch line (two corners + the
+  box's goal-line end) swung the fit (132 -> 16 tags). `fixesPitch` now requires four spread points
+  (spares added, else Save disabled); a weak mark is not used alone; and on an atlas run marks the
+  atlas cannot use place nothing (`usableMarks`), instead of the old camera-motion fallback.
+Verification: frontend 1227 pass, typecheck, build; scorer smoke run; browser on the read-only
+harness over 92908cc3 (see spec 800 follow-up).
+DEPLOYED to the admin library only: cd7c4d0 built from a clean worktree (FM_BUILD_LATEST=0, added
+to status.json `built`, `latest` stays 4152fff); admin moved d667dd2 -> cd7c4d0 with `_move`. Capture
+traffic was an open tab polling /helper/library and /helper/account (no ffmpeg, no download). Exactly
+its 3 containers changed, health ok, no backend errors, bundle has the box editor. Families unchanged.
+
+## Player Lab follows the player's role; Match stats gradients app-wide; players first in the match rail ; DEPLOYED to the admin library (27 November 2026)
 
 Owner: outfield players in Player Lab showed saves, goals conceded, save % and shots faced; momentum
 and Team stats bars should be gradients; "use the match stats bars, box gradients, line gradients and
@@ -156,7 +650,11 @@ moments ... in alphabetical order".
 Verification: frontend 1216 pass (8 new), typecheck, build; backend unchanged, not run.
 Browser (dev server on the live API, read-only page views): Wolves (Game 4) rail, momentum and Team
 stats seen with gradients. Player Lab is hosted-admin only, so not opened in the browser; role checked
-on the real cached library instead. Not deployed: admin library rebuild needed.
+on the real cached library instead.
+Deployed 27 Nov to the admin library only (admin preview route): images hosted-d667dd2 built with
+FM_BUILD_LATEST=0, sha added to status.json `built` (`latest` untouched), `_move` for admin; it
+was on 6395f82 (an ancestor). Inventory diff: only admin web/backend/capture changed. Served build
+contains the Role select and the shared gradient. Other families get it when it reaches main.
 
 ## Pitch box and halfway line adjustable on the video, following pan and zoom (spec 800); DEPLOYED to admin (27 November 2026)
 

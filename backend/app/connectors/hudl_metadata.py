@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from app.connectors.hudl_actions import SUPPORTED_ACTIONS
+from app.connectors.hudl_actions import SUPPORTED_ACTIONS, clean_label_counts
 
 if TYPE_CHECKING:
     from app.connectors.hudl_capture import Moment
@@ -111,19 +111,22 @@ class MatchCache:
                         "category": item["category"][:200],
                         **(
                             {
-                                "actions": list(
-                                    dict.fromkeys(
-                                        a
-                                        for a in item["actions"]
-                                        if isinstance(a, str) and a in SUPPORTED_ACTIONS
-                                    )
-                                )
+                                # Spec 830: repeats are label occurrences, not duplicates.
+                                "actions": [
+                                    a
+                                    for a in item["actions"]
+                                    if isinstance(a, str) and a in SUPPORTED_ACTIONS
+                                ][:500]
                             }
                             if isinstance(item.get("actions"), list)
                             else {}
                         ),
                     }
                 )
+        if "label_counts" in details:
+            clean["label_counts"] = clean_label_counts(details["label_counts"])
+        if "label_counts" in details:
+            clean["label_counts"] = clean_label_counts(details["label_counts"])
         if details.get("tag_status") in {"unsynced", "synced", "none", "unavailable"}:
             clean["tag_status"] = details["tag_status"]
         if isinstance(details.get("tag_error"), str):

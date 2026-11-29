@@ -11,6 +11,30 @@ stage distribution, not independent video chunks or a claimed speed improvement.
 Split also sends pitch rebuilds (camera-tracking children) of a finished analysis to the
 MacBook as whole jobs, like player matching (owner request, 26 Nov 2026).
 
+Veo sources (28 November 2026, spec 870): every available Veo match also lists a fixed
+`panorama` render (two stacked lens images, whole pitch), Veo's full calibration (lens model,
+camera pose, pitch size) and the follow-cam's camera path, frame-locked to both renders. With
+them, panorama pixels and every follow-cam frame map to pitch metres with nothing fitted: the
+path matches the pictures to ~1 px over a whole match, and the two views place the same
+players a median 0.19 m apart. One trial (RCW vs Leamington, 10 min) saw 21 people on the
+pitch per sample in the panorama vs 16 in the follow-cam, steadier tracks (70-80% of
+detections in tracks >= 30 s vs 44%) and similar person sizes; ball finding is equally weak
+in both. Not yet in Video Lab: [spec 870](../../../todo/football-memories/870-veo-panorama-trial.md),
+code in worker `veo_camera.py` / `panorama_trial.py` (now in branch `codex/whole-pitch-runs`), file
+facts in the [connectors README](../connectors/README.md). Panorama layout gotcha (29 Nov 2026,
+spec 880): each half is the whole lens image folded at sensor row 912 (below it squeezed to a
+third), not "the top 3840x1536"; the near touchline only lines up with the fold. Check the
+near field (the paint right in front of the camera), not only corners, after any layout change.
+The Video Lab design (whole-pitch
+runs: helper, gateway, worker job, review, deploy) is
+[spec 880](../../../todo/football-memories/880-whole-pitch-veo-runs.md): worker part built 29 Nov
+(not deployed; Leamington replay 74% of detections in tracks >= 30 s, 96% of follow-cam people
+linked); gateway import built 29 Nov (not deployed); helper and Video Lab parts not started. Pitch people are tracked in
+whole-pitch view pixels: in metres a far player's depth jitter (~0.3 m a pixel) broke tracks.
+
+[How others track players and the ball](tracking-research.md) (28 November 2026): Roboflow and
+GitHub approaches, Universe datasets and licences, what needs the owner's go-ahead.
+
 [Two Mac performance investigation](two-mac-performance.md) (26 November 2026):
 current native M4 worker is single-consumer; a second host requires job scheduling
 and result transfer, not just a shared runtime mount. Whole-job offload/batch work
@@ -480,9 +504,11 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   is 13x slower because frames are copied back.
 - GPU mode (PyTorch MPS): line filter and descriptor matching only. Metal compiles a graph per array
   shape: pad to fixed shapes or memory grows without bound (30 GB seen). `topk` is slow on Metal.
-- Gotcha: the automatic outline fit is unstable. Invisible input noise (1e-4 grey levels) can move
-  it to a different outline (IoU 0.21 on Stoke). Do not judge a compute or code change by whether
-  the outline moved; compare the camera solve and the line masks, and fix the fit's instability.
+- The automatic outline fit was unstable (1e-4 grey-level noise moved it, IoU 0.21 on Stoke):
+  random pair sampling for the centre circle. Fixed in spec 860 by a deterministic vote; stability
+  over 16 accepted atlases 0.918 -> 0.996, CPU and GPU outlines now agree. Still a near-tie on RCW v
+  Eagles (e1e0cf6c). To check an outline change, use the captured-input evaluation in spec 860:
+  compare against accepted outlines and stability, and look at the atlas, not one run's IoU.
 
 
 ## Colourless kits decide by their learned spread (28 November 2026)

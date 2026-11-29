@@ -487,10 +487,79 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   the match checked (keys include `render_type`, `url`, `height`, `mime_type`,
   `bit_rate`). The URL is `https://c.veocdn.com/...mp4`, no query string, served
   by CloudFront with **no cookie or header**; Range answers 206 with
-  `Content-Range`; one 1080p match was ~903 MB. Which `render_type` values exist is
-  not confirmed: `_parse.best_video` prefers `standard`, else the first available.
+  `Content-Range`; one 1080p match was ~903 MB. `_parse.best_video` prefers
+  `standard`, else the first available.
   The URL is a working link to the footage, so it is kept in memory only
   (`VeoConnection._videos`), never in `library.json`, a message or a log.
+- **Render types (Veo's public web-app code, read signed out 2026-11-28):** the video
+  schema is `{render_type, url, mime_type, width, height, render_settings, thumbnail}`.
+  `standard` is the follow-cam; `panorama` is the whole-pitch "Interactive mode" view,
+  also an `video/mp4` entry (Veo's player picks it with
+  `render_type === "panorama"`). `listVideos` accepts a `render_type` filter. A
+  match carries `has_panorama_video`, `panorama_video_availability` (one value is
+  `restoring`) and `is_requesting_panorama_video_restore`, so the panorama can be
+  archived and need a restore on Veo (a write: not ours to ask for).
+- **Seen on the owner's account (owner-approved read, 2026-11-28, RCW vs Leamington,
+  3631 s):** two entries, both `available`, `video/mp4`, signed `c.veocdn.com` URLs,
+  `bit_rate` null. `standard` 1920x1080; `panorama` **2048x2048** (square, so a packed
+  frame, not a flat wide view). Each entry also has `ball_detections`,
+  `ball_corrections`, `camera_directions`, `identifier`, `created`. `render_settings`
+  is **a signed URL** (same file on both entries) to
+  `<match>/panorama/camera_alignment-<uuid>.veo`: the lens alignment Veo's player uses
+  to turn the packed frame into a view. Treat it like a video URL: memory only, never
+  printed (the check script printed it once to the session transcript; nothing in the
+  repo or logs). The match detail had none of the `has_panorama_video` /
+  `panorama_video_availability` fields (None), so read availability from `/videos/`.
+- **Ball and camera fields (owner-approved peek, 2026-11-28, same match):**
+  `ball_detections` and `ball_corrections` are null on both entries; the panorama has
+  no `thumbnail` (null), so its packed layout is still unseen. `camera_directions` on
+  both entries is the same signed URL to
+  `<match>/standard/machine/<id>/detections_constrained.det`, served `text/csv`, no
+  auth header needed: 108,834 rows (29.974 a second over 3631 s, so one per follow-cam
+  frame), 4 columns, no header. Col1 runs -1.086..+1.065 and changes almost every
+  frame (pan, if radians about +/-61 deg); col2 -0.41..-0.27 and col3 0.62..0.86 move
+  in lockstep (correlation -0.999; tilt and zoom tied together); col4 always 0. Steps
+  are smooth (largest 0.02 a frame, no cuts). Reading: the path of the virtual camera
+  that cuts the follow-cam out of the panorama. Unconfirmed until checked against the
+  footage; the column meanings are an inference.
+- **Partial read of both MP4s (owner-approved, 2026-11-28, same match):** first 8 MiB of
+  each through `_client.media_range`. Both are faststart (`ftyp`, `moov` at offset 20,
+  then `mdat`), so the start alone decodes. `standard` 2,123,276,740 bytes (2.12 GB;
+  the 903 MB match on 2026-11-13 was shorter or lower rate), H.264 High, 1920x1080,
+  ~4.5 Mbit/s. `panorama` 3,773,483,015 bytes (3.77 GB), H.264 High, 2048x2048,
+  ~8.2 Mbit/s. Both 30000/1001 fps, **108,834 frames each, the same count as the
+  `.det` rows**, so the camera path is frame-locked to both renders. Panorama layout
+  (frame at 1 s): two wide-angle lens images stacked, each 2048x1024, top = the left
+  half of the pitch, bottom = the right half, uncorrected barrel distortion, the two
+  overlapping around halfway; the `.veo` alignment file presumably says how to join
+  them. Follow-cam at 1 s is a crop of the bottom image. Weak check of the path:
+  from 1 s to 6 s col1 falls 0.504 -> 0.466 and the follow-cam pans slightly left
+  (scene shifts ~50 px at 1920), so higher col1 = further right and the size fits
+  radians; one 5 s stretch only. (A guess that far players are half as tall in the
+  panorama was wrong: see spec 870's run.)
+- **What the two files are (spec 870, confirmed 2026-11-28 on the same match):**
+  `render_settings` is JSON (`calibration_version` 6.2): per-lens `intrinsic_*` (3x3),
+  `distortion_*` (14 terms, OpenCV rational model), `lens_*2camera` (4x4, lenses yawed
+  about +/-45 deg), `camera2world` (camera ~4.9 m up, 26.6 m behind the pitch centre;
+  world x along the pitch, y down, z away, origin at the centre), `camera2logic`,
+  `field_length`/`field_width` (68 x 46.74 m here) and `selected_corners` (four pitch
+  corners Veo chose at 30:22, in the packed frame). Each panorama half holds its lens's
+  whole 3840x2160 image, left lens on top, folded: across at 2048/3840; sensor rows 0-912
+  at 2/3 into the half's first 608 rows, rows 912-2160 at 1/3 into the last 416 (measured
+  29 Nov 2026, spec 880, against Veo's own follow-cam: fold fitted at row 910, lower slope
+  0.336, 0.6 px median). Veo's corners reproduce within 1.48 px. Gotcha: spec 870 read the
+  halves as "the top 3840x1536 scaled", which is right only above the fold (far field and
+  corners), so the near field came out up to 2.6 m wrong (the near touchline looked like it
+  ran inside the pitch); a corner or far-field check cannot catch a fold. `camera_directions` columns are the follow-cam's yaw, pitch (negative =
+  down) and vertical field of view in the logic frame, roll 0, radians: row k used alone
+  puts SIFT matches between follow-cam frame k and the panorama within a median 0.55 px;
+  rows k+/-1 are 2-9 px off. Code: worker `veo_camera.py`.
+- **Saving them (spec 870):** `veo/_sources.py` (`python -m app.connectors.veo._sources
+  --title ... --out <new folder>`) signs in once, lists own recordings, then reads
+  `/videos/`, `/periods/`, the two small files (`_client.media_text`: `.veo` <= 1 MB,
+  `.det` <= 32 MB, Veo's video host only) and both MP4s (`media_download`). Nothing is
+  published unless the path has one row per frame of both renders. Leamington took ~3 min
+  for 5.9 GB on 2026-11-28 (into `~/Football Video Analytics/runtime/panorama-trial-870/`).
 - Watch/download (spec 260): `_client.media_range` (Range, at most 8 MiB, no
   redirects) and `media_download` (one GET into a `.part`), stdlib urllib, host
   locked to c.veocdn.com. The helper serves `/veo/stream/<token>` as 206; the
@@ -878,6 +947,24 @@ The action allowlist preserves `penaltiesSaved` (Penalty saved/stopped) and
 neither. Parser/cache regression covers both positive actions and those negative
 controls. No source requests or storage format changes; existing cached matches
 receive previously discarded labels on their next normal read.
+
+## Tag label census (spec 820, 2026-11-27)
+
+- Tag indexing stores `label_counts` per match (counts only, no raw tags) so we can learn whether
+  the coach's tags carry outcomes. As of 27 Nov 2026 the cached actions show none (passes 1,328,
+  def 1v1 917, att 1v1 216, crosses 114, regains 82), but the allowlist would have dropped them.
+- Free-text tag values do occur (tests plant a URL token in a "Private note"). `safe_label` keeps
+  only short plain labels; anything else leaves its group name. Values equal to a match code
+  (player names) are dropped.
+- Census result (27 Nov 2026, 3 matches with action tags): Individual action values are DEF 1V1,
+  DRIBBLING & RWTB, DEFENSIVE ACTION, PASSING, ATT 1V1, RECEIVING, BALL PROTECTION AND TURNING,
+  FINISHING, CROSSING, REGAIN. No outcome labels exist: pass success/lost cannot come from Hudl
+  tags. HUDL ID values are bare sequence numbers (noise).
+- Labels repeat on one clip (Sportscode allows it): Ipswich 12 Jul has 274 Passing labels on 59
+  clips. Since spec 830 each occurrence is one action; matches indexed before keep one per clip
+  until re-read (owner decision 017).
+- Only matches without `tag_status` are re-indexed; to re-read one, drop that key from its cache
+  file and Refresh Hudl. The helper runs from the shared checkout's working tree.
 
 ## Incremental Veo checks (spec 460, 2026-11-22)
 
