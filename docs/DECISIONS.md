@@ -4,6 +4,21 @@ Decisions made while building, newest first. Owner-only questions live in
 [owner-decisions/](owner-decisions/README.md). Format: ID, date, decision,
 why, consequence.
 
+## D-062 (2026-11-29) Video Lab windows take Hudl's extra-wide angle; everything else keeps the default
+
+Owner request: "capture the ExtraWideTactical angle for matches where this is available for
+improved game tracking".
+- Only Video Lab analysis windows ask for it: tracking is where the wider, steadier view helps.
+  Playback, moment and batch exports and downloads keep the player's default (golden rule 5).
+  A wide stream is never handed to the in-app player or reused by exports.
+- If the player offers the angle but its playlist does not load within about 30 s, the window
+  falls back to the default and the message says so, rather than failing. Multi-angle matches
+  stay analysable if Hudl's player changes, and the owner can see what was used.
+- Picking the angle is a click in Hudl's own player; it was checked to send no write.
+- Open: [owner decision 024](owner-decisions/024-wide-angle-matches-in-video-lab.md), whether
+  Video Lab should list such matches outside U11 2026/27. See
+  [spec 920](todo/football-memories/920-hudl-wide-angle-windows.md).
+
 ## D-061 (2026-11-28) Deleting a Video Lab run takes its derived runs and keeps its labels
 
 Owner asked for run deletion to save space without losing trained data. A derived run (stitched

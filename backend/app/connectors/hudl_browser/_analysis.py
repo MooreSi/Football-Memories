@@ -51,6 +51,7 @@ def export_window(
         with connection._lock:
             connection._steps = 2  # fetch, then encode
         identity = connection._stream_match
+        angle, note = connection._stream_angle, connection._angle_note
         header, segments = _segments(playlist)
         end = start + duration
         chosen = [s for s in segments if s[0] < end and s[0] + s[1] > start]
@@ -129,12 +130,19 @@ def export_window(
             # No Hudl tags: the worker imports sample tags as Veo teacher records,
             # which would misstate where a coach's Sportscode code came from.
             "tags": {},
+            # Spec 920: "ExtraWideTactical" when cut from that angle, else null (default angle).
+            "angle": angle,
         }
         with (output / "info.json").open("x") as f:
             json.dump(metadata, f, allow_nan=False)
         with connection._lock:
             connection._state.update(analysis_ticket=ticket, match_id=identity)
-        connection.report("done", "Analysis window ready for Video Lab.")
+        connection.report(
+            "done",
+            "Analysis window ready for Video Lab"
+            + (" (Hudl's extra-wide angle)." if angle else ".")
+            + (f" {note}" if note else ""),
+        )
     except CaptureError as error:
         connection.report("error", str(error))
     except Exception as error:

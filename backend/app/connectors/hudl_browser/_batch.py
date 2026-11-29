@@ -142,7 +142,7 @@ def _run_batch(
                 title = connection.catalogue.find(identity).get("title")
                 label = f"Match {number} of {len(plans)}: fetching and encoding moments"
                 connection.report("exporting", f"{label}…")
-                if connection._stream_match != identity or not connection._stream_id:
+                if not connection._default_stream_open(identity):
                     connection._prepare_stream(identity)
                 stream = connection._stream_id
                 tags = (

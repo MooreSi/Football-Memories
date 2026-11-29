@@ -1,3 +1,16 @@
+## Spec 920: Video Lab windows from Hudl's extra-wide angle (29 November 2026)
+
+- Owner: "capture the ExtraWideTactical angle for matches where this is available for improved
+  game tracking". On main, in `hudl_browser/_angles.py`: when Hudl's player offers "Switch
+  Angle" with ExtraWideTactical, a Video Lab window switches to it and cuts from that playlist.
+  info.json `angle` records it. Playback, exports and downloads keep the default angle (D-062).
+- Real check: two windows of U10 v Fulham (A), the only multi-angle match of 296, were cut from
+  ExtraWideTactical (master path `6bbf67cb`).
+- Not visible in Video Lab yet: its Hudl list is U11 2026/27 only, and no match there has the
+  angle. [Owner decision 024](owner-decisions/024-wide-angle-matches-in-video-lab.md) is open.
+- Release: main, then `_move` admin only; families take it themselves. Status is in the record
+  commit after this one.
+
 ## First app-cut whole-pitch window fixed; first unseen-match check of match moments (29 November 2026)
 
 - Job 53b97e88 (260928 RCW vs TFA Lions, 3 min, Split, 15:22) failed with ValueError (the worker

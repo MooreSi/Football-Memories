@@ -542,9 +542,32 @@ of the video element only. The match is tagged, so it opened in the classic play
   line moved about 45 px of 951). It did not zoom. A grey wedge masks the ground under the
   camera. Both goals never showed at once, so it is not a panorama. A near-constant zoom and
   small pans would make it far easier to stitch and calibrate than Tactical.
-- The capture path keeps the first master the player loads, so it would take Tactical here.
-  Capturing ExtraWideTactical would need the helper to switch angle first. Not built; a
-  `/safe-change` area.
+- Playback, moment and batch exports and full downloads keep the first master the player loads
+  (Tactical here).
+- **Spec 920 (built 2026-11-29): Video Lab windows switch to ExtraWideTactical when the player
+  offers it.** The code is `hudl_browser/_angles.py`.
+  - Every stream preparation reads whether the "Switch Angle" control is shown (`count() == 1`;
+    no click).
+  - A window opens the control, clicks the visible "ExtraWideTactical" label, and listens for a
+    master playlist on a path not seen before the click. It waits 60 half-second steps, so
+    about 30 s. Paths are compared, not full addresses: Hudl signs its media addresses, so a
+    playlist reloaded with a new query string is not new.
+  - Real check (owner request, 2026-11-29), two windows of the Fulham match (60 s at 10:00 and
+    30 s at 15:00): both came back as 1920x1080 H.264 with `angle` ExtraWideTactical and no
+    `stream_url`. The second run logged the path hashes it used: `749435df` (default, read
+    first as always), then `6bbf67cb`. Those match the Tactical and ExtraWideTactical masters
+    seen in the read-only check. Frames across the minute stayed wide and never zoomed tight.
+  - If no new master arrives, the default is used and the done message says so. If the
+    extra-wide label is missing (Escape closes the box), the window also uses the default.
+  - info.json carries `angle` ("ExtraWideTactical" or null); the gateway's ClipInfo ignores it.
+- **Gotchas:**
+  - A wide stream is never published as `stream_url` and never reused by exports
+    (`_default_stream_open`). Playback and exports prepare the default angle again.
+  - A window on a match whose default stream is open re-prepares only when that stream's player
+    showed the control (`_wide_untried`). A single-angle match's open stream is reused with no
+    page load, as before.
+  - `offers_switch` treats a missing page as "no control": one test prepares a stream without a
+    page.
 
 So no panoramic reaches this account. Whole-pitch work on Hudl footage still goes through the
 stitched panorama (spec 680).

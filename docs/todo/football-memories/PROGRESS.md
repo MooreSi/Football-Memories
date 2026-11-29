@@ -1,3 +1,13 @@
+## Spec 920: Hudl extra-wide angle for Video Lab windows (29 November 2026)
+
+| Task | Status |
+|---|---|
+| Spec, owner decision 024, D-062 | done |
+| `hudl_browser/_angles.py`, reuse rules in `_account.py` and `_batch.py`, `angle` in info.json | done, 9 tests |
+| Real-account check (two Fulham windows, ExtraWideTactical) | done |
+| Release to admin (`_move`), families take it themselves | see the release record |
+| Video Lab list for wide-angle matches outside U11 2026/27 | owner decision 024, open |
+
 ## Whole-pitch frame-rate check fixed (worker 3ba9b5e); DEPLOYED both Macs (29 November 2026)
 
 Job 53b97e88's failure reproduced on a scratch copy with the full traceback, then fixed. Verification
@@ -2711,6 +2721,18 @@ resumable capture remain unavailable. Phase 5 highlight rendering and phase 6
 backups/integrity are implemented above; remaining tasks are in brief section 26.
 
 ## Verification log (newest first)
+
+### 2026-11-29: Spec 920, Hudl extra-wide angle for Video Lab windows
+
+- Backend 937 passed (SQLite) and 937 passed (Postgres 17, throwaway container); ruff, format and
+  mypy clean; alembic no drift. Frontend 1327 passed, typecheck and build (frontend unchanged).
+- 9 new tests, each seen failing (one through a negative control). An existing test
+  (`test_prepared_stream_playlist_contains_only_local_opaque_resources`) caught a page-less
+  stream; the code was fixed, not the test.
+- Real account, owner request: two windows of the Fulham match through the new helper code into
+  a throwaway folder. Both ExtraWideTactical (path `6bbf67cb`), 1920x1080 H.264, no `stream_url`.
+  Footage deleted.
+- Not checked: Video Lab end to end; no listed match has the angle (owner decision 024).
 
 ### 2026-11-29: Hudl Fulham match, ExtraWideTactical angle viewed, read-only (docs only)
 

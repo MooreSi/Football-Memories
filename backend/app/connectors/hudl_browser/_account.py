@@ -34,7 +34,7 @@ from app.connectors.hudl_index import DownloadIndex
 from app.connectors.hudl_media import MediaLibrary, sync_downloads
 from app.connectors.hudl_metadata import MatchCache, capture_key, optional_moments
 
-from . import _analysis, _batch, _tags
+from . import _analysis, _angles, _batch, _tags
 from ._capture import (
     LOGIN_URL,
     UNAVAILABLE_RETRY_S,
@@ -80,6 +80,11 @@ class BrowserConnection:
         self._progress: dict[str, Any] | None = None
         self._stream_match = ""
         self._stream_playlist = ""
+        # Spec 920: the open stream's angle when it is not the player's default, whether its
+        # player offered Switch Angle before the wide angle was tried, and a note for Video Lab.
+        self._stream_angle: str | None = None
+        self._wide_untried = False
+        self._angle_note: str | None = None
         self._progress_start = 0.0
         self._steps = 1
         self._browser: Any = None
@@ -283,6 +288,8 @@ class BrowserConnection:
         self._stream_id = ""
         self._stream_match = ""
         self._stream_playlist = ""
+        self._stream_angle = self._angle_note = None
+        self._wide_untried = False
         self._observed_matches.clear()
         self._thumbnails.clear()
         self._libraries.clear()
@@ -561,8 +568,8 @@ class BrowserConnection:
         finally:
             self._page.remove_listener("response", observation.response)
 
-    def _prepare_stream(self, identity: str) -> None:
-
+    def _prepare_stream(self, identity: str, angle: str | None = None) -> None:
+        """`angle` is only `_angles.WIDE`, asked for by Video Lab windows (spec 920)."""
         observation = self._observe(identity, False)
         manifest = self._media_manifest(observation)
         if isinstance(observation.payloads, list) and observation.payloads:
@@ -589,6 +596,15 @@ class BrowserConnection:
                     ],
                 },
             )
+        default, switch = manifest, _angles.offers_switch(self._page)
+        self._stream_angle = self._angle_note = None
+        if angle and switch:
+            wide = _angles.wide_observation(self._page, identity, observation.manifests)
+            if wide is not None and wide.manifests:
+                manifest, self._stream_angle = self._media_manifest(wide), angle
+            elif wide is not None:
+                self._angle_note = "Hudl's extra-wide angle did not load, so its default was used."
+        self._wide_untried = switch and not angle
         self._stream_id = secrets.token_urlsafe(24)
         self._stream_match = identity
         self._stream_playlist = manifest.local_playlist
@@ -597,12 +613,19 @@ class BrowserConnection:
         for index in range(len(manifest.resources)):
             playlist = playlist.replace(f"asset-{index}.bin", f"/stream/{self._stream_id}/{index}")
         self._playlist = playlist.encode()
-        self._poster(identity, manifest)
+        self._poster(identity, default)
         with self._lock:
+            # A wide-angle stream serves only its Video Lab window, never the in-app player.
             self._state["stream_url"] = (
-                f"http://127.0.0.1:8766/stream/{self._stream_id}/playlist.m3u8"
+                None
+                if self._stream_angle
+                else f"http://127.0.0.1:8766/stream/{self._stream_id}/playlist.m3u8"
             )
         self.report("ready", "Stream ready. Playback uses your active Hudl connection.")
+
+    def _default_stream_open(self, identity: str) -> bool:
+        """Playback and exports reuse only the player's default angle."""
+        return self._stream_match == identity and bool(self._stream_id) and not self._stream_angle
 
     def _media_manifest(self, observation: Observation) -> Any:
         address = observation.master(65536)
@@ -819,7 +842,7 @@ class BrowserConnection:
                 selected = [m for m in available if m["id"] in (moment_ids or [])]
                 if not selected or len(selected) != len(set(moment_ids or [])):
                     raise CaptureError("Select moments loaded from this match first.")
-                if self._stream_match != identity or not self._stream_id:
+                if not self._default_stream_open(identity):
                     self._prepare_stream(identity)
                 # Encode on another thread: the segment fetches go through this worker
                 # one at a time, interleaved with the player's own stream requests.
@@ -832,8 +855,9 @@ class BrowserConnection:
                 handed_off = True
             elif action == "analysis" and identity:
                 start, duration = _analysis.check_window(window)
-                if self._stream_match != identity or not self._stream_id:
-                    self._prepare_stream(identity)
+                # Spec 920: reuse the open stream unless its player offered an untried angle.
+                if self._stream_match != identity or not self._stream_id or self._wide_untried:
+                    self._prepare_stream(identity, _angles.WIDE)
                 threading.Thread(  # see clips: fetches queue on this one worker
                     target=_analysis.export_window,
                     args=(self, self._stream_id, self._stream_playlist, start, duration),
