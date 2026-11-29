@@ -4,6 +4,7 @@
 |---|---|
 | Diagnose NL vs Boldmere's missing toggle (tick off; helper tickets show no panorama) | done |
 | Run list label and follow-cam-only note above the video (`VideoLabPage.tsx` `runView`) | done, 3 tests, each seen failing |
+| Release: updater built 0fd0fa7 as latest; admin alone moved with `_move` (health ok) | done |
 
 Verification: frontend `npm test` 232 files / 1331 tests passed, typecheck and build OK (rerun on
 top of 33d683f). Backend not run: no backend file changed. Browser: read-only harness over the real

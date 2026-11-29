@@ -7,7 +7,9 @@
   all three. To get it, analyse the window again with the tick on.
 - On main: the run list adds "whole pitch" or "follow-cam only" to each finished Veo run; a
   follow-cam-only Veo run says so above the video, with how to get the whole pitch. Hudl runs,
-  unfinished runs and follow-on steps carry no label. Frontend only; released by the updater.
+  unfinished runs and follow-on steps carry no label. Frontend only. RELEASED: updater built 0fd0fa7
+  as latest (kickstarted 17:57 UTC); admin alone moved with `_move` from 51e7fb9 (capture idle):
+  web/backend/capture on 0fd0fa7, health ok, bundle has the label. Families take it themselves.
 - Still open: [owner decision 020](owner-decisions/020-whole-pitch-by-default.md) (tick by default).
   The tick starts unticked on each page load and clears when you switch to Training and back.
 
