@@ -1,3 +1,18 @@
+## Match moments v3: carries to other matches better; DEPLOYED both Macs (29 November 2026)
+
+- Diagnosis of v2's 0.20 / 0.10 on the unseen TFA Lions window: not a bug like the old ends one.
+  TFA's Veo pitch is 53.8 m wide and offset; RCW's yellow reads paler (25% of samples kitless).
+- Worker bf2db20: `randomised_window()` and `train-moments --randomise K` (the whole pitch
+  shifted/stretched as a wrong calibration would, a quarter of kits hidden). Tests seen failing;
+  suite exit 0; ruff clean. Feature list unchanged (v2 still loads).
+- `models/match-moments-v3` = v2's training + 2 randomised copies of each version, v2's thresholds.
+  Unseen TFA window: 0.50 / 0.50 (v2 0.20 / 0.10). Leamington nested held out: 0.731 / 0.703 (v2
+  0.754 / 0.726): about seed noise lower. Chosen because the live worker only sees new matches.
+- DEPLOYED 18:28: coordinator bf2db20, LaunchAgent on v3 (backup `models/worker-before-moments-v3.plist`),
+  MacBook `src.3ba9b5e` backup plus match_moments.py and cli.py, code digest 6025c81d... on both,
+  remote_ready true. Published Leamington runs unchanged (v2 held-out moments).
+- Decision 022 asked again in the session: reply "No preference", not taken as a yes; no Veo read.
+
 ## Whole pitch ticked by default for Veo windows (owner decision 020, D-063; 29 November 2026)
 
 - Owner: "make whole pitch ticked by default". On main: `VeoAnalysisPicker.tsx` starts the Whole

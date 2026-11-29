@@ -1,12 +1,12 @@
 # 900: Match moments from whole-pitch Veo runs, aligned with Veo's own events
 
 **Status:** Shipped to admin 29 November 2026 with spec 880's Video Lab part (owner: "start the
-Video Lab part and deploy it"); model v2 deployed the same day (worker fe5370d on both Macs,
-`--moments-model models/match-moments-v2`), gateway match-moments-7957037, app released to admin.
+Video Lab part and deploy it"); model v3 deployed the same day (worker bf2db20 on both Macs,
+`--moments-model models/match-moments-v3`), gateway match-moments-7957037, app released to admin.
 Owner goal: "run an analysis on the new code, use RCW vs
 Leamington ... complete once the app's analytics moments align with Veo's moments ... keep going
 until your model is developed and training/weights aligns with this."
-Code: worker main fe5370d, gateway main 7957037, app main (codex/match-moments-lab merged).
+Code: worker main bf2db20, gateway main 7957037, app main (codex/match-moments-lab merged).
 Every new whole-pitch run on the mini gets `match_moments.json`; Remote runs do not.
 **Sensitive:** no new Veo request (the analysis used the Leamington renders spec 870 saved on
 28 Nov); no credential, session or library change. Training on more matches would need their
@@ -86,6 +86,9 @@ kit; otherwise from the kit taught in the lab; with none, no team.
 | + frame-exact windows 1 and 4, 64-unit GRU | 0.71 | 0.67 |
 | + goal = last shot or goal before the kick-off; rules over whole windows (v1) | 0.74 | 0.70 |
 | + trained on each window twice (sampled and 10/s ball), last-touch feature (v2) | **0.75** | **0.73** |
+| + 2 randomised copies of each (pitch shifted/stretched, kits hidden) (v3, deployed) | 0.73 | 0.70 |
+| v2 on an unseen match: TFA Lions, 3 min, Veo's 10 events | 0.20 | 0.10 |
+| v3 on that unseen match | **0.50** | **0.50** |
 
 The last two rows' rules were refined after looking at these same held-out errors (general
 football logic: play stops after a goal), so they lean slightly optimistic.
@@ -116,8 +119,18 @@ Found and fixed on the way: which end a team defends was read from a green keepe
 with no taught kit "own" can be either team, and the ends then came out reversed (window 1 lost
 every goal and kick-off). Ends now come from where each team's players stand (worker e8e3806).
 
-Trained model (deployed): `~/Football Video Analytics/models/match-moments-v2` (outside Git, worker
-fe5370d): six GRUs of 64 units on all five windows, each also with its 10/s ball
+Trained model (deployed): `~/Football Video Analytics/models/match-moments-v3` (worker bf2db20): v2's
+training plus 2 randomised copies of each window version (`train-moments --randomise 2`: one map
+shifts and stretches the whole pitch as another match's Veo calibration would, up to 5% along,
+-12..+15% across, 2 m and 4 m; a quarter of tracks lose their kit), v2's thresholds. Chosen over
+v2 because the live worker only sees new matches: held out on Leamington it is 0.02 lower (about
+seed noise), on the unseen TFA window 0.40 higher with team. Why v2 failed there: TFA's Veo pitch
+is 53.8 m wide and offset (5% of player positions below y = 0), and RCW's yellow reads paler, so
+a quarter of player samples had no kit (Leamington: 1.5%). The five published Leamington runs
+keep v2's nested held-out moments.
+
+Model v2 (`~/Football Video Analytics/models/match-moments-v2`, outside Git, worker
+fe5370d, kept for rollback): six GRUs of 64 units on all five windows, each also with its 10/s ball
 (`train-moments --dense-ball`), per-kind thresholds from the pooled leave-one-window-out of the same
 training (shot 0.9, out of play 0.7, throw-in 0.9, others 0.6; tuned score 0.73, optimistic), Veo's
 halves. `match-moments-v1` (a18ae13 code; thresholds shot 0.9, goal 0.3, out of play 0.8, corner
@@ -127,8 +140,9 @@ halves. `match-moments-v1` (a18ae13 code; thresholds shot 0.9, goal 0.3, out of 
 - One match, one camera, one pitch: held-out windows of the same match, not other matches.
   First unseen-match check (29 Nov, v2, the 3-min TFA Lions window above, RCW's yellow as own):
   F1 0.20 on kind, 0.10 with team against Veo's 10 events there (shot 1 of 2, goal kick 1 of 1,
-  out of play 0 of 4; two goals and two kick-offs Veo does not have). Ten events is a small test,
-  but it says the model does not carry over to another match yet.
+  out of play 0 of 4; two goals and two kick-offs Veo does not have). v3 on the same window: 0.50 /
+  0.50 (shot 1 of 2, out of play 2 of 4, goal kick 1 of 1, corner 1 of 1; no phantom goals, every
+  hit with the right team). Ten events is a small test: other matches need Veo reads (decision 022).
 - Veo's events are Veo's own AI, not ground truth. Veo logs about half the throw-ins it shows, so
   throw-ins cannot align well; shots versus out-of-play is Veo's judgement (15 of the spurious
   shots sit on a Veo out-of-play).

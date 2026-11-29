@@ -15,8 +15,9 @@ more of your Veo matches to train on, and which ones?
   ensembles) stayed within seed noise.
 - A second match is also the only real test of how well it works on games it has not seen. The
   first such test (29 Nov: the 3-minute TFA Lions window you prepared, already on this Mac, no new
-  Veo read) went badly: F1 0.20 on kind, 0.10 with team. On its own match it is good; on another it
-  is not yet usable. More matches is what fixes that.
+  Veo read) went badly: F1 0.20 on kind, 0.10 with team. Training on randomised copies (model v3,
+  deployed) lifted that to 0.50 / 0.50, but that is 10 events from one other match: only more
+  matches can show it works elsewhere and make it work better.
 - Veo reads, read only: each match's whole-pitch video (panorama render, about 3.7 GB for an hour)
   plus two small files (calibration, camera path). Its follow-cam too (about 2.1 GB) unless the
   match is already saved in the library. Nothing on Veo changes.

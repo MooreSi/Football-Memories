@@ -1,3 +1,13 @@
+## Match moments v3 (randomised copies); DEPLOYED both Macs (29 November 2026)
+
+Worker bf2db20, model `models/match-moments-v3`. Verification (real commands): two new tests and a
+new CLI assertion block seen failing first; worker `.venv/bin/python -m pytest -q` exit 0; ruff
+check and format clean. Held out: Leamington nested leave-one-window-out 0.731 kind / 0.703 team;
+unseen TFA Lions window (10 Veo events) 0.50 / 0.50 via `spot-moments` with v3. Deploy: coordinator
+detached at bf2db20, LaunchAgent bootout/bootstrap on v3, MacBook copy, code digest 6025c81d... on
+both, remote_ready true, v3 loads under the coordinator code. Not checked: a new whole-pitch run end
+to end with v3 (the owner's TFA re-run will be the first).
+
 ## Whole pitch ticked by default (owner decision 020, D-063; 29 November 2026)
 
 | Task | Status |

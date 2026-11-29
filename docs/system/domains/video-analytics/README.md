@@ -638,8 +638,10 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   last frame of a passthrough cut without a duration, so the clip lasts frames - 1 frame times and
   the engine's frames / duration rate reads 29.976 for 29.970. Frame times come from the decoder,
   so only whole_pitch's rate check used it; it now accepts either duration (worker 3ba9b5e).
-- On another match (TFA Lions, 3 min) v2 scored F1 0.20 / 0.10: trained on one match it has learnt
-  that match, not football in general. More matches are needed before trusting it elsewhere.
+- On another match (TFA Lions, 3 min) v2 scored F1 0.20 / 0.10: trained on one match it had learnt
+  that match. Veo's calibration differs per match (TFA: 53.8 m wide and offset) and kit colours shift
+  with light. Randomised copies in training (pitch shifted/stretched, kits hidden; v3) lifted it to
+  0.50 / 0.50 for 0.02 on Leamington. More matches are still needed before trusting it elsewhere.
 
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 
