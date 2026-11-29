@@ -109,6 +109,19 @@ def _frames(source: str, name: str) -> tuple[int, Fraction]:
     return frames, rate
 
 
+def _start(path: Path) -> float | None:
+    """When a prepared clip's video starts (None if it cannot be read)."""
+    proc = subprocess.run(  # noqa: S603 (fixed ffprobe arguments, our own file)
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=start_time", "-of", "json", str(path)],
+        capture_output=True, text=True, timeout=60, check=False,
+    )  # fmt: skip
+    try:
+        return float(json.loads(proc.stdout or "{}")["streams"][0]["start_time"])
+    except (KeyError, IndexError, ValueError, TypeError):
+        return None
+
+
 def _cut(
     source: str,
     first: int,
@@ -120,15 +133,20 @@ def _cut(
     crf: str,
     progress: Callable[[float], None],
 ) -> None:
-    """Frames first .. first + count - 1, decoded exactly (input seek half a frame early)."""
+    """Frames first .. first + count - 1, decoded exactly (input seek half a frame early).
+    Each frame keeps its own time (no frame-rate conversion) and the clip is shifted so its
+    first frame is at 0: seeking half a frame early leaves that frame on a rounding edge, and
+    the default constant-rate output put every third start one frame late (0.033 s; found on
+    real Leamington windows by the analytics-engine session, 29 Nov 2026)."""
     remote = RELAY_TIMEOUT if source.startswith("http://127.0.0.1:") else []
-    sound = ["-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
+    sound = ["-map", "0:a:0?", "-af", "asetpts=PTS-STARTPTS",
+             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]  # fmt: skip
     arguments = [
         *remote,
         "-ss", f"{max(0.0, float((first - Fraction(1, 2)) / fps)):.6f}",
         "-i", source,
         "-frames:v", str(count),
-        "-map", "0:v:0",
+        "-map", "0:v:0", "-fps_mode:v", "passthrough", "-vf", "setpts=PTS-STARTPTS",
         *(sound + ["-shortest"] if audio else ["-an"]),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
@@ -228,6 +246,12 @@ def prepare(
         if _frames(str(part), "prepared")[0] != count:
             raise CaptureError(
                 "The whole-pitch window was incomplete; its partial files were kept."
+            )
+        if _start(part) != 0.0:
+            # One frame late would pair every frame with the next camera-path row.
+            raise CaptureError(
+                "The whole-pitch window did not start on its first frame; its partial files"
+                " were kept."
             )
     publish_new(output / "panorama.part.mp4", output / "panorama.mp4")
     camera = {

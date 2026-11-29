@@ -334,3 +334,65 @@ def test_an_ordinary_window_reads_no_panorama(tmp_path, clips):
     assert (folder / "sample.mp4").is_file()
     assert not (folder / "panorama.mp4").exists() and not (folder / "veo_camera.json").exists()
     assert "veo_calibration" not in json.loads((folder / "info.json").read_text())
+
+
+# Reported 29 Nov 2026 by the analytics-engine session on real Leamington windows: a cut could
+# start at 0.033 s (one frame late), so every frame's time named the next camera-path row
+# (worker camera check 3.08 px median instead of 0.71). Seeking half a frame early leaves the
+# first frame on a rounding edge; on this synthetic clip every third start frame fell over it.
+
+
+def video_start(path: Path) -> float:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=start_time", "-of", "json", str(path)],
+        capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    return float(json.loads(out)["streams"][0]["start_time"])
+
+
+@pytest.mark.parametrize("audio", [False, True], ids=["panorama", "follow-cam"])
+def test_every_cut_starts_on_its_first_frame_at_time_zero(tmp_path, clips, audio):
+    from fractions import Fraction
+
+    from app.connectors.veo._whole_pitch import _cut
+
+    source = tmp_path / "source.mp4"
+    source.write_bytes(clips["follow"])
+    late = []
+    for first in range(1, 13):
+        target = tmp_path / f"cut-{first}.mp4"
+        _cut(str(source), first, 3, Fraction(30000, 1001), target,
+             audio=audio, crf="18", progress=lambda done: None)  # fmt: skip
+        if video_start(target) != 0.0 or frame_numbers(target, (160, 120)) != [
+            first,
+            first + 1,
+            first + 2,
+        ]:
+            late.append(first)
+    assert late == []
+
+
+def test_a_cut_that_starts_late_is_refused_not_published(tmp_path, clips, monkeypatch):
+    from app.connectors.veo import _whole_pitch
+
+    real = _whole_pitch._cut
+
+    def late_cut(source, first, count, fps, target, **options):  # type: ignore[no-untyped-def]
+        real(source, first, count, fps, target, **options)
+        shifted = target.with_name("shifted.mp4")
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(target), "-c", "copy",
+             "-output_ts_offset", "0.0333667", str(shifted)],
+            check=True,
+        )  # fmt: skip
+        shifted.replace(target)
+
+    monkeypatch.setattr(_whole_pitch, "_cut", late_cut)
+    media = WholePitchMedia(clips)
+    veo, *_ = ready(tmp_path, media)
+    status = run(veo)
+    assert status["state"] == "error"
+    assert "first frame" in status["message"]
+    folder = next((veo.directory / "analysis").iterdir())
+    assert not (folder / "panorama.mp4").exists() and not (folder / "sample.mp4").exists()

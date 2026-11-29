@@ -569,7 +569,12 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   Both relays share one semaphore, so Veo sees at most `VEO_PARALLEL_READS` (3) reads at once,
   as a normal window; the two cuts run one after the other. Frame-exact: input seek to half a
   frame before the first frame, then `-frames:v N` (checked with frame-numbered clips; a seek
-  half a frame late starts one frame late). Writes `sample.mp4`, `panorama.mp4` (CRF 20, no
+  half a frame late starts one frame late), with `-fps_mode:v passthrough` and
+  `setpts`/`asetpts=PTS-STARTPTS`. Gotcha (found 29 Nov by the analytics-engine session on
+  real Leamington windows): without them the default constant-rate output started every third
+  start frame at 0.033 s, one frame late, so each frame's time named the next camera-path row
+  (worker check 3.08 px instead of 0.71). The helper now refuses a prepared clip whose video
+  does not start at 0. Writes `sample.mp4`, `panorama.mp4` (CRF 20, no
   audio) and `veo_camera.json` ({version 1, calibration, first_frame, frames, fps, path rows});
   `info.json` gains `veo_calibration` {first_frame, frames, fps, panorama/camera {sha256,
   size_bytes}}, served with `/veo/analysis/<ticket>/panorama` and `/camera`. A calibration
