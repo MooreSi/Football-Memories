@@ -1,3 +1,26 @@
+## Match moments model v2 (spec 900): DEPLOYED (29 November 2026)
+
+Continuing the owner's goal (app moments aligned with Veo's on RCW vs Leamington).
+- Worker main fe5370d: step feature `last_touch` (team nearest the ball at the last touch, held
+  2 s); `with_dense_ball()` and `train-moments --dense-ball RESULT FILE`: each run is trained on
+  twice, with its sampled ball and with the 10-per-second ball from `refine-moments --per-second
+  10`. Inference still uses the sampled ball (no extra run time). 3 new tests, each seen failing.
+- Held out (nested leave-one-window-out, Veo's 195 events, 3 s): F1 0.754 on kind (was 0.741),
+  0.726 with the team (was 0.696); precision 0.76, recall 0.70. Throw-ins still 2 of 14.
+- Model `~/Football Video Analytics/models/match-moments-v2` (six GRUs of 64, thresholds from the
+  pooled leave-one-window-out: shot 0.9, out of play 0.7, throw-in 0.9, others 0.6). v1 does not
+  load with fe5370d (feature list changed); v1 is kept for rollback with the a18ae13 code.
+- DEPLOYED 15:46: coordinator detached at fe5370d, LaunchAgent `--moments-model` now v2 (backup
+  `models/worker-before-moments-v2.plist`), bootout + bootstrap. MacBook: `src.a18ae13` backup,
+  match_moments.py and cli.py copied; code digest 054c6f75... on both, remote_ready true.
+- The five published Leamington runs now carry v2's held-out moments (match_moments.json,
+  manifest and bundle rewritten). Not looked at signed in.
+- Seen, not mine: job 53b97e88 (260928 RCW vs TFA Lions, split, started 15:22) failed at 15:24
+  with ValueError; the worker keeps only the error type. Not a whole-pitch run, so the moments
+  step was not involved.
+- Still open: [owner decision 022](owner-decisions/022-match-moments-training-matches.md) (more Veo
+  matches to train on: the lever left; default Leamington only).
+
 ## Pitch calibration back on whole-pitch Veo runs, from Veo's whole-pitch view (spec 910; 29 November 2026)
 
 Owner (viewing 4d844751, Leamington window 5): "why has the pitch homography disappeared? ...

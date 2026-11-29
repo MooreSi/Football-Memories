@@ -630,6 +630,10 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   starting at 0.033 s; OpenCV still reads frame 0 at 0 ms but FFmpeg seeks and the browser place it
   a frame later, so the worker's camera check compared the wrong pair (median 3.1 px, worst 21.8).
   Fixed in the helper (app cfe8a78) and refused by the worker (2864848).
+- Denser ball detection helps as training data, not at run time: running on the 10/s ball scored
+  no better, but training on each window twice (sampled and 10/s ball) and running on the sampled
+  ball lifted held-out alignment to 0.754 / 0.726 (v2). A model records its feature list and refuses
+  to load under a different one, so feature changes ship with a retrained model.
 
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 

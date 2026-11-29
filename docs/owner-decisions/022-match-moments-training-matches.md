@@ -8,10 +8,11 @@ The match moments model (spec 900) has learned from one match, RCW vs Leamington
 more of your Veo matches to train on, and which ones?
 
 ## Why it matters
-- Alignment with Veo has levelled off on one match: held out, F1 0.74 on the kind of moment and
-  0.70 with the team. Training data is what moves it: trained on half the match it scores 0.60,
-  on four fifths 0.74. Nothing tried on Leamington alone (denser ball detection, extra signals,
-  ensembles) moved it beyond seed noise.
+- Alignment with Veo has levelled off on one match: held out, F1 0.75 on the kind of moment and
+  0.73 with the team (model v2, 29 Nov; v1 was 0.74 / 0.70). Training data is what moves it:
+  trained on half the match it scores 0.60, on four fifths 0.74, and v2's gain came from feeding
+  each window twice (with a denser ball). Other ideas on Leamington alone (extra signals,
+  ensembles) stayed within seed noise.
 - A second match is also the only real test of how well it works on games it has not seen.
 - Veo reads, read only: each match's whole-pitch video (panorama render, about 3.7 GB for an hour)
   plus two small files (calibration, camera path). Its follow-cam too (about 2.1 GB) unless the
@@ -25,6 +26,6 @@ Leamington only: no more Veo reads for training until you answer.
 ## What changes if the answer differs
 "Yes, these matches": their renders are saved to a new folder (never the library), each is
 analysed as whole-pitch windows, the model is retrained on all of them, and each match is also
-scored as unseen (trained on the others) before the new weights replace match-moments-v1.
+scored as unseen (trained on the others) before the new weights replace match-moments-v2.
 
 ANSWER:

@@ -1,3 +1,17 @@
+## Match moments model v2, spec 900; DEPLOYED both Macs (29 November 2026)
+
+Worker main fe5370d (`last_touch` feature; `train-moments --dense-ball`), model
+`models/match-moments-v2`. Held out on RCW vs Leamington (nested leave-one-window-out, 3 s):
+F1 0.754 kind, 0.726 with team (v1: 0.741 / 0.696). Details: [spec 900](900-match-moments.md).
+Verification (real commands): worker `.venv/bin/python -m pytest -q` exit 0 (3 new tests, each seen
+failing first: two against the module before the change, one against the CLI before the flag);
+`ruff check src tests scripts` and `ruff format --check` clean. Deploy: coordinator detached at
+fe5370d, LaunchAgent bootout/bootstrap with `--moments-model .../match-moments-v2`, worker pid up;
+MacBook src copy, `node_artifacts.code_digest()` 054c6f75... on both, node-status remote_ready true
+30 s later. `spot-moments` with v2 on window 2 loaded the model (sha 8a989f66...) and wrote 30
+moments. The five published runs rewritten with v2's held-out moments (manifest and bundle sha256
+match the file). Not checked: the hosted page signed in; a new whole-pitch run end to end with v2.
+
 ## Pitch calibration back on whole-pitch Veo runs, from Veo's whole-pitch view (spec 910; 29 November 2026)
 
 Owner (viewing 4d844751, Leamington window 5): "why has the pitch homography disappeared? ...

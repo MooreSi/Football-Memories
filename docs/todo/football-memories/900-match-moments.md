@@ -1,11 +1,12 @@
 # 900: Match moments from whole-pitch Veo runs, aligned with Veo's own events
 
 **Status:** Shipped to admin 29 November 2026 with spec 880's Video Lab part (owner: "start the
-Video Lab part and deploy it"): worker a18ae13 on the mini with `--moments-model
-models/match-moments-v1`, gateway match-moments-7957037, app released to admin. Owner goal: "run an analysis on the new code, use RCW vs
+Video Lab part and deploy it"); model v2 deployed the same day (worker fe5370d on both Macs,
+`--moments-model models/match-moments-v2`), gateway match-moments-7957037, app released to admin.
+Owner goal: "run an analysis on the new code, use RCW vs
 Leamington ... complete once the app's analytics moments align with Veo's moments ... keep going
 until your model is developed and training/weights aligns with this."
-Code: worker main a18ae13, gateway main 7957037, app main (codex/match-moments-lab merged).
+Code: worker main fe5370d, gateway main 7957037, app main (codex/match-moments-lab merged).
 Every new whole-pitch run on the mini gets `match_moments.json`; Remote runs do not.
 **Sensitive:** no new Veo request (the analysis used the Leamington renders spec 870 saved on
 28 Nov); no credential, session or library change. Training on more matches would need their
@@ -83,24 +84,31 @@ kit; otherwise from the kit taught in the lab; with none, no team.
 | + goal-needs-kick-off and one-restart rules | 0.66 | 0.63 |
 | + nested per-class thresholds | 0.67 | 0.64 |
 | + frame-exact windows 1 and 4, 64-unit GRU | 0.71 | 0.67 |
-| + goal = last shot or goal before the kick-off; rules over whole windows | **0.74** | **0.70** |
+| + goal = last shot or goal before the kick-off; rules over whole windows (v1) | 0.74 | 0.70 |
+| + trained on each window twice (sampled and 10/s ball), last-touch feature (v2) | **0.75** | **0.73** |
 
 The last two rows' rules were refined after looking at these same held-out errors (general
 football logic: play stops after a goal), so they lean slightly optimistic.
-Per kind (last row, with team): kick-off 15/18 found (16 given), shot 23/37 (39), goal 14/17 (14,
-none wrong), out of play 44/65 (64; 52 at the right time), goal kick 13/18 (16), corner 13/17 (16),
-throw-in 3/14 (8). Overall the app finds 72% of Veo's moments and 77% of its moments are Veo's.
+Per kind (v2, with team): kick-off 15/18 found (16 given), shot 22/37 (33), goal 14/17 (14, none
+wrong), out of play 51/65 (73; 56 at the right time), goal kick 13/18 (14), corner 13/17 (18),
+throw-in 2/14 (4). Overall the app finds 70% of Veo's moments and 76% of its moments are Veo's
+(F1 0.754 on kind, 0.726 with team). Per window with team: 0.79, 0.85, 0.76, 0.72, 0.57.
+v1 for comparison (with team): shot 23/37, out of play 44/65, throw-in 3/14; on kind alone v1
+found 72% of Veo's moments with 77% right, v2 73% with 78% right.
 Report page (private): https://claude.ai/artifact/CFru3WoGW5ywn6KC4gJSMn
 
 Tried and not kept (each measured, each worse): T-DEED ball-action scores as inputs (weak on this
 footage: shot and goal scores near zero at Veo's events); flipping near and far touchlines as
 augmentation; a play-state gate on the events; 30-fps camera pan, zoom and tilt rates;
-rate-based decoding; each goal's nearest player (keeper) distance and speed; the ball detected
-10 times a second (refine-moments --whole-clip: follow-cam ball on the path 63% -> 79% of steps, but
-held out 0.71 / 0.68, and averaging both models 0.69-0.71 with team: within seed noise, not worth
-20-25 min more per window).
+rate-based decoding; each goal's nearest player (keeper) distance and speed; running on the ball
+detected 10 times a second (refine-moments --whole-clip: follow-cam ball on the path 63% -> 79% of
+steps, but held out 0.71 / 0.68, and averaging both models 0.69-0.71 with team: within seed noise,
+not worth 20-25 min more per window). What did help (v2): training on both versions of each window
+and still running on the sampled ball.
 
-On one match the model has levelled off near 0.74 on kind and 0.70 with team. The scratch runs were
+On one match the model has levelled off near 0.75 on kind and 0.73 with team (v2). Seed noise is
+about 0.02: a single-threshold leave-one-window-out of v2's training gave 0.69-0.71 with team
+depending on seeds, so the v1 -> v2 step is real but small. The scratch runs were
 trimmed to the files it trains on (about 410 MB in `runtime/align-leamington-v1|v2|dense`, owner:
 yes); the five published viewing runs keep their files through hard links.
 
@@ -108,9 +116,12 @@ Found and fixed on the way: which end a team defends was read from a green keepe
 with no taught kit "own" can be either team, and the ends then came out reversed (window 1 lost
 every goal and kick-off). Ends now come from where each team's players stand (worker e8e3806).
 
-Trained model: `~/Football Video Analytics/models/match-moments-v1` (outside Git): six GRUs of
-64 units on all five windows, per-kind thresholds from the pooled leave-one-window-out
-(shot 0.9, goal 0.3, out of play 0.8, corner 0.7, throw-in 0.9, others 0.6), Veo's halves.
+Trained model (deployed): `~/Football Video Analytics/models/match-moments-v2` (outside Git, worker
+fe5370d): six GRUs of 64 units on all five windows, each also with its 10/s ball
+(`train-moments --dense-ball`), per-kind thresholds from the pooled leave-one-window-out of the same
+training (shot 0.9, out of play 0.7, throw-in 0.9, others 0.6; tuned score 0.73, optimistic), Veo's
+halves. `match-moments-v1` (a18ae13 code; thresholds shot 0.9, goal 0.3, out of play 0.8, corner
+0.7, throw-in 0.9) is kept for rollback; it does not load with fe5370d (feature list changed).
 
 ## Limits (say these with any number)
 - One match, one camera, one pitch: held-out windows of the same match, not other matches.
