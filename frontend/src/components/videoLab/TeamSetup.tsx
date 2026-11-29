@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "../ui/Button";
 import type { Moment } from "./moments";
 import { teamName, type Appearance, type Assignment, type Review, type Role, type Team } from "./labTypes";
@@ -11,7 +12,8 @@ const GROUP_CHOICES: { label: string; team: Team | null; role: Role | null }[] =
   { label: "Opponent players", team: "opponent", role: "player" }, { label: "Referees", team: null, role: "referee" }, { label: "Not players", team: null, role: "other" },
 ];
 
-export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false }: { jobId: string; sourceHash: string; onQueued: (id: string) => void; upgrade?: boolean }) {
+/** `plain`: inside another panel (the Training tab's Set up teams), without its own card and heading. */
+export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, plain = false }: { jobId: string; sourceHash: string; onQueued: (id: string) => void; upgrade?: boolean; plain?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function prepare() {
@@ -23,6 +25,11 @@ export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false }
     } catch (e) { setError(e instanceof Error ? e.message : "Player grouping could not be started."); }
     finally { setBusy(false); }
   }
+  if (plain) return <div className="space-y-3">
+    <p className="text-sm text-fg-muted">This run has no player pictures yet. Prepare them to label people here; your saved labels carry over to the new run and the original run is kept.</p>
+    <Button variant="primary" disabled={busy} onClick={() => void prepare()}>{busy ? "Starting…" : "Prepare player grouping"}</Button>
+    {error && <p role="alert" className="text-sm text-warn">{error}</p>}
+  </div>;
   return <section className="panel space-y-3 p-4" aria-label={upgrade ? "Player view model" : "Team setup"}>
     <h2 className="font-semibold">{upgrade ? "Learn across camera views" : "Set up teams"}</h2>
     <p className="text-sm text-fg-muted">{upgrade ? "Update this older run to learn from separate front, back and shaded views. Your saved corrections carry over to the new run." : "Prepare multiple player views to apply your team and role corrections across the game. Your saved labels carry over; the original run is kept."}</p>
@@ -47,23 +54,12 @@ export function KitsLearned({ kits, remembered, teams }: { kits: KitPrototype[];
   </div>;
 }
 
-export function TeamSetup({ jobId, appearance, review, update, teams, kits = [], remembered = [] }: { jobId: string; appearance: Appearance; review: Review; update: Change; teams: Map<number, Assignment>; kits?: KitPrototype[]; remembered?: KitPrototype[] }) {
-  const mine = review.track_labels.filter(l => l.role === "player" || l.role === "goalkeeper");
-  const tally = (team: Team) => [...teams.values()].filter(t => t.team === team && t.role !== "referee").length;
+/** Look-alike groups with a label for the whole group (spec 590); shared by Analysis and Training. */
+export function LookAlikeGroups({ jobId, appearance, review, update }: { jobId: string; appearance: Appearance; review: Review; update: Change }) {
   const sprite = appearance.sprite;
   const thumbs = new Map(appearance.tracks.map(t => [t.track_id, t.thumb]));
   const setGroup = (group: number, team: Team | null, role: Role | null) => update(r => ({ ...r, group_labels: [...r.group_labels.filter(g => g.group_id !== group), ...(role ? [{ group_id: group, team, role }] : [])] }));
-  return <section className="panel space-y-4 p-4" aria-label="Team setup">
-    <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-semibold">Set up teams</h2>
-      <p className="text-sm text-fg-muted">You labelled {mine.length} players · tracked people now: {teamName("own")} {tally("own")}, {teamName("opponent")} {tally("opponent")}</p></div>
-    <KitsLearned kits={kits} remembered={remembered} teams={teams} />
-    <p className="text-sm text-fg-muted">Team and role suggestions update across this run as you correct people. Different camera views are learned separately; conflicting views stay unassigned. <a className="text-accent underline" href={`${BASE}/jobs/${jobId}/review/learned-model`}>View saved learned model</a></p>
-    <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
-      <li>Below, mark look-alike groups that are clearly <strong>not players</strong> (spectators, coaches) or referees. Leave mixed groups alone.</li>
-      <li>On the video, click one player from each team and choose their team. Everyone else in that kit is assigned straight away, through the whole clip, even when the tracker loses and picks them up again. Goalkeepers have their own buttons.</li>
-      <li>Keepers and referees in black or dark kits look alike, so label one of each; similar-looking people follow. Rings: blue our team, orange opponent, yellow referee, white not assigned. Bold rings are your labels, solid rings are matched by kit, faint rings are look-alike suggestions. Correct any that are wrong.</li>
-      <li>Once a few players are labelled, people beyond the far edge of play (spectators, other pitches) lose their rings. Tick <strong>Show everyone</strong> under the video to see them again.</li>
-    </ol>
+  return <>
     <div className="space-y-2">{appearance.groups.map(group => {
       const current = review.group_labels.find(g => g.group_id === group.id);
       return <div key={group.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-2">
@@ -73,6 +69,26 @@ export function TeamSetup({ jobId, appearance, review, update, teams, kits = [],
       </div>;
     })}</div>
     <p className="text-xs text-fg-muted">Groups are look-alikes, not teams: sun and shade split one kit, and similar kits can mix.</p>
+  </>;
+}
+
+export function TeamSetup({ jobId, appearance, review, update, teams, kits = [], remembered = [] }: { jobId: string; appearance: Appearance; review: Review; update: Change; teams: Map<number, Assignment>; kits?: KitPrototype[]; remembered?: KitPrototype[] }) {
+  const mine = review.track_labels.filter(l => l.role === "player" || l.role === "goalkeeper");
+  const tally = (team: Team) => [...teams.values()].filter(t => t.team === team && t.role !== "referee").length;
+  return <section className="panel space-y-4 p-4" aria-label="Team setup">
+    <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-semibold">Set up teams</h2>
+      <p className="text-sm text-fg-muted">You labelled {mine.length} players · tracked people now: {teamName("own")} {tally("own")}, {teamName("opponent")} {tally("opponent")}</p></div>
+    {/* Spec 890: everyone in this run as pictures, labelled one by one or many at once. */}
+    <Link to={{ search: `?tab=training&run=${jobId}` }} className="inline-block text-sm text-accent underline">Label people one by one in Training</Link>
+    <KitsLearned kits={kits} remembered={remembered} teams={teams} />
+    <p className="text-sm text-fg-muted">Team and role suggestions update across this run as you correct people. Different camera views are learned separately; conflicting views stay unassigned. <a className="text-accent underline" href={`${BASE}/jobs/${jobId}/review/learned-model`}>View saved learned model</a></p>
+    <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
+      <li>Below, mark look-alike groups that are clearly <strong>not players</strong> (spectators, coaches) or referees. Leave mixed groups alone.</li>
+      <li>On the video, click one player from each team and choose their team. Everyone else in that kit is assigned straight away, through the whole clip, even when the tracker loses and picks them up again. Goalkeepers have their own buttons.</li>
+      <li>Keepers and referees in black or dark kits look alike, so label one of each; similar-looking people follow. Rings: blue our team, orange opponent, yellow referee, white not assigned. Bold rings are your labels, solid rings are matched by kit, faint rings are look-alike suggestions. Correct any that are wrong.</li>
+      <li>Once a few players are labelled, people beyond the far edge of play (spectators, other pitches) lose their rings. Tick <strong>Show everyone</strong> under the video to see them again.</li>
+    </ol>
+    <LookAlikeGroups jobId={jobId} appearance={appearance} review={review} update={update} />
   </section>;
 }
 

@@ -40,6 +40,10 @@ export type Assignment = { team: Team | null; role: Role | null; source: "you" |
 export type Observation = { track_id: number; time_s: number; team_id: string | null; role: string; image_box?: number[]; central?: boolean };
 export type Assignments = { image_width: number; image_height: number; observations: Observation[] };
 
+/** Checks on two run files the lab reads (the Analysis page and the Training tab's Set up teams). */
+export const isAssignments = (v: unknown): v is Assignments => !!v && Array.isArray((v as Assignments).observations) && (v as Assignments).image_width > 0;
+export const isAppearance = (v: unknown): v is Appearance => !!v && Array.isArray((v as Appearance).tracks) && Array.isArray((v as Appearance).groups);
+
 export const teamName = (team: Team | null | undefined) => team === "own" ? "Our team" : team === "opponent" ? "Opponent" : "Unassigned";
 export const typeName = (type: string) => type.replaceAll("_", " ");
 export const clock = (s: number) => `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`;

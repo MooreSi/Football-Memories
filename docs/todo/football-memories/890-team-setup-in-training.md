@@ -1,6 +1,6 @@
 # 890: Set up teams in the Training tab, one person at a time
 
-**Status:** Building
+**Status:** Shipped (main, admin library; see HANDOFF for the release)
 **Sensitive:** no (Video Lab labels only: no credentials, session, Hudl or Veo requests, library files)
 
 ## What is missing today
@@ -73,8 +73,18 @@ referee kits or named players carry to future matches? Default: no, only our tea
 None needed: no Hudl or Veo access. After release, the owner's admin library: open Training, pick a
 run, label a few people, check the rings on the Analysis video.
 
+## Found while building
+- Real data (RCW v Leamington 90ea45a0, 1269 people): spectators stand still, so ordering by time on
+  screen alone filled the first 60 with off-pitch people. People on the pitch now come first.
+- The run shared through the link raced the tab click (React Router builds a functional search-param
+  update from the last render's params). The shared run is page state; the link only names it.
+
 ## Verification (filled in when shipped)
-- [ ] suite green:
-- [ ] no credential, cookie or token written to the repo, a log or a fixture
-- [ ] nothing on Hudl modified; no existing library file deleted or overwritten
-- [ ] real-account check: not needed
+- [x] suite green: frontend 1282 passed (24 new, each red first except the in-flight-save guard,
+  which already held on the old code), typecheck, build. Backend, gateway, worker unchanged.
+- [x] no credential, cookie or token written to the repo, a log or a fixture
+- [x] nothing on Hudl modified; no existing library file deleted or overwritten
+- [x] browser: real runs through a read-only harness (saves in memory, POST refused) at 1440 and
+  375 px: Shift-click range, bulk label, label then switch to Analysis at once (saved, next revision,
+  no conflict), Analysis link back. Not checked on the owner's hosted page.
+- [x] real-account check: not needed

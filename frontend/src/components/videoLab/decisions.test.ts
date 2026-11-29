@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { labPredictions, type RunFiles } from "./decisions";
+import { labPredictions, labTeams, type RunFiles } from "./decisions";
 import type { Review } from "./labTypes";
 
 // OpenCV Lab, as the worker writes colour_lab.
@@ -100,5 +100,21 @@ describe("balanced kit colour (spec 760 Part B)", () => {
     const files = (colour: "raw" | "balanced") => ({ ...balancedFiles(() => true), review: review([]), remembered, colour });
     expect(track3(labPredictions(files("raw"))).team).toBe("own"); // raw: remembered kit applies
     expect(track3(labPredictions(files("balanced"))).team).toBeNull(); // balanced: not reused
+  });
+});
+
+// Spec 890: the Training tab's Set up teams shows each person as the page and the exporter decide them.
+describe("labTeams", () => {
+  it("decides every person as labPredictions does, kits included", () => {
+    const f = files([{ track_id: 1, team: "own", role: "player" }, { track_id: 2, team: "opponent", role: "player" }]);
+    const teams = labTeams(f), out = labPredictions(f);
+    expect(teams.timeline.tracks.get(3)).toMatchObject({ team: "own", source: "kit" });
+    expect(teams.timeline.tracks.get(1)).toMatchObject({ team: "own", source: "you" });
+    for (const o of out.observations) expect(o.team).toBe(teams.timeline.at(o.track_id, o.time_s)?.team ?? null);
+    expect(teams.kits).toHaveLength(out.kits);
+  });
+
+  it("with nothing labelled nobody has a team", () => {
+    expect([...labTeams(files([])).timeline.tracks.values()].every(a => a.team === null)).toBe(true);
   });
 });

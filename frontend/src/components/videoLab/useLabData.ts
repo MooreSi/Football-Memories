@@ -48,6 +48,29 @@ function body(review: Review) {
 
 export type SaveState = "idle" | "pending" | "saving" | "saved" | "error";
 
+async function putReview(jobId: string, review: Review): Promise<Review> {
+  const token = await csrfToken();
+  const response = await fetch(`${BASE}/jobs/${jobId}/review`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: JSON.stringify(body(review)) });
+  if (!response.ok) throw new Error(response.status === 409 ? "Your labels changed in another window. Reload the page before continuing." : "Your labels could not be saved. Undo the last change or reload.");
+  return await response.json() as Review;
+}
+
+/**
+ * Saves sent as a review closed (spec 890: label in Training, switch to Analysis at once), by run.
+ * Opening that run again waits for its save, so it shows the change and the revision after it.
+ */
+const closing = new Map<string, Promise<void>>();
+
+function sendOnClose(jobId: string, review: Review, before: Promise<number | null> | null) {
+  const sent = (async () => {
+    // A save already on its way sets the revision this one follows.
+    const revision = before ? await before : null;
+    await putReview(jobId, revision === null ? review : { ...review, revision });
+  })().catch(() => undefined);
+  closing.set(jobId, sent);
+  void sent.then(() => { if (closing.get(jobId) === sent) closing.delete(jobId); });
+}
+
 /** Your labels for one run, saved automatically shortly after each change (revisioned, CSRF). */
 export function useReview(jobId: string, delay = 1200) {
   const [review, setReview] = useState<Review | null>(null);
@@ -56,35 +79,56 @@ export function useReview(jobId: string, delay = 1200) {
   const latest = useRef<Review | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saving = useRef(false);
+  // A change not sent yet, the save on its way (resolving to its new revision), and which opening of a run this is.
+  const unsent = useRef(false);
+  const inFlight = useRef<Promise<number | null> | null>(null);
+  const opening = useRef(0);
   useEffect(() => {
     let live = true;
+    const open = ++opening.current;
     setReview(null); setState("idle"); setError("");
-    fetch(`${BASE}/jobs/${jobId}/review`, { credentials: "same-origin", cache: "no-store" })
+    (closing.get(jobId) ?? Promise.resolve())
+      .then(() => fetch(`${BASE}/jobs/${jobId}/review`, { credentials: "same-origin", cache: "no-store" }))
       .then(async response => { if (!response.ok) throw new Error("Your labels could not be loaded. Reload the page."); return empty(await response.json() as Partial<Review>); })
       .then(value => { if (live) { latest.current = value; setReview(value); } })
       .catch((e: unknown) => { if (live) { setError(e instanceof Error ? e.message : "Labels unavailable."); setState("error"); } });
-    return () => { live = false; if (timer.current) clearTimeout(timer.current); };
+    return () => {
+      live = false;
+      if (opening.current === open) opening.current++;
+      if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+      // A change still waiting is sent now rather than dropped with the panel.
+      if (unsent.current && latest.current) sendOnClose(jobId, latest.current, inFlight.current);
+      unsent.current = false;
+    };
   }, [jobId]);
   const save = useCallback(async () => {
     const current = latest.current;
     if (!current || saving.current) return;
-    saving.current = true; setState("saving");
-    try {
-      const token = await csrfToken();
-      const response = await fetch(`${BASE}/jobs/${jobId}/review`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: JSON.stringify(body(current)) });
-      if (!response.ok) throw new Error(response.status === 409 ? "Your labels changed in another window. Reload the page before continuing." : "Your labels could not be saved. Undo the last change or reload.");
-      const saved = await response.json() as Review;
-      const changedMeanwhile = latest.current !== current;
-      latest.current = changedMeanwhile ? { ...latest.current!, revision: saved.revision } : empty(saved);
-      setReview(latest.current);
-      setState(changedMeanwhile ? "pending" : "saved"); setError("");
-      if (changedMeanwhile) timer.current = setTimeout(() => void save(), delay);
-    } catch (e) { setError(e instanceof Error ? e.message : "Your labels could not be saved."); setState("error"); }
-    finally { saving.current = false; }
+    const open = opening.current;
+    saving.current = true; unsent.current = false; setState("saving");
+    const sending = (async (): Promise<number | null> => {
+      try {
+        const saved = await putReview(jobId, current);
+        // Closed while saving: what follows belongs to the close (sendOnClose), not to this panel.
+        if (opening.current !== open) return saved.revision;
+        const changedMeanwhile = latest.current !== current;
+        latest.current = changedMeanwhile ? { ...latest.current!, revision: saved.revision } : empty(saved);
+        setReview(latest.current);
+        setState(changedMeanwhile ? "pending" : "saved"); setError("");
+        if (changedMeanwhile) timer.current = setTimeout(() => void save(), delay);
+        return saved.revision;
+      } catch (e) {
+        if (opening.current === open) { setError(e instanceof Error ? e.message : "Your labels could not be saved."); setState("error"); }
+        return null;
+      } finally { saving.current = false; inFlight.current = null; }
+    })();
+    inFlight.current = sending;
+    await sending;
   }, [jobId, delay]);
   const update = useCallback((change: (review: Review) => Review) => {
     if (!latest.current) return;
     latest.current = change(latest.current);
+    unsent.current = true;
     setReview(latest.current); setState("pending");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), delay);

@@ -37,7 +37,7 @@ import { buildMoments, filterMoments, type Filter } from "../components/videoLab
 import { rememberKits } from "../components/videoLab/kits";
 import { ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labCamera, labKits, labOffPitch, labPanorama, labRows, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
-import type { Appearance, Assignments, Suggestion, VeoTags } from "../components/videoLab/labTypes";
+import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../components/videoLab/labTypes";
 
 type Sample = { id: string; label: string; duration_s: number; source_offset_s: number };
 type Summary = { camera_tracking?: { panorama?: { status?: string; reason?: string } }; source_sha256?: string; sampled_frames: number; person_detections: number; ball_detections: number; unique_tracklets: number; ball_observation_coverage: number; football_events_confirmed: number; elapsed_s?: number; quality?: string };
@@ -55,8 +55,6 @@ async function get<T,>(path: string): Promise<T> {
 }
 const isVeo = (v: unknown): v is VeoTags => !!v && Array.isArray((v as VeoTags).events) && Array.isArray((v as VeoTags).highlights);
 const isList = (v: unknown): v is Suggestion[] => Array.isArray(v);
-const isAssignments = (v: unknown): v is Assignments => !!v && Array.isArray((v as Assignments).observations) && (v as Assignments).image_width > 0;
-const isAppearance = (v: unknown): v is Appearance => !!v && Array.isArray((v as Appearance).tracks) && Array.isArray((v as Appearance).groups);
 /** When a run was made, in local time ("28 Nov 2026, 08:04"); owner request 28 November 2026. */
 const madeAt = (iso?: string) => {
   const at = iso ? new Date(iso) : null;
@@ -242,29 +240,42 @@ export default function VideoLabPage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "training" ? "training" : "analysis";
   const pickTab = (next: string) => setParams(p => { const out = new URLSearchParams(p); if (next === "training") out.set("tab", "training"); else out.delete("tab"); return out; }, { replace: true });
+  // Spec 890: both tabs share the run you are on, so Set up teams opens on the run you were watching.
+  // A link can name it (`?run=`); it is never written back to the link, because two quick search-param
+  // updates (a tab click and a run choice) are each built from the same render and the second undoes the first.
+  const linked = params.get("run");
+  const [run, setRun] = useState<string | null>(linked);
+  useEffect(() => { if (linked) setRun(linked); }, [linked]);
   return <div className="mx-auto w-full max-w-[1800px] space-y-4 pb-10">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="mb-1 flex items-center gap-2 text-xs uppercase tracking-widest text-accent"><FlaskConical size={16} aria-hidden />Private preview · local processing</p><h1 className="text-2xl font-semibold">Video analysis lab</h1>
-        <p className="mt-1 text-sm text-fg-muted">{tab === "training" ? "Teach the lab what the match ball looks like: label crops, then train the ball model." : "Watch tagged moments, approve or correct them, and tell the lab which team each player is on."}</p></div>
+        <p className="mt-1 text-sm text-fg-muted">{tab === "training" ? "Teach the lab who people are and what the match ball looks like." : "Watch tagged moments, approve or correct them, and tell the lab which team each player is on."}</p></div>
       <div className="flex flex-wrap items-center gap-2 self-start"><MacStatusLight /><Link to="/video-lab/labels" className="rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-200 hover:bg-white/5">Label frames for the detector</Link></div>
     </header>
     <LabTabs tab={tab} onTab={pickTab} />
     <div role="tabpanel" id="video-lab-panel" aria-labelledby={`video-lab-tab-${tab}`} className="space-y-4">
-      {tab === "training" ? <TrainingTab /> : <AnalysisTab />}
+      {tab === "training" ? <TrainingTab selectedRun={run} onSelectRun={setRun} /> : <AnalysisTab run={run} onRun={setRun} />}
     </div>
   </div>;
 }
 
-function AnalysisTab() {
+function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) => void }) {
   const cache = useQueryClient();
   const [sample, setSample] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(run);
+  // A run named in the link is checked once against the list: a deleted one falls back to the newest.
+  const [checked, setChecked] = useState(false);
   const samples = useQuery({ queryKey: ["video-lab-samples"], queryFn: () => get<Sample[]>("/samples"), retry: false });
   const jobs = useQuery({ queryKey: ["video-lab-jobs"], queryFn: () => get<Job[]>("/jobs"), retry: false,
     refetchInterval: q => q.state.data?.some(j => ["queued", "running"].includes(j.state)) ? 2000 : false });
   const job = useQuery({ queryKey: ["video-lab-job", selected], queryFn: () => get<Job>(`/jobs/${selected}`), enabled: !!selected, retry: false,
     refetchInterval: q => ["queued", "running"].includes(q.state.data?.state ?? "") ? 2000 : false });
-  useEffect(() => { if (!selected && jobs.data?.length) setSelected(jobs.data[0].id); }, [jobs.data, selected]);
+  useEffect(() => {
+    if (!jobs.data) return;
+    if (!checked) { setChecked(true); if (selected && !jobs.data.some(j => j.id === selected)) { setSelected(jobs.data[0]?.id ?? null); return; } }
+    if (!selected && jobs.data.length) setSelected(jobs.data[0].id);
+  }, [jobs.data, selected, checked]);
+  useEffect(() => { if (selected && selected !== run) onRun(selected); }, [selected]); // the Training tab follows the run you pick
   const submit = useMutation({ mutationFn: async () => {
     const response = await fetch(BASE + "/jobs", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": await csrfToken() }, body: JSON.stringify({ sample_id: sample || samples.data?.[0]?.id }) });
     if (!response.ok) throw new Error(response.status === 409 ? "An analysis is already queued or running." : "Could not start analysis.");

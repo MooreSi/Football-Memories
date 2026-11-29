@@ -1,3 +1,27 @@
+## Set up teams in the Training tab, spec 890 (29 November 2026)
+
+Owner (screenshot of the six look-alike groups on RCW vs Leamington): "add set up teams to the
+training tab and let me select individual players, referees, sideline people etc. and identify
+them ... train the model for this match and future matches".
+- [Spec 890](890-team-setup-in-training.md): Training tab, Set up teams: pick a
+  run, every tracked person as a picture (people on the pitch first, longest on screen first), filters
+  (Needs a label / Not labelled by you / Your labels / Everyone, one look-alike group), select one or
+  many (Shift-click range), then Our or Opponent player or goalkeeper, Referee, Sideline (not playing)
+  or Clear; shirt number for one person; look-alike group buttons underneath; what the labels teach.
+  Labels are the run's review, the same the Analysis tab uses; rings come from `decisions.labTeams`.
+  The Analysis tab's Set up teams links to it with the run chosen; Training links back.
+- "Train" = this match re-decided by kit and look-alikes, every window of the match reuses all kits,
+  later matches sharing a club name reuse our team's kits only. Nothing retrained on the worker.
+  [Owner decision 021](../../owner-decisions/021-team-setup-carried-to-future-matches.md) (open): should
+  referee kits or player names carry to other matches? Default no.
+- Fixed on the way: a label made less than 1.2 s before closing a review (tab or run switch) was
+  dropped; it is now sent on close and the next load waits for it.
+- Branch codex/training-team-setup. Frontend 1282 pass, typecheck, build; backend, gateway, worker
+  unchanged. Browser check on real runs through a read-only harness, not on the hosted page.
+- RELEASE: not yet (filled in below when done).
+Next (owner's call): a squad list (shirt number to name) to name our players across matches, and a
+worker-trained role classifier (player / referee / sideline) from these labels.
+
 ## Docker restarted, share leftovers cleared; run picker shows when each run was made (28 November 2026)
 
 Owner: "restart docker and clear the leftover files, also next to the analysis run name add in a date

@@ -165,20 +165,37 @@ export type RunFiles = {
 };
 export type Prediction = { time_s: number; track_id: number; team: Assignment["team"]; role: Assignment["role"]; source: Assignment["source"] | null; shown: boolean };
 
+/** Where the pitch is for a run's files, as the page builds it: the camera, the automatic
+ * boundaries, and the people standing off the known pitch (spectators, other pitches). */
+export function labPlace(f: RunFiles) {
+  const panorama = labPanorama(f.panorama, f.assignments.observations, f.title, f.review?.pitch_size);
+  const camera = labCamera(f.motion, panorama, f.review, f.sourceSha), automaticBoundaries = automaticBoundariesFor(f.motion, f.sourceSha);
+  const offPitch = labOffPitch({ assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: [] });
+  return { camera, automaticBoundaries, offPitch };
+}
+
+/**
+ * Every person's team and role from a run's files, decided as the page decides them. Spec 890: the
+ * Training tab's Set up teams shows these; `place` can be kept between label changes (it depends only
+ * on the camera files, the observations and the pitch fields of the review).
+ */
+export function labTeams(f: RunFiles, place: ReturnType<typeof labPlace> = labPlace(f)) {
+  const { camera, automaticBoundaries, offPitch } = place;
+  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [] };
+  const rows = labRows(f.assignments, f.dense);
+  const space = labSpace(rows, f.colour);
+  const kits = labKits(rows, f.review, inputs.remembered, space);
+  return { camera, automaticBoundaries, kits, offPitch, timeline: labTimeline(inputs, rows, kits, offPitch, space) };
+}
+
 /**
  * Spec 760 predictions: for every sample time, each person as the lab's overlay shows them (a person
  * the overlay hides gets no team or role) and the match ball in image pixels.
  */
 export function labPredictions(f: RunFiles) {
-  const panorama = labPanorama(f.panorama, f.assignments.observations, f.title, f.review?.pitch_size);
-  const camera = labCamera(f.motion, panorama, f.review, f.sourceSha);
-  const automaticBoundaries = automaticBoundariesFor(f.motion, f.sourceSha);
-  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [] };
   const rows = labRows(f.assignments, f.dense);
   const space = labSpace(rows, f.colour);
-  const kits = labKits(rows, f.review, inputs.remembered, space);
-  const offPitch = labOffPitch(inputs);
-  const timeline = labTimeline(inputs, rows, kits, offPitch, space);
+  const { camera, automaticBoundaries, kits, timeline } = labTeams(f);
   const ball = labBall(f.dense, f.detections, f.assignments, camera);
   const w = f.assignments.image_width, h = f.assignments.image_height;
   const index = indexObservations(f.assignments.observations);

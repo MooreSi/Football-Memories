@@ -548,3 +548,30 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
 - Gotcha: a corner-calibrated bird's-eye puts the near touchline at the top (near-left at the
   top-left); the camera-level plan puts the far touchline at the top. Ticking the corner
   confirmation flips the view. The corner fit also feeds metres, so a fix must flip only the display.
+
+## Set up teams in the Training tab (spec 890, 29 November 2026)
+
+Owner: select individual players, referees and sideline people and say who they are, so the lab
+learns this match and future ones. Look-alike groups mix kits (RCW v Leamington 90ea45a0: group 1
+held a black referee, coats and a dark player), so most stayed "Mixed / leave".
+- Training tab, Set up teams: pick a run with `track_appearance.json`, every tracked person as a
+  picture, select one or many (Shift-click range), label Our/Opponent player or goalkeeper, Referee,
+  Sideline (role `other`), or clear. Same review as the Analysis tab (no gateway or worker change).
+- Rings come from `decisions.labTeams` (also used by `labPredictions`), so a call shown in Training is
+  the call on the video. `labPlace` (camera, boundaries, off-pitch people) depends on the pitch, not
+  on labels, and is kept between label changes.
+- "Train" is honest wording: no network is retrained. Labels re-decide this match by kit colour and
+  look-alikes, every window of the same match reuses every kit, and later matches sharing a club name
+  reuse only our team's player and keeper kits (`rememberKits`, unchanged; owner decision 021).
+- Gotcha (real data): spectators stand still, so their tracks are the longest of all. Ordering by
+  time on screen alone put 60 off-pitch people first on 90ea45a0; people on the pitch now come first.
+- Gotcha: React Router builds a functional `setSearchParams` update from the params of the last
+  render, so two quick updates (a tab click, then a run written to the link by an effect) undo each
+  other; the page snapped back to Analysis under test load. The shared run lives in page state; the
+  link only names it (`?run=`), and is never written back.
+- `useReview` now sends a change still waiting when its panel closes (tab or run switch), chained
+  after any save on its way; opening that run again waits for it. Before, the 1.2 s timer was cleared
+  on close and the last change was lost.
+- Checked in the browser against the real runs through a read-only harness (saves kept in memory,
+  POST refused): labelling, Shift-click, switching tabs straight after a label (saved, revision
+  followed, no conflict), 375 px with no sideways scroll. Not checked on the owner's hosted page.

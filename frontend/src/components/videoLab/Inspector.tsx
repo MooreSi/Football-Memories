@@ -75,7 +75,7 @@ function PersonCard({ track, info, appearance, jobId, review, update, shirt }: {
 }
 
 /** Your shirt number for this person: replaces the automatic reading; "No number" hides a wrong one. */
-function ShirtNumberField({ track, shirt, corrected, update }: { track: number; shirt?: ShirtNumber; corrected: boolean; update: Change }) {
+export function ShirtNumberField({ track, shirt, corrected, update }: { track: number; shirt?: ShirtNumber; corrected: boolean; update: Change }) {
   const [value, setValue] = useState(shirt ? String(shirt.number) : "");
   const number = /^\d{1,2}$/.test(value) ? Number(value) : null;
   return <div className="space-y-2 border-t border-line pt-3">
