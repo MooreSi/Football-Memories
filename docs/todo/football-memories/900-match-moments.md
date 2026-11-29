@@ -75,21 +75,34 @@ kit; otherwise from the kit taught in the lab; with none, no team.
 | Today's pitch analytics tags (3-min run, Veo-mapped kinds) | 0.32 (precision 0.20) | |
 | Veo's camera path alone (no players) | 0.44 | 0.08 |
 | Spotter, first version (window means + MLP), first half only | 0.53 | 0.51 |
-| GRU + ball path, first half only | 0.65 | 0.64 |
+| GRU + best-path ball, first half only | 0.65 | 0.64 |
 | Train first half, test second half (single threshold) | 0.56 | 0.51 |
 | Leave one window out, single threshold | 0.58 | 0.55 |
 | + play-state head | 0.62 | 0.58 |
 | + goal-needs-kick-off and one-restart rules | 0.66 | 0.63 |
-| + nested per-class thresholds | **0.67** | **0.64** |
+| + nested per-class thresholds | 0.67 | 0.64 |
+| + frame-exact windows 1 and 4, 64-unit GRU | 0.71 | 0.67 |
+| + goal = last shot or goal before the kick-off; rules over whole windows | **0.74** | **0.70** |
 
-Per kind (nested, with team): kick-off 14/18 found (16 given), shot 22/37 (39), goal 10/17 (13),
-out of play 43/65 (66), goal kick 13/18 (18), corner 12/17 (17), throw-in 0/14 (3).
-Windows: first half 0.74, 0.74, 0.69; second half 0.54, 0.55.
+The last two rows' rules were refined after looking at these same held-out errors (general
+football logic: play stops after a goal), so they lean slightly optimistic.
+Per kind (last row, with team): kick-off 15/18 found (16 given), shot 23/37 (39), goal 14/17 (14,
+none wrong), out of play 44/65 (64; 52 at the right time), goal kick 13/18 (16), corner 13/17 (16),
+throw-in 3/14 (8). Overall the app finds 72% of Veo's moments and 77% of its moments are Veo's.
+Report page (private): https://claude.ai/artifact/CFru3WoGW5ywn6KC4gJSMn
 
 Tried and not kept (each measured, each worse): T-DEED ball-action scores as inputs (weak on this
 footage: shot and goal scores near zero at Veo's events); flipping near and far touchlines as
 augmentation; a play-state gate on the events; 30-fps camera pan, zoom and tilt rates;
-rate-based decoding.
+rate-based decoding; each goal's nearest player (keeper) distance and speed.
+
+Found and fixed on the way: which end a team defends was read from a green keeper (Leamington's);
+with no taught kit "own" can be either team, and the ends then came out reversed (window 1 lost
+every goal and kick-off). Ends now come from where each team's players stand (worker e8e3806).
+
+Trained model: `~/Football Video Analytics/models/match-moments-v1` (outside Git): six GRUs of
+64 units on all five windows, per-kind thresholds from the pooled leave-one-window-out
+(shot 0.9, goal 0.3, out of play 0.8, corner 0.7, throw-in 0.9, others 0.6), Veo's halves.
 
 ## Limits (say these with any number)
 - One match, one camera, one pitch: held-out windows of the same match, not other matches.

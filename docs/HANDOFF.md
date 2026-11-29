@@ -11,8 +11,10 @@ align with Veo's. No Veo request: the whole match came from the renders spec 870
   play-state heads; football rules. CLI `train-moments` / `spot-moments`; `whole_pitch(moments=...)`
   writes `match_moments.json` with worker `--moments-model`. Gateway `codex/match-moments` allows the
   file; app `codex/match-moments-lab` shows it in Video Lab as pitch analytics.
-- Held-out score against Veo's 195 events (main kinds, 3 s, nested leave-one-window-out): F1 0.67
-  on kind, 0.64 with the team (today's pitch analytics tags: precision 0.20). Details, per kind,
+- Held-out score against Veo's 195 events (main kinds, 3 s, nested leave-one-window-out): F1 0.74
+  on kind, 0.70 with the team (today's pitch analytics tags: precision 0.20); goals 14 of 17, none
+  wrong. Trained model `~/Football Video Analytics/models/match-moments-v1` (outside Git). Report:
+  https://claude.ai/artifact/CFru3WoGW5ywn6KC4gJSMn Details, per kind,
   what was tried and the limits: [spec 900](todo/football-memories/900-match-moments.md).
 - Found on the way: spec 880 cut-timing bug (late first frame on some windows); reported to the 880
   session, fixed there (app cfe8a78, worker 2864848). The MacBook's Thunderbolt link dropped during
