@@ -489,9 +489,28 @@ GraphQL `query` operations:
   The first two unguarded runs and the companion's ordinary viewing send these too. They record
   viewing, not account changes, but a check that must leave no trace can block them as above.
 
-So for this match no second angle reaches this account in either player. Other matches were
-not checked. Until one shows an angle, whole-pitch work on Hudl footage still goes through the
-stitched panorama (spec 680).
+Two more matches, owner request, same day. One sign-in and the same guard covered both: the
+latest away match (U10, 22 Nov 2026, Pitch Two, tagged) and an untagged U12 home match (21 Apr
+2026).
+- Away, tagged: one master (1280x720 at ~3.0 Mbit/s, 960x540; the player chose 540p on Auto).
+  No angle control. New Experience disabled with the same "XML data" tooltip.
+- Home, untagged: one master with 1920x1080 HEVC (`hvc1`, ~7.7 Mbit/s), 1920x1080 AVC, 1280x720
+  and 960x540. New Experience was enabled. Clicking it, with writes still blocked, opened a new
+  tab at `app.hudl.com/watch/team/<team>/analyze` playing the same 1080p video. That player has no
+  angle control either.
+- **Where the angle list lives:** New Experience's `Web_PerformanceCore_GetV3VideosAndTaggingData_r1`
+  returns `videos.items[].streams[]`, one entry per angle. This match has a single stream named
+  "Angle 1", which is the generic name. Hudl's own string table labels Focus angles "Tactical",
+  "Panoramic", "Left/Right Half", "Left/Right" and "Centre", under "Focus Indoor/Outdoor Recording
+  Angles" and "Additional Recording Angles". The classic player's data for tagged matches
+  carries no `streams` field, so only the New Experience shows the count, and it opens only
+  for untagged matches.
+- The guard also blocked nine `POST /api/v2/<id>/<id>` and two `POST /api/v2/log/` requests
+  besides the telemetry above. Their purpose is unknown; none reached Hudl.
+
+So across three matches (two venues' tagged footage, one untagged home match), no second angle
+and no panoramic reaches this account. Until a match shows one, whole-pitch work on Hudl
+footage still goes through the stitched panorama (spec 680).
 
 ## Veo (spec 250, D-035)
 

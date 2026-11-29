@@ -2655,6 +2655,14 @@ backups/integrity are implemented above; remaining tasks are in brief section 26
 
 ## Verification log (newest first)
 
+### 2026-11-29: Hudl angles on two more matches, read-only (docs only)
+
+- Owner request. One headless Keychain sign-in with the write-blocking guard, two matches: the
+  latest tagged away match and an untagged U12 home match. Clicked Pause on both and the
+  (enabled) New Experience button on the untagged one; nothing downloaded or changed. Both have
+  one master and no angle control. The untagged match's New Experience data lists a single
+  stream, "Angle 1". Screenshots deleted. No code changed, so no suites were run.
+
 ### 2026-11-29: Hudl "New Experience" check, read-only (docs only)
 
 - Owner request. Three more headless Keychain sign-ins on the same match, with a context route
