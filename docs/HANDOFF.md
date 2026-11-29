@@ -7,10 +7,17 @@
   0.73 / 0.70). Cause found: TFA play in white; the kit learner only clusters colourful shirts, so
   their players read as no kit and people standing by the far touchline as the opponent. The
   rearmost-player vote then put RCW at the wrong end for the whole second half.
-- Fix in progress (worker `codex/match-moments`, uncommitted until the suite passes): `defended_end()`,
+- Fix (worker main 3a69322, not deployed; suite exit 0): `defended_end()`,
   the side with more players goal-side of the ball in an end third defends it (everyone on the
   pitch not ours and not in black counts for them). True end per window from Veo's shots / goal
   kicks / corners: 11 of 11 right on Leamington + TFA, the old vote 8 of 11. Test seen failing first.
+- Worker branch `codex/moments-team-inputs` 4366fd9 (pushed, suite exit 0, NOT on main): anyone on
+  the pitch with no kit counts as the other side; models record "team inputs 2" and the code refuses
+  v1-v3, so it goes to main and live only with v4. Train-on-one, test-on-the-other (Leamington /
+  TFA, old tracker, kind / team): current code 0.51/0.46 and 0.40/0.28; with the ends 0.56/0.55 and
+  0.44/0.39; with both 0.57/0.53 and 0.49/0.47. Dev checkout `~/fm-worker-dev` runs on the shared
+  venv with `PYTHONPATH=~/fm-worker-dev/src`; `~/fm-worker-moments` stays at 3a69322 because the
+  scratch analyses load v3 from it.
 - Spec 930's Kalman tracker is live, so every match is being re-analysed on it (worker main
   c1cda65) in scratch runtimes `train-moments-{kidderminster,sbitc,tfa-k,leamington-k}`; Leamington
   from the saved spec 870 sources (same frames as before). Scratch scripts: session scratchpad
