@@ -1,3 +1,25 @@
+## codex/local-video-analytics merged into main; RELEASED to admin (29 November 2026)
+
+Owner: "Yes, merge it then" (once the session holding uncommitted Video Lab work had finished).
+Merge 41ab24e = main 2136ae2 + branch 5e04db0. Newly on main, never released before: player stats
+share of clips per team phase (spec 810, b7ddd6d), every action label repeat counted plus five action
+stats (spec 830, eb9c98e), tag label census counts (spec 820, 8e14bd3; reads tag payloads indexing
+already receives, no new Hudl request, no login/session change) and the Veo panorama sources (spec
+870, 222b675). Entries below marked NOT LIVE / NOT DEPLOYED for 810, 820 and 830 are now live.
+Conflicts: VideoLabPage and TrainingTab kept main's newer spec 890 code (the branch held older copies
+of the same code); HANDOFF/PROGRESS kept both sides' entries; video-analytics README and spec 850 kept
+the newest facts. Nit carried over from the branch: `hudl_metadata.py` sets `label_counts` twice
+(same value; harmless).
+Verified on the merge: backend 915 passed (SQLite) and 915 passed (Postgres 17, throwaway container),
+ruff, format, mypy clean, alembic no drift (fresh DB upgraded to head first); frontend 1293 passed,
+typecheck, build. Secret scan: only docs wording and the census test's planted fake URL token.
+Release: updater built 41ab24e as `latest`; only the admin library moved with `_move` (capture idle
+first): exactly its web/backend/capture changed (48 containers before and after), backend 200, no
+tracebacks, bundle has "Team phases". Families take it via Update available or auto-update.
+The branch is fully in main but not deleted yet: the Veo panorama session (spec 880) still commits
+records to it, and the main checkout has it checked out. Delete it and switch that checkout to main
+once no session uses it; new records go on main.
+
 ## Set up teams in the Training tab, spec 890; RELEASED to admin (29 November 2026)
 
 Owner (screenshot of the six look-alike groups on RCW vs Leamington): "add set up teams to the
