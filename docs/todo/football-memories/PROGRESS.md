@@ -19,6 +19,17 @@ Owner: "show goal contacts and corners on the bird's-eye view" (they were only o
   RELEASED the same way: updater built 6624959, admin alone moved from 4c4045a (spec 890, ancestor),
   capture idle; web/backend/capture on 6624959, health ok, bundle has the flip.
 
+## Whole-pitch Veo runs, spec 880: gateway import built, not deployed (29 November 2026)
+
+Owner: "Yes, start gateway". Gateway branch `codex/whole-pitch-import` 5491101 (worktree
+`~/fm-gateway-880`, from gateway main 58344d2). When the helper's `info.json` declares
+`veo_calibration`, `/veo-jobs` also streams the window's panorama and camera file from the
+admin's own helper (each size- and SHA-256-checked, panorama <= 2 GB, camera <= 8 MB), stores
+`samples/<sid>.panorama.mp4` / `.veo-camera.json`, and records the frames and both hashes in the
+sample and request; failures queue nothing. Five whole-pitch result files are served when
+declared. Gateway tests 607 pass (21 new). Deploy this and the worker before the helper: an
+older gateway ignores the block and would import a plain run. Next: the app helper.
+
 ## Whole-pitch Veo runs, spec 880: worker part built, not deployed (29 November 2026)
 
 Owner: "Yes, start worker". Worker branch `codex/whole-pitch-runs` ef0b6b5 (worktree
