@@ -1,7 +1,8 @@
 import {fitLandmarks,inverse} from "./landmarks";
 import type {Panorama} from "./panorama";
 import type {Corners} from "./pitch";
-export type GroundCalibration={matrix:number[];inverse:number[];normal:number[];bounds:[number,number,number,number];kind:"corners"|"goals"|"camera"};
+/** `veo` (app spec 910): a camera-level plan that is Veo's own calibration, in metres of Veo's pitch. */
+export type GroundCalibration={matrix:number[];inverse:number[];normal:number[];bounds:[number,number,number,number];kind:"corners"|"goals"|"camera";veo?:{length_m:number;width_m:number}};
 export const multiply=(a:number[],b:number[])=>[0,1,2].flatMap(r=>[0,1,2].map(c=>a[r*3]*b[c]+a[r*3+1]*b[3+c]+a[r*3+2]*b[6+c]));
 export const applyRay=(h:number[],p:number[])=>[0,1,2].map(r=>h[r*3]*p[0]+h[r*3+1]*p[1]+h[r*3+2]*p[2]);
 const dot=(a:number[],b:number[])=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -10,13 +11,14 @@ const cross=(a:number[],b:number[])=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[
 export function panoramaRay(data:Panorama,[x,y]:[number,number]):number[]{
  if(!data.projection)return [x,y,1];
  const {origin,span}=data.projection,t=origin[0]+x*span[0],v=origin[1]+y*span[1];
- return [Math.sin(t),v,Math.cos(t)];
+ return [Math.sin(t),data.projection.kind==="equirectangular"?Math.tan(v):v,Math.cos(t)];
 }
 export function rayPanorama(data:Panorama,p:number[]):[number,number]{
  if(!data.projection)return [p[0]/p[2],p[1]/p[2]];
  const {origin,span}=data.projection;let t=Math.atan2(p[0],p[2]);
  t+=Math.round((origin[0]+span[0]/2-t)/(Math.PI*2))*Math.PI*2;
- return [(t-origin[0])/span[0],(p[1]/Math.hypot(p[0],p[2])-origin[1])/span[1]];
+ const down=p[1]/Math.hypot(p[0],p[2]);
+ return [(t-origin[0])/span[0],((data.projection.kind==="equirectangular"?Math.atan(down):down)-origin[1])/span[1]];
 }
 export function groundCalibration(data:Panorama,corners:Corners|null,goals:Corners|null):GroundCalibration|null{
  const markers=corners??goals;if(markers?.length!==4)return null;

@@ -2,7 +2,10 @@ import {panoramaRay,applyRay} from "./atlasGeometry";
 import { inverse } from "./landmarks";
 import type { Camera, Corners } from "./pitch";
 export type GoalCandidate={id:string;posts:Corners;tops:Corners;time_s:number;support:number;score:number;requires_review:true};
-export type CylinderProjection={kind:"cylindrical";origin:[number,number];span:[number,number]};
+/** `origin` + fraction x `span` gives the direction round the camera and, down, the tangent of the angle
+ * below level (cylindrical, the worker's atlas) or the angle itself (equirectangular, app spec 910: Veo's
+ * whole-pitch view, built in the lab and never read from a file). */
+export type CylinderProjection={kind:"cylindrical"|"equirectangular";origin:[number,number];span:[number,number]};
 export type PitchOutline={method:string;unseen_sides?:boolean[];centre_circle?:boolean;halfway?:Corners|null;
  /** goal_symmetric (built in the lab from the two goals, see goalPitch): kick-off spot, format, size used, play held. */
  kickoff?:[number,number];format?:string|null;size?:{length_m:number;width_m:number};widened?:boolean;play?:number;painted_play?:number|null};

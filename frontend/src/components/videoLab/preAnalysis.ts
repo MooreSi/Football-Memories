@@ -33,7 +33,7 @@ export function scanPlan(matchDurationS: number | null | undefined, halves?: num
 export type Status = "ready" | "partial" | "missing";
 export type Check = { key: "veo" | "panorama" | "outline" | "players" | "ball" | "teams" | "referee"; label: string; status: Status; detail: string };
 /** Spec 880: a whole-pitch Veo run's summary.veo_calibration (camera check, people on the whole pitch, links). */
-export type VeoCheck = { camera_check?: { corners_px?: number; median_px?: number; max_px?: number }; people_on_pitch?: { median?: number }; links?: { linked_share_on_pitch?: number | null } };
+export type VeoCheck = { panorama_sha256?: string; camera_check?: { corners_px?: number; median_px?: number; max_px?: number }; people_on_pitch?: { median?: number }; links?: { linked_share_on_pitch?: number | null } };
 type AtlasLike = { projection?: unknown; frame_to_panorama: (unknown[] | null)[]; times: number[]; pitch_outline?: { method: string; unseen_sides?: boolean[]; centre_circle?: boolean; halfway?: unknown } | null };
 type SummaryLike = { sampled_frames: number; person_detections: number; ball_observation_coverage: number };
 /** Below this share of players' positions inside, an outline misses the game (right outlines held 92-98%, short ones 23-37%). */

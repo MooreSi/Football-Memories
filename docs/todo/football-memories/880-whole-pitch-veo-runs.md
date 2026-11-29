@@ -119,7 +119,9 @@ whole job there, with the panorama and camera file hash-checked on both Macs. `v
   the whole-pitch track through `track_links.json` in the page.
 - **Pre-analysis check:** on these runs, registration and outline become "Pitch: Veo calibration"
   with the camera check (median px), and people on the pitch counts the whole pitch.
-- The panorama, outline, bird's-eye and calibration editors are hidden on these runs, with one
+- SUPERSEDED by [spec 910](910-veo-pitch-calibration.md) (owner, 29 Nov 2026: "manual adjustment is
+  always needed"): every calibration tool is back on these runs, built from Veo's whole-pitch view.
+  Originally: the panorama, outline, bird's-eye and calibration editors are hidden on these runs, with one
   line: "This run uses Veo's own pitch calibration." The video area follows reference 02 (big
   video) in docs/design/DESIGN.md, checked side by side at desktop and 375 px.
 

@@ -65,6 +65,16 @@ export function pitchSource(camera:Camera,marks:PitchKeyframe[],size:PitchSize):
   }};
  }
  const bound=camera.panorama??camera.proposal;
+ if(camera.plan&&bound){
+  // App spec 910: Veo's calibration through each frame's exact pose; nothing fitted, no level-ground guess.
+  const toPitch=multiply([size.length_m,0,0,0,size.width_m,0,0,0,1],camera.plan);
+  return {exact:true,project:(time,[x,y])=>{
+   const pose=panoramaMatrixAt(bound.data,time);
+   if(!pose)return null;
+   const q=applyRay(multiply(toPitch,pose),[x,y,1]);
+   return q[2]>1e-9?[q[0]/q[2],q[1]/q[2]]:null;
+  }};
+ }
  return bound?level(bound,size):null;
 }
 

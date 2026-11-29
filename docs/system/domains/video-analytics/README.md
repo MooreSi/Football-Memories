@@ -631,3 +631,25 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   a frame later, so the worker's camera check compared the wrong pair (median 3.1 px, worst 21.8).
   Fixed in the helper (app cfe8a78) and refused by the worker (2864848).
 
+## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
+
+- Veo's calibration still needs adjusting (owner: "manual adjustment is always needed"). On RCW vs
+  Leamington the goals stand about a metre outside Veo's goal lines; a youth game is often laid
+  inside a bigger painted pitch. So whole-pitch runs keep every calibration tool.
+- `panorama_view.mp4` is the atlas: equirectangular round Veo's camera (`veo_view.py`), so a view
+  fraction is a ray `[sin t, tan phi, cos t]` (the stitched atlas stores `tan phi` directly: the only
+  difference). Rays meet Veo's ground in closed form (`veoAtlas.ts` `veoWorld`), and each follow-cam
+  frame's ray pose is Veo's ground homography composed with that. Nothing is fitted or rebuilt.
+- Gotcha: Veo's camera is about 3 m behind the near touchline, so the near touchline is a deep U in
+  the view and leaves its bottom in front of the camera; the near end of the halfway line (pitch
+  y = 0) is outside the view (Leamington row 1174 of 1128). The gateway refuses review points outside
+  the picture, so the proposed halfway end is pulled in along the line (under a metre). The bird's-eye
+  has a black notch there.
+- The still for the editor and bird's-eye is read in the browser from `panorama_view.mp4` (canvas,
+  object URL); nothing is stored. A pitch calibration on these runs binds to
+  `summary.veo_calibration.panorama_sha256` (gateway accepts it only with `veo_geometry.json`).
+- Corrections: confirmed corners or follow-cam marks replace Veo's metres (owner decision 022,
+  provisional), for follow-cam people through the frame pose and for `pitch_tracks.json` (Veo's
+  metres) through the same ray fit. Ball tracking and pitch-read analytics tags on these runs keep
+  their spec 880 behaviour.
+

@@ -1,8 +1,8 @@
-import {useMemo,useState} from "react";
+import {useMemo,useState,type ReactNode} from "react";
 import {Button} from "../ui/Button";
 import {BoundaryLayer} from "./BoundaryEditor";
 import {BirdEyeEditor} from "./BirdEyeEditor";
-import {farSideUp,groundCalibration,toBird} from "./atlasGeometry";
+import {farSideUp,groundCalibration,toBird,type GroundCalibration} from "./atlasGeometry";
 import {groundOutline,groundStartBoundary,levelCalibration,rayMidpoint} from "./levelGround";
 import {validBoundary} from "./boundary";
 import {MarkLayer,PAD} from "./MarkLayer";
@@ -11,7 +11,10 @@ import {BASE,csrfToken} from "./useLabData";
 import type {Panorama,PanoramaReview} from "./panorama";
 import type {Corners} from "./pitch";
 const inside=(p:Corners)=>validBoundary(p)&&p.every(v=>v.every(n=>n>=0&&n<=1));
-export function AtlasReview({jobId,sourceHash,data,review,onAccept,onQueued}:{jobId:string;sourceHash:string;data:Panorama;review?:PanoramaReview|null;onAccept:(r:PanoramaReview|null)=>void;onQueued:(id:string)=>void}){
+/** `veo` (app spec 910): a whole-pitch Veo run. The picture is Veo's whole-pitch view, Veo's calibration is
+ * the bird's-eye plan in metres, and there is nothing to rebuild from the follow-cam. */
+type VeoPicture={src:string|null;ground:GroundCalibration|null;picture:ReactNode;goals?:Corners|null};
+export function AtlasReview({jobId,sourceHash,data,review,onAccept,onQueued,veo}:{jobId:string;sourceHash:string;data:Panorama;review?:PanoramaReview|null;onAccept:(r:PanoramaReview|null)=>void;onQueued:(id:string)=>void;veo?:VeoPicture}){
  const accepted=review?.accepted&&review.panorama_id===data.panorama_id?review:null;
  const [draft,setDraft]=useState<Corners|null>(null),[mode,setMode]=useState<"boundary"|"goals"|"corners"|"halfway"|null>(null),[selected,setSelected]=useState(0);
  const initialGoals=useMemo(()=>{const g=data.selected_goals??[];return accepted?.goal_posts??(g.length===2?[...g[0].posts,...[...g[1].posts].reverse()]:null);},[accepted,data]);
@@ -35,27 +38,30 @@ export function AtlasReview({jobId,sourceHash,data,review,onAccept,onQueued}:{jo
  // horizon; goal contacts are only a last resort for a camera that never pans. The base
  // boundary (not the draft) turns the view, so it stays still while handles move.
  const base=accepted?.points??data.suggested_boundary;
- const level=useMemo(()=>levelCalibration(data,base),[data,base]),levelWide=useMemo(()=>levelCalibration(data,base,{wide:true}),[data,base]);
+ const ground=veo?.ground;
+ const level=useMemo(()=>veo?ground??null:levelCalibration(data,base),[data,base,veo,ground]),levelWide=useMemo(()=>veo?null:levelCalibration(data,base,{wide:true}),[data,base,veo]);
  // Corner and goal fits are turned far side up for display only (farSideUp), so confirming the
  // corners does not flip the bird's-eye view.
- const calibration=useMemo(()=>{if(cornersConfirmed&&corners){const c=groundCalibration(data,corners,null);if(c)return farSideUp(c);}if(level)return level;const c=groundCalibration(data,null,goals);if(!c)return null;return farSideUp(c.kind==="goals"&&!goalDraft&&!accepted?.goal_posts&&data.birdseye?{...c,bounds:data.birdseye.bounds as [number,number,number,number]}:c);},[data,cornersConfirmed,corners,goals,goalDraft,accepted,level]);
+ // A whole-pitch Veo run keeps Veo's plan in metres (your corners are drawn on it), so the view never jumps.
+ const calibration=useMemo(()=>{if(veo&&level)return level;if(cornersConfirmed&&corners){const c=groundCalibration(data,corners,null);if(c)return farSideUp(c);}if(level)return level;const c=groundCalibration(data,null,goals);if(!c)return null;return farSideUp(c.kind==="goals"&&!goalDraft&&!accepted?.goal_posts&&data.birdseye?{...c,bounds:data.birdseye.bounds as [number,number,number,number]}:c);},[data,cornersConfirmed,corners,goals,goalDraft,accepted,level,veo]);
  const outline=(p:Corners)=>groundOutline(data,p);
  const edge=(a:[number,number],b:[number,number])=>[...groundOutline(data,[a,b]).slice(0,16),b];
  const grounded=calibration?.kind!=="camera"||toBird(data,calibration,points).every(p=>p.every(Number.isFinite));
  const valid=inside(points)&&grounded&&(!cornersConfirmed||(!!corners&&inside(corners)))&&(!goalsConfirmed||(!!goals&&goals.length===4&&goals.every(p=>p.every(n=>n>=0&&n<=1))));
- const src=`${BASE}/jobs/${jobId}/files/pitch_atlas.jpg`;
- const begin=(next:typeof mode)=>{if(next==="halfway"){setHalfwayDraft(halfway??[[.5,.3],[.5,.9]]);setSelected(0);setMode(next);return;}setDraft(points.length>=3?points:(calibration&&groundStartBoundary(data,calibration))??DEFAULT_CORNERS);setSelected(0);setMode(next);if(next==="corners")setCornerDraft(corners??DEFAULT_CORNERS);if(next==="goals")setGoalDraft(goals??[[.1,.8],[.15,.6],[.85,.6],[.9,.8]]);};
+ const src=veo?veo.src:`${BASE}/jobs/${jobId}/files/pitch_atlas.jpg`;
+ const begin=(next:typeof mode)=>{if(next==="halfway"){setHalfwayDraft(halfway??[[.5,.3],[.5,.9]]);setSelected(0);setMode(next);return;}setDraft(points.length>=3?points:(calibration&&groundStartBoundary(data,calibration))??DEFAULT_CORNERS);setSelected(0);setMode(next);if(next==="corners")setCornerDraft(corners??(veo&&data.suggested_boundary.length===4?data.suggested_boundary:DEFAULT_CORNERS));if(next==="goals")setGoalDraft(goals??veo?.goals??[[.1,.8],[.15,.6],[.85,.6],[.9,.8]]);};
  async function rebuild(){setBusy(true);setError("");try{const r=await fetch(`${BASE}/jobs/${jobId}/track-camera`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":await csrfToken()},body:JSON.stringify({source_sha256:sourceHash})});if(!r.ok)throw new Error("The pitch could not be rebuilt. Wait for any current analysis to finish, then retry.");onQueued((await r.json() as {id:string}).id);}catch(e){setError(e instanceof Error?e.message:"Preparation failed.");}finally{setBusy(false);}}
  return <section className="panel min-w-0 space-y-3 p-3" aria-label="Stitched pitch review">
-  <div className="flex flex-wrap justify-between gap-2"><h2 className="font-semibold">Whole-pitch calibration</h2><span className="text-xs text-fg-muted">{accepted?"Accepted · applied to registered views":"Automatic proposal · review before accepting"}</span></div>
-  <p className="text-sm text-fg-muted">A full-duration pan preserves the left, middle and right views. Check both goal ends and the touchlines, then accept one boundary for every registered moment in this analysed video.</p>
-  <p className="text-sm">{coverage}</p>
+  <div className="flex flex-wrap justify-between gap-2"><h2 className="font-semibold">Whole-pitch calibration</h2><span className="text-xs text-fg-muted">{accepted?"Accepted · applied to registered views":veo?"Veo's calibration · review before accepting":"Automatic proposal · review before accepting"}</span></div>
+  <p className="text-sm text-fg-muted">{veo?"Veo's fixed whole-pitch camera sees the whole pitch in one picture, so nothing is stitched from the follow-cam. Veo's own calibration is the starting outline: check both goal ends, the touchlines and the halfway line against the paint, correct them, then accept once for every moment of this run.":"A full-duration pan preserves the left, middle and right views. Check both goal ends and the touchlines, then accept one boundary for every registered moment in this analysed video."}</p>
+  <p className="text-sm">{veo?"Veo's calibration proposed · check it against the painted lines before accepting":coverage}</p>
+  {veo?.picture}
   {goalOutline&&<div className="space-y-2 rounded-lg border border-line p-2 text-sm" aria-label="Outline from the goals">
    <p>{goalText}</p>
    {accepted&&!sameOutline&&<Button onClick={()=>{setDraft(data.suggested_boundary);setHalfwayDraft(goalOutline.halfway??null);setMode(null);}}>Use the outline from the goals</Button>}
   </div>}
   <div className="relative overflow-hidden rounded-lg bg-black" style={{aspectRatio:`${data.width}/${data.height}`}}>
-   <img src={src} alt="Complete pitch panorama" className="block h-full w-full object-contain" style={mode?{transform:`scale(${1-2*PAD})`}:undefined}/>
+   {src?<img src={src} alt={veo?"Whole-pitch view":"Complete pitch panorama"} className="block h-full w-full object-contain" style={mode?{transform:`scale(${1-2*PAD})`}:undefined}/>:<p className="absolute inset-0 flex items-center justify-center text-sm text-fg-muted">Reading the whole-pitch picture…</p>}
    {mode==="boundary"?<BoundaryLayer points={points} onChange={setDraft} selected={selected} onSelect={setSelected} edge={edge}/>:mode==="halfway"&&halfway?<BoundaryLayer points={halfway} selected={selected} onSelect={setSelected} onChange={p=>{if(p.length===2)setHalfwayDraft(p);}} edge={edge}/>:mode==="corners"&&corners?<MarkLayer corners={corners} onChange={p=>{setCornerDraft(p);setCornersConfirmed(false);}}/>:mode==="goals"&&goals?<BoundaryLayer points={goals} selected={selected} onSelect={setSelected} onChange={p=>{if(p.length===4){setGoalDraft(p);setGoalsConfirmed(false);}}}/>:<svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="Panoramic boundary"><polygon points={outline(points).map(p=>p.join(",")).join(" ")} fill="#22c55e" fillOpacity={.08} stroke="#22c55e" strokeWidth={.003}/>{halfway&&<polyline points={edge(halfway[0],halfway[1]).map(p=>p.join(",")).join(" ")} fill="none" stroke="#f59e0b" strokeWidth={.003} strokeDasharray=".01 .006" aria-label="Halfway line"/>}{goals?.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={.005} fill="#38bdf8"><title>Goal ground contact {i+1}</title></circle>)}</svg>}
   </div>
   {mode==="goals"&&<p className="text-xs text-fg-muted">Place 1 and 2 at the left goal’s near and far post ground contacts; 3 and 4 at the right goal’s far and near contacts. Use the bottom of each post, not the crossbar. Candidates may include spare goals.</p>}
@@ -67,9 +73,10 @@ export function AtlasReview({jobId,sourceHash,data,review,onAccept,onQueued}:{jo
   {goals&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={goalsConfirmed} onChange={e=>setGoalsConfirmed(e.target.checked)}/>I checked both goals and all four post ground contacts</label>}
   {corners&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={cornersConfirmed} onChange={e=>setCornersConfirmed(e.target.checked)}/>I checked all four physical corners; use them for metre calibration</label>}
   {!valid&&<p role="alert" className="text-sm text-warn">{grounded?"Keep distinct boundary points inside the panorama without crossing edges.":"A boundary point is above the horizon. Move every point onto the ground."}</p>}
-  <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={!valid||busy} onClick={()=>{onAccept({panorama_id:data.panorama_id,points,corners:cornersConfirmed?corners:null,goal_posts:goals,goals_confirmed:goalsConfirmed,halfway,accepted:true});setMode(null);setDraft(null);setHalfwayDraft(null);}}>Accept pitch calibration</Button>{mode&&<Button onClick={()=>{setMode(null);setDraft(null);setGoalDraft(null);setCornerDraft(null);setHalfwayDraft(null);setGoalsConfirmed(!!accepted?.goals_confirmed);setCornersConfirmed(!!accepted?.corners);}}>Cancel pitch edit</Button>}{accepted&&<Button onClick={()=>onAccept(null)}>Stop using panorama</Button>}<Button disabled={busy} onClick={()=>void rebuild()}>{busy?"Starting…":"Rebuild complete pitch"}</Button></div>
+  <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={!valid||busy} onClick={()=>{onAccept({panorama_id:data.panorama_id,points,corners:cornersConfirmed?corners:null,goal_posts:goals,goals_confirmed:goalsConfirmed,halfway,accepted:true});setMode(null);setDraft(null);setHalfwayDraft(null);}}>Accept pitch calibration</Button>{mode&&<Button onClick={()=>{setMode(null);setDraft(null);setGoalDraft(null);setCornerDraft(null);setHalfwayDraft(null);setGoalsConfirmed(!!accepted?.goals_confirmed);setCornersConfirmed(!!accepted?.corners);}}>Cancel pitch edit</Button>}{accepted&&<Button onClick={()=>onAccept(null)}>{veo?"Go back to Veo's calibration":"Stop using panorama"}</Button>}{!veo&&<Button disabled={busy} onClick={()=>void rebuild()}>{busy?"Starting…":"Rebuild complete pitch"}</Button>}</div>
+  {veo?<p className="text-xs text-fg-muted">Black areas are outside the whole-pitch camera's view. If players hide a corner or a goal post, use the picture at another moment. Confirmed corners replace Veo's calibration for metres; choose the real pitch size on the pitch map.</p>:<>
   <p className="text-xs text-fg-muted">Unseen ground stays black; unmatched views remain uncalibrated. The goal-guided outline is a starting estimate; check touchlines and spare goals. Its width is approximate when both touchlines cannot be recovered. Goal-based shape is relative, not metres. Goal proposals are reusable landmarks and require confirmation.</p>
-  <a className="text-xs underline" href={`${BASE}/jobs/${jobId}/files/goal_posts.json`} download>Download goalpost observations</a>
+  <a className="text-xs underline" href={`${BASE}/jobs/${jobId}/files/goal_posts.json`} download>Download goalpost observations</a></>}
   {error&&<p role="alert" className="text-sm text-warn">{error}</p>}
  </section>;
 }

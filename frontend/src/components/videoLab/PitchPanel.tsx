@@ -15,6 +15,8 @@ type Props = {
   showOutline: boolean; setShowOutline: (on: boolean) => void;
   /** Spec 800: the run has registered camera poses, so marks become reference points that follow pan and zoom. */
   onVideo?: boolean;
+  /** App spec 910: a whole-pitch Veo run; its camera is Veo's own, so there is no camera tracking to prepare. */
+  veo?: boolean;
 };
 
 /** Spec 600: mark the pitch being played on so only its people count; the outline follows the camera. */
@@ -50,7 +52,7 @@ export function PitchPanel(p: Props) {
       <p className="text-sm text-fg-muted">{p.onVideo ? (p.marks.length ? "Your pitch marks place the box and halfway line. If they drift, pause there and mark again." : "To correct the box or halfway line on the video, pause where they are wrong and mark the pitch there.") : p.marks.length ? "Only people inside the outline get rings, team suggestions and a say in which team made an action. If the outline drifts, pause there and mark again." : "Use the boundary editor above for the playing area. For positions in metres, pause on visible known pitch markings and calibrate below."}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant={p.marks.length ? undefined : "primary"} onClick={p.onStart}>Mark pitch here</Button>
-        <Button disabled={busy} onClick={()=>void prepare()}>{busy ? "Starting…" : "Update camera tracking"}</Button>
+        {!p.veo && <Button disabled={busy} onClick={()=>void prepare()}>{busy ? "Starting…" : "Update camera tracking"}</Button>}
         {p.marks.map(m => <span key={m.time_s} className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs">
           <button className="tabular-nums hover:text-accent" onClick={() => p.onSeek(m.time_s)} aria-label={`Go to mark at ${clock(m.time_s)}`}>{clock(m.time_s)}</button>
           <button className="text-fg-muted hover:text-warn" onClick={() => p.onDelete(m.time_s)} aria-label={`Delete mark at ${clock(m.time_s)}`}>×</button>

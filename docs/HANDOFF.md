@@ -1,3 +1,24 @@
+## Pitch calibration back on whole-pitch Veo runs, from Veo's whole-pitch view (spec 910; 29 November 2026)
+
+Owner (viewing 4d844751, Leamington window 5): "why has the pitch homography disappeared? ...
+manual adjustment is always needed. Ensure all the homography features are put back in place, also
+for veo you can build the birds eye view from the panoramic view".
+- Cause: spec 880's lab part hid every calibration panel on whole-pitch runs (a44b2fc).
+- App: `veoAtlas.ts` makes `panorama_view.mp4` the run's atlas (equirectangular rays round Veo's
+  camera) posed per follow-cam frame by Veo's camera path; `veoCamera` gives the lab camera from the
+  same homographies; `Camera.plan` = Veo's ray-to-pitch. Whole-pitch calibration (boundary, goal
+  contacts, corners, halfway, bird's-eye from a still of the view read in the browser), Playing area
+  boundary and follow-cam pitch marks are back; camera-rebuild buttons hidden on these runs. Corners
+  start on Veo's, goal contacts on Veo's goal lines. Confirmed corners or marks replace Veo's metres
+  for follow-cam and pitch-track people ([owner decision 022](owner-decisions/022-veo-corrections-replace-veo-metres.md), provisional);
+  pitch size choice then shows. Ball and pitch-read tags on these runs unchanged.
+- Gateway (branch `codex/veo-pitch-review`, worktree `~/fm-gateway-910`): `put_review` accepts a
+  pitch calibration bound to `summary.veo_calibration.panorama_sha256` when `veo_geometry.json`
+  exists. Without it the hosted page cannot save the whole-pitch calibration (409).
+- Gotcha: the near touchline leaves the bottom of the view in front of Veo's camera; the halfway
+  proposal's near end is pulled into the view. Details: [spec 910](todo/football-memories/910-veo-pitch-calibration.md).
+- Status: see the deploy line below.
+
 ## Whole-pitch Veo runs in Video Lab (spec 880) and match moments (spec 900); DEPLOYED (29 November 2026)
 
 Owner: "start the Video Lab part and deploy it" (the 880 session's question, answered here).

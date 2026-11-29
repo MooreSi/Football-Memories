@@ -43,11 +43,12 @@ export function markingStart(camera:Camera|undefined,marks:PitchKeyframe[],time:
  const reviewed=camera.panorama?.review.corners?groundCalibration(camera.panorama.data,camera.panorama.review.corners,null):null;
  const source:((points:Point[])=>(Point|null)[]|null)|null=camera.markers?points=>markerPointsAt(camera.markers!,time,points)
   :reviewed&&camera.panorama?points=>through(camera.panorama!.data,reviewed.matrix,points)
-  :bound?points=>through(bound.data,levelPitch(bound),points):null;
+  :bound?points=>through(bound.data,camera.plan??levelPitch(bound),points):null;
  const raw=source?.(PITCH_CORNERS);
  const corners:Corners=raw&&raw.filter(Boolean).length>=2?raw.map((p,i)=>p?clamp(p):OFF_SCREEN[i]):DEFAULT_CORNERS;
  // The halfway line: as reviewed, else from the same pitch; ends behind the camera are left out.
- const reviewedEnds=!camera.markers&&!reviewed&&bound?.review.halfway?.length===2?[...bound.review.halfway].sort((a,b)=>b[1]-a[1]):null;
+ // A whole-pitch Veo run (app spec 910) places the halfway ends exactly from Veo's plan instead.
+ const reviewedEnds=!camera.markers&&!reviewed&&!camera.plan&&bound?.review.halfway?.length===2?[...bound.review.halfway].sort((a,b)=>b[1]-a[1]):null;
  const ends=reviewedEnds?atlasInPicture(bound!.data,reviewedEnds,time):source?.(HALFWAY_ENDS)??null;
  const fit=fitLandmarks(corners.map((image,i)=>({image,pitch:PITCH_CORNERS[i]})));
  const guess=!source&&fit?HALFWAY_ENDS.map(p=>project(inverse(fit),p)):null;

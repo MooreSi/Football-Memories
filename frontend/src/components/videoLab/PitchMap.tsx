@@ -15,6 +15,8 @@ import { AnalyticsSummary } from "./AnalyticsSummary";
  * from its follow-cam link, an earlier link, or the kit you taught, and says which. */
 export type VeoPitchView = {
   source: PitchSource; paths: Map<number, PitchPoint[]>; size: PitchSize;
+  /** App spec 910: your confirmed corners or pitch marks place the pitch (at the size you choose), not Veo's calibration. */
+  corrected?: boolean; veoSize?: PitchSize;
   infoAt: (id: number, time: number) => { info?: Assignment; basis: "follow" | "earlier" | "kit" | null };
   followOf: (id: number, time: number) => number | null;
   pitchOf: (follow: number, time: number) => number | null;
@@ -23,7 +25,7 @@ type Props = {
   rows: Observation[]; camera: Camera | null; marks: PitchKeyframe[]; size: PitchSize | null; at: number;
   /** A whole-pitch Veo run: everyone from the panorama, exact metres from Veo (spec 880). */
   veo?: VeoPitchView;
-  teams: Map<number, Assignment>; selected: number | null; onSize: (size: PitchSize) => void;
+  teams: Map<number, Assignment>; selected: number | null; onSize: (size: PitchSize | null) => void;
   /** Team at a moment: a tracklet's kit can change when the tracker swaps people. */
   teamAt?: (track: number, time: number) => Assignment | undefined;
   onSelect?: (track: number) => void;
@@ -126,12 +128,12 @@ export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSiz
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="font-semibold">Pitch map</h2>
       {view === "live" && <span className="text-xs tabular-nums text-fg-muted">{clock(now)} · {live.length} on the pitch</span>}
-      {veo ? <span className="ml-auto text-xs text-fg-muted">Veo's pitch: {Math.round(veo.size.length_m * 10) / 10} x {Math.round(veo.size.width_m * 10) / 10} m</span> : <label className="ml-auto flex items-center gap-2 text-sm">Pitch size
-        <select aria-label="Pitch size" className="rounded-lg border border-line bg-ink-900 p-1 text-sm" value={custom || (size && !preset) ? "custom" : preset?.label ?? ""}
-          onChange={e => { if (e.target.value === "custom") { setCustom(true); return; } setCustom(false); const p = PITCH_PRESETS.find(x => x.label === e.target.value); if (p) onSize(p.size); }}>
-          <option value="" disabled>Choose…</option>{PITCH_PRESETS.map(p => <option key={p.label}>{p.label}</option>)}<option value="custom">Custom…</option>
+      {veo && !veo.corrected ? <span className="ml-auto text-xs text-fg-muted">Veo's pitch: {Math.round(veo.size.length_m * 10) / 10} x {Math.round(veo.size.width_m * 10) / 10} m</span> : <label className="ml-auto flex items-center gap-2 text-sm">Pitch size
+        <select aria-label="Pitch size" className="rounded-lg border border-line bg-ink-900 p-1 text-sm" value={custom || (size && !preset) ? "custom" : preset?.label ?? (veo ? "veo" : "")}
+          onChange={e => { if (e.target.value === "custom") { setCustom(true); return; } setCustom(false); if (e.target.value === "veo") { onSize(null); return; } const p = PITCH_PRESETS.find(x => x.label === e.target.value); if (p) onSize(p.size); }}>
+          {veo?.veoSize ? <option value="veo">Veo's size ({Math.round(veo.veoSize.length_m * 10) / 10} x {Math.round(veo.veoSize.width_m * 10) / 10} m)</option> : <option value="" disabled>Choose…</option>}{PITCH_PRESETS.map(p => <option key={p.label}>{p.label}</option>)}<option value="custom">Custom…</option>
         </select></label>}
-      {!veo && (custom || (size && !preset)) && <span className="flex items-center gap-1 text-sm">{(["length_m", "width_m"] as const).map(k => <input key={k} type="number" min={k === "length_m" ? 15 : 10} max={k === "length_m" ? 130 : 100} aria-label={k === "length_m" ? "Length in metres" : "Width in metres"} defaultValue={size?.[k] ?? ""} className="w-16 rounded border border-line bg-ink-900 p-1"
+      {(!veo || veo.corrected) && (custom || (size && !preset)) && <span className="flex items-center gap-1 text-sm">{(["length_m", "width_m"] as const).map(k => <input key={k} type="number" min={k === "length_m" ? 15 : 10} max={k === "length_m" ? 130 : 100} aria-label={k === "length_m" ? "Length in metres" : "Width in metres"} defaultValue={size?.[k] ?? ""} className="w-16 rounded border border-line bg-ink-900 p-1"
         onBlur={e => { const v = Number(e.target.value); if (v > 0) onSize({ length_m: k === "length_m" ? v : size?.length_m ?? 55, width_m: k === "width_m" ? v : size?.width_m ?? 37 }); }} />)} m</span>}
     </div>
     {!source ? <p className="text-sm text-fg-muted">The pitch cannot be placed yet: this run has no usable pitch outline. Mark the pitch corners or rebuild the complete pitch to see players on a 2D pitch.</p> : <>
@@ -160,7 +162,7 @@ export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSiz
         {ballNow && <g aria-label="Ball"><circle cx={ballNow.x} cy={w - ballNow.y} r={r * 0.55} fill="white" stroke="#0b1220" strokeWidth={r * 0.15} /></g>}
       </svg>
       <p className="text-xs text-fg-muted">
-        {veo ? "Everyone Veo's whole-pitch camera sees, placed with Veo's own calibration of this pitch (no marking needed). A fainter marker's team is a guess: from the kit colours you taught, or from the last time the follow-cam showed them. " : <>
+        {veo ? `Everyone Veo's whole-pitch camera sees, placed ${veo.corrected ? "from your pitch corners and the pitch size, on Veo's camera geometry; a misplaced corner shifts them" : "with Veo's own calibration of this pitch (no marking needed)"}. A fainter marker's team is a guess: from the kit colours you taught, or from the last time the follow-cam showed them. ` : <>
         {!size && <>Size not set: drawn as a {l} x {w} m pitch until you choose the real size. </>}
         {source.exact ? "Positions come from your pitch marks and the pitch size; a misplaced corner shifts them." : "Built from the automatic pitch outline, so positions are approximate (the far half most of all). Confirm the pitch corners for exact metres."}</>}
         {" "}Tracked people are stretches, not whole matches. {sideline.size ? "People standing along the touchlines are left off; tick Show everyone to include them. " : ""}Click a player to follow them.</p>
