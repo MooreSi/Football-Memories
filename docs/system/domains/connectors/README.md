@@ -543,9 +543,14 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   about +/-45 deg), `camera2world` (camera ~4.9 m up, 26.6 m behind the pitch centre;
   world x along the pitch, y down, z away, origin at the centre), `camera2logic`,
   `field_length`/`field_width` (68 x 46.74 m here) and `selected_corners` (four pitch
-  corners Veo chose at 30:22, in the packed frame). Each panorama half is the top
-  3840x1536 of its lens scaled to 2048x1024, left lens on top: Veo's corners reproduce
-  within 1.48 px. `camera_directions` columns are the follow-cam's yaw, pitch (negative =
+  corners Veo chose at 30:22, in the packed frame). Each panorama half holds its lens's
+  whole 3840x2160 image, left lens on top, folded: across at 2048/3840; sensor rows 0-912
+  at 2/3 into the half's first 608 rows, rows 912-2160 at 1/3 into the last 416 (measured
+  29 Nov 2026, spec 880, against Veo's own follow-cam: fold fitted at row 910, lower slope
+  0.336, 0.6 px median). Veo's corners reproduce within 1.48 px. Gotcha: spec 870 read the
+  halves as "the top 3840x1536 scaled", which is right only above the fold (far field and
+  corners), so the near field came out up to 2.6 m wrong (the near touchline looked like it
+  ran inside the pitch); a corner or far-field check cannot catch a fold. `camera_directions` columns are the follow-cam's yaw, pitch (negative =
   down) and vertical field of view in the logic frame, roll 0, radians: row k used alone
   puts SIFT matches between follow-cam frame k and the panorama within a median 0.55 px;
   rows k+/-1 are 2-9 px off. Code: worker `veo_camera.py`.

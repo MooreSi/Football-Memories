@@ -14,6 +14,21 @@ Owner: "show goal contacts and corners on the bird's-eye view" (they were only o
   the pitch map but the drawn boundary stays, with no warning when they disagree; a corner-calibrated
   bird's-eye shows the near touchline at the top (camera-level shows the far one).
 
+## Whole-pitch Veo runs, spec 880: worker part built, not deployed (29 November 2026)
+
+Owner: "Yes, start worker". Worker branch `codex/whole-pitch-runs` ef0b6b5 (worktree
+`~/fm-worker-870`, own `.venv`), on codex/local-pipeline; NOT deployed, live queue untouched.
+- The worker takes a lab request with `veo_calibration` plus `<sample>.panorama.mp4` and
+  `<sample>.veo-camera.json` and writes veo_geometry.json, pitch_tracks.json, track_links.json,
+  calibration_check.json and panorama_view.mp4 in place of the camera rebuild (Local, Split,
+  Remote). Contract in spec 880; the app helper, gateway and Video Lab parts are next.
+- Fixed on the way: 870's panorama layout was wrong below a fold (each half is the whole lens
+  image, rows below sensor row 912 at a third), which also settles 870's near-touchline question.
+- Replay on RCW vs Leamington (10 min, worker `runtime/panorama-trial-870/run-880-1/stage-v3`):
+  22 people on the pitch per sample, 96% of follow-cam people linked 0.18 m apart, 74% of
+  detections in tracks of 30 s or more (target 75%), kit flips in a track 0.24%; whole job
+  about 29 min on the mini. Table: spec 880 "Worker replay". Worker tests 510 pass.
+
 ## Whole-pitch Veo runs, spec 880 written (29 November 2026)
 
 Owner: "Yes, write the follow-up spec" (after spec 870). Draft only: building needs the owner's
@@ -47,8 +62,8 @@ Owner: "Write the spec, implement it and then do a run" (RCW vs Leamington, Vide
   the two views put the same players 0.19 m apart (median); ball equally weak (27% vs 26%).
   Numbers and limits: spec 870 "Result".
 - Next (owner's call): a follow-up spec to make the panorama a Video Lab source (import,
-  job type, review UI, deploy). Open: a painted line up to 2.5 m inside Veo's near touchline on
-  the left half (another marking or a small error).
+  job type, review UI, deploy). The painted line "up to 2.5 m inside Veo's near touchline" was
+  settled in spec 880: the panorama layout was wrong below a fold, not Veo's pitch.
 
 ## Veo looks for new matches every three hours (28 November 2026)
 

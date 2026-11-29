@@ -12,7 +12,9 @@ Video Lab analyses only Veo's follow-cam and rebuilds where the camera points, f
 (specs 600-860); it is the most fragile stage and still leaves gaps. Each Veo match also offers
 (found 2026-11-28, connectors README "Render types"):
 - a `panorama` render: both lenses, fixed, 2048x2048 (left lens on top, right below, each the top
-  3840x1536 of a lens scaled to 2048x1024), the whole pitch in every frame;
+  3840x1536 of a lens scaled to 2048x1024), the whole pitch in every frame. CORRECTED in spec
+  880 (29 Nov 2026): each half holds the whole 3840x2160 lens image, rows below sensor row 912
+  squeezed to a third (connectors README); the reading here is right only above that fold;
 - `render_settings`: a JSON calibration (per-lens intrinsics, 14-term rational distortion,
   lens-to-camera rotations, camera-to-world pose, camera-to-logic frame, pitch 68 x 46.74 m and
   four chosen corners). It reproduces Veo's own corners to <= 1.5 px in the packed frame;
@@ -98,7 +100,10 @@ Run folder `~/Football Video Analytics/runtime/panorama-trial-870/run-1/` (not i
 - **Pitch fit:** both goals sit mid goal line (left goal frame at x -3.5..-1.8, y 23-28; right
   goal 68.8, 23.3). Veo's outline lies on white paint 26% vs 4% for the same outline moved
   2 m inside. On the left half a painted line runs up to 2.5 m inside Veo's near touchline:
-  another marking on the 3G or a small error; not settled.
+  another marking on the 3G or a small error; not settled. SETTLED in spec 880 (29 Nov 2026):
+  it is the near touchline; this trial's panorama layout was wrong below the fold, and with
+  the fold Veo's near touchline lies on the paint. Near-field panorama positions in this run
+  are off by up to 2.6 m; the far field, corners and camera-path checks stand.
 - **Limits:** 21 on the pitch includes people standing within 1 m outside a line (17% of
   rows); the static tracker does not link identities across the lens seam; "moving ball"
   is a heuristic (cones and a ball in the air can fool it); person heights are in packed

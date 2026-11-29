@@ -1,7 +1,8 @@
 # 880: Whole-pitch Veo runs in Video Lab (panorama, calibration, camera path)
 
-**Status:** Draft (29 November 2026, owner: "Yes, write the follow-up spec"). Building needs the
-owner's go-ahead.
+**Status:** Building. Written 29 November 2026 (owner: "Yes, write the follow-up spec"); worker
+part built the same day (owner: "Yes, start worker"): worker branch `codex/whole-pitch-runs`
+ef0b6b5, NOT deployed. Helper, gateway and Video Lab parts not started.
 **Sensitive:** YES: Veo media reads (range reads of a second render, two small signed files),
 read-only. `/safe-change` governs the helper part. No credential, session or library-file change.
 The real-account acceptance needs its own yes from the owner; a yes to this spec is not that.
@@ -68,17 +69,25 @@ For a request with `veo_calibration`:
    torso colour (`colour_lab`) for each person with the follow-cam code.
 5. **Pitch tracking:** feet to metres (870 code), seam duplicates merged at 1.0 m, and one tracker
    on the pitch for both lenses, so a player keeps one id across the seam (`pitch_tracks.json`).
+   People up to 6 m outside the lines are tracked too, so the lab's sideline filter decides who
+   is shown; "on the pitch" counts use 1 m. Each pitch-track sample names its linked follow-cam
+   track, so the lab knows the link at that moment, not only overall.
 6. **Links:** at each sample, follow-cam people are matched one-to-one to pitch tracks within
    1 m; `track_links.json` gives each follow-cam tracklet's pitch tracks with shared samples and
    agreement share.
 7. **Camera check:** `calibration_check.json`: corner reproduction and the path against the
    pictures (SIFT, every 60 s of the window), as in 870.
-8. **Whole-pitch view:** `panorama_view.mp4`, both lenses unwrapped onto one cylindrical view
-   joined at the seam, H.264, at most 4096 x 2160, the same frames as `sample.mp4`.
+8. **Whole-pitch view:** `panorama_view.mp4`, both lenses unwrapped onto one view around the
+   camera (equal steps of direction across and of angle below level), joined at the seam,
+   H.264, at most 4096 x 2160, the same frames as `sample.mp4`. 4096 wide keeps about the
+   panorama's own detail (Leamington: 4096 x 768). FFmpeg's `remap` filter renders it in its
+   own process while detection runs (about 4.5x real time on the mini).
 9. Review preparation (look-alike views) as today, on follow-cam tracklets.
 
-Split: the MacBook detects the panorama's right lens while the mini does the follow-cam and the
-left lens. Remote runs the whole job there. `veo_camera.py` and the decode and merge parts of
+Split: follow-cam detection is shared and the MacBook prepares the look-alike review, as today;
+the mini runs the whole-pitch stage in place of the camera rebuild. Sending a panorama lens to
+the MacBook needs a new node task and is left for after the timings are known. Remote runs the
+whole job there, with the panorama and camera file hash-checked on both Macs. `veo_camera.py` and the decode and merge parts of
 `panorama_trial.py` come from branch `codex/veo-panorama-trial`; the trial command stays.
 
 ### 4. Video Lab: review it (frontend `videoLab/`)
@@ -121,12 +130,12 @@ request without `veo_calibration` takes exactly today's path.
 |---|---|---|
 | helper `info.json` `veo_calibration` | helper | `first_frame`, `frames`, `fps`, `panorama {sha256, size_bytes}`, `camera {sha256, size_bytes}` |
 | `samples/<sid>.panorama.mp4` | helper, via gateway | panorama frames `first_frame` .. +`frames`, H.264 2048 x 2048 |
-| `samples/<sid>.veo-camera.json` | helper, via gateway | `version`, `calibration` (Veo's, validated), `first_frame`, `frames`, `fps`, `path` [[yaw, pitch, vfov] per frame] |
+| `samples/<sid>.veo-camera.json` | helper, via gateway | `version`, `calibration` (Veo's, validated), `first_frame`, `frames`, `fps`, `path` [[yaw, pitch, vfov, roll] per frame, Veo's four columns] |
 | request and sample `veo_calibration` | gateway | `first_frame`, `frames`, `fps`, `panorama_sha256`, `camera_sha256` |
-| `veo_geometry.json` | worker | `pitch {length_m, width_m}`, `fps`, `frames`, `follow_ground` [9 numbers per frame], `view {width, height, pitch_lines}` |
-| `pitch_tracks.json` | worker | `version`, `sample_fps`, `tracks` [{`id`, `kind` person or ball, `samples` [[t, x_m, y_m, view_x, view_y, confidence, lens, L, a, b]]}] |
+| `veo_geometry.json` | worker | `version`, `pitch {length_m, width_m}`, `first_frame`, `frames`, `fps`, `follow {width, height, ground}` (9 numbers per frame: pitch metres to frame fraction, positive third coordinate in front), `view {width, height, projection, camera_m, theta0, phi0, focal, pitch_lines}` |
+| `pitch_tracks.json` | worker | `version`, `sample_fps`, `pitch`, `settings`, `fields`, `tracks` [{`id`, `kind` person or ball, `samples` [[t, x_m, y_m, view_x, view_y, score, lens, L, a, b, follow_track]]}] |
 | `track_links.json` | worker | `links` [{`track_id`, `pitch_track`, `shared`, `agree`}] |
-| `calibration_check.json` | worker | `corners_px`, `path_checks` [{`t`, `median_px`, `matches`}] |
+| `calibration_check.json` | worker | `corners_px`, `median_px`, `max_px`, `path_checks` [{`frame`, `t`, `matches`, `median_px`, `p75_px`}] |
 | `panorama_view.mp4` | worker | whole-pitch view, same frames as `sample.mp4` |
 
 ## What must NOT change
@@ -152,20 +161,23 @@ request without `veo_calibration` takes exactly today's path.
 - No new ball logic: the pitch map's ball stays today's follow-cam ball path, placed with Veo's
   geometry. Panorama ball detections are kept in `pitch_tracks.json` for later work. No detector
   or ball-model training, tiling or zoom.
-- No editing of Veo's pitch. The left-half near-touchline question from 870 is shown on the
-  whole-pitch view for the owner to judge, not fixed.
+- No editing of Veo's pitch. (The near-touchline question from 870 is settled: it was the
+  panorama layout, not Veo's pitch; see "Worker replay".)
 - No identity across windows or matches; no faces; shirt numbers only as read or labelled.
 - No full-match runs (windows stay at most 10 min), and no Hudl or non-Veo panorama.
 
 ## Open questions (provisional default in use)
 1. Tick default: unticked (owner decision 020).
-2. Pitch tracker: constant velocity on the pitch, a detection joins a track within 2 m of its
-   predicted spot one sample (1/3 s) on, and a track ends after 2 s unseen. Provisional, reported
-   with a seam audit.
+2. Pitch tracker: constant velocity in whole-pitch view pixels; a detection joins a track within
+   1.3 person heights of its predicted spot (at least 6 px), torso colour difference / 40 x 0.5
+   added to the cost, a track ends after 3 s unseen. Chosen on the Leamington replay over metres
+   (2 m gate: 58% in long tracks) and other gates and weights; the second acceptance match is
+   the held-out check.
 3. Seam merge 1.0 m and on-pitch margin 1.0 m (870 values).
 4. Whole-pitch view at full frame rate; if rendering takes over 3 min per window on the mini,
    15 fps instead, and the report says so.
-5. Split: the MacBook takes the right lens. Measured and reported; no speed promise.
+5. Split: as today's (shared follow-cam detection, review on the MacBook), with the whole-pitch
+   stage on the mini. A lens on the MacBook is a later step once timings are known.
 6. A saved follow-cam whose frame count differs from Veo's path: stop with a message, never
    switch to Veo reads instead.
 7. Teams off the follow-cam: panorama kit colour with the follow-cam thresholds. Precision and
@@ -203,7 +215,41 @@ match on another pitch.
 - Wall time per window for Local and Split, reported.
 - Browser at desktop and 375 px against reference 02; the whole-pitch view shows the same frame as
   the follow-cam at a switch.
-- The owner looks at Veo's outline on the whole-pitch view for the left-half near touchline.
+- The owner looks at Veo's outline on the whole-pitch view (the near touchline should lie on
+  the paint, as it does on Leamington since the layout fix).
+
+## Worker replay (29 November 2026, RCW vs Leamington 17:31-27:31)
+The worker part ran through the real job path (`process_one`, live models) in a scratch runtime
+under the worker's `runtime/panorama-trial-870/run-880-1/`, from the spec 870 sources cut the way
+the helper will: both windows frame-exact (17,982 frames each, checked against the originals at
+start, middle and end). The live queue was idle and untouched. No Veo reads.
+
+Found on the way and fixed:
+- **Panorama layout (870 was wrong below a fold):** each half holds the whole 3840x2160 lens
+  image: sensor rows 0-912 at 2/3 (first 608 rows), rows 912-2160 at 1/3 (last 416). Measured
+  against Veo's own follow-cam, whose near touchline lies on the paint: fitted fold 910, lower
+  slope 0.336, 0.6 px median after the fit. 870's "top 3840x1536 scaled" agrees above the fold
+  only (far field, corners, most path checks), so near-field positions were up to 2.6 m wrong
+  and the painted near touchline looked 2.6 m inside the pitch. Fixed in `veo_camera.py`; the
+  view now also shows the near field (4096 x 1128).
+- **Tracking in metres broke on depth jitter:** at the far touchline one panorama pixel is about
+  0.3 m, so a 2 m gate ended tracks. Tracking in the whole-pitch view (open question 2) fixed it.
+
+| | First run (old layout, metres) | Stage re-run (fold, view tracker) | Target |
+|---|---|---|---|
+| People on the pitch per sample, median | 22 | 22 | 21 +/- 1 |
+| Camera path vs pictures, median / worst | 0.71 / 1.27 px | 0.71 / 1.27 px | <= 1 / 2.5 px |
+| Veo's corners | 1.48 px | 1.48 px | <= 1.5 px |
+| On-pitch follow-cam people linked | 94.5% | 96.0% | >= 90% |
+| Linked follow-cam and pitch positions, median apart | 0.18 m | 0.18 m | <= 0.25 m |
+| Person detections in pitch tracks of 30 s or more | 58% | 74% | >= 75% (missed) |
+| Yellow/blue kit flips inside a track, share of samples | 7.4% | 0.24% | |
+| Seam crossings audited (assistant, 20 of 205 steady ones) | | 18 kept, 1 likely swap, 1 unclear | |
+
+Time on the mini, one 10-min window: follow-cam analysis 508 s, whole-pitch stage 955 s
+(detection 888 s; the view renders alongside), review preparation 250 s: about 29 min Local.
+`panorama_view.mp4` 450 MB at 6 Mb/s. The 870 track shares quoted above (70/80/44%) were
+recomputed from 870's `positions.csv` at 30 s; its `trial.json` stores a 3 s share.
 
 ## Real-account check
 Owner-approved at build time, read-only: prepare the two windows above through Video Lab's Veo

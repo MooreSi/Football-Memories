@@ -20,11 +20,17 @@ players a median 0.19 m apart. One trial (RCW vs Leamington, 10 min) saw 21 peop
 pitch per sample in the panorama vs 16 in the follow-cam, steadier tracks (70-80% of
 detections in tracks >= 30 s vs 44%) and similar person sizes; ball finding is equally weak
 in both. Not yet in Video Lab: [spec 870](../../../todo/football-memories/870-veo-panorama-trial.md),
-code in worker `veo_camera.py` / `panorama_trial.py` (branch `codex/veo-panorama-trial`), file
-facts in the [connectors README](../connectors/README.md). The Video Lab design (whole-pitch
+code in worker `veo_camera.py` / `panorama_trial.py` (now in branch `codex/whole-pitch-runs`), file
+facts in the [connectors README](../connectors/README.md). Panorama layout gotcha (29 Nov 2026,
+spec 880): each half is the whole lens image folded at sensor row 912 (below it squeezed to a
+third), not "the top 3840x1536"; the near touchline only lines up with the fold. Check the
+near field (the paint right in front of the camera), not only corners, after any layout change.
+The Video Lab design (whole-pitch
 runs: helper, gateway, worker job, review, deploy) is
-[spec 880](../../../todo/football-memories/880-whole-pitch-veo-runs.md), a draft awaiting the
-owner's go-ahead.
+[spec 880](../../../todo/football-memories/880-whole-pitch-veo-runs.md): worker part built 29 Nov
+(not deployed; Leamington replay 74% of detections in tracks >= 30 s, 96% of follow-cam people
+linked), helper, gateway and Video Lab parts not started. Pitch people are tracked in
+whole-pitch view pixels: in metres a far player's depth jitter (~0.3 m a pixel) broke tracks.
 
 [How others track players and the ball](tracking-research.md) (28 November 2026): Roboflow and
 GitHub approaches, Universe datasets and licences, what needs the owner's go-ahead.
