@@ -2676,6 +2676,16 @@ backups/integrity are implemented above; remaining tasks are in brief section 26
 
 ## Verification log (newest first)
 
+### 2026-11-29: Hudl angles for every library video, read-only (docs only)
+
+- Owner request. Two headless Keychain sign-ins, guard on. The second walked the three team
+  libraries the same way the catalogue refresh does and read `mediaStreams` from the library
+  listing: 296 of 296 cached matches covered, all 56 untagged among them. 295 have one angle; the
+  Fulham away match (26 Apr) has Tactical + ExtraWideTactical. No Panoramic anywhere. The guard
+  blocked one `UpdateUIConfiguration` mutation (fired by opening the New Experience Library).
+  Catalogue file untouched, nothing downloaded, screenshot deleted. No code changed, so no
+  suites were run.
+
 ### 2026-11-29: Hudl angles on two more matches, read-only (docs only)
 
 - Owner request. One headless Keychain sign-in with the write-blocking guard, two matches: the

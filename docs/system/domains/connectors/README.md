@@ -503,14 +503,32 @@ latest away match (U10, 22 Nov 2026, Pitch Two, tagged) and an untagged U12 home
   "Angle 1", which is the generic name. Hudl's own string table labels Focus angles "Tactical",
   "Panoramic", "Left/Right Half", "Left/Right" and "Centre", under "Focus Indoor/Outdoor Recording
   Angles" and "Additional Recording Angles". The classic player's data for tagged matches
-  carries no `streams` field, so only the New Experience shows the count, and it opens only
-  for untagged matches.
+  carries no `streams` field. The library listing below covers every match, tagged or not.
 - The guard also blocked nine `POST /api/v2/<id>/<id>` and two `POST /api/v2/log/` requests
   besides the telemetry above. Their purpose is unknown; none reached Hudl.
 
-So across three matches (two venues' tagged footage, one untagged home match), no second angle
-and no panoramic reaches this account. Until a match shows one, whole-pitch work on Hudl
-footage still goes through the stitched panorama (spec 680).
+**Every library video, owner request ("check the untagged matches"), same day.** The team
+library page (`/watch/team/<id>/analyze`) loads `Web_PerformanceCore_GetLibraryItems_r1`.
+Each `VideoItem` node there carries `mediaStreams[]` (`id`, `name`, `deletedAt`,
+`thumbnailPath`), one per angle. That is the page the catalogue refresh already walks, so a
+refresh could record angle counts with no extra Hudl request; the app does not do this today.
+Two runs, guard on, nothing written to the catalogue:
+- The first opened the Library from inside the New Experience. Clicking the Library button
+  fired `mutation Web_PerformanceCore_UpdateUIConfiguration_r1` (a layout save), which the guard
+  blocked. Its scrolling stopped early, at the first 100 items (page size 100).
+- The second repeated the refresh's own route: Hudl-served team links (U10, U11, U12), each
+  library scrolled at the refresh's 850 px steps, with a 2.5 s pause between teams. U10's
+  first 100 loaded on the landing page before the team loop started. Result: 296 library
+  videos, all 296 cached matches including all 56 untagged.
+- **295 have one angle and one has two:** "260426 U10 v Fulham (A)" (tagged), with
+  `Tactical` and `ExtraWideTactical`, which are Focus Outdoor angles, presumably the host club's
+  camera. Across the library the only angle names are "Angle 1", "Tactical" and
+  "ExtraWideTactical". There is no Panoramic. The capture path takes whichever angle the player
+  loads by default, so the Fulham match's second angle has never been captured.
+
+So no panoramic reaches this account. Whole-pitch work on Hudl footage still goes through the
+stitched panorama (spec 680). The one exception to look at is the Fulham match's
+ExtraWideTactical angle.
 
 ## Veo (spec 250, D-035)
 
