@@ -39,6 +39,51 @@ def export_sample(connection: VeoConnection, identity: str, window: dict[str, An
     connection._report(
         message="Connecting to the selected footage…", analysis_ticket=None, progress=None
     )
+    whole: dict[str, Any] | None = None
+    if window.get("panorama") is True:
+        # Spec 880: the same frames of the panorama and Veo's camera file come too.
+        from ._whole_pitch import prepare
+
+        start, duration, whole = prepare(connection, identity, start, duration, output)
+    else:
+        _cut_follow_cam(connection, identity, start, duration, partial)
+    connection._report(message="Verifying the prepared clip…", progress=None)
+    info = probe(partial)
+    if info.video_codec != "h264" or abs(info.duration_s - duration) > 0.1:
+        raise CaptureError("The analysis clip was incomplete; its partial file was kept.")
+    target = output / "sample.mp4"
+    publish_new(partial, target)
+    with target.open("rb") as stream:
+        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+    metadata = {
+        "match_id": identity,
+        "title": item.get("title") or "Veo match",
+        "duration_s": info.duration_s,
+        "source_offset_s": start,
+        "sha256": checksum,
+        "size_bytes": target.stat().st_size,
+        "tags": {
+            "moments": item.get("moments") or [],
+            "team_data": {"events": (item.get("team_data") or {}).get("events", [])},
+        },
+    }
+    if whole is not None:
+        metadata["veo_calibration"] = whole
+    with (output / "info.json").open("x") as f:
+        json.dump(metadata, f, allow_nan=False)
+    connection._report(
+        state="done",
+        progress=None,
+        match_id=identity,
+        analysis_ticket=ticket,
+        message="Analysis window ready for Video Lab.",
+    )
+
+
+def _cut_follow_cam(
+    connection: VeoConnection, identity: str, start: float, duration: float, partial: Path
+) -> None:
+    """Today's analysis window: the follow-cam only, from the saved match or Veo's host."""
     with _match_source(connection, identity, connection._folder()) as (address, relay):
 
         def progress(done: float) -> None:
@@ -65,35 +110,6 @@ def export_sample(connection: VeoConnection, identity: str, window: dict[str, An
                 if isinstance(failure, CaptureError)
                 else CaptureError("Veo's video could not be read. Nothing was retried.")
             ) from None
-    connection._report(message="Verifying the prepared clip…", progress=None)
-    info = probe(partial)
-    if info.video_codec != "h264" or abs(info.duration_s - duration) > 0.1:
-        raise CaptureError("The analysis clip was incomplete; its partial file was kept.")
-    target = output / "sample.mp4"
-    publish_new(partial, target)
-    with target.open("rb") as stream:
-        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
-    metadata = {
-        "match_id": identity,
-        "title": item.get("title") or "Veo match",
-        "duration_s": info.duration_s,
-        "source_offset_s": start,
-        "sha256": checksum,
-        "size_bytes": target.stat().st_size,
-        "tags": {
-            "moments": item.get("moments") or [],
-            "team_data": {"events": (item.get("team_data") or {}).get("events", [])},
-        },
-    }
-    with (output / "info.json").open("x") as f:
-        json.dump(metadata, f, allow_nan=False)
-    connection._report(
-        state="done",
-        progress=None,
-        match_id=identity,
-        analysis_ticket=ticket,
-        message="Analysis window ready for Video Lab.",
-    )
 
 
 def _folder(request: Request, ticket: str) -> Path:
@@ -121,3 +137,21 @@ def sample_video(ticket: str, request: Request) -> FileResponse:
     if path.is_symlink() or not path.is_file():
         raise HTTPException(404, "Analysis clip unavailable.")
     return FileResponse(path, media_type="video/mp4")
+
+
+# Spec 880: a whole-pitch window's panorama and Veo's camera file, for the same ticket only.
+@router.get("/analysis/{ticket}/panorama")
+def sample_panorama(ticket: str, request: Request) -> FileResponse:
+    return _file(request, ticket, "panorama.mp4", "video/mp4")
+
+
+@router.get("/analysis/{ticket}/camera")
+def sample_camera(ticket: str, request: Request) -> FileResponse:
+    return _file(request, ticket, "veo_camera.json", "application/json")
+
+
+def _file(request: Request, ticket: str, name: str, media_type: str) -> FileResponse:
+    path = _folder(request, ticket) / name
+    if path.is_symlink() or not path.is_file():
+        raise HTTPException(404, "Analysis clip unavailable.")
+    return FileResponse(path, media_type=media_type)

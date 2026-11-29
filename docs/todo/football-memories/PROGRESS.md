@@ -19,6 +19,20 @@ Owner: "show goal contacts and corners on the bird's-eye view" (they were only o
   RELEASED the same way: updater built 6624959, admin alone moved from 4c4045a (spec 890, ancestor),
   capture idle; web/backend/capture on 6624959, health ok, bundle has the flip.
 
+## Whole-pitch Veo runs, spec 880: the helper part built, not deployed (29 November 2026)
+
+Owner: "Yes, start it" (the app's Veo connection). The `analysis` action takes `panorama: true`:
+`veo/_whole_pitch.py` reads the match's video list once, Veo's calibration and camera path, checks
+both renders' frame counts against the path, then cuts the same frames from the follow-cam (saved
+match or relay) and the panorama (relay), one after the other, never more than 3 reads at once.
+It writes `panorama.mp4` and `veo_camera.json` beside `sample.mp4`; `info.json` gains
+`veo_calibration`; routes `/veo/analysis/<ticket>/panorama` and `/camera`. Ordinary windows are
+unchanged (their cut moved into `_cut_follow_cam`, same code). Tests red first: 10 new, frame-
+numbered synthetic clips prove both cuts hold exactly the wanted frames (a half-frame-late seek
+mutation was caught). Backend 925 passed SQLite and Postgres, alembic no drift, frontend 1269.
+Not checked against the real Veo account. Deploy order: worker and gateway first, then the
+app build whose Veo helper serves `/veo/analysis`. Next: the Video Lab tick and the review.
+
 ## Whole-pitch Veo runs, spec 880: gateway import built, not deployed (29 November 2026)
 
 Owner: "Yes, start gateway". Gateway branch `codex/whole-pitch-import` 5491101 (worktree

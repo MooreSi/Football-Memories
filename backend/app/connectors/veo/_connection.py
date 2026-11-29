@@ -722,7 +722,7 @@ class VeoConnection:
                 return url
         return self._read_video(identity)
 
-    def _read_video(self, identity: str) -> str:
+    def _video_list(self, identity: str) -> Any:
         """One sign-in and one JSON read: this match's video list (no match page, no view).
         A shared match is read signed out (owner request 2026-11-20)."""
         item = self._match(identity) or {}
@@ -734,7 +734,11 @@ class VeoConnection:
         else:
             with self._session(self.loader) as api:
                 _, videos = api.get(f"/api/app/matches/{item.get('slug')}/videos/")
-        url = self._remember(identity, videos)
+        return videos
+
+    def _read_video(self, identity: str) -> str:
+        """The follow-cam address from one read of the match's video list."""
+        url = self._remember(identity, self._video_list(identity))
         if url is None:
             problem = self._video_problems.get(identity)
             if problem is not None:

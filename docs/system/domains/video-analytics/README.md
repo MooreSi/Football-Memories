@@ -29,7 +29,8 @@ The Video Lab design (whole-pitch
 runs: helper, gateway, worker job, review, deploy) is
 [spec 880](../../../todo/football-memories/880-whole-pitch-veo-runs.md): worker part built 29 Nov
 (not deployed; Leamington replay 74% of detections in tracks >= 30 s, 96% of follow-cam people
-linked); gateway import built 29 Nov (not deployed); helper and Video Lab parts not started. Pitch people are tracked in
+linked); gateway import and the app helper built 29 Nov (not deployed); Video Lab part not
+started. Pitch people are tracked in
 whole-pitch view pixels: in metres a far player's depth jitter (~0.3 m a pixel) broke tracks.
 
 [How others track players and the ball](tracking-research.md) (28 November 2026): Roboflow and
