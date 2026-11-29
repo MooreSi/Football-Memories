@@ -473,10 +473,25 @@ Pause and nothing was downloaded.
 - Only 1 of the 296 cached library titles names an angle: a first-team match titled
   "(Tactical)". The academy matches name pitches ("Pitch One/Two"), not angles.
 
-Not checked: the "Open in New Experience" player (opening it may switch an account
-preference, so it was left alone) and other matches. For this match no second angle reaches
-this account through the watch page. Until a match shows one, whole-pitch work on Hudl footage
-still goes through the stitched panorama (spec 680).
+"Open in New Experience", same match, owner request, same day. Three more sign-ins, with a
+Playwright route on the context that aborted every non-GET request to a Hudl host except
+GraphQL `query` operations:
+- The control is a `<button>` (`data-qa-id="performance-core-video-experience-button"`) with
+  `disabled` set. It stayed disabled for a minute. Its tooltip (react-tooltip `data-tip`)
+  reads: "This item contains XML data. It's not available in the new experience yet." The XML
+  is the Sportscode tagging, so the New Experience is closed to any tagged match. 240 of the 296
+  cached matches have Sportscode moments. Nothing was clicked.
+- Even with every write blocked, the player loaded and played. All the page's reads are named
+  GraphQL queries (`Web_PerformanceCore_*`, `Web_VSPA_*`, `Web_VideoPlayer_*`,
+  `Web_Analyze_*`), and none has an angle field.
+- Merely watching a match posts telemetry: `POST /Logging/LogData` (about 50 in a minute), a
+  Snowplow tracker on a `*.hudl.com` host, CSP reports and `POST /api/v2/events/<id>/usage`.
+  The first two unguarded runs and the companion's ordinary viewing send these too. They record
+  viewing, not account changes, but a check that must leave no trace can block them as above.
+
+So for this match no second angle reaches this account in either player. Other matches were
+not checked. Until one shows an angle, whole-pitch work on Hudl footage still goes through the
+stitched panorama (spec 680).
 
 ## Veo (spec 250, D-035)
 

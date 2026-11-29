@@ -2655,6 +2655,16 @@ backups/integrity are implemented above; remaining tasks are in brief section 26
 
 ## Verification log (newest first)
 
+### 2026-11-29: Hudl "New Experience" check, read-only (docs only)
+
+- Owner request. Three more headless Keychain sign-ins on the same match, with a context route
+  aborting every non-GET Hudl request except GraphQL queries. The New Experience button is
+  disabled for tagged ("XML data") items; it stayed disabled for 60 s and was not clicked. No
+  angle fields appeared. The first run blocked unnamed GraphQL reads before the guard classed
+  them by their `query` text, and the second timed out clicking the disabled button. Each stopped
+  without changing anything. Screenshots (with player names) were deleted. No code changed, so
+  no suites were run.
+
 ### 2026-11-29: Hudl angle check, read-only (docs only)
 
 - Owner-approved manual check: one headless Keychain sign-in, one U10 match opened (watch page,
