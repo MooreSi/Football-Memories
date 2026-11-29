@@ -25,7 +25,7 @@ it("uses the Veo library and queues the selected minutes then imports the verifi
  await userEvent.type(screen.getByRole('spinbutton',{name:'Start minute'}),'18');
  await userEvent.click(screen.getByRole('button',{name:'Analyse selected match'}));
  await waitFor(()=>expect(posts).toEqual([
-  {url:expect.stringContaining('/veo/action'),body:{action:'analysis',match_id:'veo-synthetic',start_s:1080,duration_s:300}},
+  {url:expect.stringContaining('/veo/action'),body:{action:'analysis',match_id:'veo-synthetic',start_s:1080,duration_s:300,panorama:true}},
   {url:'/_admin/api/video-analytics/veo-jobs',body:{ticket:'f'.repeat(32)}}
  ]));
 });
@@ -173,7 +173,7 @@ it("pre-analysis scans ten minutes from minute five and says why",async()=>{
  expect(screen.getByText(/Pre-analysis scans 5:00–15:00/)).toBeInTheDocument();
  await userEvent.click(screen.getByRole('button',{name:'Pre-analysis'}));
  await waitFor(()=>expect(posts).toEqual([
-  {url:expect.stringContaining('/veo/action'),body:{action:'analysis',match_id:'veo-full',start_s:300,duration_s:600}},
+  {url:expect.stringContaining('/veo/action'),body:{action:'analysis',match_id:'veo-full',start_s:300,duration_s:600,panorama:true}},
   {url:'/_admin/api/video-analytics/veo-jobs',body:{ticket:'9'.repeat(32)}}
  ]));
  await waitFor(()=>expect(queued).toEqual(['d'.repeat(32)]));
@@ -215,11 +215,10 @@ it("pre-analysis starts a minute after Veo's kick-off when Veo gives the halves"
  await userEvent.selectOptions(await screen.findByRole('combobox',{name:'Match'}),'veo-late');
  expect(screen.getByText(/Pre-analysis scans 11:00–21:00/)).toBeInTheDocument();
  await userEvent.click(screen.getByRole('button',{name:'Pre-analysis'}));
- await waitFor(()=>expect(posts).toEqual([{action:'analysis',match_id:'veo-late',start_s:660,duration_s:600}]));
+ await waitFor(()=>expect(posts).toEqual([{action:'analysis',match_id:'veo-late',start_s:660,duration_s:600,panorama:true}]));
 });
 
-it("asks for the whole pitch only when you tick it, for Veo matches only (spec 880)",async()=>{
- const posts:{url:string,body:unknown}[]=[];
+function serveWholePitchPicker(posts:{url:string,body:unknown}[]){
  vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
   if(init?.method==='POST'){posts.push({url,body:JSON.parse(init.body as string)});return Response.json(url.endsWith('-jobs')?{id:'a'.repeat(32),state:'queued'}:{accepted:true});}
   if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
@@ -229,15 +228,31 @@ it("asks for the whole pitch only when you tick it, for Veo matches only (spec 8
   if(url.endsWith('/samples')||url.endsWith('/jobs'))return Response.json([]);
   return Response.json({});
  }));
+}
+
+// Owner decision 020 answered 29 Nov 2026 ("make whole pitch ticked by default"): it was unticked
+// until then, and NL vs Boldmere went out twice without it.
+it("asks for the whole pitch by default for Veo matches, Pre-analysis included (spec 880, owner decision 020)",async()=>{
+ const posts:{url:string,body:unknown}[]=[];
+ serveWholePitchPicker(posts);
  renderWithProviders(<VideoLabPage/>);
  const match=await screen.findByRole('combobox',{name:'Match'});
  await userEvent.selectOptions(match,'veo-synthetic');
  const tick=screen.getByRole('checkbox',{name:/Whole pitch \(Veo panorama\)/});
- expect(tick).not.toBeChecked();
+ expect(tick).toBeChecked();
  expect(screen.getByText(/about 0\.6 GB more read from Veo/i)).toBeInTheDocument();
- await userEvent.click(tick);
  await userEvent.click(screen.getByRole('button',{name:'Pre-analysis'}));
  await waitFor(()=>expect(posts[0]).toEqual({url:expect.stringContaining('/veo/action'),body:{action:'analysis',match_id:'veo-synthetic',start_s:660,duration_s:600,panorama:true}}));
+});
+
+it("sends a follow-cam-only request once you untick Whole pitch",async()=>{
+ const posts:{url:string,body:unknown}[]=[];
+ serveWholePitchPicker(posts);
+ renderWithProviders(<VideoLabPage/>);
+ await userEvent.selectOptions(await screen.findByRole('combobox',{name:'Match'}),'veo-synthetic');
+ await userEvent.click(screen.getByRole('checkbox',{name:/Whole pitch \(Veo panorama\)/}));
+ await userEvent.click(screen.getByRole('button',{name:'Analyse selected match'}));
+ await waitFor(()=>expect(posts[0]).toEqual({url:expect.stringContaining('/veo/action'),body:{action:'analysis',match_id:'veo-synthetic',start_s:0,duration_s:600}}));
 });
 
 it("offers no whole-pitch tick for a Hudl game",async()=>{

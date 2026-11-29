@@ -1,6 +1,6 @@
 # 020: Analyse Veo windows with the whole-pitch panorama by default?
 
-**Status:** open
+**Status:** answered 2026-11-29
 **Raised by:** spec 880 (whole-pitch Veo runs), 2026-11-29
 
 ## The question
@@ -28,4 +28,7 @@ whole-pitch run.
 "Ticked by default": the picker starts ticked for Veo matches, and Pre-analysis uses it too.
 A match with no panorama on Veo still stops before reading any video and says so.
 
-ANSWER:
+ANSWER: Ticked by default (owner, 2026-11-29: "make whole pitch ticked by default"). The picker starts
+ticked for Veo matches and Pre-analysis uses it too; untick it for a follow-cam-only window. A match
+with no whole-pitch video on Veo stops before reading any video and says to analyse it without Whole
+pitch. Asked after NL vs Boldmere went out twice without the tick. D-063.

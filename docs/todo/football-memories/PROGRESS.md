@@ -1,3 +1,11 @@
+## Whole pitch ticked by default (owner decision 020, D-063; 29 November 2026)
+
+| Task | Status |
+|---|---|
+| Record the owner's answer (020, D-063, spec 880, domain note) | done |
+| Picker starts ticked; untick sends a follow-cam-only request | done, 2 tests, each seen failing |
+| Three older picker tests now expect `panorama: true` (owner's choice when asked) | done |
+
 ## Video Lab run labels: whole pitch or follow-cam only (29 November 2026)
 
 | Task | Status |

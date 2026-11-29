@@ -675,8 +675,8 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Gotcha: `veo_tags.json` does not mark a Veo run; Hudl runs write the same file. The gateway names
   imported samples `<source>-<job id>` (`video_analytics_veo.py`), so a `veo-` sample id is the Veo
   test. Published scratch runs (`veo-leamington-whole-w1`) keep it too.
-- Gotcha: the picker's Whole pitch tick starts unticked on every page load and clears when the
-  Analysis tab unmounts (Training and back). NL vs Boldmere (29 Nov) went out twice without it and
-  read as "the toggle disappeared". How to tell after the fact: the helper's ticket folder
+- Gotcha: the picker's Whole pitch tick resets to its default on every page load and when the
+  Analysis tab unmounts (Training and back). While the default was unticked, NL vs Boldmere (29 Nov)
+  went out twice without it and read as "the toggle disappeared"; the default is now ticked (D-063). How to tell after the fact: the helper's ticket folder
   (`/data/.veo-account/analysis/<ticket>` in the capture container) has `panorama.mp4` and
   `veo_camera.json` only for whole-pitch cuts, and the sample record carries `veo_calibration`.

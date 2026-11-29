@@ -102,7 +102,8 @@ whole job there, with the panorama and camera file hash-checked on both Macs. `v
 ### 4. Video Lab: review it (frontend `videoLab/`)
 - **Picker:** a "Whole pitch (Veo panorama)" tick for Veo matches, used by both "Analyse selected
   match" and "Pre-analysis", with one line on its cost: about 0.6 GB more read from Veo and about
-  three times the detection per window. Unticked by default (owner decision 020). Not shown for
+  three times the detection per window. Ticked by default since 29 Nov 2026 (owner decision 020, D-063;
+  unticked until then). Not shown for
   Hudl.
 - **Pitch from Veo:** `pitchSource` (`livePitch.ts`) gains a Veo source: exact, the frame's
   homography from `veo_geometry.json`, ahead of the rebuilt camera. Your pitch marks still
@@ -178,7 +179,7 @@ request without `veo_calibration` takes exactly today's path.
 - No full-match runs (windows stay at most 10 min), and no Hudl or non-Veo panorama.
 
 ## Open questions (provisional default in use)
-1. Tick default: unticked (owner decision 020).
+1. Tick default: answered 29 Nov 2026, ticked (owner decision 020, D-063).
 2. Pitch tracker: constant velocity in whole-pitch view pixels; a detection joins a track within
    1.3 person heights of its predicted spot (at least 6 px), torso colour difference / 40 x 0.5
    added to the cost, a track ends after 3 s unseen. Chosen on the Leamington replay over metres

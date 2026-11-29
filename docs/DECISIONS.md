@@ -4,6 +4,16 @@ Decisions made while building, newest first. Owner-only questions live in
 [owner-decisions/](owner-decisions/README.md). Format: ID, date, decision,
 why, consequence.
 
+## D-063 (2026-11-29) Whole pitch is ticked by default for Veo windows
+
+Owner decision 020 answered: "make whole pitch ticked by default".
+- Video Lab's picker starts with "Whole pitch (Veo panorama)" ticked for every Veo match, for both
+  "Analyse selected match" and "Pre-analysis". Hudl still has no tick.
+- Why: the owner wants whole-pitch runs, and the unticked default (reset on every page load) let
+  NL vs Boldmere go out twice as follow-cam only.
+- Consequence: about 0.6 GB more read from Veo and about three times the detection per window by
+  default. A Veo match without a whole-pitch video stops before any read and says to untick.
+
 ## D-062 (2026-11-29) Video Lab windows take Hudl's extra-wide angle; everything else keeps the default
 
 Owner request: "capture the ExtraWideTactical angle for matches where this is available for

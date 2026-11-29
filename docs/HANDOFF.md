@@ -1,3 +1,12 @@
+## Whole pitch ticked by default for Veo windows (owner decision 020, D-063; 29 November 2026)
+
+- Owner: "make whole pitch ticked by default". On main: `VeoAnalysisPicker.tsx` starts the Whole
+  pitch tick on, for "Analyse selected match" and "Pre-analysis"; untick for follow-cam only. Hudl
+  unchanged (no tick). A Veo match without a whole-pitch video stops before any read and the
+  helper's message says to analyse it without Whole pitch.
+- Tests: new default and untick tests, each seen failing. Three older picker tests expected the old
+  unticked request; the owner chose to expect `panorama: true` in them (asked first, per the rules).
+
 ## Video Lab says which runs saw the whole pitch (29 November 2026)
 
 - Owner: the Whole pitch toggle "disappeared" on NL vs Boldmere. Not a regression: both windows
@@ -10,8 +19,7 @@
   unfinished runs and follow-on steps carry no label. Frontend only. RELEASED: updater built 0fd0fa7
   as latest (kickstarted 17:57 UTC); admin alone moved with `_move` from 51e7fb9 (capture idle):
   web/backend/capture on 0fd0fa7, health ok, bundle has the label. Families take it themselves.
-- Still open: [owner decision 020](owner-decisions/020-whole-pitch-by-default.md) (tick by default).
-  The tick starts unticked on each page load and clears when you switch to Training and back.
+- Owner decision 020 is now answered: ticked by default (section above).
 
 ## Spec 920: Video Lab windows from Hudl's extra-wide angle (29 November 2026)
 

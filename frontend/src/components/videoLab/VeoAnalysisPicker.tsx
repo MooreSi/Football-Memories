@@ -29,8 +29,9 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
   const match=source==="hudl"?selected.slice(HUDL_PREFIX.length):selected;
   const matches=source==="hudl"?[...hudlMatches,...wideMatches]:veoMatches;
   const [minutes,setMinutes]=useState("10"),[start,setStart]=useState("0");
-  // Spec 880: Veo's panorama and calibration with the window. Unticked by default (owner decision 020).
-  const [wholePitch,setWholePitch]=useState(false);
+  // Spec 880: Veo's panorama and calibration with the window. Ticked by default (owner decision 020,
+  // answered 29 Nov 2026); untick for a follow-cam-only window.
+  const [wholePitch,setWholePitch]=useState(true);
   const [pending,setPending]=useState<{match:string;source:Source;serial:number}|null>(null),[preWindow,setPreWindow]=useState<{start_s:number;duration_s:number}|null>(null),[error,setError]=useState("");
   const importing=useRef(false);
   const [importStage,setImportStage]=useState(false);
