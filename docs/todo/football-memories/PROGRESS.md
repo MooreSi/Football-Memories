@@ -50,6 +50,9 @@ for veo you can build the birds eye view from the panoramic view".
   container), ruff, format, mypy, alembic no drift (unchanged); gateway 611 passed, ruff, format,
   mypy. Not looked at signed in on the hosted page. Renumbered my decision to 023 (another session
   took 022 at the same minute).
+- Then (owner: "Yes, add zoom"): the calibration picture zooms 1x-8x with drag to look around;
+  handles stay the same size on screen and arrow keys nudge finer (all runs, not only Veo). See the
+  release line in spec 910 and the commit after 27f0c0d.
 
 ## codex/local-video-analytics merged into main; RELEASED to admin (29 November 2026)
 
@@ -2707,6 +2710,15 @@ resumable capture remain unavailable. Phase 5 highlight rendering and phase 6
 backups/integrity are implemented above; remaining tasks are in brief section 26.
 
 ## Verification log (newest first)
+
+### 2026-11-29: Hudl Fulham match, ExtraWideTactical angle viewed, read-only (docs only)
+
+- Owner request. Two headless Keychain sign-ins, guard on. The first failed to switch angle (it
+  clicked the hidden menu entry and timed out); the second opened "Switch Angle" and chose
+  ExtraWideTactical. Frame grabs of the video element only. ExtraWideTactical is a wide
+  follow view (pans, no zoom), 1920x1080, not a whole-pitch panorama. Two frames were sent to
+  the owner and the rest deleted. Nothing downloaded or changed. No code changed, so no suites
+  were run.
 
 ### 2026-11-29: Hudl angles for every library video, read-only (docs only)
 

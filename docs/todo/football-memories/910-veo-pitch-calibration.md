@@ -68,8 +68,12 @@ fixed camera that sees the whole pitch.
 ## Open
 - [Owner decision 023](../../owner-decisions/023-veo-corrections-replace-veo-metres.md): confirmed
   corners replace Veo's metres (provisional default).
-- The whole-pitch picture is a wide strip (3.6:1), so handles are small at desktop width; a zoom
-  for precise placement is a possible follow-up.
+- Zoom (owner: "Yes, add zoom", same day): the calibration picture zooms 1x to 8x (buttons, Fit),
+  drag the picture to look around (a pan starts only after 4 px, so a click or an edge double-click
+  is not a pan). Handles, labels and arrow-key steps shrink with the zoom, so they stay the same size
+  on screen and nudge finer. On every run's calibration picture, not only Veo's. Checked on 4d844751:
+  a dragged handle lands under the pointer at 4x, a background drag pans by exactly the drag, an edge
+  double-click still adds a point. Frontend 1327 passed.
 
 ## Verification
 - Tests first, each seen failing: 10 geometry tests (`veoAtlas.test.ts`, view numbers from the real

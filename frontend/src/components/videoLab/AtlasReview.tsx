@@ -1,4 +1,4 @@
-import {useMemo,useState,type ReactNode} from "react";
+import {useMemo,useRef,useState,type ReactNode} from "react";
 import {Button} from "../ui/Button";
 import {BoundaryLayer} from "./BoundaryEditor";
 import {BirdEyeEditor} from "./BirdEyeEditor";
@@ -21,6 +21,16 @@ export function AtlasReview({jobId,sourceHash,data,review,onAccept,onQueued,veo}
  const [goalDraft,setGoalDraft]=useState<Corners|null>(null),[cornerDraft,setCornerDraft]=useState<Corners|null>(null);
  const [goalsConfirmed,setGoalsConfirmed]=useState(!!accepted?.goals_confirmed),[cornersConfirmed,setCornersConfirmed]=useState(!!accepted?.corners);
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ // Zoom (1x to 8x) for placing handles precisely on a wide picture; drag the picture to look around.
+ const [zoom,setZoom]=useState(1),frame=useRef<HTMLDivElement>(null),pan=useRef<{x:number;y:number;left:number;top:number;on:boolean}|null>(null);
+ const zoomTo=(next:number)=>{
+  const z=Math.min(8,Math.max(1,next)),f=frame.current;
+  if(z===zoom)return;
+  // Keep the middle of what you are looking at in the middle.
+  const cx=f?.scrollWidth?(f.scrollLeft+f.clientWidth/2)/f.scrollWidth:.5,cy=f?.scrollHeight?(f.scrollTop+f.clientHeight/2)/f.scrollHeight:.5;
+  setZoom(z);
+  requestAnimationFrame(()=>{const g=frame.current;if(!g)return;g.scrollLeft=cx*g.scrollWidth-g.clientWidth/2;g.scrollTop=cy*g.scrollHeight-g.clientHeight/2;});
+ };
  // Halfway line: splits the two halves (team halves, later distance/speed metrics).
  const [halfwayDraft,setHalfwayDraft]=useState<Corners|null>(null);
  const halfway=halfwayDraft??accepted?.halfway??data.pitch_outline?.halfway??null;
@@ -60,9 +70,23 @@ export function AtlasReview({jobId,sourceHash,data,review,onAccept,onQueued,veo}
    <p>{goalText}</p>
    {accepted&&!sameOutline&&<Button onClick={()=>{setDraft(data.suggested_boundary);setHalfwayDraft(goalOutline.halfway??null);setMode(null);}}>Use the outline from the goals</Button>}
   </div>}
-  <div className="relative overflow-hidden rounded-lg bg-black" style={{aspectRatio:`${data.width}/${data.height}`}}>
+  <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted" aria-label="Picture zoom" role="group">
+   <Button aria-label="Zoom out" disabled={zoom<=1} onClick={()=>zoomTo(zoom/2)}>−</Button>
+   <span className="tabular-nums">{zoom}×</span>
+   <Button aria-label="Zoom in" disabled={zoom>=8} onClick={()=>zoomTo(zoom*2)}>+</Button>
+   {zoom>1&&<><Button onClick={()=>zoomTo(1)}>Fit</Button><span>Drag the picture to look around.</span></>}
+  </div>
+  <div ref={frame} className="relative overflow-auto rounded-lg bg-black" style={{aspectRatio:`${data.width}/${data.height}`}}>
+  <div role="group" aria-label={`Pitch picture, ${zoom}× zoom`} className={`relative ${zoom>1?"cursor-grab":""}`} style={{width:`${zoom*100}%`,aspectRatio:`${data.width}/${data.height}`}}
+   onPointerDown={e=>{const f=frame.current;if(zoom===1||!f||(e.target as Element).getAttribute("role")==="slider")return;pan.current={x:e.clientX,y:e.clientY,left:f.scrollLeft,top:f.scrollTop,on:false};}}
+   onPointerMove={e=>{const p=pan.current,f=frame.current;if(!p||!f)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    // A click (or double-click on an edge) is not a pan: start only after a few pixels.
+    if(!p.on){if(Math.hypot(dx,dy)<4)return;p.on=true;e.currentTarget.setPointerCapture(e.pointerId);}
+    f.scrollLeft=p.left-dx;f.scrollTop=p.top-dy;}}
+   onPointerUp={()=>{pan.current=null;}} onPointerCancel={()=>{pan.current=null;}}>
    {src?<img src={src} alt={veo?"Whole-pitch view":"Complete pitch panorama"} className="block h-full w-full object-contain" style={mode?{transform:`scale(${1-2*PAD})`}:undefined}/>:<p className="absolute inset-0 flex items-center justify-center text-sm text-fg-muted">Reading the whole-pitch picture…</p>}
-   {mode==="boundary"?<BoundaryLayer points={points} onChange={setDraft} selected={selected} onSelect={setSelected} edge={edge}/>:mode==="halfway"&&halfway?<BoundaryLayer points={halfway} selected={selected} onSelect={setSelected} onChange={p=>{if(p.length===2)setHalfwayDraft(p);}} edge={edge}/>:mode==="corners"&&corners?<MarkLayer corners={corners} onChange={p=>{setCornerDraft(p);setCornersConfirmed(false);}}/>:mode==="goals"&&goals?<BoundaryLayer points={goals} selected={selected} onSelect={setSelected} onChange={p=>{if(p.length===4){setGoalDraft(p);setGoalsConfirmed(false);}}}/>:<svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="Panoramic boundary"><polygon points={outline(points).map(p=>p.join(",")).join(" ")} fill="#22c55e" fillOpacity={.08} stroke="#22c55e" strokeWidth={.003}/>{halfway&&<polyline points={edge(halfway[0],halfway[1]).map(p=>p.join(",")).join(" ")} fill="none" stroke="#f59e0b" strokeWidth={.003} strokeDasharray=".01 .006" aria-label="Halfway line"/>}{goals?.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={.005} fill="#38bdf8"><title>Goal ground contact {i+1}</title></circle>)}</svg>}
+   {mode==="boundary"?<BoundaryLayer zoom={zoom} points={points} onChange={setDraft} selected={selected} onSelect={setSelected} edge={edge}/>:mode==="halfway"&&halfway?<BoundaryLayer zoom={zoom} points={halfway} selected={selected} onSelect={setSelected} onChange={p=>{if(p.length===2)setHalfwayDraft(p);}} edge={edge}/>:mode==="corners"&&corners?<MarkLayer zoom={zoom} corners={corners} onChange={p=>{setCornerDraft(p);setCornersConfirmed(false);}}/>:mode==="goals"&&goals?<BoundaryLayer zoom={zoom} points={goals} selected={selected} onSelect={setSelected} onChange={p=>{if(p.length===4){setGoalDraft(p);setGoalsConfirmed(false);}}}/>:<svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="Panoramic boundary"><polygon points={outline(points).map(p=>p.join(",")).join(" ")} fill="#22c55e" fillOpacity={.08} stroke="#22c55e" strokeWidth={.003/zoom}/>{halfway&&<polyline points={edge(halfway[0],halfway[1]).map(p=>p.join(",")).join(" ")} fill="none" stroke="#f59e0b" strokeWidth={.003/zoom} strokeDasharray={`${.01/zoom} ${.006/zoom}`} aria-label="Halfway line"/>}{goals?.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={.005/zoom} fill="#38bdf8"><title>Goal ground contact {i+1}</title></circle>)}</svg>}
+  </div>
   </div>
   {mode==="goals"&&<p className="text-xs text-fg-muted">Place 1 and 2 at the left goal’s near and far post ground contacts; 3 and 4 at the right goal’s far and near contacts. Use the bottom of each post, not the crossbar. Candidates may include spare goals.</p>}
   {mode==="halfway"&&<p className="text-xs text-fg-muted">Drag the two ends onto the halfway line where it meets each touchline. It splits the pitch into the two teams' halves.</p>}

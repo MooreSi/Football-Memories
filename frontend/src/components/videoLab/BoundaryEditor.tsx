@@ -20,8 +20,9 @@ export function BoundaryPanel({editing,selected,setSelected,onChange,onStart,onS
  </section>;
 }
 
-/** `edge` draws each side between handles (curved where the view is not a plane); default straight. */
-export function BoundaryLayer({points,onChange,selected,onSelect,edge}:{points:Corners;onChange:(p:Corners)=>void;selected:number;onSelect:(n:number)=>void;edge?:(a:[number,number],b:[number,number])=>Corners}) {
+/** `edge` draws each side between handles (curved where the view is not a plane); default straight.
+ * `zoom`: the picture is shown this many times larger, so handles and arrow-key steps shrink by it. */
+export function BoundaryLayer({points,onChange,selected,onSelect,edge,zoom=1}:{points:Corners;onChange:(p:Corners)=>void;selected:number;onSelect:(n:number)=>void;edge?:(a:[number,number],b:[number,number])=>Corners;zoom?:number}) {
  const side=(i:number)=>{const a=points[i],b=points[(i+1)%points.length];return edge?edge(a,b):[a,b];};
  const svg=useRef<SVGSVGElement>(null),dragging=useRef<number|null>(null);
  const span=1/(1-2*PAD),origin=-PAD*span;
@@ -29,13 +30,13 @@ export function BoundaryLayer({points,onChange,selected,onSelect,edge}:{points:C
  const move=(i:number,p:[number,number])=>onChange(points.map((v,n)=>n===i?p:v));
  return <svg ref={svg} className="absolute inset-0 h-full w-full touch-none" viewBox={`${origin} ${origin} ${span} ${span}`} preserveAspectRatio="none" aria-label="Edit pitch boundary"
   onPointerMove={e=>{if(dragging.current!==null)move(dragging.current,position(e));}} onPointerUp={()=>{dragging.current=null;}} onPointerCancel={()=>{dragging.current=null;}}>
-  <polygon points={points.flatMap((_,i)=>side(i).slice(0,-1)).map(p=>p.join(",")).join(" ")} fill="#22c55e" fillOpacity={0.08} stroke="#22c55e" strokeWidth={0.003}/>
-  {points.map((_,i)=><polyline key={`edge${i}`} points={side(i).map(p=>p.join(",")).join(" ")} fill="none" stroke="transparent" strokeWidth={0.025} className="cursor-copy" onDoubleClick={e=>{if(points.length<32){const next=[...points];next.splice(i+1,0,position(e));onChange(next);onSelect(i+1);}}}/>)}
+  <polygon points={points.flatMap((_,i)=>side(i).slice(0,-1)).map(p=>p.join(",")).join(" ")} fill="#22c55e" fillOpacity={0.08} stroke="#22c55e" strokeWidth={0.003/zoom}/>
+  {points.map((_,i)=><polyline key={`edge${i}`} points={side(i).map(p=>p.join(",")).join(" ")} fill="none" stroke="transparent" strokeWidth={0.025/zoom} className="cursor-copy" onDoubleClick={e=>{if(points.length<32){const next=[...points];next.splice(i+1,0,position(e));onChange(next);onSelect(i+1);}}}/>)}
   {points.map(([x,y],i)=><g key={i}>
-   <ellipse cx={x} cy={y} rx={selected===i?0.01:0.007} ry={selected===i?0.018:0.012} fill={selected===i?"#38bdf8":"#22c55e"} stroke="white" strokeWidth={1.5} vectorEffect="non-scaling-stroke" role="slider" tabIndex={0} aria-label={`Boundary point ${i+1}`} aria-valuenow={Math.round(x*100)} aria-valuetext={`${Math.round(x*100)}% across, ${Math.round(y*100)}% down`}
+   <ellipse cx={x} cy={y} rx={(selected===i?0.01:0.007)/zoom} ry={(selected===i?0.018:0.012)/zoom} fill={selected===i?"#38bdf8":"#22c55e"} stroke="white" strokeWidth={1.5} vectorEffect="non-scaling-stroke" role="slider" tabIndex={0} aria-label={`Boundary point ${i+1}`} aria-valuenow={Math.round(x*100)} aria-valuetext={`${Math.round(x*100)}% across, ${Math.round(y*100)}% down`}
     onFocus={()=>onSelect(i)} onPointerDown={e=>{onSelect(i);dragging.current=i;e.currentTarget.setPointerCapture(e.pointerId);}}
-    onKeyDown={e=>{const d=e.shiftKey?0.02:0.004;const steps:Record<string,[number,number]>={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]};if(steps[e.key]){e.preventDefault();move(i,[Math.max(-2,Math.min(3,x+steps[e.key][0])),Math.max(-2,Math.min(3,y+steps[e.key][1]))]);}else if((e.key==="Delete"||e.key==="Backspace")&&points.length>3){e.preventDefault();onChange(points.filter((_,n)=>n!==i));onSelect(Math.max(0,i-1));}}}/>
-   <text x={x} y={y-0.022} textAnchor="middle" fontSize={0.018} fill="white" stroke="black" strokeWidth={0.002} paintOrder="stroke" pointerEvents="none">{i+1}</text>
+    onKeyDown={e=>{const d=(e.shiftKey?0.02:0.004)/zoom;const steps:Record<string,[number,number]>={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]};if(steps[e.key]){e.preventDefault();move(i,[Math.max(-2,Math.min(3,x+steps[e.key][0])),Math.max(-2,Math.min(3,y+steps[e.key][1]))]);}else if((e.key==="Delete"||e.key==="Backspace")&&points.length>3){e.preventDefault();onChange(points.filter((_,n)=>n!==i));onSelect(Math.max(0,i-1));}}}/>
+   <text x={x} y={y-0.022/zoom} textAnchor="middle" fontSize={0.018/zoom} fill="white" stroke="black" strokeWidth={0.002/zoom} paintOrder="stroke" pointerEvents="none">{i+1}</text>
   </g>)}
  </svg>;
 }

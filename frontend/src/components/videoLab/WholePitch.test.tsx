@@ -125,6 +125,32 @@ it("starts the goal contacts on Veo's goal lines, a goal's width apart", async (
   });
 });
 
+it("zooms the whole-pitch picture for precise placement, handles the same size on screen", async () => {
+  serve(); renderWithProviders(<VideoLabPage />);
+  const review = await screen.findByRole("region", { name: "Stitched pitch review" });
+  const button = (name: string) => within(review).getByRole("button", { name });
+  expect(button("Zoom out")).toBeDisabled();
+  expect(within(review).getByRole("group", { name: "Pitch picture, 1× zoom" })).toHaveStyle({ width: "100%" });
+  await userEvent.click(button("Mark physical pitch corners"));
+  const handle = () => within(review).getByRole("slider", { name: "Near-left corner" });
+  const rx = Number(handle().getAttribute("rx"));
+  await userEvent.click(button("Zoom in")); await userEvent.click(button("Zoom in"));
+  expect(within(review).getByRole("group", { name: "Pitch picture, 4× zoom" })).toHaveStyle({ width: "400%" });
+  expect(Number(handle().getAttribute("rx"))).toBeCloseTo(rx / 4, 9);
+  // Arrow keys nudge four times finer at 4×.
+  const x = Number(handle().getAttribute("cx"));
+  handle().focus(); await userEvent.keyboard("{ArrowRight}");
+  expect(Number(handle().getAttribute("cx")) - x).toBeCloseTo(0.001, 9);
+  await userEvent.click(button("Zoom in"));
+  expect(button("Zoom in")).toBeDisabled();
+  await userEvent.click(button("Fit"));
+  expect(within(review).getByRole("group", { name: "Pitch picture, 1× zoom" })).toBeInTheDocument();
+  // The boundary handles shrink the same way.
+  await userEvent.click(button("Edit linked boundary")); await userEvent.click(button("Zoom in"));
+  const point = within(review).getAllByRole("slider", { name: "Boundary point 2" })[0];
+  expect(Number(point.getAttribute("rx"))).toBeCloseTo(0.0035, 9);
+});
+
 it("places everyone in metres from the corners you confirm, at the size you choose", async () => {
   const corners = [[2, 0], [L - 2, 0], [L - 2, W], [2, W]].map(inView);
   serve(WHOLE, { pitch_size: { length_m: L - 4, width_m: W }, pitch_panorama: { panorama_id: PANORAMA, points: corners, corners, accepted: true } });

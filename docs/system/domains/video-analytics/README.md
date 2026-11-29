@@ -662,4 +662,7 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   provisional), for follow-cam people through the frame pose and for `pitch_tracks.json` (Veo's
   metres) through the same ray fit. Ball tracking and pitch-read analytics tags on these runs keep
   their spec 880 behaviour.
+- The calibration picture zooms (1x-8x) inside a scrolling frame: pointer mapping needs no change
+  because the handle layers read the SVG's on-screen box; handle sizes and arrow-key steps are divided
+  by the zoom. A pan starts only after 4 px so clicks and edge double-clicks still reach the layers.
 
