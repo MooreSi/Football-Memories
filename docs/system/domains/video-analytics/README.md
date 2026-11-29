@@ -571,6 +571,7 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   the outline from the goals is built by the worker from its own detections. Confirmed corners
   replace the boundary for metres, the pitch map and player positions, but the boundary stays as
   drawn, so the two can disagree with no warning.
-- Gotcha: a corner-calibrated bird's-eye puts the near touchline at the top (near-left at the
-  top-left); the camera-level plan puts the far touchline at the top. Ticking the corner
-  confirmation flips the view. The corner fit also feeds metres, so a fix must flip only the display.
+- Corner and goal fits put the near touchline at y=0 (metres need near-left at the origin), which
+  drew it at the top while the camera-level plan has the far touchline at the top, so ticking the
+  corner confirmation flipped the view. Fixed 29 Nov: the review turns those fits far side up for
+  display only (`farSideUp` in atlasGeometry.ts). Never pass its result to metres.

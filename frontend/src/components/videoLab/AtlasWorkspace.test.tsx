@@ -86,12 +86,17 @@ it("shows the goal ground contacts and the marked corners on the bird's-eye view
  // Centre of a marker: goal contacts are ellipses, corners are squares.
  const at=(name:string)=>{const el=bird.getByLabelText(name),n=(a:string)=>Number(el.getAttribute(a));return el.hasAttribute("cx")?[n("cx"),n("cy")]:[n("x")+n("width")/2,n("y")+n("height")/2];};
  for(const n of [1,2,3,4])expect(at(`Goal ground contact ${n}`).every(Number.isFinite)).toBe(true);
+ // Like the camera-level plan, the far touchline is at the top: 1 and 4 are the near posts.
+ expect(bird.getByText("Goal-based estimate · check ground contacts")).toBeInTheDocument();
+ const [g1,g2,g3,g4]=[1,2,3,4].map(n=>at(`Goal ground contact ${n}`));
+ expect(g1[1]).toBeGreaterThan(g2[1]);expect(g4[1]).toBeGreaterThan(g3[1]);expect(g1[0]).toBeLessThan(g4[0]);
  expect(bird.queryByLabelText("Near-left corner")).toBeNull();
  await userEvent.click(screen.getByRole("button",{name:"Mark physical pitch corners"}));
  await userEvent.click(screen.getByRole("checkbox",{name:/I checked all four physical corners/}));
  expect(bird.getByText("Corner-calibrated")).toBeInTheDocument();
- // Corner calibration maps the four corners onto the unit pitch inside bounds -0.05..1.05.
+ // Corner calibration maps the four corners onto the unit pitch inside bounds -0.05..1.05,
+ // far touchline at the top (owner, 29 Nov: the view no longer flips when corners are confirmed).
  const lo=.05/1.1,hi=1.05/1.1;
- const expected:Record<string,[number,number]>={"Near-left corner":[lo,lo],"Near-right corner":[hi,lo],"Far-right corner":[hi,hi],"Far-left corner":[lo,hi]};
+ const expected:Record<string,[number,number]>={"Near-left corner":[lo,hi],"Near-right corner":[hi,hi],"Far-right corner":[hi,lo],"Far-left corner":[lo,lo]};
  for(const [name,[x,y]] of Object.entries(expected)){const [cx,cy]=at(name);expect(cx).toBeCloseTo(x,3);expect(cy).toBeCloseTo(y,3);}
 });

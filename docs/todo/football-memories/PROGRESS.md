@@ -1,4 +1,4 @@
-## Bird's-eye shows goal contacts and marked corners; RELEASED to admin (29 November 2026)
+## Bird's-eye shows goal contacts and marked corners, far side up; RELEASED to admin (29 November 2026)
 
 Owner: "show goal contacts and corners on the bird's-eye view" (they were only on the panorama).
 - Whole-pitch calibration's bird's-eye now draws the goal post feet (blue dots) and the marked
@@ -11,8 +11,13 @@ Owner: "show goal contacts and corners on the bird's-eye view" (they were only o
   idle). Admin web/backend/capture on b9743f0, bundle has the new key text, backend health ok.
 - Found, not changed (domain file): goal contacts feed only the bird's-eye fallback for a camera that
   never pans, nothing else reads `goal_posts`; confirmed corners replace the boundary for metres and
-  the pitch map but the drawn boundary stays, with no warning when they disagree; a corner-calibrated
-  bird's-eye shows the near touchline at the top (camera-level shows the far one).
+  the pitch map but the drawn boundary stays, with no warning when they disagree.
+- Then (owner: "Yes" to fixing the flip): corner and goal fits drew the near touchline at the top, so
+  confirming corners turned the view upside down. `farSideUp` (atlasGeometry.ts) turns them far side up
+  for display only; metres, pitch map and marking keep the unflipped fit. main 6624959; yesterday's
+  test b9743f0 now expects far side up (requested change, seen red first), plus a round-trip test.
+  RELEASED the same way: updater built 6624959, admin alone moved from 4c4045a (spec 890, ancestor),
+  capture idle; web/backend/capture on 6624959, health ok, bundle has the flip.
 
 ## Whole-pitch Veo runs, spec 880: worker part built, not deployed (29 November 2026)
 
@@ -2560,6 +2565,16 @@ resumable capture remain unavailable. Phase 5 highlight rendering and phase 6
 backups/integrity are implemented above; remaining tasks are in brief section 26.
 
 ## Verification log (newest first)
+
+### 2026-11-29: Bird's-eye far side up (main 6624959)
+
+- Frontend: branch 225 files / 1269 pass; main worktree 227 files / 1284 pass, typecheck, build.
+  Changed bird's-eye test seen red on the old code (near post above far post); new round-trip test
+  fails if the flipped inverse is left unflipped. Backend unchanged since the morning's 915 pass.
+- Browser: throwaway harness on pitch-benchmark-700/outdoor-report-sv-v1 with corners marked from the
+  camera-level plan: corner-calibrated view far fence at the top, left goal on the left, same as
+  without corners; a bird's-eye handle moved up moves the panorama point towards the far side.
+- Hosted admin page not opened; served bundle checked for the flip. Not related to the Hudl account.
 
 ### 2026-11-29: Bird's-eye goal contacts and corners (main b9743f0)
 

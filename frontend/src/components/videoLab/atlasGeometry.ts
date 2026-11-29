@@ -33,6 +33,14 @@ export function groundCalibration(data:Panorama,corners:Corners|null,goals:Corne
  if(!matrix.every(Number.isFinite)||!inv.every(Number.isFinite))return null;
  return {matrix,inverse:inv,normal,bounds:corners?[-.05,-.05,1.05,1.05]:[-.08,-4,1.08,5],kind:corners?"corners":"goals"};
 }
+/** Display only. Corner and goal fits put the near touchline at y=0 because metres need near-left
+ * at the origin, which draws it at the top. Flip y so the far touchline is at the top, as in the
+ * camera-level plan; left stays left. Never pass the result to metres. */
+export function farSideUp(c:GroundCalibration):GroundCalibration{
+ if(c.kind==="camera")return c;
+ const flip=[1,0,0,0,-1,1,0,0,1],[l,t,r,b]=c.bounds;
+ return {...c,matrix:multiply(flip,c.matrix),inverse:multiply(c.inverse,flip),bounds:[l,1-b,r,1-t]};
+}
 export function toBird(data:Panorama,c:GroundCalibration,points:Corners):Corners{
  const [l,t,r,b]=c.bounds;
  // A camera-level plan has a true ground side: a point above the horizon has no ground position.
