@@ -110,7 +110,8 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   const pitchTracks = useJobFile(job.id, "pitch_tracks.json", has("pitch_tracks.json"), isPitchTracks);
   // Spec 930: the worker's people (tracklets cut and joined into one person each), for this footage only.
   const peopleFile = useJobFile(job.id, "identities.json", has("identities.json"), isPeopleDoc);
-  const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256), [peopleFile.data, job.summary?.source_sha256]);
+  const people = useMemo(() => pitchTracks.data ? pitchPeople(pitchTracks.data) : [], [pitchTracks.data]);
+  const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
   const [videoView, setVideoView] = useState<"follow" | "whole">("follow");
   const resumeAt = useRef<number | null>(null);
@@ -145,7 +146,7 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   const peopleDense = dense.data?.balls ? undefined : dense.data;
   const allRows = useMemo(() => mergeDense(assignments.data?.observations ?? [], peopleDense), [assignments.data, peopleDense]);
   // Spec 760: the team and ball decisions live in decisions.ts, so a benchmark exporter scores exactly what this page shows.
-  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [], people: persons }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries, persons]);
+  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [], people: persons, pitch: people, pitchSize: pitchTracks.data?.pitch }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries, persons, people, pitchTracks.data]);
   const offPitch = useMemo(() => labOffPitch(teamInputs), [camera, marks, boundaries, automaticBoundaries, assignments.data]);
   // Spec 660: shirt colours learned from your labels decide teams moment by moment; the appearance
   // model settles only what colour cannot (dark kits). Kits you taught in related runs are reused.
@@ -155,9 +156,8 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   // With whole-clip refinement the denser rows (about ten a second, with shirt colours) replace the sampled ones.
   const rows = useMemo(() => labRows(assignments.data, dense.data), [assignments.data, dense.data]);
   const kits = useMemo(() => labKits(rows, review, remembered, undefined, persons), [rows, review?.track_labels, remembered, persons]);
-  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons]);
+  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, people]);
   const teams = timeline.tracks;
-  const people = useMemo(() => pitchTracks.data ? pitchPeople(pitchTracks.data) : [], [pitchTracks.data]);
   // A pitch track's team: its follow-cam person's decision at that moment, else the one it was last
   // linked to, else the kit colour you taught (both shown fainter), else none.
   const veoView = useMemo<VeoPitchView | undefined>(() => {

@@ -193,3 +193,78 @@ export function identityTimeline(inner: TeamTimeline, index: IdentityIndex, verd
   void doc;
   return { at: (track, t) => { const key = index.key(track, t); return overrule(key) ?? inner.at(key, t); }, tracks };
 }
+
+/** A pitch track's samples as far as joining needs them (veoPitch's PitchPerson fits). */
+export type PitchLink = { id: number; samples: { t: number; follow: number | null; x?: number; y?: number }[] };
+const LINKS = 2, SHARE = 0.7, OVERLAP_S = 0.5, MERGED_VIEWS = 24;
+
+/**
+ * Whole-pitch runs: the follow-cam loses a player on every pan, the panorama does not. People whose
+ * follow-cam pieces were linked, most of the time they were linked at all (SHARE, at least LINKS
+ * samples), to one pitch track are one person, so a label follows the player for as long as the
+ * panorama kept them. Never two people on screen at the same moment, whatever the links say. A pitch
+ * track can itself pass between team-mates who cross: right for the team, not proof of the child.
+ */
+export function joinByPitchTracks(doc: PeopleDoc, pitch: PitchLink[]): PeopleDoc {
+  if (!pitch.length) return doc;
+  const index = identityIndex(doc);
+  const links = new Map<number, Map<number, number>>();
+  for (const track of pitch) for (const s of track.samples) {
+    if (s.follow === null) continue;
+    const key = index.key(s.follow, s.t);
+    if (key < IDENTITY_KEY) continue;
+    const mine = links.get(key - IDENTITY_KEY) ?? new Map<number, number>();
+    mine.set(track.id, (mine.get(track.id) ?? 0) + 1);
+    links.set(key - IDENTITY_KEY, mine);
+  }
+  const groups = new Map<number, { id: number; n: number }[]>();
+  for (const [id, mine] of links) {
+    const total = [...mine.values()].reduce((a, b) => a + b, 0);
+    const [track, n] = [...mine].sort((a, b) => b[1] - a[1])[0];
+    if (n >= LINKS && n / total >= SHARE) groups.set(track, [...(groups.get(track) ?? []), { id, n }]);
+  }
+  const byId = new Map(doc.identities.map(p => [p.id, p]));
+  const overlaps = (a: PeoplePiece[], b: PeoplePiece[]) => a.some(x => b.some(y => Math.min(x.end_s, y.end_s) - Math.max(x.start_s, y.start_s) > OVERLAP_S));
+  const mergedInto = new Map<number, number>(), merged = new Map<number, PeopleDoc["identities"][number]>();
+  for (const members of groups.values()) {
+    const kept: PeopleDoc["identities"] = [];
+    for (const { id } of members.sort((a, b) => b.n - a.n || a.id - b.id)) {
+      const person = byId.get(id)!;
+      if (!kept.some(k => overlaps(k.pieces, person.pieces))) kept.push(person);
+    }
+    if (kept.length < 2) continue;
+    const id = Math.min(...kept.map(k => k.id));
+    const views = kept.flatMap(k => k.views).sort((a, b) => a.time_s - b.time_s);
+    const step = Math.max(1, views.length / MERGED_VIEWS);
+    merged.set(id, {
+      id, pieces: kept.flatMap(k => k.pieces).sort((a, b) => a.start_s - b.start_s),
+      views: views.length <= MERGED_VIEWS ? views : Array.from({ length: MERGED_VIEWS }, (_, i) => views[Math.floor(i * step)]),
+    });
+    for (const k of kept) mergedInto.set(k.id, id);
+  }
+  if (!merged.size) return doc;
+  return { ...doc, identities: doc.identities.filter(p => !mergedInto.has(p.id) || mergedInto.get(p.id) === p.id).map(p => merged.get(p.id) ?? p) };
+}
+
+const SIDE_M = 1, END_M = 2.5, SIDE_SHARE = 0.85, SIDE_SEEN = 3;
+
+/**
+ * Whole-pitch runs: people who stay off the pitch, by Veo's metres. A person linked to pitch tracks
+ * at SIDE_SEEN moments or more, standing beyond a touchline by over SIDE_M (or a goal line by over
+ * END_M: keepers stand on goal lines that Veo places up to a metre out) at SIDE_SHARE of them, is
+ * sideline: no label needed. A throw-in taker steps off and comes back; spectators and substitutes
+ * do not. It cannot tell another group training on the same big pitch from the match.
+ */
+export function sidelineByPitch(doc: PeopleDoc, pitch: PitchLink[], size: { length_m: number; width_m: number }): Set<number> {
+  const index = identityIndex(doc), tally = new Map<number, [number, number]>();
+  for (const track of pitch) for (const s of track.samples) {
+    if (s.follow === null || !num(s.x) || !num(s.y)) continue;
+    const key = index.key(s.follow, s.t);
+    if (key < IDENTITY_KEY) continue;
+    const off = s.y < -SIDE_M || s.y > size.width_m + SIDE_M || s.x < -END_M || s.x > size.length_m + END_M;
+    const [seen, out] = tally.get(key) ?? [0, 0];
+    tally.set(key, [seen + 1, out + (off ? 1 : 0)]);
+  }
+  return new Set([...tally].filter(([, [seen, out]]) => seen >= SIDE_SEEN && out / seen >= SIDE_SHARE).map(([key]) => key));
+}
+

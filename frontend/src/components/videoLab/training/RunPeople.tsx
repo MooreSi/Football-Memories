@@ -14,6 +14,7 @@ import { PeoplePicker } from "./PeoplePicker";
 import { tally } from "./people";
 import type { Run } from "./runs";
 import { isPeopleDoc } from "../identityLayer";
+import { isPitchTracks, pitchPeople } from "../veoPitch";
 
 const SAVE: Record<SaveState, string> = { idle: "", pending: "Unsaved changes…", saving: "Saving…", saved: "All changes saved", error: "Not saved" };
 const ourKit = (k: KitPrototype) => k.team === "own" && (k.role === "player" || k.role === "goalkeeper");
@@ -31,6 +32,8 @@ const ourKit = (k: KitPrototype) => k.team === "own" && (k.role === "player" || 
   const atlas = has("pitch_atlas.json") && has("pitch_atlas.jpg");
   const panorama = useJobFile(job.id, atlas ? "pitch_atlas.json" : "pitch_panorama.json", atlas || (has("pitch_panorama.json") && has("pitch_panorama.jpg")), isPanorama);
   const peopleFile = useJobFile(job.id, "identities.json", has("identities.json"), isPeopleDoc);
+  const pitchTracks = useJobFile(job.id, "pitch_tracks.json", has("pitch_tracks.json"), isPitchTracks);
+  const pitch = useMemo(() => pitchTracks.data ? pitchPeople(pitchTracks.data) : undefined, [pitchTracks.data]);
   const reads = useJobFile(job.id, "jersey_candidates.json", has("jersey_candidates.json"), isShirtCandidates);
   const { review, update, state, error } = useReview(job.id);
   const title = matchTitle(job, runs);
@@ -38,13 +41,13 @@ const ourKit = (k: KitPrototype) => k.team === "own" && (k.role === "player" || 
   const saved = useSavedModels(relatedRuns(title, runs.filter(o => o.id !== job.id && o.state === "complete")));
   const remembered = useMemo(() => rememberKits(saved.data ?? [], title ?? ""), [saved.data, title]);
   // Decide only once every file has arrived, so rings never show a half-built call.
-  const settled = ![appearance, assignments, dense, motion, panorama, saved, peopleFile].some(q => q.isLoading);
+  const settled = ![appearance, assignments, dense, motion, panorama, saved, peopleFile, pitchTracks].some(q => q.isLoading);
   const files: RunFiles | null = settled && review && assignments.data && sha
-    ? { sourceSha: sha, assignments: assignments.data, review, appearance: appearance.data, dense: dense.data, motion: motion.data, panorama: panorama.data, remembered, title, people: peopleFile.data } : null;
+    ? { sourceSha: sha, assignments: assignments.data, review, appearance: appearance.data, dense: dense.data, motion: motion.data, panorama: panorama.data, remembered, title, people: peopleFile.data, pitch, pitchSize: pitchTracks.data?.pitch } : null;
   // Where the pitch is depends on the camera and the pitch marks, not on who you label.
   const place = useMemo(() => files && labPlace(files),
     [!!files, assignments.data, dense.data, motion.data, panorama.data, title, sha, review?.pitch_size, review?.pitch_panorama, review?.pitch_keyframes, review?.pitch_boundaries]);
-  const teams = useMemo(() => files && place ? labTeams(files, place) : null, [place, review, appearance.data, dense.data, remembered, peopleFile.data]);
+  const teams = useMemo(() => files && place ? labTeams(files, place) : null, [place, review, appearance.data, dense.data, remembered, peopleFile.data, pitch]);
   const numbers = useMemo(() => shirtNumbers(reads.data, review?.shirt_numbers), [reads.data, review?.shirt_numbers]);
 
   if (appearance.isError) return <p role="alert" className="text-sm text-warn">This run's player pictures could not be loaded.</p>;

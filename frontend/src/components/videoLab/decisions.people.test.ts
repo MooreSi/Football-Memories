@@ -29,6 +29,8 @@ const review = {
   label_moments: [{ track_id: 7, time_s: 3 }],
   track_labels: [{ track_id: 7, team: "own", role: "player" }, { track_id: 4, team: "opponent", role: "player" }, { track_id: 8, team: null, role: "referee" }],
 } as Review;
+const spectator = { ...review, track_labels: review.track_labels.filter(l => l.track_id !== 4) } as Review;
+const beyond = [{ id: 40, samples: [1, 2, 3, 4, 5].map(t => ({ t, follow: 4, x: 30, y: 49 })) }];
 const inputs = (doc?: PeopleDoc): TeamInputs => ({ assignments: undefined, dense: undefined, appearance: undefined, review, camera: undefined, automaticBoundaries: [], remembered: [], people: doc });
 const timeline = (doc?: PeopleDoc) => labTimeline(inputs(doc), rows, labKits(rows, review, [], "raw", doc), new Set(), "raw");
 
@@ -42,6 +44,11 @@ describe("teams decided on people (spec 930)", () => {
   });
   it("without the people file the referee the track jumped to has no tag at all (what it fixes)", () => {
     expect(timeline(undefined).at(7, 15)).toBeUndefined();
+  });
+  it("on a whole-pitch run, someone who stays beyond the touchline is sideline with no label at all", () => {
+    const run = (pitch?: typeof beyond) => labTimeline({ ...inputs(people), review: spectator, pitch, pitchSize: { length_m: 68, width_m: 46 } }, rows, labKits(rows, spectator, [], "raw", people), new Set(), "raw");
+    expect(run(beyond).at(4, 5)).toMatchObject({ team: null, role: "other", source: "model" });
+    expect(run(undefined).at(4, 5)?.role).not.toBe("other");
   });
   it("our kit is learned from the player only, not from the black the track went on to follow", () => {
     const own = labKits(rows, review, [], "raw", people).filter(k => k.team === "own" && k.role === "player");

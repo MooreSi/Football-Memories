@@ -38,6 +38,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: "
 try {
   const { labPredictions } = await server.ssrLoadModule("/src/components/videoLab/decisions.ts");
   const { rememberKits } = await server.ssrLoadModule("/src/components/videoLab/kits.ts");
+  const { isPitchTracks, pitchPeople } = await server.ssrLoadModule("/src/components/videoLab/veoPitch.ts");
   const review = existsSync(join(job, "review.json")) ? JSON.parse(readFileSync(join(job, "review.json"), "utf8")) : null;
   if (review && flags.includes("--no-labels")) review.track_labels = [];
   const atlas = existsSync(join(result, "pitch_atlas.json")) && existsSync(join(result, "pitch_atlas.jpg"));
@@ -58,6 +59,8 @@ try {
     review,
     appearance: json("track_appearance.json"),
     people: flags.includes("--no-people") ? undefined : json("identities.json"),
+    pitch: isPitchTracks(json("pitch_tracks.json")) ? pitchPeople(json("pitch_tracks.json")) : undefined,
+    pitchSize: json("pitch_tracks.json")?.pitch,
     dense: json("dense_tracks.json"),
     motion: json("camera_motion.json"),
     panorama: json(atlas ? "pitch_atlas.json" : "pitch_panorama.json"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, isPeopleDoc, rekeyRows, type PeopleDoc } from "./identityLayer";
+import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, isPeopleDoc, joinByPitchTracks, rekeyRows, sidelineByPitch, type PeopleDoc } from "./identityLayer";
 import type { Assignment, TrackLabel } from "./labTypes";
 import type { TeamTimeline } from "./kits";
 
@@ -142,5 +142,65 @@ describe("identityTimeline", () => {
   it("never overrules a person you labelled", () => {
     const timeline = identityTimeline(inner, index, new Map([[IDENTITY_KEY + 5, sideline]]), new Set([IDENTITY_KEY + 5]), jump);
     expect(timeline.at(6, 5)).toEqual(blue);
+  });
+});
+
+describe("joinByPitchTracks (whole-pitch runs)", () => {
+  // The follow-cam loses our player when it pans away (person 1, then person 5 twenty seconds later);
+  // the panorama keeps them as pitch track 40 throughout. Person 3 is someone else on pitch track 41.
+  const base = doc([
+    person(1, [[7, 0, 10]], RED), person(5, [[12, 30, 40]], RED), person(3, [[4, 0, 40]], BLUE), person(6, [[15, 5, 9]], RED),
+  ]);
+  const sample = (t: number, follow: number | null) => ({ t, x: 0, y: 0, vx: 0, vy: 0, follow, lab: null });
+  const pitch = [
+    { id: 40, samples: [...[1, 2, 3, 4, 5, 6].map(t => sample(t, 7)), ...[12, 20].map(t => sample(t, null)), ...[31, 32, 33, 34].map(t => sample(t, 12))] },
+    { id: 41, samples: [1, 10, 20, 30].map(t => sample(t, 4)) },
+  ];
+  it("a person the follow-cam lost and found is one person while the panorama kept them", () => {
+    const joined = joinByPitchTracks(base, pitch);
+    const index = identityIndex(joined);
+    expect(index.key(7, 3)).toBe(index.key(12, 35));
+    expect(index.key(4, 3)).not.toBe(index.key(7, 3));
+    expect(joined.identities.length).toBe(3);
+    const merged = joined.identities.find(p => p.pieces.some(x => x.track_id === 7))!;
+    expect(merged.pieces.map(x => x.track_id)).toEqual([7, 12]);
+    expect(merged.views.length).toBe(8);
+  });
+  it("so a label made early in the window is theirs at the end of it", () => {
+    const joined = joinByPitchTracks(base, pitch);
+    const out = identityLabels(joined, identityIndex(joined), [{ track_id: 7, team: "own", role: "player" }]);
+    expect(out.byKey.get(out.index.key(12, 35))).toMatchObject({ team: "own", role: "player" });
+  });
+  it("two people seen at the same moments are never joined, whatever the links say", () => {
+    // Person 6 (track 15, 5-9 s) is on screen while person 1 is; a few stray links to pitch track 40 do not make them one.
+    const stray = [{ id: 40, samples: [...[1, 2, 3, 4].map(t => sample(t, 7)), ...[6, 7, 8].map(t => sample(t, 15))] }];
+    const index = identityIndex(joinByPitchTracks(base, stray));
+    expect(index.key(15, 7)).not.toBe(index.key(7, 3));
+  });
+  it("a person linked to a pitch track only now and then is left alone", () => {
+    const weak = [{ id: 40, samples: [sample(1, 7), sample(31, 12)] }, { id: 42, samples: [31, 32, 33, 34, 35].map(t => sample(t + 1, 12)) }];
+    const index = identityIndex(joinByPitchTracks(base, weak));
+    expect(index.key(12, 35)).not.toBe(index.key(7, 3));
+  });
+  it("with no pitch tracks the document is unchanged", () => {
+    expect(joinByPitchTracks(base, [])).toBe(base);
+  });
+});
+
+describe("sidelineByPitch (whole-pitch runs)", () => {
+  const size = { length_m: 68, width_m: 46 };
+  const at = (t: number, follow: number, x: number, y: number) => ({ t, x, y, follow });
+  const base = doc([person(1, [[7, 0, 10]], RED), person(2, [[8, 0, 10]], COAT), person(3, [[9, 0, 10]], BLUE), person(4, [[10, 0, 10]], RED)]);
+  const pitch = [
+    { id: 40, samples: [1, 2, 3, 4, 5].map(t => at(t, 7, 30, 20)) },                       // a player in midfield
+    { id: 41, samples: [1, 2, 3, 4, 5].map(t => at(t, 8, 30, 48.5)) },                     // stands 2.5 m beyond the far touchline
+    { id: 42, samples: [at(1, 9, 20, 46.6), at(2, 9, 21, 45), at(3, 9, 22, 44), at(4, 9, 23, 43), at(5, 9, 24, 47.2)] }, // takes a throw-in and plays on
+    { id: 43, samples: [1, 2, 3, 4, 5].map(t => at(t, 10, -1.2, 23)) },                    // a keeper on a goal line a metre outside Veo's
+  ];
+  it("someone who stays beyond a touchline is sideline; players, throw-in takers and keepers are not", () => {
+    expect([...sidelineByPitch(base, pitch, size)]).toEqual([IDENTITY_KEY + 2]);
+  });
+  it("says nothing about a person the panorama barely linked", () => {
+    expect(sidelineByPitch(base, [{ id: 41, samples: [at(1, 8, 30, 49), at(2, 8, 30, 49)] }], size).size).toBe(0);
   });
 });

@@ -14,7 +14,7 @@ import { ballPath, pitchSource, sidelineTracks, trackPaths } from "./livePitch";
 import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } from "./analyticsTags";
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
-import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, rekeyRows, type PeopleDoc } from "./identityLayer";
+import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, type PeopleDoc, type PitchLink } from "./identityLayer";
 
 /**
  * The Video Lab's own decisions as plain functions: the page calls them inside its memos, and the
@@ -74,11 +74,14 @@ export type TeamInputs = {
   automaticBoundaries: ReturnType<typeof automaticBoundariesFor>; remembered: KitPrototype[];
   /** Spec 930: the worker's people (identities.json) for this run's source, when it has them. */
   people?: PeopleDoc;
+  /** A whole-pitch run's pitch tracks and Veo's pitch size: people who stay beyond the lines are sideline. */
+  pitch?: PitchLink[]; pitchSize?: { length_m: number; width_m: number };
 };
 
-/** The run's people document, only when it was made from this run's footage. */
-export function labPeople(people: PeopleDoc | undefined, sourceSha: string | undefined): PeopleDoc | undefined {
-  return people && sourceSha && people.source_sha256 === sourceSha ? people : undefined;
+/** The run's people document, only when it was made from this run's footage. On a whole-pitch run
+ * (`pitch`: its pitch tracks) follow-cam people the panorama kept as one pitch track are one person. */
+export function labPeople(people: PeopleDoc | undefined, sourceSha: string | undefined, pitch: PitchLink[] = []): PeopleDoc | undefined {
+  return people && sourceSha && people.source_sha256 === sourceSha ? joinByPitchTracks(people, pitch) : undefined;
 }
 
 /** Rows the lab decides on: a whole-clip refinement that carries balls adds the ball only. */
@@ -150,6 +153,9 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
     const key = layer.index.main(track);
     if (value.source === "group" && key >= IDENTITY_KEY && !verdicts.has(key) && !layer.byKey.has(key)) verdicts.set(key, value);
   }
+  if (i.pitch?.length && i.pitchSize) for (const key of sidelineByPitch(i.people, i.pitch, i.pitchSize)) {
+    if (!layer.byKey.has(key)) verdicts.set(key, { team: null, role: "other", source: "model", confidence: 0.85 });
+  }
   const inner = kitTimeline(inSpace(rekeyRows(shown, layer.index), space), kits, layer.labels, verdicts, onPitch);
   return identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people);
 }
@@ -186,8 +192,8 @@ export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline,
 export type RunFiles = {
   sourceSha: string; assignments: Assignments; review: Review | null; appearance?: Appearance; dense?: DenseTracks;
   motion?: CameraMotion; panorama?: Panorama; detections?: string; remembered?: KitPrototype[];
-  /** Spec 930: identities.json. */
-  people?: PeopleDoc;
+  /** Spec 930: identities.json, and a whole-pitch run's pitch tracks (as `pitchPeople` reads them). */
+  people?: PeopleDoc; pitch?: PitchLink[]; pitchSize?: { length_m: number; width_m: number };
   /** Ask for balanced colour (benchmark candidates); raw otherwise. */
   colour?: ColourSpace;
   /** Match title: its age group gives the pitch shape for the goal outline, as on the page. */
@@ -211,8 +217,8 @@ export function labPlace(f: RunFiles) {
  */
 export function labTeams(f: RunFiles, place: ReturnType<typeof labPlace> = labPlace(f)) {
   const { camera, automaticBoundaries, offPitch } = place;
-  const people = labPeople(f.people, f.sourceSha);
-  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [], people };
+  const people = labPeople(f.people, f.sourceSha, f.pitch);
+  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [], people, pitch: f.pitch, pitchSize: f.pitchSize };
   const rows = labRows(f.assignments, f.dense);
   const space = labSpace(rows, f.colour);
   const kits = labKits(rows, f.review, inputs.remembered, space, people);

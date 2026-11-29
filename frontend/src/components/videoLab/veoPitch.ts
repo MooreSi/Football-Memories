@@ -7,7 +7,7 @@ import type { KitPrototype } from "./kits";
  * (pitch_tracks.json), each sample naming the follow-cam person it was linked to at that moment.
  * Pitch coordinates follow livePitch: x from the left goal line, y from the near touchline. */
 export type VeoGeometry = { version: number; pitch: { length_m: number; width_m: number }; first_frame: number; frames: number; fps: number; follow: { width: number; height: number; ground: number[][] }; view: { width: number; height: number; pitch_lines: number[][][]; projection?: string; camera_m?: number[]; theta0?: number; phi0?: number; focal?: number } };
-export type PitchTracks = { version: number; sample_fps: number; fields: string[]; tracks: { id: number; kind: string; samples: (number | null)[][] }[] };
+export type PitchTracks = { version: number; sample_fps: number; pitch?: { length_m: number; width_m: number }; fields: string[]; tracks: { id: number; kind: string; samples: (number | null)[][] }[] };
 export type PitchSample = { t: number; x: number; y: number; vx: number; vy: number; follow: number | null; lab: number[] | null };
 export type PitchPerson = { id: number; samples: PitchSample[] };
 

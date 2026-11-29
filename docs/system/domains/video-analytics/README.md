@@ -717,4 +717,14 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   sample rate before replacing it.
 - Checking a change: `frontend/scripts/export-lab-decisions.mjs` reads `identities.json` from
   the job's result (`--no-people` gives the old decisions on the same run).
+- Whole-pitch runs (29 Nov 2026): `KalmanTracker` replaced `PitchTracker` for people; TFA Lions
+  3 min, pitch tracks 548 -> 145. The lab joins follow-cam people through pitch tracks
+  (`joinByPitchTracks`) and calls people who stay beyond the lines sideline (`sidelineByPitch`).
+  A pitch track can pass between team-mates who cross: right for the team, not proof of the child.
+- Gotcha (tracker): naming a track only from its third sighting loses the first two samples of
+  every player in every window (an existing whole-pitch test caught it). Tracks are named at
+  once; `whole_pitch` drops those the tracker never confirmed.
+- Gotcha (ball, tried and reverted): removing spare balls changes the best path elsewhere. With
+  the spares gone the path stopped picking up short real stretches (it pays a break cost per
+  stretch). Score any ball-path change on the labelled frames, not by the spares it removes.
 

@@ -105,6 +105,37 @@ identity length, ball shown on the match ball.
   classifier players 12-13/14, referee 6-7/7, sideline 35/52. The lab uses the first and lets
   shirt colour decide players.
 
+### Part C, whole-pitch Veo runs (built and deployed 29 November 2026)
+- Worker `pitch_tracks.KalmanTracker` (constant-velocity Kalman filter in the whole-pitch view,
+  noise 0.25 body heights, strong detections first, tracks confirmed at their third sighting,
+  flickers dropped) replaces the first pitch tracker for people. Real end-to-end run on a match
+  it was not tuned on (RCW vs TFA Lions, 3 min, scratch): pitch tracks 548 -> 145; detections in
+  tracks of a minute or more 29% -> 61%; in tracks of 150 s or more 0% -> 34%. Cached Leamington
+  detections (120 s): 192 -> 53 tracks, 44% -> 80%, off-kit samples 1.8% -> 0.24%. Stage time
+  unchanged (459 s for 3 min; review preparation 124 s with identities).
+- Lab `joinByPitchTracks`: follow-cam people linked to one pitch track (70% of their linked
+  samples, at least 2, never two people on screen together) are one person, so a label follows
+  the player while the panorama keeps them. TFA Lions: follow-cam detections belonging to a
+  person followed for a minute or more 13% -> 41%; two minutes or more 0% -> 26%.
+- Lab `sidelineByPitch`: a person who stays beyond a touchline by over 1 m (goal line 2.5 m) by
+  Veo's metres at 85% of their linked moments is sideline with no label. TFA Lions: 1 person
+  (nobody else stood in the 6 m band the panorama stage keeps). It cannot tell another group
+  training on the same big pitch from the match; that still needs a label or a confirmed pitch.
+- Match moments (model v3, trained on the old tracker's tracks) on TFA Lions old vs new tracks:
+  12 vs 11 moments, kinds matched to Veo's within 3 s 5 vs 4 of 10 (one shot no longer flagged).
+
+### Part D, ball: tried, not shipped
+- Rule tried in the lab: a ball that turns up again at one spot off the pitch (3 sightings over
+  8 s) is a spare. On NL vs Boldmere it removed the ball beyond the fence, and with it about a
+  dozen real sightings (a kick-off among them): with the spares gone, the best path no longer
+  picks up short isolated stretches of the match ball. Net effect not clearly positive, so the
+  change was reverted before any commit.
+- The limit is unchanged from 28 November: the detector finds the match ball in too few frames
+  for a path rule to rescue. Next step is ball training data from the owner's footage (the
+  Training tab's ball labels) and the panorama's ball on whole-pitch runs.
+
 ### Not built yet
-- Part C (Kalman pitch tracker and identities on whole-pitch runs), Part D (ball), sideline
-  people with no label at all (today the look-alike model needs a few labelled ones).
+- Ball (see Part D). Sideline people with no label on follow-cam-only runs (the look-alike
+  model needs a few labelled ones; whole-pitch runs use Veo's metres). Identities across
+  consecutive windows of one match. Shirt numbers as identity evidence. Owner-truth scoring:
+  every audit here is the assistant's.
