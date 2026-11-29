@@ -3,7 +3,7 @@
 **Status:** Shipped, 29 November 2026 (owner, in the analytics-engine session: "start the Video
 Lab part and deploy it"). Worker part (`codex/whole-pitch-runs` 2864848) and gateway import
 (`codex/whole-pitch-import` 5491101) landed on their mains through the spec 900 branches and are
-DEPLOYED: worker a18ae13 on the mini (MacBook unreachable that day: its copy is pending), gateway
+DEPLOYED: worker a18ae13 on the mini, and on the MacBook once its link was back (14:30), gateway
 image match-moments-7957037. Helper part: app cfe8a78, merged in de400d0 and released earlier. Video
 Lab part (picker tick, Veo pitch source, every pitch track on the live 2D pitch, Follow-cam | Whole
 pitch view, pre-analysis "Pitch: Veo calibration", editors hidden): app a44b2fc, released to admin

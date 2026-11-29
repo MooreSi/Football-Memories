@@ -9,12 +9,16 @@ Owner: "start the Video Lab part and deploy it" (the 880 session's question, ans
   boundary, marking and calibration panels hidden on these runs. 15 new tests, each seen failing.
 - DEPLOYED: worker main a18ae13 on the mini (coordinator detached, LaunchAgent with
   `--moments-model ~/Football Video Analytics/models/match-moments-v1`, backup
-  `models/worker-before-moments.plist`; heartbeat fresh, local_ready). The MacBook was unreachable
-  (Thunderbolt bridge had no address): copy src a18ae13 there when it is back (code digest
-  23c3a63bc6b0...), until then remote_ready stays false. Gateway main 7957037 as image
+  `models/worker-before-moments.plist`; heartbeat fresh, local_ready). Gateway main 7957037 as image
   match-moments-7957037 (override `~/fm-archive-gateway/images-match-moments.yaml`, origin and
   mounts unchanged, edge health 200). App: main, updater `latest`, admin moved with `_move`.
-- Not done: the real-account whole-pitch window from Veo (owner's separate yes); the MacBook copy.
+- MacBook copy DONE 14:30 the same day. The link had dropped physically (the mini saw no device on
+  any Thunderbolt port; bridge0 inactive); the owner reseated the cable and it came straight back.
+  MacBook was on f2847e5 (digest b6a82066...); backed up as `~/Football-Video-Node/src.f2847e5`,
+  copied the 12 changed src files (7 new, 5 changed, none deleted, no dependency change). Code
+  digest 23c3a63bc6b0... on both, models_sha256 7d2c0d67... on both, new modules import on the
+  MacBook, heartbeat 14:31:06 remote_ready true with all three ReID backends and cpu/gpu camera.
+- Not done: the real-account whole-pitch window from Veo (owner's separate yes).
 
 ## Match moments model aligned with Veo's events, spec 900: built on branches, NOT deployed (29 November 2026)
 
