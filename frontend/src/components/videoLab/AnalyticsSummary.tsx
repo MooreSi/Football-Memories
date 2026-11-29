@@ -21,6 +21,8 @@ export function AnalyticsSummary({ tags }: { tags: AnalyticsTag[] }) {
     ...ROWS.map(([type, label]) => [label, count(type, "own"), count(type, "opponent")] as [string, number, number]).filter(([, a, b]) => a + b > 0),
   ];
   const stoppages = tags.filter(t => t.type === "ball_out_of_play").length;
+  // App spec 900: a whole-pitch run's tags come from the match moments model (matchMoments.ts).
+  const model = tags.some(t => t.id.startsWith("moment-"));
   return <section className="space-y-2" aria-label="Pitch analytics">
     <h3 className="text-sm font-semibold">Pitch analytics</h3>
     {!rows.length ? <p className="text-xs text-fg-muted">No pitch analytics tags yet: they need the ball and players placed on the pitch.</p> : <>
@@ -29,7 +31,9 @@ export function AnalyticsSummary({ tags }: { tags: AnalyticsTag[] }) {
           <th className="font-normal" style={{ color: TEAM_COLOUR.own }}>Our team</th><th className="font-normal" style={{ color: TEAM_COLOUR.opponent }}>Opponent</th></tr></thead>
         <tbody>{rows.map(([label, own, opp]) => <tr key={label} className="border-t border-line"><th scope="row" className="py-1 text-left font-normal">{label}</th><td className="tabular-nums">{own}</td><td className="tabular-nums">{opp}</td></tr>)}</tbody>
       </table>
-      <p className="text-xs text-fg-muted">{stoppages ? `Ball out of play ${stoppages} times. ` : ""}Estimated from tracked positions on this pitch, in addition to the match's tags: these are not Hudl or Veo tags. They are listed under Pitch analytics in the moments.</p>
+      <p className="text-xs text-fg-muted">{stoppages ? `Ball out of play ${stoppages} times. ` : ""}{model
+        ? "From the match moments model, trained on Veo's own match events: unconfirmed suggestions beside Veo's tags, not Veo's tags. They are listed under Pitch analytics in the moments."
+        : "Estimated from tracked positions on this pitch, in addition to the match's tags: these are not Hudl or Veo tags. They are listed under Pitch analytics in the moments."}</p>
     </>}
   </section>;
 }

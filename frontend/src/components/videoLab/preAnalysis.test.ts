@@ -84,3 +84,29 @@ describe("readiness", () => {
     expect(status(readiness({ summary: thin, atlas: atlas([false, false, false, false]), groups: 6, labels: { own: true, opponent: true, referee: true } }))).toMatchObject({ players: "partial", ball: "missing" });
   });
 });
+
+describe("readiness on a whole-pitch Veo run (spec 880)", () => {
+  const veo = { camera_check: { corners_px: 1.48, median_px: 0.71, max_px: 1.27 }, people_on_pitch: { median: 22 }, links: { linked_share_on_pitch: 0.96 } };
+  const summary = { sampled_frames: 100, person_detections: 2000, ball_observation_coverage: 0.6 };
+  const labels = { own: true, opponent: true, referee: true };
+
+  it("replaces the stitched panorama and outline with Veo's calibration and counts the whole pitch", () => {
+    const checks = readiness({ summary, groups: 3, labels, veo });
+    expect(checks.map(c => c.key)).toEqual(["veo", "players", "ball", "teams", "referee"]);
+    const pitch = checks[0];
+    expect(pitch.label).toBe("Pitch: Veo calibration");
+    expect(pitch.status).toBe("ready");
+    expect(pitch.detail).toMatch(/0\.7 px/);
+    expect(checks[1].detail).toMatch(/22 people on the pitch/);
+    expect(checks[1].detail).toMatch(/96%/);
+  });
+
+  it("calls a loose camera check partly ready", () => {
+    const loose = readiness({ summary, groups: 3, labels, veo: { ...veo, camera_check: { corners_px: 1.48, median_px: 3.1, max_px: 21.8 } } });
+    expect(loose[0].status).toBe("partial");
+  });
+
+  it("keeps today's checks for a run without Veo's calibration", () => {
+    expect(readiness({ summary, groups: 3, labels }).map(c => c.key)).toEqual(["panorama", "outline", "players", "ball", "teams", "referee"]);
+  });
+});

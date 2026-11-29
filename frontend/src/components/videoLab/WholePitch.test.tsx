@@ -1,0 +1,94 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { renderWithProviders } from "../../test/render";
+import VideoLabPage from "../../pages/VideoLabPage";
+
+/* Spec 880 Video Lab: a whole-pitch Veo run, synthetic files only. The follow-cam shows person 2
+ * (labelled ours); the panorama also sees pitch track 7 (linked to person 2), pitch track 8 in the
+ * opponent's taught kit colour and never on the follow-cam, and pitch track 9 in no taught kit. */
+const JOB = "b".repeat(32), sha = "f".repeat(64), L = 68, W = 46.7;
+const WHOLE = ["sample.mp4", "team_assignments.json", "summary.json", "veo_geometry.json", "pitch_tracks.json", "track_links.json", "calibration_check.json", "panorama_view.mp4"];
+const veoCalibration = { spec: 880, camera_check: { corners_px: 1.48, median_px: 0.71, max_px: 1.27 }, people_on_pitch: { median: 22 }, links: { linked_share_on_pitch: 0.96 } };
+const ground = [1 / L, 0, 0, 0, 1 / W, 0, 0, 0, 1];
+const geometry = { version: 1, pitch: { length_m: L, width_m: W }, first_frame: 0, frames: 300, fps: 30, follow: { width: 1920, height: 1080, ground: Array.from({ length: 300 }, () => ground) }, view: { width: 4096, height: 1128, pitch_lines: [[[100, 900], [4000, 900]]] } };
+const FIELDS = ["t", "x_m", "y_m", "view_x", "view_y", "score", "lens", "L", "a", "b", "follow_track"];
+const sample = (t: number, x: number, y: number, lab: number[], follow: number | null) => [t, x, y, 60 * x, 1128 - 20 * y, 0.9, 0, ...lab, follow];
+const YELLOW = [120, 150, 175], PURPLE = [50, 137, 97], GREY = [90, 128, 128];
+const tracks = { version: 1, sample_fps: 3, fields: FIELDS, tracks: [
+  { id: 7, kind: "person", samples: [0, 1, 2, 3].map(t => sample(t, 30, 20, YELLOW, 2)) },
+  { id: 8, kind: "person", samples: [0, 1, 2, 3].map(t => sample(t, 55, 30, PURPLE, null)) },
+  { id: 9, kind: "person", samples: [0, 1, 2, 3].map(t => sample(t, 10, 40, GREY, null)) },
+] };
+// The follow-cam: person 2 (ours) and opponent person 3, so both kits are taught here.
+const observations = [0, 1, 2, 3].flatMap(t => [
+  { track_id: 2, time_s: t, team_id: null, role: "unknown", image_box: [0.43, 0.3, 0.45, 0.43], colour_lab: YELLOW },
+  { track_id: 3, time_s: t, team_id: null, role: "unknown", image_box: [0.6, 0.4, 0.62, 0.55], colour_lab: PURPLE },
+]);
+
+function serve(artifacts = WHOLE) {
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/_portal/api/me")) return Response.json({ csrf_token: "synthetic-csrf" });
+    if (url.endsWith("/samples")) return Response.json([]);
+    if (init?.method === "PUT") { const body = JSON.parse(init.body as string) as Record<string, unknown>; return Response.json({ ...body, revision: (body.revision as number) + 1 }); }
+    const job = { id: JOB, state: "complete", progress: 1, summary: { source_sha256: sha, sampled_frames: 4, person_detections: 8, ball_detections: 0, unique_tracklets: 2, ball_observation_coverage: 0, football_events_confirmed: 0, veo_calibration: veoCalibration }, artifacts };
+    if (url.endsWith("/jobs")) return Response.json([job]);
+    if (url.endsWith(`/jobs/${JOB}`)) return Response.json(job);
+    if (url.endsWith("/review")) return Response.json({ revision: 1, source_sha256: sha, events: [], identities: [], reviewed_intervals: [], review_complete: false, track_labels: [{ track_id: 2, team: "own", role: "player" }, { track_id: 3, team: "opponent", role: "player" }], group_labels: [], rejected_suggestions: [] });
+    if (url.endsWith("team_assignments.json")) return Response.json({ image_width: 1920, image_height: 1080, observations });
+    if (url.endsWith("veo_geometry.json")) return Response.json(geometry);
+    if (url.endsWith("pitch_tracks.json")) return Response.json(tracks);
+    if (url.endsWith("track_links.json")) return Response.json({ version: 1, within_m: 1, links: [{ track_id: 2, pitch_track: 7, shared: 4, agree: 1 }] });
+    if (url.endsWith("calibration_check.json")) return Response.json({ corners_px: 1.48, median_px: 0.71, max_px: 1.27, path_checks: [] });
+    throw new Error(`unstubbed ${url}`);
+  }));
+}
+
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+it("draws everyone the whole-pitch camera sees, with teams from the follow-cam link or the kit you taught", async () => {
+  serve(); renderWithProviders(<VideoLabPage />);
+  const map = await screen.findByRole("region", { name: "Pitch map" });
+  await waitFor(() => expect(within(map).getAllByRole("button", { name: /on the pitch|along/ }).length).toBe(3));
+  expect(within(map).getByRole("button", { name: /^Our team player at 30 m along, 20 m in/ })).toBeInTheDocument();
+  // never on the follow-cam: its team is a guess from its kit colour, said so
+  expect(within(map).getByRole("button", { name: /^Opponent player \(from kit colour\) at 55 m along, 30 m in/ })).toBeInTheDocument();
+  expect(within(map).getByRole("button", { name: /^Unassigned person at 10 m along, 40 m in/ })).toBeInTheDocument();
+  expect(within(map).queryByRole("combobox", { name: "Pitch size" })).not.toBeInTheDocument();
+  expect(within(map).getByText(/Veo's own calibration/)).toBeInTheDocument();
+});
+
+it("swaps the camera rebuild tools for one line and checks Veo's calibration instead", async () => {
+  serve(); renderWithProviders(<VideoLabPage />);
+  expect(await screen.findByText("This run uses Veo's own pitch calibration.")).toBeInTheDocument();
+  for (const name of ["Pitch outline", "Stitched pitch review", "Editable pitch boundary", "Calibration experiment"]) expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
+  const check = screen.getByRole("region", { name: "Pre-analysis check" });
+  expect(within(check).getByText("Pitch: Veo calibration")).toBeInTheDocument();
+});
+
+it("switches between the follow-cam and the whole pitch at the same moment", async () => {
+  serve(); renderWithProviders(<VideoLabPage />);
+  const view = await screen.findByRole("group", { name: "Video view" });
+  const player = () => document.querySelector("video")!;
+  await waitFor(() => expect(player().getAttribute("src")).toMatch(/sample\.mp4$/));
+  player().currentTime = 2.5;
+  player().dispatchEvent(new Event("timeupdate"));
+  await userEvent.click(within(view).getByRole("button", { name: "Whole pitch" }));
+  await waitFor(() => expect(player().getAttribute("src")).toMatch(/panorama_view\.mp4$/));
+  player().dispatchEvent(new Event("loadedmetadata"));
+  expect(player().currentTime).toBeCloseTo(2.5, 3);
+  expect(screen.getByRole("img", { name: /Whole pitch: 3 people/ })).toBeInTheDocument();
+  await userEvent.click(within(view).getByRole("button", { name: "Follow-cam" }));
+  await waitFor(() => expect(player().getAttribute("src")).toMatch(/sample\.mp4$/));
+});
+
+it("offers no whole-pitch view on a run without it", async () => {
+  serve(["sample.mp4", "team_assignments.json", "summary.json"]); renderWithProviders(<VideoLabPage />);
+  await screen.findByRole("region", { name: "Pre-analysis check" });
+  expect(screen.queryByRole("group", { name: "Video view" })).not.toBeInTheDocument();
+  expect(screen.queryByText("This run uses Veo's own pitch calibration.")).not.toBeInTheDocument();
+});

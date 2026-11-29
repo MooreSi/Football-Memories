@@ -25,6 +25,8 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
   const match=source==="hudl"?selected.slice(HUDL_PREFIX.length):selected;
   const matches=source==="hudl"?hudlMatches:veoMatches;
   const [minutes,setMinutes]=useState("10"),[start,setStart]=useState("0");
+  // Spec 880: Veo's panorama and calibration with the window. Unticked by default (owner decision 020).
+  const [wholePitch,setWholePitch]=useState(false);
   const [pending,setPending]=useState<{match:string;source:Source;serial:number}|null>(null),[preWindow,setPreWindow]=useState<{start_s:number;duration_s:number}|null>(null),[error,setError]=useState("");
   const importing=useRef(false);
   const [importStage,setImportStage]=useState(false);
@@ -38,7 +40,7 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
   const plan=chosen?.available ? scanPlan(chosen.duration_s, chosen.halves) : null;
   const clock=(s:number)=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
   const begin=useMutation({mutationFn:(window:{start_s:number;duration_s:number})=>{
-    const body={action:"analysis",match_id:match,...window};
+    const body={action:"analysis",match_id:match,...window,...(source==="veo"&&wholePitch?{panorama:true}:{})};
     return source==="hudl"?hudlRequest("/account/action",body):veoRequest("/action",body);
   },onSuccess:()=>{ importing.current=false;setPending({match,source,serial:Date.now()});setError(""); },onError:e=>setError(e.message)});
   useEffect(()=>{
@@ -71,6 +73,8 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
       <Button variant="primary" aria-describedby={blockedReason ? "veo-analysis-blocked" : undefined} disabled={!valid||busy||!!pending||begin.isPending} onClick={()=>{setPreWindow(null);begin.mutate({start_s:offset,duration_s:duration});}}>{pending&&!preWindow?"Preparing clip…":begin.isPending?"Starting…":"Analyse selected match"}</Button>
       <Button aria-describedby="pre-analysis-plan" disabled={!plan||busy||!!pending||begin.isPending} onClick={()=>{if(!plan)return;const w={start_s:plan.start_s,duration_s:plan.duration_s};setPreWindow(w);begin.mutate(w);}}>{(pending||begin.isPending)&&preWindow?`Pre-analysing ${clock(preWindow.start_s)}–${clock(preWindow.start_s+preWindow.duration_s)}…`:"Pre-analysis"}</Button>
     </div>
+    {source==="veo" && !!match && <label className="flex flex-wrap items-center gap-2 text-sm"><input type="checkbox" checked={wholePitch} disabled={!!pending} onChange={e=>setWholePitch(e.target.checked)}/>Whole pitch (Veo panorama)
+      <span className="text-xs text-fg-muted">Everyone on the pitch with exact positions from Veo's own calibration. About 0.6 GB more read from Veo and about three times the detection time per window.</span></label>}
     <p className="text-xs text-fg-muted">Choose 1–10 minutes anywhere in the match. Only the selected footage is fetched, plus the video index and a small seeking buffer; an existing saved match is reused. The lab prepares camera tracking and multiple player views.</p>
     {plan && <p id="pre-analysis-plan" className="text-xs text-fg-muted">Pre-analysis scans {clock(plan.start_s)}–{clock(plan.start_s+plan.duration_s)}: {plan.reason} It builds the stitched pitch, outline and bird's-eye, and finds people, the ball and look-alike groups; the run then shows a pre-analysis check.</p>}
     {blockedReason && <p id="veo-analysis-blocked" role="status" className="text-sm text-fg-muted">{blockedReason}</p>}

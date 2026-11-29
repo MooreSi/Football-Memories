@@ -31,18 +31,30 @@ export function scanPlan(matchDurationS: number | null | undefined, halves?: num
 }
 
 export type Status = "ready" | "partial" | "missing";
-export type Check = { key: "panorama" | "outline" | "players" | "ball" | "teams" | "referee"; label: string; status: Status; detail: string };
+export type Check = { key: "veo" | "panorama" | "outline" | "players" | "ball" | "teams" | "referee"; label: string; status: Status; detail: string };
+/** Spec 880: a whole-pitch Veo run's summary.veo_calibration (camera check, people on the whole pitch, links). */
+export type VeoCheck = { camera_check?: { corners_px?: number; median_px?: number; max_px?: number }; people_on_pitch?: { median?: number }; links?: { linked_share_on_pitch?: number | null } };
 type AtlasLike = { projection?: unknown; frame_to_panorama: (unknown[] | null)[]; times: number[]; pitch_outline?: { method: string; unseen_sides?: boolean[]; centre_circle?: boolean; halfway?: unknown } | null };
 type SummaryLike = { sampled_frames: number; person_detections: number; ball_observation_coverage: number };
 /** Below this share of players' positions inside, an outline misses the game (right outlines held 92-98%, short ones 23-37%). */
 export const PLAY_HELD = 0.7;
-export type ReadinessInput = { summary?: SummaryLike; atlas?: AtlasLike; accepted?: boolean; play?: number | null; groups: number; labels: { own: boolean; opponent: boolean; referee: boolean }; remembered?: { own: boolean; opponent: boolean; referee: boolean } };
+export type ReadinessInput = { summary?: SummaryLike; atlas?: AtlasLike; accepted?: boolean; play?: number | null; groups: number; labels: { own: boolean; opponent: boolean; referee: boolean }; remembered?: { own: boolean; opponent: boolean; referee: boolean }; veo?: VeoCheck };
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 /** Provisional thresholds (recorded as an open owner decision): a checklist, never a score of accuracy. */
-export function readiness({ summary, atlas, accepted = false, play = null, groups, labels, remembered }: ReadinessInput): Check[] {
+export function readiness({ summary, atlas, accepted = false, play = null, groups, labels, remembered, veo }: ReadinessInput): Check[] {
   const checks: Check[] = [];
+  if (veo) {
+    // Veo's own calibration replaces the stitched panorama and outline (spec 880 targets: path <= 1 px median, 2.5 px worst).
+    const c = veo.camera_check ?? {}, med = c.median_px, worst = c.max_px;
+    const good = typeof med === "number" && typeof worst === "number" && med <= 1.5 && worst <= 3;
+    checks.push({ key: "veo", label: "Pitch: Veo calibration", status: good ? "ready" : "partial",
+      detail: typeof med === "number" ? `Veo's own calibration of this pitch. Its camera path matches the pictures to ${med.toFixed(1)} px (median), ${typeof worst === "number" ? worst.toFixed(1) : "?"} px at worst${typeof c.corners_px === "number" ? `; its corners to ${c.corners_px.toFixed(1)} px` : ""}.${good ? "" : " Looser than expected: positions may be a little off when the camera moves fast."}` : "Veo's own calibration of this pitch (no camera check recorded)." });
+    const people = veo.people_on_pitch?.median, linked = veo.links?.linked_share_on_pitch;
+    checks.push({ key: "players", label: "People detected", status: typeof people === "number" && people >= 10 ? "ready" : typeof people === "number" && people >= 4 ? "partial" : "missing",
+      detail: typeof people === "number" ? `${people} people on the pitch in a typical moment, from the whole-pitch camera${typeof linked === "number" ? `; ${pct(linked)} of the people the follow-cam shows are linked to them` : ""}.` : "No whole-pitch count recorded." });
+  } else {
   const total = atlas?.times.length ?? 0, solved = atlas?.frame_to_panorama.filter(Boolean).length ?? 0, share = total ? solved / total : 0;
   checks.push(!atlas?.projection || !total
     ? { key: "panorama", label: "Whole-pitch panorama", status: "missing", detail: "No stitched pitch in this run. Build the stitched pitch." }
@@ -62,6 +74,7 @@ export function readiness({ summary, atlas, accepted = false, play = null, group
   const perFrame = summary && summary.sampled_frames ? summary.person_detections / summary.sampled_frames : 0;
   checks.push({ key: "players", label: "People detected", status: perFrame >= 10 ? "ready" : perFrame >= 4 ? "partial" : "missing",
     detail: summary ? `${perFrame.toFixed(1)} people per sampled frame, counting the sideline and any game on a neighbouring pitch until the accepted outline excludes them.` : "No detection summary." });
+  }
   const ball = summary?.ball_observation_coverage ?? 0;
   checks.push({ key: "ball", label: "Ball", status: ball >= 0.5 ? "ready" : ball >= 0.25 ? "partial" : "missing", detail: `A ball seen in ${pct(ball)} of sampled frames (spare balls and other pitches count; the lab follows one smooth path).` });
   const both = labels.own && labels.opponent;

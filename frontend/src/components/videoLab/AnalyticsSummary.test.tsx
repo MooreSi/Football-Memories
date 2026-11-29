@@ -17,6 +17,14 @@ const TAGS = [
 const review: Review = { revision: 1, source_sha256: "a".repeat(64), events: [], identities: [], reviewed_intervals: [], review_complete: false, track_labels: [], group_labels: [], rejected_suggestions: [] };
 
 describe("AnalyticsSummary", () => {
+  it("says when the tags come from the match moments model rather than the pitch (spec 900)", () => {
+    const model: AnalyticsTag[] = [{ id: "moment-shot-0-1250", type: "shot", team: "own", time_s: 12.5, end_s: 12.5, track_id: null, evidence: "Match moments model, 80%" }];
+    render(<AnalyticsSummary tags={model} />);
+    expect(screen.getByText(/match moments model, trained on Veo's own match events/i)).toBeInTheDocument();
+    expect(screen.queryByText(/estimated from tracked positions/i)).toBeNull();
+    expect(within(screen.getByRole("table", { name: "Pitch analytics by team" })).getByRole("row", { name: /^Shots/ })).toBeInTheDocument();
+  });
+
   it("counts each team's tags from the 2D pitch and its share of possession", () => {
     render(<AnalyticsSummary tags={TAGS} />);
     const table = screen.getByRole("table", { name: "Pitch analytics by team" });

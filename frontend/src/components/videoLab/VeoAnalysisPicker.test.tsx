@@ -217,3 +217,40 @@ it("pre-analysis starts a minute after Veo's kick-off when Veo gives the halves"
  await userEvent.click(screen.getByRole('button',{name:'Pre-analysis'}));
  await waitFor(()=>expect(posts).toEqual([{action:'analysis',match_id:'veo-late',start_s:660,duration_s:600}]));
 });
+
+it("asks for the whole pitch only when you tick it, for Veo matches only (spec 880)",async()=>{
+ const posts:{url:string,body:unknown}[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+  if(init?.method==='POST'){posts.push({url,body:JSON.parse(init.body as string)});return Response.json(url.endsWith('-jobs')?{id:'a'.repeat(32),state:'queued'}:{accepted:true});}
+  if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
+  if(url.endsWith('/veo/library'))return Response.json([{id:'veo-synthetic',title:'Riverside vs Northgate',available:true,duration_s:3600,halves:[[600,2000],[2300,3500]]}]);
+  if(url.includes('/hudl/')&&url.endsWith('/library'))return Response.json([{id:'hudl-u11',title:'261122 U11 v Synthetic',age_group:'U11',season_label:'2026/27',capture_key:'k1'}]);
+  if(url.endsWith('/veo/account'))return Response.json({busy:false,state:'idle'});
+  if(url.endsWith('/samples')||url.endsWith('/jobs'))return Response.json([]);
+  return Response.json({});
+ }));
+ renderWithProviders(<VideoLabPage/>);
+ const match=await screen.findByRole('combobox',{name:'Match'});
+ await userEvent.selectOptions(match,'veo-synthetic');
+ const tick=screen.getByRole('checkbox',{name:/Whole pitch \(Veo panorama\)/});
+ expect(tick).not.toBeChecked();
+ expect(screen.getByText(/about 0\.6 GB more read from Veo/i)).toBeInTheDocument();
+ await userEvent.click(tick);
+ await userEvent.click(screen.getByRole('button',{name:'Pre-analysis'}));
+ await waitFor(()=>expect(posts[0]).toEqual({url:expect.stringContaining('/veo/action'),body:{action:'analysis',match_id:'veo-synthetic',start_s:660,duration_s:600,panorama:true}}));
+});
+
+it("offers no whole-pitch tick for a Hudl game",async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+  if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
+  if(url.endsWith('/veo/library'))return Response.json([]);
+  if(url.endsWith('/library'))return Response.json([{id:'hudl-u11',title:'261122 U11 v Synthetic (Game 1)',age_group:'U11',season_label:'2026/27',capture_key:'k1'}]);
+  if(url.endsWith('/samples')||url.endsWith('/jobs'))return Response.json([]);
+  return Response.json({});
+ }));
+ renderWithProviders(<VideoLabPage/>);
+ const match=await screen.findByRole('combobox',{name:'Match'});
+ await within(match).findByRole('group',{name:'Hudl · U11 2026/27'});
+ await userEvent.selectOptions(match,'hudl:hudl-u11');
+ expect(screen.queryByRole('checkbox',{name:/Whole pitch/})).not.toBeInTheDocument();
+});
