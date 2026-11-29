@@ -604,3 +604,30 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Checked in the browser against the real runs through a read-only harness (saves kept in memory,
   POST refused): labelling, Shift-click, switching tabs straight after a label (saved, revision
   followed, no conflict), 375 px with no sideways scroll. Not checked on the owner's hosted page.
+
+## Match moments aligned with Veo's events (spec 900, 29 November 2026)
+
+- Veo's team events are the reference for "moments" (the match page's Team events; Veo's highlights
+  are the same shots and goals). Their semantics, read off RCW vs Leamington: OUT OF PLAY is when
+  the ball crosses a line and its side is the team that put it out; the restart that follows (goal
+  kick, corner, throw-in, kick-off) is the other team's; a goal is SHOT then GOAL 0.4-1.5 s later,
+  then a kick-off by the conceding team 14-60 s later; Veo logs only about half the throw-ins it
+  shows; the first-half kick-off is logged twice (both teams), the second half's not at all.
+- Today's pitch-read analytics tags cannot align on a rebuilt camera: on the 3-min Leamington run
+  they put the ball up to 79 m across a 47 m pitch (precision 0.20 against Veo). On whole-pitch
+  runs Veo's geometry fixes that; the worker's `match_moments.py` (spec 900) reads every player, the
+  ball and Veo's camera path and is trained on Veo's events.
+- The follow-cam's ball detections include spare balls and cones along the far touchline in most
+  steps; a greedy nearest-to-the-aim pick jumped 40 m to them whenever the real ball was unseen.
+  A best-path (Viterbi) ball with a 28 m/s jump limit and a spare mask fixed it (+0.04 F1).
+- The ball matters most (dropping ball features: F1 0.64 -> 0.49); Veo's camera path alone gets
+  0.44 on event type (no team). A dense play-state teacher derived from Veo's event pairs
+  (out-of-play to restart, goal to kick-off) gave +0.03; its own held-out AUC is 0.93.
+- The remaining errors are definitional, not structural: false shots sit on Veo out-of-plays
+  (shots going wide), false goal kicks on kick-offs, false throw-ins on corners. Rules fixed the
+  last two and the "goal without a kick-off"; gating events by the play state made it worse.
+- Gotcha (spec 880 cut, found here): a whole-pitch window starting at frame 22328 or 72258 came out
+  starting at 0.033 s; OpenCV still reads frame 0 at 0 ms but FFmpeg seeks and the browser place it
+  a frame later, so the worker's camera check compared the wrong pair (median 3.1 px, worst 21.8).
+  Fixed in the helper (app cfe8a78) and refused by the worker (2864848).
+

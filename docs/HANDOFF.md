@@ -1,3 +1,25 @@
+## Match moments model aligned with Veo's events, spec 900: built on branches, NOT deployed (29 November 2026)
+
+Owner goal: run the new code on RCW vs Leamington and keep going until the app's analytics moments
+align with Veo's. No Veo request: the whole match came from the renders spec 870 saved on 28 Nov.
+- Analysis: the whole match as five whole-pitch windows through the worker's real job path
+  (codex/whole-pitch-runs, `process_one`, live models) in scratch runtimes
+  `~/Football Video Analytics/runtime/align-leamington-v1|v2` (live queue untouched); windows 1 and
+  4 re-run from frame-exact cuts after the cut bug below. T-DEED ran on the MacBook for windows 1-2.
+- Model (worker `codex/match-moments`, `match_moments.py`): kits learned per window, team-relative
+  features, best-path ball, Veo's camera path; bidirectional GRU ensemble with event, team and
+  play-state heads; football rules. CLI `train-moments` / `spot-moments`; `whole_pitch(moments=...)`
+  writes `match_moments.json` with worker `--moments-model`. Gateway `codex/match-moments` allows the
+  file; app `codex/match-moments-lab` shows it in Video Lab as pitch analytics.
+- Held-out score against Veo's 195 events (main kinds, 3 s, nested leave-one-window-out): F1 0.67
+  on kind, 0.64 with the team (today's pitch analytics tags: precision 0.20). Details, per kind,
+  what was tried and the limits: [spec 900](todo/football-memories/900-match-moments.md).
+- Found on the way: spec 880 cut-timing bug (late first frame on some windows); reported to the 880
+  session, fixed there (app cfe8a78, worker 2864848). The MacBook's Thunderbolt link dropped during
+  the run (`remote_ready` false); its scratch folder `~/fm-align-tdeed` needs removing when back.
+- Not done: deploy (needs spec 880 deployed first and the owner's go-ahead); training on more
+  matches (needs their panoramas from Veo: owner decision).
+
 ## codex/local-video-analytics merged into main; RELEASED to admin (29 November 2026)
 
 Owner: "Yes, merge it then" (once the session holding uncommitted Video Lab work had finished).

@@ -1,0 +1,107 @@
+# 900: Match moments from whole-pitch Veo runs, aligned with Veo's own events
+
+**Status:** Building (29 November 2026). Owner goal: "run an analysis on the new code, use RCW vs
+Leamington ... complete once the app's analytics moments align with Veo's moments ... keep going
+until your model is developed and training/weights aligns with this."
+Branches (none deployed): worker `codex/match-moments`, gateway `codex/match-moments`, app
+`codex/match-moments-lab`. Depends on spec 880 (whole-pitch runs), whose gateway, worker and Video
+Lab parts are not deployed either.
+**Sensitive:** no new Veo request (the analysis used the Leamington renders spec 870 saved on
+28 Nov); no credential, session or library change. Training on more matches would need their
+panoramas from Veo: an owner decision (see Open questions).
+
+## What was wrong
+Video Lab's pitch analytics tags (`analyticsTags.ts`) read events off the rebuilt camera. On the
+existing 3-minute Leamington run they matched Veo's events with precision 0.20: the rebuilt camera
+put the ball up to 79 m across a 47 m pitch, so "out of play" and throw-ins fired constantly.
+
+## What changes
+A whole-pitch run (spec 880) already knows where every player is (Veo's calibration), where the
+ball is (follow-cam detections through Veo's per-frame ground homography, panorama balls) and how
+Veo's camera moved. A small model turns that into Veo-style match events with the team:
+kick-off, shot, goal, out of play, goal kick, corner, throw-in, foul, free kick, penalty.
+
+### Worker (`match_moments.py`)
+- **Kits:** two team kits learned per window (k-means on torso chroma); "own" is the kit nearest
+  a reference colour (the kit taught in Video Lab), else just the larger kit.
+- **Ends:** which goal our team defends, from the opponent keeper's (or our keeper's) position.
+  Every feature is measured from the goal "own" defends, and the model also reads each window with
+  the teams swapped (a swapped "own" is the opponent), so it learns football, not this match.
+- **Ball:** one globally best path (Viterbi over candidates): follow-cam balls placed with Veo's
+  homography, panorama balls, near where Veo's camera aims; spare balls masked (a spot holding a
+  detection in 45% of a minute); a jump faster than 28 m/s refused.
+- **Features per step (3 a second), 43:** camera aim, zoom and pan; players' speeds and team shapes;
+  kick-off line-up; players in each box, by corners and touchlines; the ball's place, speed and
+  distance to lines, goals and the nearest player of each team; a ball held overhead (throw).
+- **Model:** a bidirectional GRU ensemble (6 seeds) with three heads: per-class event probability,
+  P(own) for the team, and the play state (ball out of play) taught densely from how Veo's events
+  pair up (out-of-play to its restart, goal to kick-off, foul to free kick; restarts Veo did not
+  log are "unknown"). The play-state head is the biggest single gain after the ball path.
+- **Decoding and football rules:** peaks per class; a kick-off needs Veo's camera on the centre; a
+  kick-off (not a half's first) means the other team scored 8-75 s before; a goal needs its
+  kick-off unless the half ends; one restart per stoppage; out-of-play goes to the team that did
+  not take the restart.
+- **Job path:** `whole_pitch(moments=...)` writes `match_moments.json` (declared in the manifest)
+  when the worker runs with `--moments-model`; `summary.match_moments` records the model hash.
+  CLI: `train-moments` and `spot-moments`. Every moment is `confirmed: false`,
+  `label_origin: analytics_model`.
+
+### Gateway
+`match_moments.json` joins the artifact allowlist (served only when declared and complete).
+
+### Video Lab
+A run with `match_moments.json` shows the model's moments in the moments rail and the analytics
+summary in place of the pitch-read tags. Teams come from the file only if the worker had the taught
+kit; otherwise from the kit taught in the lab; with none, no team.
+
+## How it was measured (RCW vs Leamington, 22 Nov 2026)
+- The whole match, both halves, as five whole-pitch windows (745-1236, 1224-1715, 1703-2194,
+  2411-3001, 2989-3579 s) through the worker's real job path (`process_one`, live models) in a
+  scratch runtime; the live queue untouched. Windows 1 and 4 were re-run from frame-exact cuts
+  after the cut-timing bug (spec 880, app cfe8a78).
+- Reference: Veo's 195 team events for the match (out of play 65, shot 37, kick-off 18, goal kick
+  18, goal 17, corner 17, throw-in 14, foul 5, free kick 3, penalty 1). Veo's highlights (37 shots
+  on goal, 17 goals) are the same moments.
+- A predicted event matches a Veo event of the same kind within 3 s, one to one; "with side" also
+  needs the same team. Main kinds: kick-off, shot, goal, out of play, goal kick, corner, throw-in.
+- Every score is on windows the model never trained on. Main protocol: leave one window out,
+  per-class thresholds chosen by an inner leave-one-out on the training windows only (nested).
+  Also: train on the first half, test on the second. One match only: these are same-match
+  held-out windows, not other matches.
+
+## Results (held out, main kinds)
+| | F1 type | F1 type and team |
+|---|---|---|
+| Today's pitch analytics tags (3-min run, Veo-mapped kinds) | 0.32 (precision 0.20) | |
+| Veo's camera path alone (no players) | 0.44 | 0.08 |
+| Spotter, first version (window means + MLP), first half only | 0.53 | 0.51 |
+| GRU + ball path, first half only | 0.65 | 0.64 |
+| Train first half, test second half (single threshold) | 0.56 | 0.51 |
+| Leave one window out, single threshold | 0.58 | 0.55 |
+| + play-state head | 0.62 | 0.58 |
+| + goal-needs-kick-off and one-restart rules | 0.66 | 0.63 |
+| + nested per-class thresholds | **0.67** | **0.64** |
+
+Per kind (nested, with team): kick-off 14/18 found (16 given), shot 22/37 (39), goal 10/17 (13),
+out of play 43/65 (66), goal kick 13/18 (18), corner 12/17 (17), throw-in 0/14 (3).
+Windows: first half 0.74, 0.74, 0.69; second half 0.54, 0.55.
+
+Tried and not kept (each measured, each worse): T-DEED ball-action scores as inputs (weak on this
+footage: shot and goal scores near zero at Veo's events); flipping near and far touchlines as
+augmentation; a play-state gate on the events; 30-fps camera pan, zoom and tilt rates;
+rate-based decoding.
+
+## Limits (say these with any number)
+- One match, one camera, one pitch: held-out windows of the same match, not other matches.
+- Veo's events are Veo's own AI, not ground truth. Veo logs about half the throw-ins it shows, so
+  throw-ins cannot align well; shots versus out-of-play is Veo's judgement (15 of the spurious
+  shots sit on a Veo out-of-play).
+- The second half scores lower (about 0.55); its windows are fewer and longer, and calibration
+  shifts between halves.
+
+## Open questions (provisional default in use)
+1. More matches: the main lever now is training data. Each further Veo match needs its panorama
+   (~3.7 GB of Veo reads, read only) and about 2 hours of whole-pitch analysis on the mini.
+   Default: Leamington only until the owner says which matches may be read.
+2. Teams at analysis time: default "own" = the larger kit, mapped in the lab by taught kits.
+3. Video Lab shows the model's moments instead of the pitch-read tags on runs that have them.
