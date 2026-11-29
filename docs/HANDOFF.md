@@ -1,3 +1,19 @@
+## Bird's-eye shows goal contacts and marked corners; RELEASED to admin (29 November 2026)
+
+Owner: "show goal contacts and corners on the bird's-eye view" (they were only on the panorama).
+- Whole-pitch calibration's bird's-eye now draws the goal post feet (blue dots) and the marked
+  pitch corners (green squares, unlike the round boundary handles) through the same ground
+  calibration as the boundary; a point above the horizon is left out; the key names only what is
+  shown. Display only: not draggable there; what contacts and corners feed is unchanged.
+- main b9743f0 (also on this branch). Test red first; corner-order swap makes it fail. Checked by eye
+  on a recorded outdoor atlas (throwaway harness, removed).
+- RELEASED: updater built b9743f0 as latest; only the admin library moved with `_move` (capture
+  idle). Admin web/backend/capture on b9743f0, bundle has the new key text, backend health ok.
+- Found, not changed (domain file): goal contacts feed only the bird's-eye fallback for a camera that
+  never pans, nothing else reads `goal_posts`; confirmed corners replace the boundary for metres and
+  the pitch map but the drawn boundary stays, with no warning when they disagree; a corner-calibrated
+  bird's-eye shows the near touchline at the top (camera-level shows the far one).
+
 ## Whole-pitch Veo runs, spec 880 written (29 November 2026)
 
 Owner: "Yes, write the follow-up spec" (after spec 870). Draft only: building needs the owner's

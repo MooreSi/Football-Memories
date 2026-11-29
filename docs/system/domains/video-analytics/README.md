@@ -553,3 +553,18 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   frame in 6 on b0546a36, and checking 10 times a second (`refine-moments --whole-clip`) found a ball in
   40% of frames, the same rate as 3 times a second (6.6 min for 3 min of video). Continuous ball
   tracking needs a football-trained ball detector, not more path heuristics.
+
+## Bird's-eye shows the goal contacts and marked corners (29 November 2026)
+
+- The bird's-eye view draws the goal post feet (blue dots) and the marked pitch corners (green
+  squares, so they do not read as the round boundary handles) through the same ground calibration
+  as the boundary. A point above the camera's horizon has no ground position and is left out.
+- What each one feeds (read from the code, 29 Nov): the bird's-eye calibration is confirmed corners
+  first, then the camera's level horizon, then the goal contacts only as a last resort (a camera
+  that never pans). Corrected goal contacts are saved (`goal_posts`) but nothing else reads them:
+  the outline from the goals is built by the worker from its own detections. Confirmed corners
+  replace the boundary for metres, the pitch map and player positions, but the boundary stays as
+  drawn, so the two can disagree with no warning.
+- Gotcha: a corner-calibrated bird's-eye puts the near touchline at the top (near-left at the
+  top-left); the camera-level plan puts the far touchline at the top. Ticking the corner
+  confirmation flips the view. The corner fit also feeds metres, so a fix must flip only the display.
