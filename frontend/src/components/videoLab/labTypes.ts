@@ -23,12 +23,15 @@ export type Appearance = { groups: AppearanceGroup[]; tracks: AppearanceTrack[];
 
 export type ReviewEvent = { id: string; type: ActionType; time_s: number; track_id: number | null; confirmed: boolean; team?: Team | null };
 export type TrackLabel = { track_id: number; team: Team | null; role: Role };
+/** Spec 930: the moment a track label was made, which says who the track was following then. */
+export type LabelMoment = { track_id: number; time_s: number };
 export type GroupLabel = { group_id: number; team: Team | null; role: Role };
 export type Identity = { track_id: number; player_id: string; start_s: number; end_s: number };
 export type Review = {
   revision: number; source_sha256: string; events: ReviewEvent[]; identities: Identity[];
   reviewed_intervals: [number, number][]; review_complete: boolean;
   track_labels: TrackLabel[]; group_labels: GroupLabel[]; rejected_suggestions: string[];
+  label_moments?: LabelMoment[];
   pitch_keyframes?: PitchKeyframe[];
   pitch_boundaries?: import("./boundary").Boundary[];
   pitch_size?: PitchSize | null;

@@ -35,9 +35,10 @@ import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNum
 import { mergeDense } from "../components/videoLab/playArea";
 import { buildMoments, filterMoments, type Filter } from "../components/videoLab/moments";
 import { rememberKits } from "../components/videoLab/kits";
-import { ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labCamera, labKits, labOffPitch, labPanorama, labRows, labTimeline } from "../components/videoLab/decisions";
+import { labPeople, ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labCamera, labKits, labOffPitch, labPanorama, labRows, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isMatchMoments, momentsAsAnalytics } from "../components/videoLab/matchMoments";
+import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
 import { markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
@@ -107,6 +108,9 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   // App spec 880: a whole-pitch Veo run (Veo's calibration, everyone on the pitch, the whole-pitch view).
   const geometry = useJobFile(job.id, "veo_geometry.json", has("veo_geometry.json"), isVeoGeometry);
   const pitchTracks = useJobFile(job.id, "pitch_tracks.json", has("pitch_tracks.json"), isPitchTracks);
+  // Spec 930: the worker's people (tracklets cut and joined into one person each), for this footage only.
+  const peopleFile = useJobFile(job.id, "identities.json", has("identities.json"), isPeopleDoc);
+  const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256), [peopleFile.data, job.summary?.source_sha256]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
   const [videoView, setVideoView] = useState<"follow" | "whole">("follow");
   const resumeAt = useRef<number | null>(null);
@@ -141,7 +145,7 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   const peopleDense = dense.data?.balls ? undefined : dense.data;
   const allRows = useMemo(() => mergeDense(assignments.data?.observations ?? [], peopleDense), [assignments.data, peopleDense]);
   // Spec 760: the team and ball decisions live in decisions.ts, so a benchmark exporter scores exactly what this page shows.
-  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [] }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries]);
+  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [], people: persons }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries, persons]);
   const offPitch = useMemo(() => labOffPitch(teamInputs), [camera, marks, boundaries, automaticBoundaries, assignments.data]);
   // Spec 660: shirt colours learned from your labels decide teams moment by moment; the appearance
   // model settles only what colour cannot (dark kits). Kits you taught in related runs are reused.
@@ -150,8 +154,8 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
   const remembered = useMemo(() => rememberKits(saved.data ?? [], title ?? ""), [saved.data, title]);
   // With whole-clip refinement the denser rows (about ten a second, with shirt colours) replace the sampled ones.
   const rows = useMemo(() => labRows(assignments.data, dense.data), [assignments.data, dense.data]);
-  const kits = useMemo(() => labKits(rows, review, remembered), [rows, review?.track_labels, remembered]);
-  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries]);
+  const kits = useMemo(() => labKits(rows, review, remembered, undefined, persons), [rows, review?.track_labels, remembered, persons]);
+  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons]);
   const teams = timeline.tracks;
   const people = useMemo(() => pitchTracks.data ? pitchPeople(pitchTracks.data) : [], [pitchTracks.data]);
   // A pitch track's team: its follow-cam person's decision at that moment, else the one it was last
@@ -300,6 +304,7 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
         {appearance.data && review ? <TeamSetup jobId={job.id} appearance={appearance.data} review={review} update={update} teams={teams} kits={kits} remembered={remembered} />
           : !has("track_appearance.json") && summary?.source_sha256 && <PrepareGrouping jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {appearance.data && !appearance.data.tracks.some(t=>t.views?.length) && summary?.source_sha256 && <PrepareGrouping upgrade jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
+        {appearance.data && appearance.data.tracks.some(t=>t.views?.length) && !has("identities.json") && summary?.source_sha256 && <PrepareGrouping people jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         <TeamSummary moments={moments} />
         {summary && <details className="panel p-4"><summary className="cursor-pointer font-semibold">What these results mean</summary>
           <p className="mt-2 text-sm leading-relaxed text-fg-muted">No confirmed football events are produced automatically. Model suggestions and estimated teams wait for your approval. Tracked people are short stretches, not named players, and may include referees and spectators. Ball proximity does not establish possession.</p>

@@ -57,6 +57,7 @@ try {
     assignments: json("team_assignments.json"),
     review,
     appearance: json("track_appearance.json"),
+    people: flags.includes("--no-people") ? undefined : json("identities.json"),
     dense: json("dense_tracks.json"),
     motion: json("camera_motion.json"),
     panorama: json(atlas ? "pitch_atlas.json" : "pitch_panorama.json"),

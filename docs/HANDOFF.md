@@ -1,3 +1,22 @@
+## Spec 930: people, not tracklets (identities, look-alike sideline and referee); built, being deployed (29 November 2026)
+
+Owner: teams wrong, tags lost or switched, tagging not carried forward, sideline people tagged,
+ball wrong; "Veo/Hudl grade"; new models and data allowed; "keep going until this is done".
+- Measured first on NL vs Boldmere dca3fdc1 (89 owner labels): 662 tracklets in 4 min (median
+  2 s), labels reach 22% of detections; tracks jump between people (7 of 8 checked); shirt colour
+  alone gets 65% of held-out labelled people right.
+- Built (parts A and B of [spec 930](todo/football-memories/930-trustworthy-people.md)): worker
+  `codex/pro-tracking` (`identities.py`, `people.py`, `identities.json` from review preparation),
+  gateway `codex/people-identities` 394580e (file served, `label_moments`), app (`identityLayer.ts`,
+  decisions on people, label moments, "Update people" for older runs).
+- Result on dca3fdc1 (scratch copy of the result plus the new file; lab export): 2,492 detections
+  moved from "opponent player" to sideline, referee tagged 355 -> 650; four audited frames (assistant,
+  not owner truth): 48 of about 50 on-pitch people right, 0 wrong team, far touchline all sideline.
+- Verified: worker 569 pass, ruff, format; gateway 614 pass, ruff, format, mypy; frontend 1354 pass,
+  typecheck, build. Backend untouched (not run).
+- Not built: Kalman pitch tracker for whole-pitch runs (measured: 153 -> 52 tracks for 21 people on
+  the same detections), ball (off-pitch spares), sideline people with no label at all.
+- Scratch (session scratchpad, not kept): dense detection caches, embeddings, renders.
 ## Match moments v3: carries to other matches better; DEPLOYED both Macs (29 November 2026)
 
 - Diagnosis of v2's 0.20 / 0.10 on the unseen TFA Lions window: not a bug like the old ends one.

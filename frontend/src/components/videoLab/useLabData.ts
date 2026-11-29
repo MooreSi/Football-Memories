@@ -41,6 +41,8 @@ function body(review: Review) {
     pitch_keyframes: review.pitch_keyframes ?? [], pitch_size: review.pitch_size ?? null,
     ...(review.pitch_panorama !== undefined ? {pitch_panorama:review.pitch_panorama}:{}),
     ...(review.pitch_boundaries !== undefined ? {pitch_boundaries:review.pitch_boundaries}:{}),
+    // Spec 930: sent only once a label made on the video has a moment (older gateways refuse the key).
+    ...(review.label_moments?.length ? { label_moments: review.label_moments.map(({ track_id, time_s }) => ({ track_id, time_s })) } : {}),
     // Sent only once you set one, so reviews without numbers still save against an older gateway.
     ...(review.shirt_numbers !== undefined ? { shirt_numbers: review.shirt_numbers.map(({ track_id, number }) => ({ track_id, number })) } : {}),
   };

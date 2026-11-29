@@ -81,3 +81,12 @@ it("starts a run that reads shirt numbers on this match", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Read shirt numbers" }));
   await waitFor(() => expect(posts[0]).toEqual({ url: `/_admin/api/video-analytics/jobs/${JOB}/read-shirt-numbers`, body: { source_sha256: sha } }));
 });
+
+it("a label made on the video records the moment it was made (spec 930)", async () => {
+  serve(); renderWithProviders(<VideoLabPage />);
+  await userEvent.click(await within(await map()).findByRole("button", { name: /^Our team player number 14/ }));
+  const person = screen.getByRole("region", { name: "Selected person" });
+  await userEvent.click(within(person).getByRole("button", { name: "Referee" }));
+  await waitFor(() => expect(puts.at(-1)?.label_moments).toEqual([{ track_id: 2, time_s: 0 }]), { timeout: 3000 });
+  expect(puts.at(-1)?.track_labels).toEqual([{ track_id: 2, team: null, role: "referee" }]);
+});

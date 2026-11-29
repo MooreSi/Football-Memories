@@ -39,7 +39,9 @@ export function rangeOf(shown: number[], from: number, to: number): number[] {
 export function labelPeople(review: Review, ids: number[], team: Team | null, role: Role | null): Review {
   const chosen = new Set(ids);
   const rest = review.track_labels.filter(l => !chosen.has(l.track_id));
-  return { ...review, track_labels: role ? [...rest, ...ids.map(track_id => ({ track_id, team, role }))] : rest };
+  // A label made here has no moment: an older moment for the same track would point it at the wrong piece.
+  const moments = review.label_moments ? { label_moments: review.label_moments.filter(m => !chosen.has(m.track_id)) } : {};
+  return { ...review, track_labels: role ? [...rest, ...ids.map(track_id => ({ track_id, team, role }))] : rest, ...moments };
 }
 
 export function tally(labels: TrackLabel[]) {

@@ -14,6 +14,7 @@ import { ballPath, pitchSource, sidelineTracks, trackPaths } from "./livePitch";
 import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } from "./analyticsTags";
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
+import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, rekeyRows, type PeopleDoc } from "./identityLayer";
 
 /**
  * The Video Lab's own decisions as plain functions: the page calls them inside its memos, and the
@@ -71,7 +72,14 @@ export type TeamInputs = {
   assignments: Assignments | undefined; dense: DenseTracks | undefined; appearance: Appearance | undefined;
   review: Review | null | undefined; camera: LabCamera | undefined;
   automaticBoundaries: ReturnType<typeof automaticBoundariesFor>; remembered: KitPrototype[];
+  /** Spec 930: the worker's people (identities.json) for this run's source, when it has them. */
+  people?: PeopleDoc;
 };
+
+/** The run's people document, only when it was made from this run's footage. */
+export function labPeople(people: PeopleDoc | undefined, sourceSha: string | undefined): PeopleDoc | undefined {
+  return people && sourceSha && people.source_sha256 === sourceSha ? people : undefined;
+}
 
 /** Rows the lab decides on: a whole-clip refinement that carries balls adds the ball only. */
 export function labRows(assignments: Assignments | undefined, dense: DenseTracks | undefined): KitObservation[] | undefined {
@@ -109,8 +117,15 @@ function inSpace(rows: KitObservation[], space: ColourSpace): KitObservation[] {
 }
 
 /** Kits in the run's colour space. Kits remembered from other runs are raw colours, so they apply only to raw runs. */
-export function labKits(rows: KitObservation[] | undefined, review: Review | null | undefined, remembered: KitPrototype[], space: ColourSpace = labSpace(rows)) {
-  return learnKits(inSpace(rows ?? [], space), review?.track_labels ?? [], space === "raw" ? remembered : []);
+export function labKits(rows: KitObservation[] | undefined, review: Review | null | undefined, remembered: KitPrototype[], space: ColourSpace = labSpace(rows), people?: PeopleDoc) {
+  const labels = review?.track_labels ?? [];
+  if (people) {
+    // Spec 930: a kit is learned from the person you labelled, in every piece of them, and not from
+    // whoever else the labelled track went on to follow.
+    const layer = identityLabels(people, identityIndex(people), labels, review?.label_moments);
+    return learnKits(inSpace(rekeyRows(rows ?? [], layer.index), space), layer.labels, space === "raw" ? remembered : []);
+  }
+  return learnKits(inSpace(rows ?? [], space), labels, space === "raw" ? remembered : []);
 }
 
 /** Spec 660: shirt colours learned from your labels decide teams moment by moment; the appearance model settles only what colour cannot. */
@@ -118,12 +133,25 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   const { appearance, review, camera, automaticBoundaries } = i;
   const labels = review?.track_labels ?? [];
   // The appearance model's view colours are raw, so its anchors are checked against raw kits.
-  const anchorKits = space === "raw" ? kits : learnKits(rows ?? [], labels, i.remembered);
+  const anchorKits = space === "raw" ? kits : labKits(rows, review, i.remembered, "raw", i.people);
   const marks = usableMarks(camera, review), boundaries = review?.pitch_boundaries ?? [];
   const fallback = propagateTeams(appearance ? cleanAnchors(appearance.tracks, labels, anchorKits) : [], labels, review?.group_labels ?? [], appearance ? [] : rows ?? [], offPitch);
   // One referee, on the pitch: suggested referees seen mostly off the marked pitch are sideline people.
   const onPitch = camera && (marks.length || boundaries.length || automaticBoundaries.length || camera.panorama || camera.proposal) ? standingOnPitch(t => boundaryAt(camera, boundaries, automaticBoundaries, t) ?? outlineAt(camera, marks, t)) : undefined;
-  return kitTimeline(inSpace((rows ?? []).filter(o => !offPitch.has(o.track_id)), space), kits, labels, fallback, onPitch);
+  const shown = (rows ?? []).filter(o => !offPitch.has(o.track_id));
+  if (!i.people) return kitTimeline(inSpace(shown, space), kits, labels, fallback, onPitch);
+  // Spec 930: decide on people. Rows take their person's key, your labels become labels on people,
+  // and the look-alike model compares people (its verdicts fill what colour leaves open; a look-alike
+  // of your sideline people or referee is never given a team by colour).
+  const layer = identityLabels(i.people, identityIndex(i.people), labels, review?.label_moments);
+  const verdicts = exemplarVerdicts(i.people, layer.byKey);
+  // A group label still suggests, for a person the look-alike model says nothing about.
+  for (const [track, value] of fallback) {
+    const key = layer.index.main(track);
+    if (value.source === "group" && key >= IDENTITY_KEY && !verdicts.has(key) && !layer.byKey.has(key)) verdicts.set(key, value);
+  }
+  const inner = kitTimeline(inSpace(rekeyRows(shown, layer.index), space), kits, layer.labels, verdicts, onPitch);
+  return identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people);
 }
 
 export function labBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined): BallPoint[] {
@@ -158,6 +186,8 @@ export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline,
 export type RunFiles = {
   sourceSha: string; assignments: Assignments; review: Review | null; appearance?: Appearance; dense?: DenseTracks;
   motion?: CameraMotion; panorama?: Panorama; detections?: string; remembered?: KitPrototype[];
+  /** Spec 930: identities.json. */
+  people?: PeopleDoc;
   /** Ask for balanced colour (benchmark candidates); raw otherwise. */
   colour?: ColourSpace;
   /** Match title: its age group gives the pitch shape for the goal outline, as on the page. */
@@ -181,10 +211,11 @@ export function labPlace(f: RunFiles) {
  */
 export function labTeams(f: RunFiles, place: ReturnType<typeof labPlace> = labPlace(f)) {
   const { camera, automaticBoundaries, offPitch } = place;
-  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [] };
+  const people = labPeople(f.people, f.sourceSha);
+  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [], people };
   const rows = labRows(f.assignments, f.dense);
   const space = labSpace(rows, f.colour);
-  const kits = labKits(rows, f.review, inputs.remembered, space);
+  const kits = labKits(rows, f.review, inputs.remembered, space, people);
   return { camera, automaticBoundaries, kits, offPitch, timeline: labTimeline(inputs, rows, kits, offPitch, space) };
 }
 

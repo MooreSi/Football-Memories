@@ -13,7 +13,7 @@ const GROUP_CHOICES: { label: string; team: Team | null; role: Role | null }[] =
 ];
 
 /** `plain`: inside another panel (the Training tab's Set up teams), without its own card and heading. */
-export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, plain = false }: { jobId: string; sourceHash: string; onQueued: (id: string) => void; upgrade?: boolean; plain?: boolean }) {
+export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, plain = false, people = false }: { jobId: string; sourceHash: string; onQueued: (id: string) => void; upgrade?: boolean; plain?: boolean; people?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function prepare() {
@@ -30,6 +30,13 @@ export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, 
     <Button variant="primary" disabled={busy} onClick={() => void prepare()}>{busy ? "Starting…" : "Prepare player grouping"}</Button>
     {error && <p role="alert" className="text-sm text-warn">{error}</p>}
   </div>;
+  // Spec 930: a run analysed before the worker wrote people (identities.json).
+  if (people) return <section className="panel space-y-3 p-4" aria-label="People">
+    <h2 className="font-semibold">Keep tags on the right person</h2>
+    <p className="text-sm text-fg-muted">This run was analysed before the lab followed people rather than tracked stretches. Update it so a tag stays with one person when the tracker jumps to someone else, and the sideline people and referee you label are recognised wherever they appear. Your saved labels carry over to the new run; the original run is kept.</p>
+    <Button variant="primary" disabled={busy} onClick={() => void prepare()}>{busy ? "Starting…" : "Update people"}</Button>
+    {error && <p role="alert" className="text-sm text-warn">{error}</p>}
+  </section>;
   return <section className="panel space-y-3 p-4" aria-label={upgrade ? "Player view model" : "Team setup"}>
     <h2 className="font-semibold">{upgrade ? "Learn across camera views" : "Set up teams"}</h2>
     <p className="text-sm text-fg-muted">{upgrade ? "Update this older run to learn from separate front, back and shaded views. Your saved corrections carry over to the new run." : "Prepare multiple player views to apply your team and role corrections across the game. Your saved labels carry over; the original run is kept."}</p>

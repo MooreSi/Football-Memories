@@ -682,3 +682,39 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   went out twice without it and read as "the toggle disappeared"; the default is now ticked (D-063). How to tell after the fact: the helper's ticket folder
   (`/data/.veo-account/analysis/<ticket>` in the capture container) has `panorama.mp4` and
   `veo_camera.json` only for whole-pitch cuts, and the sample record carries `veo_calibration`.
+
+## People, not tracklets (spec 930, 29 November 2026)
+
+- A tracklet is not a person. The 3-per-second tracker hands a track to someone else when two
+  people cross: on NL vs Boldmere dca3fdc1, 7 of the 8 tracks whose look changed most mid-track
+  were two people (referee then our player, a hooded spectator then a player). A label on such a
+  track tags both; three of the owner's 27 non-sideline labels sat on one.
+- The worker writes `identities.json` in review preparation: each tracklet cut where the mean
+  look before and after a point differs by 0.55 (cosine distance of SportsReID embeddings; real
+  jumps score 0.63-0.90, one boy walking from sun into shade 0.62, the median track 0.26), and
+  pieces joined when the looks differ by at most 0.25, the second starts within 4 s where the
+  first could have reached, and they never overlap in time.
+- Looks barely separate team-mates (same-person pairs pass 0.25 84% of the time, different
+  people in one kit 18%, across kits 4%). So a person is reliable for team and role, and for
+  one body only as far as the pieces are continuous. Do not present a join across a gap as the
+  same child.
+- Shirt colour cannot tell a blue coat from a blue kit: held out by track, torso colour got 65%
+  of labelled people right. Substitutes in full kit on the touchline look like players to any
+  appearance model; only place (or a label) tells them apart.
+- The lab decides on people by re-keying rows: `identityLayer.rekeyRows` replaces a row's track
+  id with `IDENTITY_KEY + person id`, the existing kit timeline runs unchanged on those, and
+  `identityTimeline` answers by (track, moment). Anything new that reads `timeline.at` gets
+  people for free; anything that keys by track id alone (shirt numbers, review identities,
+  appearance thumbs) still means the tracklet.
+- Gotcha: a label's moment lives in the review's own `label_moments` field, not in the label.
+  The gateway forbids unknown keys, and an existing test pins the label's exact shape; a moment
+  inside the label would have failed every save against an older gateway.
+- Gotcha: the camera step between samples (a third of a second apart) fails on fast pans with
+  ORB alone (27 of 719 steps on dca3fdc1); sparse flow recovers all but 3. A join never crosses
+  an unmeasured step.
+- Gotcha (pitch tracker, found while measuring): `PitchTracker` takes velocity from raw
+  position differences, so more frames a second make it worse. Do not raise the whole-pitch
+  sample rate before replacing it.
+- Checking a change: `frontend/scripts/export-lab-decisions.mjs` reads `identities.json` from
+  the job's result (`--no-people` gives the old decisions on the same run).
+

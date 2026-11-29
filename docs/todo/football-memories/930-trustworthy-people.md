@@ -1,0 +1,110 @@
+# 930: People you can trust: identities, teams, sideline, ball
+
+**Status:** In progress (29 November 2026)
+**Sensitive:** no (worker analysis, gateway file list, Video Lab decisions; no account, credential or library change)
+
+## Owner request (29 November 2026)
+"The video analysis is still having difficulty properly identifying the players to the correct
+team, even when the players are tagged they often lose their tag or sometimes players switch
+tags ... you don't carry that manual tagging into future frames ... ensure sideline people don't
+get tagged ... fix the ball identification ... Veo/Hudl grade match analytics." New models,
+weights and training data are allowed where needed.
+
+## What is wrong, measured (NL vs Boldmere dca3fdc1, 4 min follow-cam, 89 owner labels)
+1. **A label lives on one tracked stretch and stretches are short.** 662 stretches in 4 minutes,
+   median 2.0 s. The 89 labels cover 22% of the people detected; everything else is decided by
+   shirt colour.
+2. **Stretches jump between people.** The tracker (3 frames a second, torso histogram) hands a
+   track from one person to another when they cross. Of the 20 tracks whose appearance changes
+   most mid-track, 7 of 8 looked at are two different people (referee then our player, our
+   player then theirs, a hooded spectator then a player). A label on such a track tags both.
+   Three of the owner's 27 non-sideline labels sit on such tracks.
+3. **Shirt colour cannot tell a blue coat from a blue kit.** Far-touchline adults and
+   substitutes take the opponent's team; people in black take ours; the referee loses his tag.
+   Trained on some labelled people and tested on others (5 folds by track): torso colour 65%
+   right; the worker's appearance model (SportsReID embedding of every detection, class vote
+   per track) players 94-100%, referee 99%, sideline 69-97% depending on the classifier.
+4. **The follow-cam cannot give persistent identity.** Players leave the picture on every pan.
+   Every-frame detection with a stronger tracker lifts label reach from 21% to 45-50% on the
+   same clip, not to 100%. The whole-pitch panorama (everyone always in view, Veo's metres)
+   is the source for a player kept all match.
+5. **The ball marker takes spare balls off the pitch** when the match ball is unseen.
+
+## Approach (how others do it; see tracking-research.md)
+Sports trackers that hold identity (Deep-EIoU, GTA-Link, the SoccerNet game-state entries)
+track at full frame rate, then repair offline: cut tracklets where the person changes, join
+tracklets that are the same person, and vote team and role over the whole identity.
+
+### Part A: identities (worker)
+- Embed every sampled person detection (the ReID model already on both Macs).
+- **Split** a track where its appearance changes for good.
+- **Stitch** pieces into identities: same look, a reachable place (pitch metres on whole-pitch
+  runs, camera-compensated image position otherwise), never two pieces at one moment.
+- Output `identities.json`: every identity's pieces (track, from, to) and its views.
+
+### Part B: teams and roles decided on identities (worker + lab)
+- With no labels: two kit clusters among people moving on the pitch are the teams; one mover on
+  the pitch in neither kit is the referee; people who stand at or beyond a touchline are sideline.
+- A label carries the moment it was made, applies to the whole identity, and teaches a
+  classifier on the embeddings; every other identity is decided by that classifier, voted over
+  the identity. Labels remain the only thing shown as "you".
+- Sideline people get no team, however their clothes look.
+
+### Part C: whole-pitch tracking for Veo
+- Track the panorama at a higher rate with the split/stitch repair, so a player keeps one
+  identity through a window and across consecutive windows of a match.
+
+### Part D: ball
+- Only balls on the playing area can be the match ball; one physically possible path
+  (best path, speed limit) through the candidates; the panorama's ball where the follow-cam
+  has none.
+
+## Acceptance
+Scored on the owner's labels (held out by track), assistant frame audits (stated as such) and
+track statistics, before and after, on NL vs Boldmere and the Leamington whole-pitch windows:
+label reach, label purity, players right / wrong / unassigned, sideline people given a team,
+identity length, ball shown on the match ball.
+
+## Results
+
+### Parts A and B, follow-cam (built 29 November 2026)
+- Worker `codex/pro-tracking` 0034830+: `identities.py` (cut, stitch), `people.py` (every sampled
+  person embedded, camera step between samples: ORB, then sparse flow, then phase correlation),
+  written by review preparation as `identities.json` (pieces per person, up to 12 looks each,
+  int8 base64; NL vs Boldmere: 3.2 MB, +2.7 min for a 4-minute window on the mini).
+- Gateway `codex/people-identities` 394580e: serves `identities.json`; a review may carry
+  `label_moments` (one per labelled track, inside the clip).
+- Lab (`identityLayer.ts`, `decisions.ts`): rows take their person's key, so the kit vote, your
+  labels and the look-alike model work per person; a label made on the video stores its moment
+  (`label_moments`, its own review field: the label's shape is unchanged) and belongs to the
+  person the track was then; a look-alike of your sideline people or referee is never given a
+  team by colour. Older runs get "Update people" (a new run; labels carry over).
+- NL vs Boldmere dca3fdc1 with the owner's 89 labels, lab decisions before -> after (14,414
+  sampled detections): opponent player 6,141 -> 3,178, sideline 1,974 -> 4,697, referee
+  355 -> 650, our player 3,521 -> 3,424; 2,492 detections moved from "opponent player" to
+  sideline. Assistant visual audit (not owner ground truth) of four frames not used for tuning
+  (0:50, 2:20, 2:49, 3:19): about 50 players and referees on the pitch, 48 right, 1 unassigned
+  (a near player cut by the frame edge), 0 on the wrong team; every far-touchline person
+  sideline; 1 bag by a goal still tagged. Before, in the frames looked at: 4-8 sideline people
+  per frame on the opponent's team, the referee untagged or ours in 2 of 3, 2 dark-clothed
+  adults ours.
+- Identity reach on a follow-cam is modest and stated as such: 662 tracklets -> 705 pieces ->
+  577 people; label reach by continuity 22% -> about 27%. The lift comes from the look-alike
+  model working on clean people, not from longer tracks.
+
+### What the experiments ruled in and out
+- Every-frame detection on the follow-cam (5x compute): label reach 21% -> 45-50%, tracks no
+  longer; not adopted.
+- Whole-pitch panorama, Leamington 108 s, same detections: today's pitch tracker 153 tracks
+  (38% of detections in tracks over 60 s, 1.4% off-kit samples) for about 21 people; a Kalman
+  filter with size-scaled noise 52 tracks (78%, 0.14%). Today's tracker gets worse with more
+  frames (217 tracks at 15/s): it reads position jitter as speed. More frames did not beat
+  3/s with the Kalman filter (15/s: 77-98 tracks), so the gain costs no compute.
+- Look-alike models by person, held out: nearest labelled example (mean over looks >= 0.6,
+  0.03 clear) sideline 49/52, referee 6/7, players mostly abstain (2 wrong of 75); a ridge
+  classifier players 12-13/14, referee 6-7/7, sideline 35/52. The lab uses the first and lets
+  shirt colour decide players.
+
+### Not built yet
+- Part C (Kalman pitch tracker and identities on whole-pitch runs), Part D (ball), sideline
+  people with no label at all (today the look-alike model needs a few labelled ones).

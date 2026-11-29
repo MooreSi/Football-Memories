@@ -55,12 +55,15 @@ const ROLES: { label: string; team: Team | null; role: Role }[] = [
 ];
 const SOURCE: Record<Assignment["source"], string> = { you: "labelled by you", kit: "matched to the kit of players you labelled", group: "from your label for its look-alike group", similar: "suggested: looks like players you labelled", model: "suggested from kit colour", none: "not assigned yet" };
 
-function PersonCard({ track, info, appearance, jobId, review, update, shirt }: { track: number | null; info?: Assignment; appearance?: Appearance; jobId: string; review: Review; update: Change; shirt?: ShirtNumber }) {
+function PersonCard({ track, info, appearance, jobId, review, update, shirt, at }: { track: number | null; info?: Assignment; appearance?: Appearance; jobId: string; review: Review; update: Change; shirt?: ShirtNumber; at?: number }) {
   if (track === null) return <section className={card} aria-label="Selected person"><h2 className="font-semibold">Selected person</h2><p className="text-sm text-fg-muted">Click a person on the video to say which team they play for. The ring under each player shows their team: blue our team, orange opponent, yellow referee, white not assigned. Faint rings are suggestions; bold, filled rings are your labels. Each label also improves the suggestions for similar-looking players.</p></section>;
   const entry = appearance?.tracks.find(t => t.track_id === track);
   const sprite = appearance?.sprite;
   const mine = review.track_labels.find(l => l.track_id === track);
-  const set = (team: Team | null, role: Role) => update(r => ({ ...r, track_labels: [...r.track_labels.filter(l => l.track_id !== track), { track_id: track, team, role }] }));
+  // Spec 930: the moment says who the track was following when you labelled it (a track can jump between people).
+  const others = (r: Review) => (r.label_moments ?? []).filter(m => m.track_id !== track);
+  const moments = (r: Review) => (at !== undefined && Number.isFinite(at) ? { label_moments: [...others(r), { track_id: track, time_s: Math.round(at * 1000) / 1000 }] } : {});
+  const set = (team: Team | null, role: Role) => update(r => ({ ...r, track_labels: [...r.track_labels.filter(l => l.track_id !== track), { track_id: track, team, role }], ...moments(r) }));
   return <section className={card} aria-label="Selected person">
     <div className="flex gap-3">
       {entry && sprite && <div aria-hidden className="h-16 w-8 shrink-0 rounded" style={{ backgroundImage: `url(${BASE}/jobs/${jobId}/files/${sprite.file})`, backgroundPosition: `-${(entry.thumb % sprite.cols) * sprite.w}px -${Math.floor(entry.thumb / sprite.cols) * sprite.h}px`, width: sprite.w, height: sprite.h }} />}
@@ -69,7 +72,7 @@ function PersonCard({ track, info, appearance, jobId, review, update, shirt }: {
         <p>{info?.role === "referee" ? "Referee" : info?.role === "other" ? "Not a player" : teamName(info?.team)}{info?.role === "goalkeeper" ? " goalkeeper" : ""} <span className="text-xs text-fg-muted">· {SOURCE[info?.source ?? "none"]}</span></p></div>
     </div>
     <div className="grid grid-cols-2 gap-2">{ROLES.map(r => <Button key={r.label} aria-pressed={mine?.team === r.team && mine?.role === r.role} className={mine?.team === r.team && mine?.role === r.role ? "ring-2 ring-accent" : ""} onClick={() => set(r.team, r.role)}>{r.label}</Button>)}</div>
-    {mine && <button className="text-xs text-fg-muted underline" onClick={() => update(r => ({ ...r, track_labels: r.track_labels.filter(l => l.track_id !== track) }))}>Clear my label</button>}
+    {mine && <button className="text-xs text-fg-muted underline" onClick={() => update(r => ({ ...r, track_labels: r.track_labels.filter(l => l.track_id !== track), ...(r.label_moments ? { label_moments: others(r) } : {}) }))}>Clear my label</button>}
     <ShirtNumberField key={track} track={track} shirt={shirt} corrected={(review.shirt_numbers ?? []).some(n => n.track_id === track)} update={update} />
   </section>;
 }
@@ -105,7 +108,7 @@ export function Inspector({ jobId, review, update, state, error, moment, track, 
     <p role="status" className={`text-right text-xs ${state === "error" ? "text-warn" : "text-fg-muted"}`}>{error || SAVE[state]}</p>
     {review ? <>
       <MomentCard key={moment?.key ?? "none"} moment={moment} update={update} />
-      <PersonCard track={track} info={track === null ? undefined : teamAt?.(track, at) ?? teams.get(track)} appearance={appearance} jobId={jobId} review={review} update={update} shirt={track === null ? undefined : numbers?.get(track)} />
+      <PersonCard track={track} info={track === null ? undefined : teamAt?.(track, at) ?? teams.get(track)} appearance={appearance} jobId={jobId} review={review} update={update} at={at} shirt={track === null ? undefined : numbers?.get(track)} />
       <AddMoment at={at} update={update} />
     </> : !error && <p className="text-sm text-fg-muted">Loading your labels…</p>}
     <p className="text-xs leading-relaxed text-fg-muted">Keys: Space play/pause · N next · P previous · 1 Our team · 2 Opponent · R reject. Nothing is confirmed until you approve it; your labels are saved separately and the analysis files never change.</p>
