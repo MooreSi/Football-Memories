@@ -117,7 +117,8 @@ Owner: "Yes, start worker". Worker branch `codex/whole-pitch-runs` ef0b6b5 (work
   Remote). Contract in spec 880; the app helper, gateway and Video Lab parts are next.
 - Fixed on the way: 870's panorama layout was wrong below a fold (each half is the whole lens
   image, rows below sensor row 912 at a third), which also settles 870's near-touchline question.
-- Replay on RCW vs Leamington (10 min, worker `runtime/panorama-trial-870/run-880-1/stage-v3`):
+- Replay on RCW vs Leamington (10 min, worker `runtime/panorama-trial-870/run-880-1/stage-v3`,
+  deleted 29 Nov at the owner's request; the numbers stand):
   22 people on the pitch per sample, 96% of follow-cam people linked 0.18 m apart, 74% of
   detections in tracks of 30 s or more (target 75%), kit flips in a track 0.24%; whole job
   about 29 min on the mini. Table: spec 880 "Worker replay". Worker tests 510 pass.

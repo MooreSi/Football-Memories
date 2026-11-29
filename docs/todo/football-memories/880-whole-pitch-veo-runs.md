@@ -230,6 +230,7 @@ The worker part ran through the real job path (`process_one`, live models) in a 
 under the worker's `runtime/panorama-trial-870/run-880-1/`, from the spec 870 sources cut the way
 the helper will: both windows frame-exact (17,982 frames each, checked against the originals at
 start, middle and end). The live queue was idle and untouched. No Veo reads.
+The scratch runtime was deleted on 29 Nov 2026 at the owner's request; the numbers below stand.
 
 Found on the way and fixed:
 - **Panorama layout (870 was wrong below a fold):** each half holds the whole 3840x2160 lens
