@@ -1,3 +1,23 @@
+## Match moments on three more RCW matches (decision 022): IN PROGRESS (29 November 2026, evening)
+
+- Veo reads done (read only, scratch, no addresses kept): TFA Lions, Kidderminster CG, SBITC Eagles
+  sources in `~/Football Video Analytics/runtime/train-moments-sources/` (19.1 GB, more than the
+  ~18 GB estimate because the matches run longer). RCW wear yellow in all three.
+- Whole TFA Lions match, v3 unseen (old tracker): F1 0.41 kind / 0.28 team (Leamington held out
+  0.73 / 0.70). Cause found: TFA play in white; the kit learner only clusters colourful shirts, so
+  their players read as no kit and people standing by the far touchline as the opponent. The
+  rearmost-player vote then put RCW at the wrong end for the whole second half.
+- Fix in progress (worker `codex/match-moments`, uncommitted until the suite passes): `defended_end()`,
+  the side with more players goal-side of the ball in an end third defends it (everyone on the
+  pitch not ours and not in black counts for them). True end per window from Veo's shots / goal
+  kicks / corners: 11 of 11 right on Leamington + TFA, the old vote 8 of 11. Test seen failing first.
+- Spec 930's Kalman tracker is live, so every match is being re-analysed on it (worker main
+  c1cda65) in scratch runtimes `train-moments-{kidderminster,sbitc,tfa-k,leamington-k}`; Leamington
+  from the saved spec 870 sources (same frames as before). Scratch scripts: session scratchpad
+  `align/` (`run_match_windows.py`, `chain_*.sh`, `eval_matches.py`, `exp_rest.py`).
+- Next: leave-one-match-out over the four matches on the live tracker, train v4 on all four, score
+  each match unseen, deploy only if better. Owner's failed live TFA job 53b97e88 can be re-run.
+
 ## Spec 930: people, not tracklets; whole-pitch Kalman tracker; DEPLOYED (29 November 2026)
 
 Owner: teams wrong, tags lost or switched, tagging not carried forward, sideline people tagged,
