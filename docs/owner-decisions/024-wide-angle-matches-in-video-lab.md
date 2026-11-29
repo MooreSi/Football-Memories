@@ -1,6 +1,6 @@
 # 024: Should Video Lab list Hudl matches that have the extra-wide angle outside U11 2026/27?
 
-**Status:** open (raised 2026-11-29 with spec 920)
+**Status:** answered 2026-11-29
 **Raised by:** spec 920 session
 
 ## The question
@@ -28,4 +28,5 @@ Video Lab.
 needs the catalogue to carry each match's angle names, which the refresh's library listing
 already returns (`mediaStreams`; connectors README, "Hudl angles").
 
-ANSWER:
+ANSWER: Yes (owner, 2026-11-29: "Yes, add them"). Video Lab lists every Hudl match whose library
+entry has the extra-wide angle, in its own group beside U11 2026/27. Built in spec 920, part 2.

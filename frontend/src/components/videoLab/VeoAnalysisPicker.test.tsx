@@ -254,3 +254,30 @@ it("offers no whole-pitch tick for a Hudl game",async()=>{
  await userEvent.selectOptions(match,'hudl:hudl-u11');
  expect(screen.queryByRole('checkbox',{name:/Whole pitch/})).not.toBeInTheDocument();
 });
+
+it("lists Hudl games with Hudl's extra-wide angle in their own group and analyses one",async()=>{
+ const posts:{url:string,body:unknown}[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+  if(init?.method==='POST'){posts.push({url,body:JSON.parse(init.body as string)});return Response.json({accepted:true});}
+  if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
+  if(url.endsWith('/veo/library'))return Response.json([]);
+  if(url.endsWith('/library'))return Response.json([
+   {id:'hudl-u11-wide',title:'261122 U11 v Synthetic (Game 1)',age_group:'U11',season_label:'2026/27',capture_key:'k1',angles:['Tactical','ExtraWideTactical']},
+   {id:'hudl-u10-wide',title:'260426 U10 v Synthetic (A)',age_group:'U10',season_label:'2025/26',capture_key:'k2',angles:['Tactical','ExtraWideTactical']},
+   {id:'hudl-u12-single',title:'261108 U12 v Synthetic',age_group:'U12',season_label:'2026/27',capture_key:'k3',angles:['Angle 1']},
+  ]);
+  if(url.endsWith('/account'))return Response.json({busy:false,state:'idle',configured:true,message:''});
+  return Response.json([]);
+ }));
+ const {VeoAnalysisPicker}=await import('./VeoAnalysisPicker');
+ renderWithProviders(<VeoAnalysisPicker busy={false} onQueued={()=>undefined}/>);
+ const select=await screen.findByRole('combobox',{name:'Match'});
+ const wide=await within(select).findByRole('group',{name:'Hudl · extra-wide angle'});
+ expect(within(wide).getAllByRole('option').map(o=>o.textContent)).toEqual(['260426 U10 v Synthetic (A)']);
+ expect(within(within(select).getByRole('group',{name:'Hudl · U11 2026/27'})).getAllByRole('option').map(o=>o.textContent)).toEqual(['261122 U11 v Synthetic (Game 1)']);
+ await userEvent.selectOptions(select,'hudl:hudl-u10-wide');
+ await userEvent.click(screen.getByRole('button',{name:'Analyse selected match'}));
+ await waitFor(()=>expect(posts).toEqual([
+  {url:expect.stringMatching(/\/account\/action$/),body:{action:'analysis',match_id:'hudl-u10-wide',start_s:0,duration_s:600}}
+ ]));
+});

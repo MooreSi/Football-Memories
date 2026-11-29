@@ -94,6 +94,7 @@ class BrowserConnection:
         self._page_crashed = False
         self._assets: dict[str, str] = {}
         self._observed_matches: dict[str, dict[str, str]] = {}
+        self._angles: dict[str, list[str]] = {}  # spec 920 part 2: from the library listing
         self._library_failure: str | None = None
         self._playlist = b""
         self._stream_id = ""
@@ -291,6 +292,7 @@ class BrowserConnection:
         self._stream_angle = self._angle_note = None
         self._wide_untried = False
         self._observed_matches.clear()
+        self._angles.clear()
         self._thumbnails.clear()
         self._libraries.clear()
         self._teams.clear()
@@ -380,7 +382,7 @@ class BrowserConnection:
         }
 
     def _library_response(self, response: Response) -> None:
-        from app.connectors.hudl_account import library_matches
+        from app.connectors.hudl_account import library_angles, library_matches
 
         parsed = urlsplit(response.url)
         if not (parsed.hostname or "").endswith(".hudl.com") or "graphql" not in parsed.path:
@@ -395,6 +397,7 @@ class BrowserConnection:
             if isinstance(payload, dict):
                 for match in library_matches(payload):
                     self._observed_matches[match["id"]] = match
+                self._angles.update(library_angles(payload))
                 for edge in (payload.get("data") or {}).get("library", {}).get("edges", []):
                     node = edge.get("node") or {}
                     if node.get("id") in self._observed_matches and isinstance(
@@ -518,7 +521,11 @@ class BrowserConnection:
                     "in the Hudl window, then Refresh matches."
                 )
             matches.extend(
-                {**item, **({"age_groups": [current_team["age_group"]]} if current_team else {})}
+                {
+                    **item,
+                    **({"age_groups": [current_team["age_group"]]} if current_team else {}),
+                    **({"angles": self._angles[item["id"]]} if item["id"] in self._angles else {}),
+                }
                 for item in found
             )
         self.catalogue.replace(matches)

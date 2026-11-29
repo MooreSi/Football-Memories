@@ -6,7 +6,7 @@
 | `hudl_browser/_angles.py`, reuse rules in `_account.py` and `_batch.py`, `angle` in info.json | done, 9 tests |
 | Real-account check (two Fulham windows, ExtraWideTactical) | done |
 | Release: updater built de25248; admin's auto-update moved it (health ok); families on their own | done |
-| Video Lab list for wide-angle matches outside U11 2026/27 | owner decision 024, open |
+| Video Lab list for wide-angle matches outside U11 2026/27 (owner decision 024: yes) | done, 5 tests; release below |
 
 ## Whole-pitch frame-rate check fixed (worker 3ba9b5e); DEPLOYED both Macs (29 November 2026)
 
@@ -2721,6 +2721,13 @@ resumable capture remain unavailable. Phase 5 highlight rendering and phase 6
 backups/integrity are implemented above; remaining tasks are in brief section 26.
 
 ## Verification log (newest first)
+
+### 2026-11-29: Spec 920 part 2, wide-angle matches listed in Video Lab
+
+- Backend 941 passed (SQLite) and 941 passed (Postgres 17, throwaway container); ruff, format and
+  mypy clean; alembic no drift. Frontend 1328 passed, typecheck and build.
+- 5 new tests, each seen failing (the no-address guard through a negative control).
+- Not checked in a browser (admin sign-in harness), not checked against the real account.
 
 ### 2026-11-29: Spec 920, Hudl extra-wide angle for Video Lab windows
 

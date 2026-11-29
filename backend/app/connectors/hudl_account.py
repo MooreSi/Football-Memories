@@ -77,6 +77,47 @@ def team_libraries(links: list[dict[str, str]]) -> list[dict[str, str]]:
     return list(teams.values())
 
 
+# Spec 920 part 2: angle names as Hudl's library lists them ("Angle 1", "Tactical",
+# "ExtraWideTactical"). Names only: never a stream id, address or thumbnail path.
+_ANGLE_NAME = re.compile(r"[A-Za-z0-9 ]{1,40}")
+
+
+def clean_angles(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    names = [v for v in value if isinstance(v, str) and _ANGLE_NAME.fullmatch(v)]
+    return list(dict.fromkeys(names))[:8]
+
+
+def library_angles(payload: dict[str, Any]) -> dict[str, list[str]]:
+    """Each listed video's angles that are not deleted, from the library listing a refresh
+    already loads (`data.library`, or `data.viewer.librarySearch.library` on newer pages)."""
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        return {}
+    viewer = data.get("viewer")
+    search = viewer.get("librarySearch") if isinstance(viewer, dict) else None
+    found: dict[str, list[str]] = {}
+    for library in (
+        data.get("library"),
+        search.get("library") if isinstance(search, dict) else None,
+    ):
+        edges = library.get("edges") if isinstance(library, dict) else None
+        for edge in edges if isinstance(edges, list) else []:
+            node = edge.get("node") if isinstance(edge, dict) else None
+            if not isinstance(node, dict) or node.get("__typename") != "VideoItem":
+                continue
+            streams = node.get("mediaStreams")
+            if not isinstance(node.get("id"), str) or not isinstance(streams, list):
+                continue
+            names = clean_angles(
+                [s.get("name") for s in streams if isinstance(s, dict) and not s.get("deletedAt")]
+            )
+            if names:
+                found[node["id"]] = names
+    return found
+
+
 def clean_catalogue(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     clean: dict[str, dict[str, Any]] = {}
     for item in items:
@@ -92,6 +133,9 @@ def clean_catalogue(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 saved["age_groups"] = sorted(
                     set(saved.get("age_groups", []) + valid), key=lambda g: int(g[1:])
                 )
+            angles = clean_angles(item.get("angles"))
+            if angles:
+                saved["angles"] = angles
     return list(clean.values())
 
 

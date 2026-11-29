@@ -568,6 +568,20 @@ of the video element only. The match is tagged, so it opened in the classic play
     page load, as before.
   - `offers_switch` treats a missing page as "no control": one test prepares a stream without a
     page.
+- **Spec 920 part 2 (owner decision 024, "Yes, add them"): the catalogue records each match's
+  angle names.**
+  - `library_angles` reads the names of each `VideoItem`'s non-deleted `mediaStreams` from the
+    listing the refresh already loads; `_library_response` stores them; `_discover` attaches
+    them as `angles`.
+  - `clean_catalogue` keeps up to 8 names matching `[A-Za-z0-9 ]{1,40}`: never ids, addresses
+    or thumbnail paths.
+  - `/library` passes them through. Video Lab lists matches with ExtraWideTactical outside U11
+    2026/27 in a "Hudl · extra-wide angle" group.
+  - **Two listing shapes.** The team library page the refresh walks returns
+    `data.library.edges`; this is what feeds `library_matches` and the thumbnails (all 296
+    cached). The New Experience library panel returned `data.viewer.librarySearch.library.edges`.
+    `library_angles` reads both; `library_matches` still reads only the first.
+  - A catalogue saved before part 2 has no `angles` until the next refresh.
 
 So no panoramic reaches this account. Whole-pitch work on Hudl footage still goes through the
 stitched panorama (spec 680).

@@ -6,8 +6,11 @@
   info.json `angle` records it. Playback, exports and downloads keep the default angle (D-062).
 - Real check: two windows of U10 v Fulham (A), the only multi-angle match of 296, were cut from
   ExtraWideTactical (master path `6bbf67cb`).
-- Not visible in Video Lab yet: its Hudl list is U11 2026/27 only, and no match there has the
-  angle. [Owner decision 024](owner-decisions/024-wide-angle-matches-in-video-lab.md) is open.
+- Part 2 ([owner decision 024](owner-decisions/024-wide-angle-matches-in-video-lab.md),
+  answered "Yes, add them"): a refresh records each match's angle names. Video Lab lists matches
+  with ExtraWideTactical outside U11 2026/27 in a "Hudl · extra-wide angle" group. A library
+  needs one refresh after the update to fill in angles: Refresh in Connections, or
+  automatically when the list is over 6 hours old.
 - RELEASED: the updater built de25248 as latest at 16:41 UTC. Admin's own auto-update round
   moved it before any `_move` (admin has auto-update on): web, backend and capture on de25248,
   health ok, `_angles` loads in the capture container. Families take it themselves. The helper

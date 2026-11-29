@@ -12,18 +12,22 @@ type Source = "veo" | "hudl";
 type Choice = { id: string; title: string; available: boolean; duration_s?: number | null; halves?: number[][] };
 /** Owner request 2026-11-26: Hudl games of this season's U11 team, kept in their own group. */
 export const HUDL_AGE = "U11", HUDL_SEASON = "2026/27";
+/** Owner decision 024 (2026-11-29): Hudl games with this angle are listed too (spec 920). */
+const WIDE_ANGLE = "ExtraWideTactical";
 const HUDL_PREFIX = "hudl:";
 /** Uses the same permission-guarded helpers and serialized source operations as the library. */
 export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:string)=>void}) {
   const library=useVeoLibrary(), hudlLibrary=useHudlLibrary();
   const veoMatches:Choice[]=Array.isArray(library.data)?library.data:[];
-  const hudlMatches:Choice[]=(Array.isArray(hudlLibrary.data)?hudlLibrary.data:[])
-    .filter(m=>m.source!=="veo" && m.season_label===HUDL_SEASON && hudlAgeGroups(m).includes(HUDL_AGE))
-    .map(m=>({id:m.id,title:m.title,available:true,duration_s:m.duration_s}));
+  const hudlAll=(Array.isArray(hudlLibrary.data)?hudlLibrary.data:[]).filter(m=>m.source!=="veo");
+  const inSeason=(m:(typeof hudlAll)[number])=>m.season_label===HUDL_SEASON && hudlAgeGroups(m).includes(HUDL_AGE);
+  const choice=(m:(typeof hudlAll)[number]):Choice=>({id:m.id,title:m.title,available:true,duration_s:m.duration_s});
+  const hudlMatches:Choice[]=hudlAll.filter(inSeason).map(choice);
+  const wideMatches:Choice[]=hudlAll.filter(m=>!inSeason(m) && !!m.angles?.includes(WIDE_ANGLE)).map(choice);
   const [selected,setMatch]=useState("");
   const source:Source=selected.startsWith(HUDL_PREFIX)?"hudl":"veo";
   const match=source==="hudl"?selected.slice(HUDL_PREFIX.length):selected;
-  const matches=source==="hudl"?hudlMatches:veoMatches;
+  const matches=source==="hudl"?[...hudlMatches,...wideMatches]:veoMatches;
   const [minutes,setMinutes]=useState("10"),[start,setStart]=useState("0");
   // Spec 880: Veo's panorama and calibration with the window. Unticked by default (owner decision 020).
   const [wholePitch,setWholePitch]=useState(false);
@@ -63,10 +67,11 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
   return <section className="panel space-y-3 p-4" aria-label="Analyse a Match">
     <h2 className="font-semibold">Analyse a Match</h2>
     <div className="flex flex-wrap items-end gap-3">
-      <label className="min-w-0 basis-full flex-1 text-sm sm:basis-0">Match{library.isPending && !hudlMatches.length ? <p className="mt-1 text-xs text-fg-muted">Loading cached matches…</p> : <select className="mt-1 block w-full min-w-0 rounded-lg border border-line bg-ink-900 p-2" value={selected} disabled={!!pending||begin.isPending} onChange={e=>setMatch(e.target.value)}>
+      <label className="min-w-0 basis-full flex-1 text-sm sm:basis-0">Match{library.isPending && !hudlMatches.length && !wideMatches.length ? <p className="mt-1 text-xs text-fg-muted">Loading cached matches…</p> : <select className="mt-1 block w-full min-w-0 rounded-lg border border-line bg-ink-900 p-2" value={selected} disabled={!!pending||begin.isPending} onChange={e=>setMatch(e.target.value)}>
         <option value="">Choose a match…</option>
         {veoMatches.length>0 && <optgroup label="Veo">{veoMatches.map(m=><option key={m.id} value={m.id} disabled={!m.available}>{m.title}{!m.available?" · unavailable":""}</option>)}</optgroup>}
         {hudlMatches.length>0 && <optgroup label={`Hudl · ${HUDL_AGE} ${HUDL_SEASON}`}>{hudlMatches.map(m=><option key={m.id} value={HUDL_PREFIX+m.id}>{m.title}</option>)}</optgroup>}
+        {wideMatches.length>0 && <optgroup label="Hudl · extra-wide angle">{wideMatches.map(m=><option key={m.id} value={HUDL_PREFIX+m.id}>{m.title}</option>)}</optgroup>}
       </select>}</label>
       <label className="text-sm">Start minute<input type="number" min={0} step={1} value={start} onChange={e=>setStart(e.target.value)} disabled={!!pending} className="mt-1 block w-24 rounded-lg border border-line bg-ink-900 p-2"/></label>
       <label className="text-sm">Minutes to analyse<input type="number" min={1} max={10} step={1} value={minutes} onChange={e=>setMinutes(e.target.value)} disabled={!!pending} className="mt-1 block w-24 rounded-lg border border-line bg-ink-900 p-2"/></label>
@@ -79,7 +84,7 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
     {plan && <p id="pre-analysis-plan" className="text-xs text-fg-muted">Pre-analysis scans {clock(plan.start_s)}–{clock(plan.start_s+plan.duration_s)}: {plan.reason} It builds the stitched pitch, outline and bird's-eye, and finds people, the ball and look-alike groups; the run then shows a pre-analysis check.</p>}
     {blockedReason && <p id="veo-analysis-blocked" role="status" className="text-sm text-fg-muted">{blockedReason}</p>}
     {library.isError && <p className="text-sm text-warn">Veo library unavailable. Check Connections and refresh your Veo matches.</p>}
-    {source==="hudl" && !!match && <p className="text-xs text-fg-muted">Hudl games open the match stream in the helper and fetch only the segments covering this window; nothing is saved to your downloads.</p>}
+    {source==="hudl" && !!match && <p className="text-xs text-fg-muted">Hudl games open the match stream in the helper and fetch only the segments covering this window; nothing is saved to your downloads. Where Hudl has its extra-wide angle, the window comes from that angle.</p>}
     {!!pending && <AnalysisProgress label={importStage ? "Adding clip to Video Lab" : "Preparing analysis clip"} fraction={importStage ? null : status.data?.progress?.fraction} detail={importStage ? "Transferring and verifying the selected clip…" : status.data?.message || "Connecting to the selected footage…"} />}
     {(error||status.isError) && <p role="alert" className="text-sm text-warn">{error||"Could not check the clip preparation. Reopen the page and retry."}</p>}
   </section>;

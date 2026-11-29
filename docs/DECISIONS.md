@@ -15,8 +15,9 @@ improved game tracking".
   falls back to the default and the message says so, rather than failing. Multi-angle matches
   stay analysable if Hudl's player changes, and the owner can see what was used.
 - Picking the angle is a click in Hudl's own player; it was checked to send no write.
-- Open: [owner decision 024](owner-decisions/024-wide-angle-matches-in-video-lab.md), whether
-  Video Lab should list such matches outside U11 2026/27. See
+- [Owner decision 024](owner-decisions/024-wide-angle-matches-in-video-lab.md), answered "Yes,
+  add them": Video Lab lists such matches outside U11 2026/27 in their own group. Angle names
+  come from the library listing the refresh already loads, so no new Hudl request. See
   [spec 920](todo/football-memories/920-hudl-wide-angle-windows.md).
 
 ## D-061 (2026-11-28) Deleting a Video Lab run takes its derived runs and keeps its labels
