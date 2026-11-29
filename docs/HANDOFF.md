@@ -19,6 +19,15 @@ align with Veo's. No Veo request: the whole match came from the renders spec 870
 - Found on the way: spec 880 cut-timing bug (late first frame on some windows); reported to the 880
   session, fixed there (app cfe8a78, worker 2864848). The MacBook's Thunderbolt link dropped during
   the run (`remote_ready` false); its scratch folder `~/fm-align-tdeed` needs removing when back.
+- Owner: "I'd like to view it": the five final windows were published into the live runtime as
+  completed admin jobs titled "261122 RCW vs Leamington" (created 29 Nov 13:54): w1 45c75701,
+  w2 64ea3ec6, w3 b4fd7516, w4 bd78c4c7, w5 4d844751. Big files are hard links to the scratch
+  results; veo_tags.json from Veo's cached events (worker import_tags); event_suggestions.json =
+  the model's held-out moments (shown as Model suggestions; no team in the live lab, which takes a
+  suggestion's team from its players). Checked through the live gateway's job_view in its
+  container; not looked at signed in. Owner also said yes to deleting the replaced first-run
+  windows 1 and 4 (done, ~24 GB) and to trimming the scratch runs to training files after the
+  dense evaluation.
 - Not done: deploy (needs spec 880 deployed first and the owner's go-ahead); training on more
   matches (needs their panoramas from Veo: owner decision).
 
