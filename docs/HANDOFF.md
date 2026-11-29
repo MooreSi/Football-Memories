@@ -1,4 +1,4 @@
-## Set up teams in the Training tab, spec 890 (29 November 2026)
+## Set up teams in the Training tab, spec 890; RELEASED to admin (29 November 2026)
 
 Owner (screenshot of the six look-alike groups on RCW vs Leamington): "add set up teams to the
 training tab and let me select individual players, referees, sideline people etc. and identify
@@ -18,7 +18,10 @@ them ... train the model for this match and future matches".
   dropped; it is now sent on close and the next load waits for it.
 - Branch codex/training-team-setup. Frontend 1282 pass, typecheck, build; backend, gateway, worker
   unchanged. Browser check on real runs through a read-only harness, not on the hosted page.
-- RELEASE: not yet (filled in below when done).
+- RELEASED: main 4c4045a; updater built it as latest; only the admin library moved with `_move`
+  (capture idle first: no traffic over 20 s, no ffmpeg or browser). Admin web/backend/capture on
+  4c4045a, backend health 200, no tracebacks, served bundle has the panel. Families take it on their
+  own. Not yet looked at signed in on the hosted page.
 Next (owner's call): a squad list (shirt number to name) to name our players across matches, and a
 worker-trained role classifier (player / referee / sideline) from these labels.
 
