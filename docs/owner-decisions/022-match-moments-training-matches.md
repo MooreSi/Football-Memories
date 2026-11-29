@@ -1,6 +1,6 @@
 # 022: Which Veo matches may the match moments model train on?
 
-**Status:** open
+**Status:** answered 2026-11-29
 **Raised by:** spec 900 (match moments aligned with Veo's events), 2026-11-29
 
 ## The question
@@ -37,4 +37,7 @@ below (or in a session) starts it.
 analysed as whole-pitch windows, the model is retrained on all of them, and each match is also
 scored as unseen (trained on the others) before the new weights replace match-moments-v2.
 
-ANSWER:
+ANSWER: 2026-11-29 (~19:00, in the session, asked as a plain yes/no): "Yes, read those 3":
+RCW vs TFA Lions (26 Sep), RCW vs Kidderminster CG (7 Nov), RCW vs SBITC Eagles (9 Nov). Read only:
+whole-pitch render, calibration, camera path, and the follow-cam where the library lacks it (up to
+~18 GB), into a scratch folder, never the library. Other matches still need their own yes.
