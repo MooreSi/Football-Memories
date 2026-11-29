@@ -95,7 +95,14 @@ Report page (private): https://claude.ai/artifact/CFru3WoGW5ywn6KC4gJSMn
 Tried and not kept (each measured, each worse): T-DEED ball-action scores as inputs (weak on this
 footage: shot and goal scores near zero at Veo's events); flipping near and far touchlines as
 augmentation; a play-state gate on the events; 30-fps camera pan, zoom and tilt rates;
-rate-based decoding; each goal's nearest player (keeper) distance and speed.
+rate-based decoding; each goal's nearest player (keeper) distance and speed; the ball detected
+10 times a second (refine-moments --whole-clip: follow-cam ball on the path 63% -> 79% of steps, but
+held out 0.71 / 0.68, and averaging both models 0.69-0.71 with team: within seed noise, not worth
+20-25 min more per window).
+
+On one match the model has levelled off near 0.74 on kind and 0.70 with team. The scratch runs were
+trimmed to the files it trains on (about 410 MB in `runtime/align-leamington-v1|v2|dense`, owner:
+yes); the five published viewing runs keep their files through hard links.
 
 Found and fixed on the way: which end a team defends was read from a green keeper (Leamington's);
 with no taught kit "own" can be either team, and the ends then came out reversed (window 1 lost
