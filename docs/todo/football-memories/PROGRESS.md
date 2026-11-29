@@ -32,6 +32,11 @@ numbered synthetic clips prove both cuts hold exactly the wanted frames (a half-
 mutation was caught). Backend 925 passed SQLite and Postgres, alembic no drift, frontend 1269.
 Not checked against the real Veo account. Deploy order: worker and gateway first, then the
 app build whose Veo helper serves `/veo/analysis`. Next: the Video Lab tick and the review.
+Fixed later the same day (app cfe8a78, worker 2864848), reported by the analytics-engine session on
+real Leamington windows: a cut could start at 0.033 s, one frame late (every third start frame on
+a synthetic clip). OpenCV still read it from 0 but FFmpeg seeks and the browser did not, so the
+camera check paired frames with the next path row (3.08 px). Cuts now keep each frame's time and
+start at 0 (checked on real frames 22328, 72258, 31499); helper and worker refuse any other.
 
 ## Whole-pitch Veo runs, spec 880: gateway import built, not deployed (29 November 2026)
 
