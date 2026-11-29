@@ -560,6 +560,25 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   `.det` <= 32 MB, Veo's video host only) and both MP4s (`media_download`). Nothing is
   published unless the path has one row per frame of both renders. Leamington took ~3 min
   for 5.9 GB on 2026-11-28 (into `~/Football Video Analytics/runtime/panorama-trial-870/`).
+- **Whole-pitch analysis windows (spec 880, 29 Nov 2026):** the `analysis` action with
+  `panorama: true` runs `veo/_whole_pitch.prepare`: one video-list read (`_video_list`, the
+  same read `_read_video` now uses), the two small files, then both renders' frame counts
+  (ffprobe on the index, through the relays) must equal the camera path's rows before anything
+  is cut. The follow-cam comes from the saved match when there is one (a frame-count mismatch
+  stops the window; it never switches to reading Veo), the panorama always through a relay.
+  Both relays share one semaphore, so Veo sees at most `VEO_PARALLEL_READS` (3) reads at once,
+  as a normal window; the two cuts run one after the other. Frame-exact: input seek to half a
+  frame before the first frame, then `-frames:v N` (checked with frame-numbered clips; a seek
+  half a frame late starts one frame late), with `-fps_mode:v passthrough` and
+  `setpts`/`asetpts=PTS-STARTPTS`. Gotcha (found 29 Nov by the analytics-engine session on
+  real Leamington windows): without them the default constant-rate output started every third
+  start frame at 0.033 s, one frame late, so each frame's time named the next camera-path row
+  (worker check 3.08 px instead of 0.71). The helper now refuses a prepared clip whose video
+  does not start at 0. Writes `sample.mp4`, `panorama.mp4` (CRF 20, no
+  audio) and `veo_camera.json` ({version 1, calibration, first_frame, frames, fps, path rows});
+  `info.json` gains `veo_calibration` {first_frame, frames, fps, panorama/camera {sha256,
+  size_bytes}}, served with `/veo/analysis/<ticket>/panorama` and `/camera`. A calibration
+  containing "://" is refused (an address must never reach a file). No real-account run yet.
 - Watch/download (spec 260): `_client.media_range` (Range, at most 8 MiB, no
   redirects) and `media_download` (one GET into a `.part`), stdlib urllib, host
   locked to c.veocdn.com. The helper serves `/veo/stream/<token>` as 206; the

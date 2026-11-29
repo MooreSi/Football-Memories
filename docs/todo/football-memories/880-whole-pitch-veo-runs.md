@@ -2,8 +2,13 @@
 
 **Status:** Building. Written 29 November 2026 (owner: "Yes, write the follow-up spec"); worker
 part built the same day (owner: "Yes, start worker"): worker branch `codex/whole-pitch-runs`
-ef0b6b5; gateway part next (owner: "Yes, start gateway"): gateway branch
-`codex/whole-pitch-import` 5491101. Neither deployed. Helper and Video Lab parts not started.
+2864848; gateway part next (owner: "Yes, start gateway"): gateway branch
+`codex/whole-pitch-import` 5491101; helper part next (owner: "Yes, start it"), app branch
+`codex/local-video-analytics` cfe8a78 (cut timing fixed, below). None deployed. Video Lab part
+not started.
+Fixed 29 Nov after a report from the analytics-engine session: the helper's cut could start one
+frame late (0.033 s), which FFmpeg seeks and the browser read as one frame later than OpenCV does;
+cuts now start at 0 and both the helper and the worker refuse a clip that does not.
 **Sensitive:** YES: Veo media reads (range reads of a second render, two small signed files),
 read-only. `/safe-change` governs the helper part. No credential, session or library-file change.
 The real-account acceptance needs its own yes from the owner; a yes to this spec is not that.

@@ -39,6 +39,7 @@ class VeoAction(BaseModel):
     ]
     start_s: float = Field(default=0, ge=0, le=86400, allow_inf_nan=False)
     duration_s: float = Field(default=120, gt=0, le=600.1, allow_inf_nan=False)
+    panorama: bool = False  # spec 880: an analysis window with Veo's panorama and camera file
     only_missing: bool = False  # automatic checks reuse completed match metadata
     match_id: str | None = Field(default=None, max_length=200)
     name: str | None = Field(default=None, max_length=200)
@@ -111,9 +112,10 @@ def action(body: VeoAction, request: Request) -> dict[str, bool]:
     if body.action == "analysis":
         if not body.match_id:
             raise CaptureError("Select a Veo match first.")
-        state.veo.start(
-            "analysis", body.match_id, reel={"start_s": body.start_s, "duration_s": body.duration_s}
-        )
+        window = {"start_s": body.start_s, "duration_s": body.duration_s}
+        if body.panorama:
+            window["panorama"] = True
+        state.veo.start("analysis", body.match_id, reel=window)
     elif body.action in {"reel", "moments"}:
         if not body.match_id or not body.moment_ids:
             raise CaptureError("Choose the Veo highlights for the reel first.")
