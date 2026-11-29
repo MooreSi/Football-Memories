@@ -12,8 +12,8 @@ them ... train the model for this match and future matches".
   The Analysis tab's Set up teams links to it with the run chosen; Training links back.
 - "Train" = this match re-decided by kit and look-alikes, every window of the match reuses all kits,
   later matches sharing a club name reuse our team's kits only. Nothing retrained on the worker.
-  [Owner decision 021](owner-decisions/021-team-setup-carried-to-future-matches.md) (open): should
-  referee kits or player names carry to other matches? Default no.
+  [Owner decision 021](owner-decisions/021-team-setup-carried-to-future-matches.md) answered 29 Nov:
+  "Keep team kits only" (no referee kits or player names across matches).
 - Fixed on the way: a label made less than 1.2 s before closing a review (tab or run switch) was
   dropped; it is now sent on close and the next load waits for it.
 - Branch codex/training-team-setup. Frontend 1282 pass, typecheck, build; backend, gateway, worker

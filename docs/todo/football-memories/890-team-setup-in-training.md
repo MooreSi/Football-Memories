@@ -52,8 +52,8 @@ Naming players or a squad list carried across matches; a worker-trained role cla
 the Training tab; carrying referee or sideline kits to other matches (owner decision 021).
 
 ## Open questions
-[Owner decision 021](../../owner-decisions/021-team-setup-carried-to-future-matches.md): should
-referee kits or named players carry to future matches? Default: no, only our team's kits.
+None. [Owner decision 021](../../owner-decisions/021-team-setup-carried-to-future-matches.md),
+answered 29 Nov: "Keep team kits only"; referee kits and named players do not carry to other matches.
 
 ## Test plan
 | Test | Asserts | Negative control |

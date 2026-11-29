@@ -1,6 +1,6 @@
 # 021: What should Set up teams carry to future matches?
 
-**Status:** open
+**Status:** answered 2026-11-29
 **Raised by:** Video Lab session, 2026-11-29 (spec 890, Set up teams in the Training tab)
 
 ## The question
@@ -23,4 +23,6 @@ Referee kits: `rememberKits` would also keep referee examples from other matches
 for colourful referee kits. Names: a squad list per team (number to name) applied through the shirt
 numbers the lab already reads, as a separate spec.
 
-ANSWER:
+ANSWER: "Keep team kits only" (owner, 2026-11-29). Only our team's player and keeper kits carry to
+later matches; referee, opponent and sideline labels teach only the match they were made on, and no
+names are carried. The provisional default is now the rule; nothing in the code changes.

@@ -563,7 +563,8 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   on labels, and is kept between label changes.
 - "Train" is honest wording: no network is retrained. Labels re-decide this match by kit colour and
   look-alikes, every window of the same match reuses every kit, and later matches sharing a club name
-  reuse only our team's player and keeper kits (`rememberKits`, unchanged; owner decision 021).
+  reuse only our team's player and keeper kits (`rememberKits`, unchanged). Owner decision 021
+  (29 Nov): keep team kits only; referee kits and player names never carry to other matches.
 - Gotcha (real data): spectators stand still, so their tracks are the longest of all. Ordering by
   time on screen alone put 60 off-pitch people first on 90ea45a0; people on the pitch now come first.
 - Gotcha: React Router builds a functional `setSearchParams` update from the params of the last
