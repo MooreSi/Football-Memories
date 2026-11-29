@@ -3,9 +3,10 @@
 **Status:** Building. Written 29 November 2026 (owner: "Yes, write the follow-up spec"); worker
 part built the same day (owner: "Yes, start worker"): worker branch `codex/whole-pitch-runs`
 2864848; gateway part next (owner: "Yes, start gateway"): gateway branch
-`codex/whole-pitch-import` 5491101; helper part next (owner: "Yes, start it"), app branch
-`codex/local-video-analytics` cfe8a78 (cut timing fixed, below). None deployed. Video Lab part
-not started.
+`codex/whole-pitch-import` 5491101; helper part next (owner: "Yes, start it"), app cfe8a78 (cut timing fixed,
+below), merged to main in de400d0 and released (admin moved; families via update): live but dormant,
+since nothing sends `panorama: true` until the gateway import deploys. Worker and gateway not
+deployed. Video Lab part not started.
 Fixed 29 Nov after a report from the analytics-engine session: the helper's cut could start one
 frame late (0.033 s), which FFmpeg seeks and the browser read as one frame later than OpenCV does;
 cuts now start at 0 and both the helper and the worker refuse a clip that does not.

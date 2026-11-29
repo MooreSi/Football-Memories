@@ -16,9 +16,18 @@ typecheck, build. Secret scan: only docs wording and the census test's planted f
 Release: updater built 41ab24e as `latest`; only the admin library moved with `_move` (capture idle
 first): exactly its web/backend/capture changed (48 containers before and after), backend 200, no
 tracebacks, bundle has "Team phases". Families take it via Update available or auto-update.
-The branch is fully in main but not deleted yet: the Veo panorama session (spec 880) still commits
-records to it, and the main checkout has it checked out. Delete it and switch that checkout to main
-once no session uses it; new records go on main.
+Follow-up the same day, owner: "Yes" (merge what the Veo session adds, then delete the branch). Once
+the spec 880 session had stopped and pushed, merge de400d0 = main 2f7e681 + branch a5ac48f (0b329d2
+whole-pitch window, cfe8a78 cut timing, a5ac48f record), no conflicts. Verified on the merge: backend
+928 passed (SQLite) and 928 (Postgres 17, throwaway container), ruff, format, mypy clean, alembic no
+drift, network-block tests collected (3); frontend 1293 passed, typecheck, build; secret scan no hits
+(the new test uses synthetic veocdn addresses and a placeholder signature). RELEASED: updater built
+de400d0, admin alone moved with `_move` from 2f7e681 (capture idle): web/backend/capture on de400d0,
+health ok, no tracebacks, `_whole_pitch.py` in the capture image. The spec 880 helper is now live but
+dormant: only `panorama: true` reaches it, and nothing sends that until the gateway import
+(`codex/whole-pitch-import`, not deployed) and the Video Lab part ship. Branch
+`codex/local-video-analytics` deleted on GitHub and locally; the main checkout is on `main` now, so
+new work and records go on main.
 
 ## Set up teams in the Training tab, spec 890; RELEASED to admin (29 November 2026)
 
