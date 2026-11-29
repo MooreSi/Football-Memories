@@ -1,11 +1,12 @@
 # 900: Match moments from whole-pitch Veo runs, aligned with Veo's own events
 
-**Status:** Building (29 November 2026). Owner goal: "run an analysis on the new code, use RCW vs
+**Status:** Shipped to admin 29 November 2026 with spec 880's Video Lab part (owner: "start the
+Video Lab part and deploy it"): worker a18ae13 on the mini with `--moments-model
+models/match-moments-v1`, gateway match-moments-7957037, app released to admin. Owner goal: "run an analysis on the new code, use RCW vs
 Leamington ... complete once the app's analytics moments align with Veo's moments ... keep going
 until your model is developed and training/weights aligns with this."
-Branches (none deployed): worker `codex/match-moments`, gateway `codex/match-moments`, app
-`codex/match-moments-lab`. Depends on spec 880 (whole-pitch runs), whose gateway, worker and Video
-Lab parts are not deployed either.
+Code: worker main a18ae13, gateway main 7957037, app main (codex/match-moments-lab merged).
+Every new whole-pitch run on the mini gets `match_moments.json`; Remote runs do not.
 **Sensitive:** no new Veo request (the analysis used the Leamington renders spec 870 saved on
 28 Nov); no credential, session or library change. Training on more matches would need their
 panoramas from Veo: an owner decision (see Open questions).

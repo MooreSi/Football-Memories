@@ -1,3 +1,21 @@
+## Whole-pitch Veo runs in Video Lab (spec 880) and match moments (spec 900); DEPLOYED (29 November 2026)
+
+Owner: "start the Video Lab part and deploy it" (the 880 session's question, answered here).
+- Video Lab (app a44b2fc): "Whole pitch (Veo panorama)" tick (unticked, cost shown, Veo only);
+  `veoPitch.ts` places the follow-cam with Veo's per-frame homography and reads the pitch tracks;
+  the live 2D pitch draws everyone with teams from the follow-cam link, else last link or taught
+  kit (fainter, said in the label); Follow-cam | Whole pitch switch keeps the moment and draws
+  Veo's lines and a marker per person; pre-analysis "Pitch: Veo calibration"; panorama, outline,
+  boundary, marking and calibration panels hidden on these runs. 15 new tests, each seen failing.
+- DEPLOYED: worker main a18ae13 on the mini (coordinator detached, LaunchAgent with
+  `--moments-model ~/Football Video Analytics/models/match-moments-v1`, backup
+  `models/worker-before-moments.plist`; heartbeat fresh, local_ready). The MacBook was unreachable
+  (Thunderbolt bridge had no address): copy src a18ae13 there when it is back (code digest
+  23c3a63bc6b0...), until then remote_ready stays false. Gateway main 7957037 as image
+  match-moments-7957037 (override `~/fm-archive-gateway/images-match-moments.yaml`, origin and
+  mounts unchanged, edge health 200). App: main, updater `latest`, admin moved with `_move`.
+- Not done: the real-account whole-pitch window from Veo (owner's separate yes); the MacBook copy.
+
 ## Match moments model aligned with Veo's events, spec 900: built on branches, NOT deployed (29 November 2026)
 
 Owner goal: run the new code on RCW vs Leamington and keep going until the app's analytics moments

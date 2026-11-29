@@ -1,12 +1,14 @@
 # 880: Whole-pitch Veo runs in Video Lab (panorama, calibration, camera path)
 
-**Status:** Building. Written 29 November 2026 (owner: "Yes, write the follow-up spec"); worker
-part built the same day (owner: "Yes, start worker"): worker branch `codex/whole-pitch-runs`
-2864848; gateway part next (owner: "Yes, start gateway"): gateway branch
-`codex/whole-pitch-import` 5491101; helper part next (owner: "Yes, start it"), app cfe8a78 (cut timing fixed,
-below), merged to main in de400d0 and released (admin moved; families via update): live but dormant,
-since nothing sends `panorama: true` until the gateway import deploys. Worker and gateway not
-deployed. Video Lab part not started.
+**Status:** Shipped, 29 November 2026 (owner, in the analytics-engine session: "start the Video
+Lab part and deploy it"). Worker part (`codex/whole-pitch-runs` 2864848) and gateway import
+(`codex/whole-pitch-import` 5491101) landed on their mains through the spec 900 branches and are
+DEPLOYED: worker a18ae13 on the mini (MacBook unreachable that day: its copy is pending), gateway
+image match-moments-7957037. Helper part: app cfe8a78, merged in de400d0 and released earlier. Video
+Lab part (picker tick, Veo pitch source, every pitch track on the live 2D pitch, Follow-cam | Whole
+pitch view, pre-analysis "Pitch: Veo calibration", editors hidden): app a44b2fc, released to admin
+with spec 900. The real-account acceptance (a whole-pitch window prepared from Veo through the
+picker) is still the owner's separate yes.
 Fixed 29 Nov after a report from the analytics-engine session: the helper's cut could start one
 frame late (0.033 s), which FFmpeg seeks and the browser read as one frame later than OpenCV does;
 cuts now start at 0 and both the helper and the worker refuse a clip that does not.
@@ -265,7 +267,15 @@ picker with Whole pitch ticked. Reads: the match's `/videos/` JSON, the calibrat
 path files, and range reads of both renders (about 1 GB per window). Nothing on Veo changes.
 
 ## Verification (filled in when shipped)
-- [ ] suites green: app backend (SQLite and Postgres), frontend, gateway, worker: numbers
-- [ ] no credential, cookie, token or signed link written to the repo, a log or a fixture
-- [ ] nothing on Veo modified; no existing library file deleted or overwritten
-- [ ] real-account check: done by <who> on <date> | not done
+- [x] suites green: app frontend 1312 passed, typecheck, build (backend unchanged since main
+      de400d0: 928 SQLite and Postgres); gateway 608 passed, ruff, format, mypy; worker 537 passed
+- [x] no credential, cookie, token or signed link written to the repo, a log or a fixture
+- [x] nothing on Veo modified; no existing library file deleted or overwritten (the Leamington
+      analysis used the renders spec 870 saved on 28 Nov: no Veo request)
+- [x] real footage, worker path: the whole Leamington match as five windows through `process_one`
+      (frame-exact cuts): camera check 0.64-1.21 px median, 1.09-1.54 px worst; corners 1.48 px;
+      20-22 people on the pitch per sample; 75-81% of detections in tracks of 30 s or more; 95.5-96.3%
+      of on-pitch follow-cam people linked (spec 900 records the runs)
+- [x] browser: Video Lab on a real Leamington whole-pitch window through a read-only stand-in for
+      the lab API, desktop and 375 px (no sideways scroll), the switch keeps the moment
+- [ ] real-account check: not done (needs the owner's yes; reads about 1 GB from Veo per window)
