@@ -51,8 +51,9 @@ for veo you can build the birds eye view from the panoramic view".
   mypy. Not looked at signed in on the hosted page. Renumbered my decision to 023 (another session
   took 022 at the same minute).
 - Then (owner: "Yes, add zoom"): the calibration picture zooms 1x-8x with drag to look around;
-  handles stay the same size on screen and arrow keys nudge finer (all runs, not only Veo). See the
-  release line in spec 910 and the commit after 27f0c0d.
+  handles stay the same size on screen and arrow keys nudge finer (all runs, not only Veo). App
+  f640aae; RELEASED: updater built it as latest, admin alone moved with `_move` from 8ee174e (capture
+  idle): web/backend/capture on f640aae, health ok, bundle has the zoom. Frontend 1327 passed.
 
 ## codex/local-video-analytics merged into main; RELEASED to admin (29 November 2026)
 

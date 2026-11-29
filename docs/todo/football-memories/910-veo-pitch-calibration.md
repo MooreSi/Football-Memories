@@ -73,7 +73,7 @@ fixed camera that sees the whole pitch.
   is not a pan). Handles, labels and arrow-key steps shrink with the zoom, so they stay the same size
   on screen and nudge finer. On every run's calibration picture, not only Veo's. Checked on 4d844751:
   a dragged handle lands under the pointer at 4x, a background drag pans by exactly the drag, an edge
-  double-click still adds a point. Frontend 1327 passed.
+  double-click still adds a point. Frontend 1327 passed. App f640aae, released to admin the same day.
 
 ## Verification
 - Tests first, each seen failing: 10 geometry tests (`veoAtlas.test.ts`, view numbers from the real
