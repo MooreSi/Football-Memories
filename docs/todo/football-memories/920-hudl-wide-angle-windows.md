@@ -1,6 +1,6 @@
 # 920: Hudl analysis windows use the extra-wide angle when a match has one
 
-**Status:** Shipped to main 2026-11-29 (release to admin: see HANDOFF)
+**Status:** Shipped 2026-11-29: main de25248, released (admin on de25248 via its auto-update)
 **Sensitive:** YES: Hudl requests (which served playlist the helper takes, plus one click in
 Hudl's own player). `/safe-change` governs.
 

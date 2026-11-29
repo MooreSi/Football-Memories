@@ -5,7 +5,7 @@
 | Spec, owner decision 024, D-062 | done |
 | `hudl_browser/_angles.py`, reuse rules in `_account.py` and `_batch.py`, `angle` in info.json | done, 9 tests |
 | Real-account check (two Fulham windows, ExtraWideTactical) | done |
-| Release to admin (`_move`), families take it themselves | see the release record |
+| Release: updater built de25248; admin's auto-update moved it (health ok); families on their own | done |
 | Video Lab list for wide-angle matches outside U11 2026/27 | owner decision 024, open |
 
 ## Whole-pitch frame-rate check fixed (worker 3ba9b5e); DEPLOYED both Macs (29 November 2026)

@@ -8,8 +8,11 @@
   ExtraWideTactical (master path `6bbf67cb`).
 - Not visible in Video Lab yet: its Hudl list is U11 2026/27 only, and no match there has the
   angle. [Owner decision 024](owner-decisions/024-wide-angle-matches-in-video-lab.md) is open.
-- Release: main, then `_move` admin only; families take it themselves. Status is in the record
-  commit after this one.
+- RELEASED: the updater built de25248 as latest at 16:41 UTC. Admin's own auto-update round
+  moved it before any `_move` (admin has auto-update on): web, backend and capture on de25248,
+  health ok, `_angles` loads in the capture container. Families take it themselves. The helper
+  LaunchAgent on this Mac (`com.footballmemories.helper`, port 8766) still runs the code it
+  started with until it restarts; it was not restarted here.
 
 ## First app-cut whole-pitch window fixed; first unseen-match check of match moments (29 November 2026)
 
