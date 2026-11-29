@@ -1,7 +1,8 @@
 # 870: Veo panorama and camera path trial (RCW vs Leamington)
 
 **Status:** Shipped as a trial (app 222b675; worker branch `codex/veo-panorama-trial` 5130371,
-not deployed; run 28 November 2026). The Video Lab feature is a follow-up spec.
+not deployed; run 28 November 2026). The Video Lab feature is
+[spec 880](880-whole-pitch-veo-runs.md) (draft).
 **Sensitive:** YES: Veo media reads (read-only, owner-approved 2026-11-28: "Write the spec,
 implement it and then do a run"). No credential, session or library-file change. `/safe-change`
 applies to the Veo client part.

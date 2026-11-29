@@ -21,7 +21,10 @@ pitch per sample in the panorama vs 16 in the follow-cam, steadier tracks (70-80
 detections in tracks >= 30 s vs 44%) and similar person sizes; ball finding is equally weak
 in both. Not yet in Video Lab: [spec 870](../../../todo/football-memories/870-veo-panorama-trial.md),
 code in worker `veo_camera.py` / `panorama_trial.py` (branch `codex/veo-panorama-trial`), file
-facts in the [connectors README](../connectors/README.md).
+facts in the [connectors README](../connectors/README.md). The Video Lab design (whole-pitch
+runs: helper, gateway, worker job, review, deploy) is
+[spec 880](../../../todo/football-memories/880-whole-pitch-veo-runs.md), a draft awaiting the
+owner's go-ahead.
 
 [How others track players and the ball](tracking-research.md) (28 November 2026): Roboflow and
 GitHub approaches, Universe datasets and licences, what needs the owner's go-ahead.

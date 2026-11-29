@@ -1,3 +1,16 @@
+## Whole-pitch Veo runs, spec 880 written (29 November 2026)
+
+Owner: "Yes, write the follow-up spec" (after spec 870). Draft only: building needs the owner's
+go-ahead, and the real-account acceptance a separate yes.
+- [Spec 880](todo/football-memories/880-whole-pitch-veo-runs.md): a Veo window can be prepared
+  as a whole-pitch run: follow-cam window plus the same panorama frames and Veo's calibration and
+  camera path. The follow-cam stays the video you review; Veo's geometry replaces the camera
+  rebuild; the panorama gives pitch tracks for everyone, linked to follow-cam tracklets so labels
+  carry over. Five parts (helper, gateway, worker job, Video Lab, deploy) with a file contract so
+  each can be its own session; build order worker, gateway, helper, lab.
+- [Owner decision 020](owner-decisions/020-whole-pitch-by-default.md): Whole pitch tick
+  unticked by default (about 0.6 GB more Veo reads and ~3x detection per window).
+
 ## Veo panorama and camera path trial, spec 870 (28 November 2026)
 
 Owner: "Write the spec, implement it and then do a run" (RCW vs Leamington, Video Lab only).
