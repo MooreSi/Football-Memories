@@ -6,6 +6,8 @@
   helper's message says to analyse it without Whole pitch.
 - Tests: new default and untick tests, each seen failing. Three older picker tests expected the old
   unticked request; the owner chose to expect `panorama: true` in them (asked first, per the rules).
+- RELEASED: updater built 9d45430 as latest (kickstarted 18:08 UTC); admin alone moved with `_move`
+  from 0fd0fa7 (capture idle): web/backend/capture on 9d45430, health ok. Families take it themselves.
 
 ## Video Lab says which runs saw the whole pitch (29 November 2026)
 

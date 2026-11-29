@@ -5,6 +5,11 @@
 | Record the owner's answer (020, D-063, spec 880, domain note) | done |
 | Picker starts ticked; untick sends a follow-cam-only request | done, 2 tests, each seen failing |
 | Three older picker tests now expect `panorama: true` (owner's choice when asked) | done |
+| Release: updater built 9d45430 as latest; admin alone moved with `_move` (health ok) | done |
+
+Verification: frontend `npm test` 232 files / 1332 tests passed, typecheck and build OK. Backend not
+run (no backend file changed). Browser: read-only harness with one synthetic Veo match, hosted Vite
+at 1440 wide: the tick shows checked once a Veo match is chosen. Not seen signed in on the hosted page.
 
 ## Video Lab run labels: whole pitch or follow-cam only (29 November 2026)
 
