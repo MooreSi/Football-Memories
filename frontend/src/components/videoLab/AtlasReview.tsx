@@ -2,7 +2,7 @@ import {useMemo,useState} from "react";
 import {Button} from "../ui/Button";
 import {BoundaryLayer} from "./BoundaryEditor";
 import {BirdEyeEditor} from "./BirdEyeEditor";
-import {groundCalibration,toBird} from "./atlasGeometry";
+import {farSideUp,groundCalibration,toBird} from "./atlasGeometry";
 import {groundOutline,groundStartBoundary,levelCalibration,rayMidpoint} from "./levelGround";
 import {validBoundary} from "./boundary";
 import {MarkLayer,PAD} from "./MarkLayer";
@@ -36,7 +36,9 @@ export function AtlasReview({jobId,sourceHash,data,review,onAccept,onQueued}:{jo
  // boundary (not the draft) turns the view, so it stays still while handles move.
  const base=accepted?.points??data.suggested_boundary;
  const level=useMemo(()=>levelCalibration(data,base),[data,base]),levelWide=useMemo(()=>levelCalibration(data,base,{wide:true}),[data,base]);
- const calibration=useMemo(()=>{if(cornersConfirmed&&corners){const c=groundCalibration(data,corners,null);if(c)return c;}if(level)return level;const c=groundCalibration(data,null,goals);return c&&c.kind==="goals"&&!goalDraft&&!accepted?.goal_posts&&data.birdseye?{...c,bounds:data.birdseye.bounds as [number,number,number,number]}:c;},[data,cornersConfirmed,corners,goals,goalDraft,accepted,level]);
+ // Corner and goal fits are turned far side up for display only (farSideUp), so confirming the
+ // corners does not flip the bird's-eye view.
+ const calibration=useMemo(()=>{if(cornersConfirmed&&corners){const c=groundCalibration(data,corners,null);if(c)return farSideUp(c);}if(level)return level;const c=groundCalibration(data,null,goals);if(!c)return null;return farSideUp(c.kind==="goals"&&!goalDraft&&!accepted?.goal_posts&&data.birdseye?{...c,bounds:data.birdseye.bounds as [number,number,number,number]}:c);},[data,cornersConfirmed,corners,goals,goalDraft,accepted,level]);
  const outline=(p:Corners)=>groundOutline(data,p);
  const edge=(a:[number,number],b:[number,number])=>[...groundOutline(data,[a,b]).slice(0,16),b];
  const grounded=calibration?.kind!=="camera"||toBird(data,calibration,points).every(p=>p.every(Number.isFinite));

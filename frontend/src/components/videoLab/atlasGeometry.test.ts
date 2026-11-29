@@ -1,6 +1,6 @@
 import {expect,it} from "vitest";
 import type {Panorama} from "./panorama";
-import {panoramaRay,rayPanorama,groundCalibration,toBird,fromBird} from "./atlasGeometry";
+import {panoramaRay,rayPanorama,groundCalibration,toBird,fromBird,farSideUp} from "./atlasGeometry";
 const data:Panorama={panorama_id:"a".repeat(64),source_sha256:"b".repeat(64),image:"pitch_atlas.jpg",width:2400,height:900,times:[0],cuts:[],frame_to_panorama:[[1,0,0,0,1,0,0,0,1]],frame_to_world:[[1,0,0,0,1,0,0,0,1]],projection:{kind:"cylindrical",origin:[-1,-.2],span:[2,1.2]},suggested_boundary:[],keyframe_times:[0]};
 it("round-trips left and right ends through the cylindrical projection",()=>{
  for(const p of [[.05,.7],[.95,.7],[.5,.5]] as [number,number][]){
@@ -37,4 +37,16 @@ it("keeps unrelated panorama vertices unchanged when a bird edit crosses a proje
  const edited=applyBirdEdit(wide,c,p,bird);
  expect(edited[0]).toEqual(p[0]);expect(edited[1]).toEqual(p[1]);expect(edited[3]).toEqual(p[3]);
  expect(edited[2]).not.toEqual(p[2]);
+});
+it("turns a corner fit far side up for display while edits still land where they were made",()=>{
+ const corners:[number,number][]=[[.05,.95],[.95,.95],[.8,.35],[.2,.35]];
+ const c=groundCalibration(data,corners,null)!,up=farSideUp(c);
+ const before=toBird(data,c,corners),after=toBird(data,up,corners);
+ // Near-left was at the top; now it is at the bottom, still on the left.
+ expect(before[0][1]).toBeLessThan(before[3][1]);expect(after[0][1]).toBeGreaterThan(after[3][1]);
+ for(let i=0;i<4;i++){expect(after[i][0]).toBeCloseTo(before[i][0]);expect(after[i][1]).toBeCloseTo(1-before[i][1]);}
+ const back=fromBird(data,up,after);
+ for(let i=0;i<4;i++){expect(back[i][0]).toBeCloseTo(corners[i][0]);expect(back[i][1]).toBeCloseTo(corners[i][1]);}
+ // The fit used for metres is untouched.
+ expect(groundCalibration(data,corners,null)!.matrix).toEqual(c.matrix);
 });
