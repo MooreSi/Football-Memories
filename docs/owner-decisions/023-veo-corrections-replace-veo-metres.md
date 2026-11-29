@@ -1,4 +1,4 @@
-# 022: On a whole-pitch Veo run, do your corners replace Veo's metres?
+# 023: On a whole-pitch Veo run, do your corners replace Veo's metres?
 
 **Status:** open
 **Raised by:** Video Lab session, 2026-11-29 (spec 910, pitch calibration on whole-pitch Veo runs)

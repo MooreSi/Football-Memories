@@ -66,7 +66,7 @@ fixed camera that sees the whole pitch.
 - Stitched-atlas runs (non-Veo, or Veo without Whole pitch): unchanged; their tests pass unmodified.
 
 ## Open
-- [Owner decision 022](../../owner-decisions/022-veo-corrections-replace-veo-metres.md): confirmed
+- [Owner decision 023](../../owner-decisions/023-veo-corrections-replace-veo-metres.md): confirmed
   corners replace Veo's metres (provisional default).
 - The whole-pitch picture is a wide strip (3.6:1), so handles are small at desktop width; a zoom
   for precise placement is a possible follow-up.

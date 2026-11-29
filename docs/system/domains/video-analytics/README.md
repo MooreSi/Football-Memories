@@ -648,7 +648,7 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - The still for the editor and bird's-eye is read in the browser from `panorama_view.mp4` (canvas,
   object URL); nothing is stored. A pitch calibration on these runs binds to
   `summary.veo_calibration.panorama_sha256` (gateway accepts it only with `veo_geometry.json`).
-- Corrections: confirmed corners or follow-cam marks replace Veo's metres (owner decision 022,
+- Corrections: confirmed corners or follow-cam marks replace Veo's metres (owner decision 023,
   provisional), for follow-cam people through the frame pose and for `pitch_tracks.json` (Veo's
   metres) through the same ray fit. Ball tracking and pitch-read analytics tags on these runs keep
   their spec 880 behaviour.

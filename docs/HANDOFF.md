@@ -10,14 +10,22 @@ for veo you can build the birds eye view from the panoramic view".
   contacts, corners, halfway, bird's-eye from a still of the view read in the browser), Playing area
   boundary and follow-cam pitch marks are back; camera-rebuild buttons hidden on these runs. Corners
   start on Veo's, goal contacts on Veo's goal lines. Confirmed corners or marks replace Veo's metres
-  for follow-cam and pitch-track people ([owner decision 022](owner-decisions/022-veo-corrections-replace-veo-metres.md), provisional);
+  for follow-cam and pitch-track people ([owner decision 023](owner-decisions/023-veo-corrections-replace-veo-metres.md), provisional);
   pitch size choice then shows. Ball and pitch-read tags on these runs unchanged.
 - Gateway (branch `codex/veo-pitch-review`, worktree `~/fm-gateway-910`): `put_review` accepts a
   pitch calibration bound to `summary.veo_calibration.panorama_sha256` when `veo_geometry.json`
   exists. Without it the hosted page cannot save the whole-pitch calibration (409).
 - Gotcha: the near touchline leaves the bottom of the view in front of Veo's camera; the halfway
   proposal's near end is pulled into the view. Details: [spec 910](todo/football-memories/910-veo-pitch-calibration.md).
-- Status: see the deploy line below.
+- DEPLOYED 29 Nov ~15:10: gateway main cbf7ebe as image `veo-pitch-cbf7ebe` (override
+  `~/fm-archive-gateway/images-veo-pitch.yaml`; origin, mounts and env unchanged, public page up; the
+  helper routes gave 503 for the first seconds after the restart, then 200). App main 2233fc2, built by
+  the updater as `latest` ad425fa (a docs commit on top), admin alone moved with `_move` from 7e3cead
+  (capture idle): web/backend/capture on ad425fa, health ok, bundle has the Veo calibration.
+  Verified: frontend 1326 passed, typecheck, build; backend 928 (SQLite and Postgres 17, throwaway
+  container), ruff, format, mypy, alembic no drift (unchanged); gateway 611 passed, ruff, format,
+  mypy. Not looked at signed in on the hosted page. Renumbered my decision to 023 (another session
+  took 022 at the same minute).
 
 ## Whole-pitch Veo runs in Video Lab (spec 880) and match moments (spec 900); DEPLOYED (29 November 2026)
 
