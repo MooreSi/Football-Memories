@@ -35,7 +35,9 @@
   answered "Yes, add them"): a refresh records each match's angle names. Video Lab lists matches
   with ExtraWideTactical outside U11 2026/27 in a "Hudl · extra-wide angle" group. A library
   needs one refresh after the update to fill in angles: Refresh in Connections, or
-  automatically when the list is over 6 hours old.
+  automatically when the list is over 6 hours old. RELEASED: main 33d683f, live in admin from
+  9d45430 (a later main build that contains it, moved by admin's auto-update). Capture has
+  `library_angles`, the web bundle has the group, health ok.
 - RELEASED: the updater built de25248 as latest at 16:41 UTC. Admin's own auto-update round
   moved it before any `_move` (admin has auto-update on): web, backend and capture on de25248,
   health ok, `_angles` loads in the capture container. Families take it themselves. The helper

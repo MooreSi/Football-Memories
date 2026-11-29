@@ -34,7 +34,7 @@ Boldmere both "follow-cam only" with the note and no toggle; the four published 
 | `hudl_browser/_angles.py`, reuse rules in `_account.py` and `_batch.py`, `angle` in info.json | done, 9 tests |
 | Real-account check (two Fulham windows, ExtraWideTactical) | done |
 | Release: updater built de25248; admin's auto-update moved it (health ok); families on their own | done |
-| Video Lab list for wide-angle matches outside U11 2026/27 (owner decision 024: yes) | done, 5 tests; release below |
+| Video Lab list for wide-angle matches outside U11 2026/27 (owner decision 024: yes) | done, 5 tests; released (admin on 9d45430) |
 
 ## Whole-pitch frame-rate check fixed (worker 3ba9b5e); DEPLOYED both Macs (29 November 2026)
 
