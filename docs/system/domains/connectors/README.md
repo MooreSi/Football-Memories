@@ -526,9 +526,28 @@ Two runs, guard on, nothing written to the catalogue:
   "ExtraWideTactical". There is no Panoramic. The capture path takes whichever angle the player
   loads by default, so the Fulham match's second angle has never been captured.
 
+**The Fulham match's two angles (owner request, same day).** One sign-in, guard on, frame grabs
+of the video element only. The match is tagged, so it opened in the classic player.
+- The player shows a "Switch Angle" control (a `div` with that `aria-label`, icon `IconAngle1`)
+  only on multi-angle videos. It opens a box of angle names (`p` with class `angleBoxLabel…`).
+  Choosing one loads a second HLS master. Switching sent no mutation; only the usual telemetry
+  was blocked.
+- Both masters top out at 1920x1080: HEVC (`hvc1.1.2.L120`, 3.5 Mbit/s for Tactical and
+  3.1 Mbit/s for ExtraWideTactical), then AVC at 1080p, 720p and 540p.
+- **Tactical** (the default) is the usual Focus follow-cam: it pans and zooms from a wide
+  view of the halfway area to a tight shot of a few players within 8 s.
+- **ExtraWideTactical** is a much wider view from a high camera at the halfway line. It
+  shows from beyond halfway to one goal, so roughly half the pitch or more. It still follows
+  play: across three grabs 4 s apart it panned to the right-hand goal and back (the halfway
+  line moved about 45 px of 951). It did not zoom. A grey wedge masks the ground under the
+  camera. Both goals never showed at once, so it is not a panorama. A near-constant zoom and
+  small pans would make it far easier to stitch and calibrate than Tactical.
+- The capture path keeps the first master the player loads, so it would take Tactical here.
+  Capturing ExtraWideTactical would need the helper to switch angle first. Not built; a
+  `/safe-change` area.
+
 So no panoramic reaches this account. Whole-pitch work on Hudl footage still goes through the
-stitched panorama (spec 680). The one exception to look at is the Fulham match's
-ExtraWideTactical angle.
+stitched panorama (spec 680).
 
 ## Veo (spec 250, D-035)
 
