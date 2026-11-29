@@ -450,6 +450,34 @@ case); the batch exporter compares codes the same way. `MatchCache.read` and the
 files on disk stay verbatim (an existing test pins it), so the merge can be
 changed without touching the cache. Moment ids are unchanged.
 
+## Hudl angles: no panorama on the owner's account (check 2026-11-29)
+
+Owner question: does Hudl offer a whole-pitch view like Veo's panorama? Hudl's public pages
+say only Hudl Focus (the fixed, self-steering camera) records more than one angle. For soccer
+these are "Tactical" (follows play) and "Panoramic" (a 180-degree view of the whole surface).
+Focus Outdoor adds "extra wide tactical" plus static angles of each half. Hudl publishes no
+resolution and no lens calibration for them, so a Hudl panorama would still need fitting,
+unlike Veo's `camera_alignment` file.
+
+Read-only check, owner approved: one headless Keychain sign-in, one U10 home match (8 Nov
+2026, Pitch One) opened twice (watch page, then Sportscode view). Nothing was clicked except
+Pause and nothing was downloaded.
+- One HLS master only: 1280x720 at ~6.0 Mbit/s and 960x540. Other matches serve 1080p, so the
+  top rendition varies by match. The decoded video is 1280x720, from a high corner camera
+  over an indoor pitch.
+- The player (THEOplayer 6.8.0 in Hudl's Sportscode view) has no angle control. Its controls
+  are play/pause, mute, subtitles, language, settings (quality, speed), fullscreen, share and
+  related content. Four of its five `<video>` elements are empty (no source, 0x0).
+- None of the page's JSON (GraphQL `GetOwnTeamInfo`, `GetGroupStorageUsage` and the tagging
+  payloads) has an angle, camera or panoramic field.
+- Only 1 of the 296 cached library titles names an angle: a first-team match titled
+  "(Tactical)". The academy matches name pitches ("Pitch One/Two"), not angles.
+
+Not checked: the "Open in New Experience" player (opening it may switch an account
+preference, so it was left alone) and other matches. For this match no second angle reaches
+this account through the watch page. Until a match shows one, whole-pitch work on Hudl footage
+still goes through the stitched panorama (spec 680).
+
 ## Veo (spec 250, D-035)
 
 Learned from a read-only look at the owner's account (owner signed in, 2026-11-13):

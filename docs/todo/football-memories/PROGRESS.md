@@ -2655,6 +2655,16 @@ backups/integrity are implemented above; remaining tasks are in brief section 26
 
 ## Verification log (newest first)
 
+### 2026-11-29: Hudl angle check, read-only (docs only)
+
+- Owner-approved manual check: one headless Keychain sign-in, one U10 match opened (watch page,
+  then Sportscode view). Clicked only Pause, downloaded nothing, changed nothing on Hudl. A
+  one-off script outside the repo printed counts, resolutions and key names only: no URLs,
+  cookies or tokens. Its two screenshots showed the tag timeline's player names, so they were
+  deleted and not committed.
+- Result: one HLS master (1280x720, 960x540), no angle control, no angle fields in the data.
+  Details are in the connectors README under "Hudl angles". No code changed, so no suites were run.
+
 ### 2026-11-29: Bird's-eye far side up (main 6624959)
 
 - Frontend: branch 225 files / 1269 pass; main worktree 227 files / 1284 pass, typecheck, build.
