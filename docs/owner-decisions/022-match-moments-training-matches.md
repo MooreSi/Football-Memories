@@ -26,6 +26,11 @@ more of your Veo matches to train on, and which ones?
 ## Provisional default in use
 Leamington only: no more Veo reads for training until you answer.
 
+Asked again in the session on 29 Nov (~16:45) with three choices (3 RCW matches: TFA Lions,
+Kidderminster CG, SBITC Eagles; all 17; Leamington only). The reply was "No preference": not taken
+as a yes for reading from the Veo account, so the default stands. A plain "yes, <which matches>"
+below (or in a session) starts it.
+
 ## What changes if the answer differs
 "Yes, these matches": their renders are saved to a new folder (never the library), each is
 analysed as whole-pitch windows, the model is retrained on all of them, and each match is also
