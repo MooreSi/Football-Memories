@@ -196,6 +196,13 @@ Causes found and fixed on the way (tests seen failing first):
   tuning and pooled lines used that; fixed (matches kept apart), thresholds re-tuned, v4 retrained.
   Per-match numbers were never affected.
 
+Tried on v5's code and not kept (leave one match out, three away matches, kind / team; v5 itself
+0.58 / 0.55 with six seeds, 0.58 / 0.56 with three; seed noise about 0.02-0.03): four randomised
+copies instead of two 0.56 / 0.53; 96 GRU units 0.56 / 0.51 (on v4-era code); 500 epochs 0.59 /
+0.56; a lower shot threshold before end-line outs +0.005; kits matched by hue instead of colour
+distance (low sun) 0.57 / 0.41, because whole windows' ends flipped again. Timing against Veo has
+no bias (median offset within a second for every kind).
+
 Model v5 (`models/match-moments-v5`, worker 8bb941a): v4's training on v5's code; thresholds tuned on
 all four matches' unseen predictions: kick-off 0.8, shot 0.8, goal 0.3, out of play 0.65, goal kick,
 corner, throw-in 0.9. Rollback to v4: worker 5349681 with `models/match-moments-v4` and
