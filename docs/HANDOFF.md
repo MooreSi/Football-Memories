@@ -38,6 +38,12 @@ Full account, numbers and what was ruled out: [spec 930](todo/football-memories/
   preparation (tracklets cut where the person changes, joined where it is one person);
   `KalmanTracker` for whole-pitch people. Code digest 65e5a07a... on both, heartbeat local and
   remote ready. MacBook backups `src.bf2db20`, `src.6a45432`.
+- Ball model v3 (30 November): retrained on 6,052 ball labels mined from 8 of the owner's matches
+  (path-confirmed moving balls), 7.4 h on the mini. Held-out matches at the live setting: frames
+  with the match ball 39/18/28 -> 41/18/27, false balls 25/12/3 -> 27/10/4. Not clearly better, so
+  NOT deployed; ball v2 stays live. Weights and data kept in `~/Football-Ball-Model` (outside git:
+  `runs/ball-v3`, `export/ball-v3-1920`, `datasets/ours-v2`, `tools/mine_dense.py`,
+  `mine_tracks.py`, `train3.py`). Self-mined labels teach the model what it already finds.
 - Gateway `people-394580e` (main 394580e, override `~/fm-archive-gateway/images-people.yaml`):
   serves `identities.json`, reviews may carry `label_moments`. Same origin and mounts, sign-in page 200.
 - App main: the lab decides teams per person (`identityLayer.ts`); a label made on the video keeps

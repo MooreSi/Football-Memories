@@ -3368,3 +3368,5 @@ No source changes or additional test run were needed after the green checkpoint.
 2026-11-29 spec930 Part C deployed: worker 4f81338 both Macs (digest 65e5a07a...), KalmanTracker for whole-pitch people (TFA Lions real run: pitch tracks 548 -> 145, >=60 s share 29% -> 61%); lab joins follow-cam people through pitch tracks (person followed >=60 s: 13% -> 41% of follow-cam detections) and marks people beyond the lines sideline. Ball spare rule tried and reverted (dropped real sightings).
 
 2026-11-29 spec930 follow-cam sideline with no labels: far-touchline stillness (8 s, 4 m) per person; NL vs Boldmere 3,383 detections sideline with zero labels, 0 of 24 labelled players flagged, no change with labels. Frontend 1363 (one LabPermissions test timed out once under training load; 3/3 alone, with and without the change).
+
+2026-11-30 spec930 Part D ball v3: self-trained on 6,052 mined ball labels from 8 matches (7.4 h); held-out at live setting match-ball frames 39/18/28 -> 41/18/27, false 25/12/3 -> 27/10/4; not clearly better, NOT deployed, ball v2 stays. Docs only.

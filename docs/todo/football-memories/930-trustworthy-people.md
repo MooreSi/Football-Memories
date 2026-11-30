@@ -1,6 +1,6 @@
 # 930: People you can trust: identities, teams, sideline, ball
 
-**Status:** In progress (29 November 2026)
+**Status:** Parts A, B, C deployed; Part D (ball) tried twice, not shipped (30 November 2026)
 **Sensitive:** no (worker analysis, gateway file list, Video Lab decisions; no account, credential or library change)
 
 ## Owner request (29 November 2026)
@@ -144,6 +144,21 @@ identity length, ball shown on the match ball.
 - The limit is unchanged from 28 November: the detector finds the match ball in too few frames
   for a path rule to rescue. Next step is ball training data from the owner's footage (the
   Training tab's ball labels) and the panorama's ball on whole-pitch runs.
+
+### Part D, ball model v3: trained, not deployed (30 November 2026)
+- Training data mined from the owner's own footage with no hand labelling: the live ball model run
+  at a low threshold on every second frame of 11 clips from 8 matches, candidates chained through
+  camera motion, and only chains that move (40 px of ground within half a second, at least two
+  confident sightings) kept: 546 chains, 6,326 tiles, 6,052 ball labels, 2,359 of them faint ones
+  the live model would not have shown. The three scoring matches were left out.
+- Ball v2 fine-tuned on that plus the earlier sets (2 passes, 7.4 hours on the mini).
+- Held-out frames (RCW v CG 60, Stoke 31, Wolves 60), v2 -> v3, frames in which the match ball is
+  found / false balls. At the live setting (0.40): 39 -> 41 / 25 -> 27; 18 -> 18 / 12 -> 10;
+  28 -> 27 / 3 -> 4. At 0.25: 42 -> 42 / 38 -> 31; 19 -> 19 / 25 -> 21; 33 -> 30 / 8 -> 8, with
+  15 new candidates not looked at; if every one were the match ball the best case is 44, 20, 32.
+- Not clearly better on matches it has not seen, so it is not deployed and ball v2 stays live.
+  Reading: labels mined from what the model already half-finds teach it little; the frames it
+  misses (ball against legs, in the air, far side) need labels from a person or a stronger teacher.
 
 ### Not built yet
 - Ball (see Part D). Sideline people with no label on follow-cam-only runs (the look-alike
