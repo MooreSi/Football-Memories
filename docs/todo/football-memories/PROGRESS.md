@@ -1,3 +1,20 @@
+## Match moments v5 (kick-off line-ups, still spectators); DEPLOYED both Macs (30 November 2026, 11:53)
+
+| Task | Status |
+|---|---|
+| Team labels per window: 19 of 23 about 95% right, 4 reversed = the 4 wrong ends | done |
+| Kick-off line-ups decide the end (worker 0f82a31) | done, test seen failing first |
+| Still people by a touchline are spectators (worker 8bb941a) | done, test seen failing first |
+| v5 trained on all four matches and deployed (worker main 8bb941a) | done |
+
+Verification: worker full suite exit 0 on 8bb941a; ruff clean. Ends right in 23 of 23 windows
+(v4's code 19). Leave one match out, thresholds tuned on the other matches, kind / team: three away
+0.58 / 0.56 (v4 0.55 / 0.42), all four 0.60 / 0.58. Tried and not kept: a lower shot threshold
+before end-line outs (+0.005, noise). Deploy: coordinator detached at 8bb941a, plist backup
+`models/worker-before-moments-v5.plist`, MacBook backup `src.5349681` + match_moments.py, code
+digest 91a9da11... on both, local and remote ready at 11:53, v5 loads under the coordinator code.
+Not checked: a new whole-pitch job end to end with v5.
+
 ## Match moments v4 (four RCW matches, decision 022); DEPLOYED both Macs (30 November 2026)
 
 | Task | Status |

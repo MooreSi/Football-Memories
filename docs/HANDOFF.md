@@ -1,4 +1,15 @@
-## Match moments v4 on four RCW matches (decision 022): DEPLOYED (30 November 2026)
+## Match moments v5 on four RCW matches (decision 022): DEPLOYED (30 November 2026, 11:53)
+
+- v5 (worker main 8bb941a, `models/match-moments-v5`) replaced v4 the same morning: kick-off
+  line-ups decide which end a team defends (SBITC's low sun reversed two windows' teams) and still
+  spectators by a touchline are left out (Kidderminster's parents). Ends right in 23 of 23 windows.
+  Three away matches unseen 0.58 kind / 0.56 team (v4 0.55 / 0.42, v3 0.39 / 0.24). Rollback to v4:
+  5349681 + v4 + `models/worker-before-moments-v5.plist`. Digest 91a9da11... on both Macs.
+- In progress: 10-per-second ball for the other three matches' windows (scratch
+  `runtime/align-<match>-dense`, `dense_windows.py`), to train on as v2 did on Leamington; and a
+  training-settings check (seeds, randomised copies, width, epochs). The v4 notes below still hold.
+
+### v4 (superseded the same day)
 
 Full account and numbers: [spec 900](todo/football-memories/900-match-moments.md) "Four RCW matches".
 - Veo reads done (read only, scratch, no addresses kept): TFA Lions, Kidderminster CG, SBITC Eagles

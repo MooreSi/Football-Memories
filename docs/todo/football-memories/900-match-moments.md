@@ -3,14 +3,14 @@
 **Status:** Shipped to admin 29 November 2026 with spec 880's Video Lab part (owner: "start the
 Video Lab part and deploy it"); model v3 deployed the same day (worker bf2db20 on both Macs,
 `--moments-model models/match-moments-v3`), gateway match-moments-7957037, app released to admin.
-**Model v4 deployed 30 November 2026** (worker main 5349681 on both Macs, `--moments-model
-models/match-moments-v4`): trained on four RCW matches (decision 022); on the three matches v3 never
-saw, F1 0.39 -> 0.55 on kind and 0.24 -> 0.42 with team, each match scored unseen. See "Four RCW
-matches" below.
+**Model v5 deployed 30 November 2026, 11:53** (worker main 8bb941a on both Macs, `--moments-model
+models/match-moments-v5`): trained on four RCW matches (decision 022); on the three away matches,
+each scored unseen, F1 0.58 on kind and 0.56 with team (v3 0.39 / 0.24, v4 0.55 / 0.42). v4 was
+live from 11:12 the same day. See "Four RCW matches" below.
 Owner goal: "run an analysis on the new code, use RCW vs
 Leamington ... complete once the app's analytics moments align with Veo's moments ... keep going
 until your model is developed and training/weights aligns with this."
-Code: worker main 5349681 (v3 was bf2db20), gateway main 7957037, app main (codex/match-moments-lab merged).
+Code: worker main 8bb941a (v4 5349681, v3 bf2db20), gateway main 7957037, app main (codex/match-moments-lab merged).
 Every new whole-pitch run on the mini gets `match_moments.json`; Remote runs do not.
 **Sensitive:** v1-v3 used the Leamington renders spec 870 saved on 28 Nov. v4's three further
 matches were read from Veo read only into a scratch folder, never the library, on the owner's "Yes,
@@ -105,6 +105,8 @@ kit; otherwise from the kit taught in the lab; with none, no team.
 | v3 on three whole unseen RCW matches (TFA Lions, Kidderminster CG, SBITC Eagles), live code | 0.39 | 0.24 |
 | v4's method on the same three, each unseen (trained on the other three, thresholds tuned on them) | **0.55** | **0.42** |
 | v4's method, all four matches each unseen | 0.57 | 0.48 |
+| + kick-off line-ups decide the ends; still spectators by a touchline left out (v5), three away | **0.58** | **0.56** |
+| v5's method, all four matches each unseen | 0.60 | 0.58 |
 
 The last two rows' rules were refined after looking at these same held-out errors (general
 football logic: play stops after a goal), so they lean slightly optimistic.
@@ -164,6 +166,11 @@ Veo's team events). Scored as before: Veo's team events, main kinds, 3 s, one to
 | same, thresholds tuned on the other three's unseen predictions | 0.61 / 0.59 | 0.48 / 0.45 | 0.55 / 0.40 | 0.61 / 0.41 | **0.55 / 0.42** |
 | v4 through the live path, in training (not a test) | 0.80 / 0.77 | 0.62 / 0.60 | 0.69 / 0.53 | 0.74 / 0.51 | |
 
+v5 (same day): kick-off line-ups decide the ends and people standing still by a touchline are
+left out; ends right in 23 of 23 windows (v4's code 19). Unseen, kind / team: Leamington 0.66 /
+0.64, TFA 0.51 / 0.49, Kidderminster 0.60 / 0.58, SBITC 0.64 / 0.60 (three away 0.58 / 0.56, all
+four 0.60 / 0.58). Through the live path, in training: 0.75, 0.63, 0.65, 0.69 with team.
+
 Every match gains on both scores, Kidderminster most. All four unseen pooled: 0.57 / 0.48. Decoding
 as the live worker does (no half times) changes these by 0.005 at most.
 Causes found and fixed on the way (tests seen failing first):
@@ -174,12 +181,25 @@ Causes found and fixed on the way (tests seen failing first):
   4.2-4.9 m elsewhere), so every Veo metre was about half size; its pink keeper took the second kit;
   parents on the far touchline stood inside Veo's pitch. `veo_scale` makes it 78 x 51 m (player and
   ball speeds then match TFA's).
+- Low sun (SBITC, second half): RCW's amber read lime in the sunlit half (a keeper's colour,
+  counted with the other side) and SBITC's sky blue white, so the goal-side vote put us at the
+  wrong end of two windows and every team there came out reversed. A kick-off line-up (our players
+  in one half, the rest in the other, Veo's camera on the centre) now decides when a window has
+  one: its sign was right in all 12 windows that had one.
+- Parents standing still 1 to 7 m inside Veo's far touchline (Kidderminster, 3 to 7 a window)
+  counted as the other side; a person within 8 m of a touchline and within 4 m of one spot for 90%
+  of a minute or more is now a spectator. That fixed the last wrong end.
 - With no taught kit (every live run) the first kit was the other team in 8 of 23 windows; v4's
   inputs are not symmetric, so `spot` now orders the kits by the model's training colour.
 - Found in the scoring itself: pooling several matches' events let a moment of one match pair with
   Veo's moment at the same second of another (all share the source clock). The first threshold
   tuning and pooled lines used that; fixed (matches kept apart), thresholds re-tuned, v4 retrained.
   Per-match numbers were never affected.
+
+Model v5 (`models/match-moments-v5`, worker 8bb941a): v4's training on v5's code; thresholds tuned on
+all four matches' unseen predictions: kick-off 0.8, shot 0.8, goal 0.3, out of play 0.65, goal kick,
+corner, throw-in 0.9. Rollback to v4: worker 5349681 with `models/match-moments-v4` and
+`models/worker-before-moments-v5.plist`.
 
 Model v4 (`~/Football Video Analytics/models/match-moments-v4`, outside Git, worker 5349681): six
 GRUs of 64 units on all 23 windows of the four matches, Leamington also with its 10/s ball, 2

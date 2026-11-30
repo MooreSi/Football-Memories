@@ -656,6 +656,11 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   no taught kit, and 2-means put the other team first in 8 of 23 windows: kits are ordered by the
   model's training colour (RCW yellow). (6) Matches share the source clock: pool scores across
   matches only after moving each onto its own stretch of time.
+- v5 (same day): (7) low sun splits one kit in two (SBITC: RCW's amber lime in the sun, their sky
+  blue white), so kit votes near the goals can reverse a window's ends; a kick-off line-up (each
+  team in its own half, Veo's camera on the centre) is the plainest end signal and was right in
+  all 12 windows that had one. (8) Spectators also stand several metres inside Veo's touchline:
+  standing still near a touchline for a minute marks them. Ends then right in 23 of 23 windows.
 
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 
