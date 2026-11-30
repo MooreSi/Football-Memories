@@ -1,5 +1,15 @@
 ## Match moments v5 on four RCW matches (decision 022): DEPLOYED (30 November 2026, 11:53)
 
+- IN PROGRESS (30 Nov evening, owner answered decision 025 "yes"): the 14 other cached Veo matches
+  with team events (6 RCW, 8 NL) are being read (read only, `fetch_matches.py` in the session
+  scratch: spec 870 `save_sources` picked by Veo id) into `runtime/train-moments-sources/<name>`
+  two at a time, and analysed as whole-pitch windows in `runtime/train-moments-<name>` by two
+  lanes (mini local, MacBook remote; `lane.sh`, `run_match_windows2.py`, worker 8bb941a code). Each
+  match's scratch renders are deleted once its windows are complete. Worker branch
+  `codex/moments-centred` (per-window centring of five inputs, +0.01 kind / +0.02 team unseen
+  on two seed sets, tests seen failing first, suite green) is not deployed yet: it ships with the
+  model retrained on all matches if that scores better unseen.
+
 - v5 (worker main 8bb941a, `models/match-moments-v5`) replaced v4 the same morning: kick-off
   line-ups decide which end a team defends (SBITC's low sun reversed two windows' teams) and still
   spectators by a touchline are left out (Kidderminster's parents). Ends right in 23 of 23 windows.

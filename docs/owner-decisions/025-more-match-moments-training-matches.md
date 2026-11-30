@@ -1,6 +1,6 @@
 # 025: May the match moments model train on more of your Veo matches?
 
-**Status:** open
+**Status:** answered 2026-11-30
 **Raised by:** spec 900 (match moments aligned with Veo's events), 2026-11-30
 
 ## The question
@@ -34,4 +34,7 @@ stays live.
 library), each analysed as whole-pitch windows, each scored unseen (trained on the others), and the
 model retrained on all of them. It is deployed only if it scores better unseen, as v4 and v5 were.
 
-ANSWER:
+ANSWER: 2026-11-30 (evening, in the session): "Yes you can read other Veo matches and longer
+matches as well, do what is needed to improve the training model". Taken as: every cached Veo match
+with team events may be read (read only: whole-pitch render, follow-cam, calibration, camera path,
+into the scratch training folder, never the library) and trained on. Nothing on Veo changes.
