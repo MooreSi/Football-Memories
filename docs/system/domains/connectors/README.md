@@ -56,6 +56,10 @@ the match would not load remotely. The stream route now answers a single `bytes=
 (`Accept-Ranges: bytes`, 416 past the end), and the worker keeps the open stream's last
 `SEGMENT_MEMORY` (12) segments in memory, so a repeat or a range costs no Hudl request (one
 request per recent segment, never more; cleared with each new stream and on close).
+The local segment addresses carry no extension and went out as `application/octet-stream`;
+hls.js sniffs the bytes, Apple's players do not, and an iPhone fetched one fMP4 segment twice a
+second without playing it. Segments now say what they are from their first bytes
+(`segment_type`: MP4 boxes `video/mp4`, MPEG-TS sync bytes `video/mp2t`).
 
 The modern library renders cards from GraphQL VideoItem nodes, so DOM anchors
 alone can miss matches. Observe successful normal UI responses and extract

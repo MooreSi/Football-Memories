@@ -50,6 +50,17 @@ from ._timing import recorded_duration
 # 30 Nov 2026); each ask was a new Hudl fetch queued on the one worker. Kept: one Hudl request per
 # recent segment, never more. About 3-8 MB a segment at the highest quality.
 SEGMENT_MEMORY = 12
+MP4_BOXES = {b"ftyp", b"styp", b"moof", b"moov", b"sidx", b"emsg", b"prft"}
+
+
+def segment_type(body: bytes) -> str:
+    """What a stream segment is, from its first bytes. The local segment addresses carry no
+    extension, so Apple's players need it said: hls.js sniffs the bytes, Safari and iOS do not."""
+    if body[4:8] in MP4_BOXES:
+        return "video/mp4"
+    if body[:1] == b"\x47" and (len(body) <= 188 or body[188:189] == b"\x47"):
+        return "video/mp2t"
+    return "application/octet-stream"
 
 
 class BrowserConnection:
@@ -692,7 +703,7 @@ class BrowserConnection:
     def resource(self, stream: str, asset: str) -> tuple[bytes, str]:
         remembered = self._remembered(stream, asset)
         if remembered is not None:  # no queue behind other work, no Hudl request
-            return remembered, "application/octet-stream"
+            return remembered, segment_type(remembered)
         return self._executor.submit(self._resource, stream, asset).result(timeout=90)
 
     def _remembered(self, stream: str, asset: str) -> bytes | None:
@@ -714,14 +725,14 @@ class BrowserConnection:
             raise CaptureError("Unknown stream resource.")
         remembered = self._remembered(stream, asset)  # a duplicate queued behind the first fetch
         if remembered is not None:
-            return remembered, "application/octet-stream"
+            return remembered, segment_type(remembered)
         body = fetch_media(self._context, self._assets[asset])
         with self._segments_lock:
             self._segments = {k: v for k, v in self._segments.items() if k[0] == stream}
             self._segments[(stream, asset)] = body
             while len(self._segments) > SEGMENT_MEMORY:
                 del self._segments[next(iter(self._segments))]
-        return body, "application/octet-stream"
+        return body, segment_type(body)
 
     def _download(self, identity: str) -> Path:
         observation = self._observe(identity, False)

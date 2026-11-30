@@ -237,3 +237,39 @@ def test_stream_segment_memory_keeps_only_recent_segments_of_the_open_stream(
             connection.resource("current-stream", str(n - 1))
         assert fetch.call_count == n + 1, "an old stream's memory is never served"
     connection._executor.shutdown()
+
+
+def test_stream_segments_say_what_they_are_so_apple_players_can_decode_them(
+    tmp_path: Path,
+) -> None:
+    # The local segment addresses have no extension and every segment went out as
+    # application/octet-stream: hls.js sniffs the bytes, Safari and iOS do not, and an iPhone
+    # fetched one segment twice a second without ever playing it (30 Nov 2026).
+    from unittest.mock import MagicMock
+
+    from app.connectors.hudl_browser import BrowserConnection
+
+    init = b"\x00\x00\x00\x18ftypiso6" + bytes(16)
+    fragment = b"\x00\x00\x00\x10moof" + bytes(32)
+    segment_index = b"\x00\x00\x00\x10styp" + bytes(32)
+    transport = (b"\x47" + bytes(187)) * 3
+    unknown = b"not a video"
+    bodies = {"0": init, "1": fragment, "2": segment_index, "3": transport, "4": unknown}
+    connection = BrowserConnection(MagicMock(), MagicMock(), tmp_path)
+    connection._stream_id = "current-stream"
+    connection._assets = {k: f"https://video.hudl.com/{k}" for k in bodies}
+    with patch(
+        "app.connectors.hudl_browser._account.fetch_media",
+        side_effect=lambda _c, url: bodies[url.rsplit("/", 1)[1]],
+    ):
+        kinds = {k: connection.resource("current-stream", k)[1] for k in bodies}
+        again = connection.resource("current-stream", "1")[1]  # from memory: same type
+    assert kinds == {
+        "0": "video/mp4",
+        "1": "video/mp4",
+        "2": "video/mp4",
+        "3": "video/mp2t",
+        "4": "application/octet-stream",
+    }
+    assert again == "video/mp4"
+    connection._executor.shutdown()
