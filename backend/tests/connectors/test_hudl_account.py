@@ -163,6 +163,52 @@ def test_prepared_stream_playlist_contains_only_local_opaque_resources(tmp_path:
     connection._executor.shutdown()
 
 
+def test_a_stream_whose_codecs_hudl_named_is_served_behind_a_master_playlist_naming_them(
+    tmp_path: Path,
+) -> None:
+    """iOS decides what it can decode from the master playlist; a bare HEVC media playlist
+    left an iPhone fetching its first segment again and again (30 Nov 2026)."""
+    from unittest.mock import MagicMock
+
+    from app.connectors.hudl_browser import BrowserConnection
+
+    connection = BrowserConnection(MagicMock(), MagicMock(), tmp_path)
+    observation = MagicMock()
+    observation.master.return_value = "https://video.hudl.com/master.m3u8?token=FAKE_SECRET"
+    master = (
+        b"#EXTM3U\n"
+        b'#EXT-X-STREAM-INF:BANDWIDTH=6005952,RESOLUTION=1920x1080,CODECS="hvc1.1.6.L150,mp4a.40.2"\n'
+        b"child.m3u8?token=FAKE_SECRET\n"
+    )
+    media = (
+        b'#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXT-X-MAP:URI="init.mp4"\n'
+        b"#EXTINF:4,\npart.m4s\n#EXT-X-ENDLIST\n"
+    )
+    with (
+        patch.object(connection, "_observe", return_value=observation),
+        patch("app.connectors.hudl_browser._account.fetch_media", side_effect=[master, media]),
+    ):
+        connection._prepare_stream("synthetic-a")
+    stream = connection._stream_id
+    top, kind = connection._resource(stream, "playlist.m3u8")
+    assert kind == "application/vnd.apple.mpegurl"
+    assert top.decode().splitlines() == [
+        "#EXTM3U",
+        '#EXT-X-STREAM-INF:BANDWIDTH=6005952,RESOLUTION=1920x1080,CODECS="hvc1.1.6.L150,mp4a.40.2"',
+        "media.m3u8",
+    ]
+    media_playlist, kind = connection._resource(stream, "media.m3u8")
+    assert kind == "application/vnd.apple.mpegurl"
+    assert f"/stream/{stream}/0".encode() in media_playlist
+    assert f"/stream/{stream}/1".encode() in media_playlist
+    for served in (top, media_playlist):
+        assert b"hudl.com" not in served
+        assert b"FAKE_SECRET" not in served
+    with pytest.raises(CaptureError):
+        connection._resource("previous-stream", "media.m3u8")
+    connection._executor.shutdown()
+
+
 def test_app_host_match_links_use_canonical_watch_url() -> None:
     assert extract_matches(
         [{"href": "https://app.hudl.com/watch/video/synthetic-a", "text": "Team A vs B"}]

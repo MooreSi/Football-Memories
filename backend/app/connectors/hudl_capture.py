@@ -48,6 +48,27 @@ class Manifest:
     duration_s: float = 0
     height: int = 0
     bandwidth: int = 0
+    # The chosen rendition's own CODECS and RESOLUTION from Hudl's master, kept so the local
+    # stream can name them to Apple's players ("" when Hudl named none or a value was not plain).
+    codecs: str = ""
+    resolution: str = ""
+
+
+CODECS = re.compile(r"[A-Za-z0-9.]+(,[A-Za-z0-9.]+)*")
+RESOLUTION = re.compile(r"[0-9]{1,5}x[0-9]{1,5}")
+
+
+def master_playlist(manifest: Manifest, media: str) -> bytes:
+    """A one-rendition master playlist in front of the local media playlist. Apple's players
+    decide what they can decode from a master's CODECS; given a bare HEVC media playlist an
+    iPhone fetched its first segment over and over and never played (30 Nov 2026). Empty when
+    the codecs are unknown, so the media playlist is served on its own as before."""
+    if not manifest.codecs or manifest.bandwidth <= 0:
+        return b""
+    resolution = f",RESOLUTION={manifest.resolution}" if manifest.resolution else ""
+    attributes = f'BANDWIDTH={manifest.bandwidth}{resolution},CODECS="{manifest.codecs}"'
+    line = f"#EXT-X-STREAM-INF:{attributes}"
+    return f"#EXTM3U\n{line}\n{media}\n".encode()
 
 
 def clip_tag_padding(
@@ -208,7 +229,7 @@ def parse_manifest(text: str, base_url: str, *, max_height: int) -> Manifest:
             raise CaptureError("This video is encrypted; capture stopped.")
         if line.startswith("#EXT-X-MEDIA:") and "URI=" in line:
             raise CaptureError("Separate audio/video playlists are unsupported.")
-    variants: list[tuple[int, int, str]] = []
+    variants: list[tuple[int, int, str, str, str]] = []
     for index, line in enumerate(lines):
         if line.startswith("#EXT-X-STREAM-INF:"):
             attrs = _attributes(line)
@@ -221,13 +242,29 @@ def parse_manifest(text: str, base_url: str, *, max_height: int) -> Manifest:
                 address = media_url(urljoin(base_url, uri))
             except (ValueError, IndexError, KeyError):
                 raise CaptureError("This video rendition description is unsupported.") from None
+            codecs = attrs.get("CODECS", "").strip('"')
+            resolution = attrs["RESOLUTION"].strip('"')
             if height <= max_height:
-                variants.append((height, bandwidth, address))
+                variants.append(
+                    (
+                        height,
+                        bandwidth,
+                        address,
+                        codecs if CODECS.fullmatch(codecs) else "",
+                        resolution if RESOLUTION.fullmatch(resolution) else "",
+                    )
+                )
     if any(line.startswith("#EXT-X-STREAM-INF:") for line in lines):
         if not variants:
             raise CaptureError("No video rendition meets the chosen maximum height.")
-        height, bandwidth, address = max(variants)
-        return Manifest(variant_url=address, height=height, bandwidth=bandwidth)
+        height, bandwidth, address, codecs, resolution = max(variants)
+        return Manifest(
+            variant_url=address,
+            height=height,
+            bandwidth=bandwidth,
+            codecs=codecs,
+            resolution=resolution,
+        )
     if "#EXT-X-ENDLIST" not in lines:
         raise CaptureError("Only complete recorded matches can be captured.")
     resources: list[str] = []

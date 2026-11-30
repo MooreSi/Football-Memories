@@ -100,6 +100,34 @@ def test_master_selects_highest_rendition_within_explicit_height_limit() -> None
     assert "FAKE_SECRET" not in repr(parsed)
 
 
+def test_master_keeps_the_chosen_renditions_description_for_apple_players() -> None:
+    master = (
+        "#EXTM3U\n"
+        '#EXT-X-STREAM-INF:BANDWIDTH=6005952,RESOLUTION=1920x1080,CODECS="hvc1.1.6.L150,mp4a.40.2"\n'
+        "hevc.m3u8\n"
+        '#EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720,CODECS="avc1.64001f,mp4a.40.2"\n'
+        "avc.m3u8\n"
+    )
+    parsed = parse_manifest(master, BASE, max_height=1080)
+    assert parsed.variant_url == "https://video.hudl.com/synthetic/hevc.m3u8"
+    assert (parsed.codecs, parsed.resolution, parsed.bandwidth) == (
+        "hvc1.1.6.L150,mp4a.40.2",
+        "1920x1080",
+        6005952,
+    )
+
+
+def test_a_rendition_description_that_is_not_plain_codec_names_is_dropped() -> None:
+    master = (
+        "#EXTM3U\n"
+        '#EXT-X-STREAM-INF:BANDWIDTH=100,RESOLUTION=960x540,CODECS="avc1.4d401e\\nhttp://x.test/a"\n'
+        "child.m3u8\n"
+    )
+    parsed = parse_manifest(master, BASE, max_height=540)
+    assert parsed.codecs == ""
+    assert parsed.resolution == "960x540"
+
+
 def test_vod_manifest_localizes_init_and_segments_and_sums_duration() -> None:
     media = (
         '#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:4.0,\nseg1.m4s\n'

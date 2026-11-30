@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
@@ -26,6 +27,7 @@ from app.connectors.hudl_capture import (
     CaptureError,
     capture_hls,
     label_census,
+    master_playlist,
     media_url,
     parse_manifest,
     save_capture,
@@ -114,6 +116,7 @@ class BrowserConnection:
         self._angles: dict[str, list[str]] = {}  # spec 920 part 2: from the library listing
         self._library_failure: str | None = None
         self._playlist = b""
+        self._master = b""
         self._stream_id = ""
         self._segments: dict[tuple[str, str], bytes] = {}
         self._segments_lock = threading.Lock()
@@ -318,6 +321,7 @@ class BrowserConnection:
         self._teams.clear()
         self._library_failure = None
         self._playlist = b""
+        self._master = b""
 
     def _login(self) -> None:
         if self._playwright is None:
@@ -641,6 +645,7 @@ class BrowserConnection:
         for index in range(len(manifest.resources)):
             playlist = playlist.replace(f"asset-{index}.bin", f"/stream/{self._stream_id}/{index}")
         self._playlist = playlist.encode()
+        self._master = master_playlist(manifest, "media.m3u8")
         self._poster(identity, default)
         with self._lock:
             # A wide-angle stream serves only its Video Lab window, never the in-app player.
@@ -656,14 +661,23 @@ class BrowserConnection:
         return self._stream_match == identity and bool(self._stream_id) and not self._stream_angle
 
     def _media_manifest(self, observation: Observation) -> Any:
-        address = observation.master(65536)
+        address, chosen = observation.master(65536), None
         for _ in range(3):
             manifest = parse_manifest(
                 fetch_media(self._context, address).decode(), address, max_height=65536
             )
             if manifest.variant_url is None:
-                return manifest
-            address = manifest.variant_url
+                if chosen is None:
+                    return manifest
+                # The master's description of this rendition goes with it (master_playlist).
+                return replace(
+                    manifest,
+                    height=chosen.height,
+                    bandwidth=chosen.bandwidth,
+                    codecs=chosen.codecs,
+                    resolution=chosen.resolution,
+                )
+            address, chosen = manifest.variant_url, manifest
         raise CaptureError("Unsupported nested stream manifest.")
 
     def _poster(self, identity: str, manifest: Any) -> None:
@@ -720,6 +734,8 @@ class BrowserConnection:
         if stream != self._stream_id or not stream:
             raise CaptureError("This stream has expired. Select Stream again.")
         if asset == "playlist.m3u8":
+            return self._master or self._playlist, "application/vnd.apple.mpegurl"
+        if asset == "media.m3u8" and self._master:
             return self._playlist, "application/vnd.apple.mpegurl"
         if asset not in self._assets:
             raise CaptureError("Unknown stream resource.")

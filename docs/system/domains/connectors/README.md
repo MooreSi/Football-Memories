@@ -60,6 +60,19 @@ The local segment addresses carry no extension and went out as `application/octe
 hls.js sniffs the bytes, Apple's players do not, and an iPhone fetched one fMP4 segment twice a
 second without playing it. Segments now say what they are from their first bytes
 (`segment_type`: MP4 boxes `video/mp4`, MPEG-TS sync bytes `video/mp2t`).
+That label alone did not fix the iPhone: at 21:44 it still fetched the same 1.9 MB segment 44
+times, in full, through the gateway (Caddy logged no aborts, and this Mac's upload measured
+459 Mbit/s), and never asked for the next one. Offline, the same saved init and segments played
+in AVFoundation on the Mac and buffered in a WebKit page with the app's `<video>` attributes and
+the edge's security headers, so the bytes, the extension-less addresses and the headers are not
+it. What the local stream lacked was Hudl's master playlist. The match was HEVC (`hvc1.1.6.L150`,
+1080p, 6 Mbit/s, 28 three-minute parts each with its own `EXT-X-MAP` behind a discontinuity), served
+as a bare media playlist, and Apple's players decide what they can decode from a master's
+`CODECS`. The parser now keeps the chosen rendition's `CODECS` and `RESOLUTION` (plain values only),
+and `playlist.m3u8` is a one-rendition master (`master_playlist`) in front of `media.m3u8`. With no
+codecs named it is the media playlist as before. Not confirmed on an iPhone when written: no iOS
+simulator runtime is installed on either Mac. If it still fails, the next step is hls.js on iOS
+(ManagedMediaSource), which hls.js 1.7 supports.
 
 The modern library renders cards from GraphQL VideoItem nodes, so DOM anchors
 alone can miss matches. Observe successful normal UI responses and extract
