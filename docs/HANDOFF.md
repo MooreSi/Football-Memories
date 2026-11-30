@@ -1,42 +1,28 @@
-## Match moments on three more RCW matches (decision 022): IN PROGRESS (29 November 2026, evening)
+## Match moments v4 on four RCW matches (decision 022): DEPLOYED (30 November 2026)
 
+Full account and numbers: [spec 900](todo/football-memories/900-match-moments.md) "Four RCW matches".
 - Veo reads done (read only, scratch, no addresses kept): TFA Lions, Kidderminster CG, SBITC Eagles
-  sources in `~/Football Video Analytics/runtime/train-moments-sources/` (19.1 GB, more than the
-  ~18 GB estimate because the matches run longer). RCW wear yellow in all three.
-- Whole TFA Lions match, v3 unseen (old tracker): F1 0.41 kind / 0.28 team (Leamington held out
-  0.73 / 0.70). Cause found: TFA play in white; the kit learner only clusters colourful shirts, so
-  their players read as no kit and people standing by the far touchline as the opponent. The
-  rearmost-player vote then put RCW at the wrong end for the whole second half.
-- Fix (worker main 3a69322, not deployed; suite exit 0): `defended_end()`,
-  the side with more players goal-side of the ball in an end third defends it (everyone on the
-  pitch not ours and not in black counts for them). True end per window from Veo's shots / goal
-  kicks / corners: 11 of 11 right on Leamington + TFA, the old vote 8 of 11. Test seen failing first.
-- Worker branch `codex/moments-team-inputs` 4366fd9 (pushed, suite exit 0, NOT on main): anyone on
-  the pitch with no kit counts as the other side; models record "team inputs 2" and the code refuses
-  v1-v3, so it goes to main and live only with v4. Train-on-one, test-on-the-other (Leamington /
-  TFA, old tracker, kind / team): current code 0.51/0.46 and 0.40/0.28; with the ends 0.56/0.55 and
-  0.44/0.39; with both 0.57/0.53 and 0.49/0.47. Dev checkout `~/fm-worker-dev` runs on the shared
-  venv with `PYTHONPATH=~/fm-worker-dev/src`; `~/fm-worker-moments` stays at 3a69322 because the
-  scratch analyses load v3 from it.
-- Spec 930's Kalman tracker is live, so every match is being re-analysed on it (worker main
-  c1cda65) in scratch runtimes `train-moments-{kidderminster,sbitc,tfa-k,leamington-k}`; Leamington
-  from the saved spec 870 sources (same frames as before). Scratch scripts: session scratchpad
-  `align/` (`run_match_windows.py`, `chain_*.sh`, `eval_matches.py`, `exp_rest.py`).
-- Live v3 on the live tracker (30 Nov, coordinator code), kind / team: Leamington 0.88 / 0.88
-  (trained on it), TFA 0.37 / 0.27, Kidderminster 0.11 / 0.08 (4 of 64 out-of-play found).
-- Kidderminster cause: the pitch is set to 40 x 26 m in Veo on a 9v9 pitch, so all of Veo's metres
-  are about half size (Veo's camera height 2.3 m; 4.2 to 4.9 m on the other three). Also its pink
-  keeper took the second kit (RCW yellow and the red kit both read as "own"), and parents on the
-  far touchline sit inside it by Veo's metres. Fix on `codex/moments-team-inputs` b2977bf (pushed,
-  suite exit 0, tests seen failing first): `veo_scale()` rescales a window whose camera height is
-  outside 3.5-6.5 m to 4.5 m (Kidderminster 78 x 51 m; speeds now match TFA), touchline people
-  (within 3 m for 90% of 30 s+) are left out, and a colour on under 3 tracks or under 15% of the
-  colourful samples is no kit. Kits on the other three matches unchanged.
-- Queued (session background chains): leave-one-match-out on all four with the branch code, per-kind
-  thresholds tuned on the other matches' unseen predictions (`tune_lomo.py`), then v4 trained on all
-  four (`chain_train.sh`, to `models/match-moments-v4`). Deploy only if v4's unseen numbers beat
-  v3's. Deploying worker main also brings aa64269, which is NOT live yet: check it first. Owner's
-  failed live TFA job 53b97e88 can be re-run.
+  in `~/Football Video Analytics/runtime/train-moments-sources/` (19.1 GB, more than the ~18 GB
+  estimate because the matches run longer). RCW wear yellow in all four. All four re-analysed on the
+  live Kalman tracker in scratch runtimes `train-moments-{leamington-k,tfa-k,kidderminster,sbitc}`.
+- Unseen per match (trained on the other three, thresholds tuned on them), kind / team: TFA 0.48 /
+  0.45 (v3 0.37 / 0.27), Kidderminster 0.55 / 0.40 (v3 0.11 / 0.08), SBITC 0.61 / 0.41 (v3 0.57 /
+  0.30), Leamington 0.61 / 0.59. Three away pooled 0.55 / 0.42 against v3's 0.39 / 0.24.
+- Worker main 5349681 (from `codex/moments-team-inputs`): team inputs 2 (no kit on the pitch = the
+  other side), `defended_end`, `veo_scale` (Kidderminster's Veo pitch is set to 40 x 26 m),
+  touchline spectators left out, a keeper's colour is no kit, and with no taught kit the kits are
+  ordered by the model's training colour (the first kit was the other team in 8 of 23 windows).
+  `aa64269` (training-only `--events-for`) came with it.
+- Deployed: coordinator `~/Football-Video-Coordinator-730` detached at 5349681, LaunchAgent on
+  `models/match-moments-v4` (backup `models/worker-before-moments-v4.plist`), MacBook `src.4f81338`
+  backup + copy, code digest 883fad12... on both, local and remote ready. Rollback = 4f81338 + v3 +
+  that plist, together (v4 code refuses v1-v3).
+- Watch for: the first new whole-pitch job with v4 (none has run yet). The owner's TFA job
+  53b97e88 still shows v3's moments; a re-run gives v4's. Scratch scorer bug found and fixed:
+  pooling matches let moments pair across matches (shared source clock); per-match numbers were
+  never affected.
+- Next lever: more matches (each needs its own yes); shots (about half of Veo's found) and throw-ins
+  (Veo logs half of those it shows) stay the weakest kinds.
 
 ## Spec 930: people, not tracklets; whole-pitch Kalman tracker; DEPLOYED (29 November 2026)
 
@@ -47,7 +33,7 @@ Full account, numbers and what was ruled out: [spec 930](todo/football-memories/
   2 s and jump between people (7 of 8 checked), so a label reached 22% of detections and sometimes
   tagged two people; shirt colour alone got 65% of held-out labelled people right.
 - Worker (both Macs, `codex/people-live` 4f81338 = bf2db20 + two commits; worker main c1cda65 has
-  the same work plus main's aa64269, which is NOT live): `identities.json` from review
+  the same work plus main's aa64269, live since worker 5349681 on 30 Nov): `identities.json` from review
   preparation (tracklets cut where the person changes, joined where it is one person);
   `KalmanTracker` for whole-pitch people. Code digest 65e5a07a... on both, heartbeat local and
   remote ready. MacBook backups `src.bf2db20`, `src.6a45432`.

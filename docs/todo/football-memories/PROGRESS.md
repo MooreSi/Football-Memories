@@ -1,3 +1,26 @@
+## Match moments v4 (four RCW matches, decision 022); DEPLOYED both Macs (30 November 2026)
+
+| Task | Status |
+|---|---|
+| Read TFA Lions, Kidderminster CG, SBITC Eagles from Veo (read only, scratch, 19.1 GB) | done |
+| Re-analyse all four matches on the live Kalman tracker (23 whole-pitch windows, scratch) | done |
+| Team inputs 2, `defended_end`, `veo_scale`, touchline people, keeper kit, kit order (worker 3a69322..5349681) | done, new tests each seen failing first |
+| Leave one match out on all four; thresholds tuned on the other matches | done |
+| Fix: pooled scores paired moments across matches (scratch scorer); re-tune | done |
+| v4 trained on all four; deployed (worker main 5349681, both Macs) | done |
+
+Verification: worker full suite (`PYTHONPATH=src .venv python -m pytest -q`) exit 0 on 5349681;
+ruff check and format clean. Unseen per match (trained on the other three, kind / team): TFA
+0.48 / 0.45 (v3 0.37 / 0.27), Kidderminster 0.55 / 0.40 (v3 0.11 / 0.08), SBITC 0.61 / 0.41 (v3
+0.57 / 0.30); three away pooled 0.55 / 0.42 (v3 0.39 / 0.24). v4 run through `match_moments.spot`
+exactly as the live worker calls it (no kit, no halves) on all 23 windows: loads, kits ordered by
+RCW's colour, `own_ref_ab` null. Deploy: coordinator detached at 5349681, plist backed up
+(`models/worker-before-moments-v4.plist`) and moved to v4, bootout/bootstrap, MacBook backup
+`src.4f81338` and copy of cli.py and match_moments.py, code digest 883fad12... on both, node status
+local and remote ready at 11:12, v4 loads under the coordinator code and v3 is refused. Not checked:
+a new whole-pitch job end to end with v4 (none has run since); the owner's TFA job 53b97e88 still
+carries v3's moments.
+
 ## Match moments v3 (randomised copies); DEPLOYED both Macs (29 November 2026)
 
 Worker bf2db20, model `models/match-moments-v3`. Verification (real commands): two new tests and a

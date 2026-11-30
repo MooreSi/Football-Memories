@@ -643,6 +643,20 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   with light. Randomised copies in training (pitch shifted/stretched, kits hidden; v3) lifted it to
   0.50 / 0.50 for 0.02 on Leamington. More matches are still needed before trusting it elsewhere.
 
+- Four matches (decision 022, v4, 30 Nov): trained on the other three, each away match scores
+  0.40-0.45 with team (v3 0.08-0.30). Gotchas found there: (1) Veo's pitch size can be far off: RCW
+  vs Kidderminster CG is set to 40 x 26 m on a 9v9 pitch, so every Veo metre is half size; Veo's
+  camera height (`view.camera_m`, 2.3 m there, 4.2-4.9 m elsewhere) gives it away and `veo_scale`
+  rescales to a 4.5 m mast. (2) White or dark kits learn no colour (TFA Lions): their players are
+  "no kit", so the model treats anyone on the pitch with no kit as the other side, and the end a
+  team defends comes from who is goal-side of the ball, not from the rearmost players. (3) A keeper
+  in a loud colour (Kidderminster's pink) can take the second kit; a colour on under 15% of the
+  colourful samples is no kit. (4) Parents and subs along the far touchline stand inside Veo's
+  pitch: people within 3 m of a touchline for 90% of 30 s+ are left out. (5) The live worker has
+  no taught kit, and 2-means put the other team first in 8 of 23 windows: kits are ordered by the
+  model's training colour (RCW yellow). (6) Matches share the source clock: pool scores across
+  matches only after moving each onto its own stretch of time.
+
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 
 - Veo's calibration still needs adjusting (owner: "manual adjustment is always needed"). On RCW vs

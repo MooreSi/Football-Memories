@@ -41,3 +41,8 @@ ANSWER: 2026-11-29 (~19:00, in the session, asked as a plain yes/no): "Yes, read
 RCW vs TFA Lions (26 Sep), RCW vs Kidderminster CG (7 Nov), RCW vs SBITC Eagles (9 Nov). Read only:
 whole-pitch render, calibration, camera path, and the follow-cam where the library lacks it (up to
 ~18 GB), into a scratch folder, never the library. Other matches still need their own yes.
+
+Done 2026-11-30: the three matches were read (19.1 GB, scratch only), analysed, each scored as
+unseen and then trained on with Leamington. Model v4 is live (spec 900): on the three away matches,
+each scored unseen, F1 0.39 -> 0.55 on kind and 0.24 -> 0.42 with team against v3. Any further
+match still needs its own yes.
