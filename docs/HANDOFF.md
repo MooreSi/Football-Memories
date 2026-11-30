@@ -22,8 +22,21 @@
   c1cda65) in scratch runtimes `train-moments-{kidderminster,sbitc,tfa-k,leamington-k}`; Leamington
   from the saved spec 870 sources (same frames as before). Scratch scripts: session scratchpad
   `align/` (`run_match_windows.py`, `chain_*.sh`, `eval_matches.py`, `exp_rest.py`).
-- Next: leave-one-match-out over the four matches on the live tracker, train v4 on all four, score
-  each match unseen, deploy only if better. Owner's failed live TFA job 53b97e88 can be re-run.
+- Live v3 on the live tracker (30 Nov, coordinator code), kind / team: Leamington 0.88 / 0.88
+  (trained on it), TFA 0.37 / 0.27, Kidderminster 0.11 / 0.08 (4 of 64 out-of-play found).
+- Kidderminster cause: the pitch is set to 40 x 26 m in Veo on a 9v9 pitch, so all of Veo's metres
+  are about half size (Veo's camera height 2.3 m; 4.2 to 4.9 m on the other three). Also its pink
+  keeper took the second kit (RCW yellow and the red kit both read as "own"), and parents on the
+  far touchline sit inside it by Veo's metres. Fix on `codex/moments-team-inputs` b2977bf (pushed,
+  suite exit 0, tests seen failing first): `veo_scale()` rescales a window whose camera height is
+  outside 3.5-6.5 m to 4.5 m (Kidderminster 78 x 51 m; speeds now match TFA), touchline people
+  (within 3 m for 90% of 30 s+) are left out, and a colour on under 3 tracks or under 15% of the
+  colourful samples is no kit. Kits on the other three matches unchanged.
+- Queued (session background chains): leave-one-match-out on all four with the branch code, per-kind
+  thresholds tuned on the other matches' unseen predictions (`tune_lomo.py`), then v4 trained on all
+  four (`chain_train.sh`, to `models/match-moments-v4`). Deploy only if v4's unseen numbers beat
+  v3's. Deploying worker main also brings aa64269, which is NOT live yet: check it first. Owner's
+  failed live TFA job 53b97e88 can be re-run.
 
 ## Spec 930: people, not tracklets; whole-pitch Kalman tracker; DEPLOYED (29 November 2026)
 
