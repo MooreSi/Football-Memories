@@ -6,6 +6,8 @@
 | Kick-off line-ups decide the end (worker 0f82a31) | done, test seen failing first |
 | Still people by a touchline are spectators (worker 8bb941a) | done, test seen failing first |
 | v5 trained on all four matches and deployed (worker main 8bb941a) | done |
+| 10/s ball for all windows, no-dense, 12 networks, rate cut-offs (30 Nov afternoon) | measured, none kept |
+| Learning curve over 1-3 training matches; decision 025 for more matches | done, 025 open |
 
 Verification: worker full suite exit 0 on 8bb941a; ruff clean. Ends right in 23 of 23 windows
 (v4's code 19). Leave one match out, thresholds tuned on the other matches, kind / team: three away

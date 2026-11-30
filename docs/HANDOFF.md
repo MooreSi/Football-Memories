@@ -5,9 +5,17 @@
   spectators by a touchline are left out (Kidderminster's parents). Ends right in 23 of 23 windows.
   Three away matches unseen 0.58 kind / 0.56 team (v4 0.55 / 0.42, v3 0.39 / 0.24). Rollback to v4:
   5349681 + v4 + `models/worker-before-moments-v5.plist`. Digest 91a9da11... on both Macs.
-- In progress: 10-per-second ball for the other three matches' windows (scratch
-  `runtime/align-<match>-dense`, `dense_windows.py`), to train on as v2 did on Leamington; and a
-  training-settings check (seeds, randomised copies, width, epochs). The v4 notes below still hold.
+- Afternoon, measured and not kept (v5 stays live; spec 900 "Tried after v5"): a 10-per-second
+  ball for all 18 other windows (scratch `runtime/align-<match>-dense`; two windows ran on the
+  MacBook via `mac_dense.py`, same code and model digests) as training copies 0.54 / 0.51 and in
+  testing 0.55 / 0.52; no 10/s copies at all level with v5 over two seed sets; twelve networks no
+  better; rate-based cut-offs +0.016 over whole matches only (live runs are 3-4 minute clips).
+  Learning curve 0.52 / 0.59 / 0.61 by kind for 1 / 2 / 3 training matches: more matches is the
+  remaining lever, by smaller steps. Owner decision 025 (open) asks for them.
+- Short clips (live runs are 3-4 min): kind holds (0.60 sliced and whole), team drops 0.57 -> 0.49
+  on the three away matches because a clip without a kick-off can get our end wrong (SBITC's low-sun
+  half). No end vote tried does better; spec 900 open question 4 has the product options. The v4
+  notes below still hold.
 
 ### v4 (superseded the same day)
 

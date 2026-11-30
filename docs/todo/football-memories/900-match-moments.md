@@ -203,6 +203,35 @@ copies instead of two 0.56 / 0.53; 96 GRU units 0.56 / 0.51 (on v4-era code); 50
 distance (low sun) 0.57 / 0.41, because whole windows' ends flipped again. Timing against Veo has
 no bias (median offset within a second for every kind).
 
+Tried after v5 went live (30 Nov afternoon, same scoring; v5's recipe on a second set of six seeds
+0.59 / 0.54, so two six-seed runs of one recipe differ by up to 0.03):
+- 10/s ball for every window (18 more windows refined, two of them on the MacBook): as training
+  copies 0.54 / 0.51; also reading the test match with it, as a dense live pass would, 0.55 /
+  0.52. No 10/s copies at all (not even Leamington's) 0.60 / 0.57 and 0.57 / 0.54 on the two seed
+  sets: level with v5. The ball's sampling rate is not what limits it.
+- Twelve networks (both seed sets averaged) 0.58 / 0.54: no better than six.
+- Cut-offs from rates instead of probabilities (each type's N best peaks, N = a rate per minute
+  tuned on the other matches; kick-off and goal kept on probability): over the match, +0.016 on
+  the three away matches with team, better in 8 of 10 earlier runs' predictions; per 8.6-minute
+  window +0.002. Live runs are 3 to 4 minute clips, so not used.
+- Where the misses are (v5's recipe, three away matches): 31 of the misses are the right moment
+  given another kind (most: a shot where Veo has out of play); 210 of the app's moments and 154 of
+  Veo's have nothing of the other's within 3 s. Widening 3 s to 5 s adds only 0.03.
+- Learning curve, each match unseen, trained on 1, 2 or 3 of the others (three seeds, v5
+  thresholds): 0.52 / 0.49, 0.59 / 0.56, 0.61 / 0.58 (one match: the nine runs that found
+  anything; trained on Kidderminster alone it finds nothing at v5's cut-offs). More matches still
+  help, by smaller steps: decision 025.
+- Live runs are 3 to 4 minute clips, the tests above 8.6-minute windows. Each window cut into
+  4-minute slices (its tracks, detections, geometry and camera path, so kits and ends come from
+  the slice alone), each match unseen, v5 thresholds, same seconds scored: kind 0.598 whole and
+  0.598 sliced on the three away matches, team 0.565 whole and 0.488 sliced (SBITC 0.59 -> 0.41,
+  Kidderminster 0.57 -> 0.55, TFA 0.53 -> 0.52, Leamington 0.61 -> 0.61). Kits hold; the end does
+  not: wrong in 8 of 51 three-minute and 6 of 46 four-minute slices (none of 23 whole windows),
+  mostly SBITC's low-sun second half, where only a kick-off line-up somewhere in the window gets it
+  right and most slices have none. Other votes measured on the slices, none better: explicit kits
+  only, team centres, rearmost players, the keeper colour left out, an end counted only with two of
+  ours in it (open question 4).
+
 Model v5 (`models/match-moments-v5`, worker 8bb941a): v4's training on v5's code; thresholds tuned on
 all four matches' unseen predictions: kick-off 0.8, shot 0.8, goal 0.3, out of play 0.65, goal kick,
 corner, throw-in 0.9. Rollback to v4: worker 5349681 with `models/match-moments-v4` and
@@ -235,8 +264,14 @@ fits one match. Rollback: worker 4f81338 with `models/match-moments-v3` and the 
   shifts between halves.
 
 ## Open questions (provisional default in use)
-1. More matches: still the main lever. Each further Veo match needs its panorama (~3.7 GB of Veo
-   reads, read only) and about 5 hours of whole-pitch analysis on the mini (six windows, live
-   tracker). Default: the four matches decision 022 allowed; any other needs its own yes.
+1. More matches: still the main lever, now with diminishing steps (learning curve above).
+   Each further Veo match needs its panorama (~3.7 GB of Veo reads, read only) and about 5 hours
+   of whole-pitch analysis (six windows, live tracker; the MacBook can take half). Default: the
+   four matches decision 022 allowed; any other needs its own yes (decision 025).
 2. Teams at analysis time: default "own" = the larger kit, mapped in the lab by taught kits.
 3. Video Lab shows the model's moments instead of the pitch-read tags on runs that have them.
+4. Ends on short clips: a 3 to 4 minute clip without a kick-off can get our end wrong (see the
+   slice test; the team then flips for the whole clip). Possible fixes, both product choices: the
+   owner sets which end we defend per half once per match in Video Lab (carried to every clip of
+   it, like the team setup of decision 021), or the worker remembers each half's end across clips
+   of one match. Default: each clip decides alone, as now.
