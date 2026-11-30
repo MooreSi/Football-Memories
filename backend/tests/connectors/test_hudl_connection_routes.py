@@ -41,3 +41,27 @@ def test_stream_action_requires_a_cached_match(tmp_path: Path) -> None:
             "/account/action", headers=ORIGIN, json={"action": "stream", "match_id": "not-cached"}
         )
     assert response.status_code == 400
+
+
+def test_stream_segments_answer_byte_range_requests_as_safari_needs(tmp_path: Path) -> None:
+    # Apple's players fetch media in byte ranges; a full 200 to each range request made Safari
+    # ask again and again (one segment 46 times in a minute).
+    app = create_companion(tmp_path)
+    app.state.account = MagicMock()
+    body = bytes(range(100))
+    app.state.account.resource.return_value = (body, "application/octet-stream")
+    with TestClient(app, base_url="http://127.0.0.1:8766") as client:
+        whole = client.get("/stream/s/0", headers=ORIGIN)
+        part = client.get("/stream/s/0", headers={**ORIGIN, "Range": "bytes=10-19"})
+        tail = client.get("/stream/s/0", headers={**ORIGIN, "Range": "bytes=90-"})
+        last = client.get("/stream/s/0", headers={**ORIGIN, "Range": "bytes=-5"})
+        beyond = client.get("/stream/s/0", headers={**ORIGIN, "Range": "bytes=200-300"})
+    assert whole.status_code == 200 and whole.content == body
+    assert whole.headers["accept-ranges"] == "bytes"
+    assert part.status_code == 206 and part.content == body[10:20]
+    assert part.headers["content-range"] == "bytes 10-19/100"
+    assert tail.status_code == 206 and tail.content == body[90:]
+    assert tail.headers["content-range"] == "bytes 90-99/100"
+    assert last.status_code == 206 and last.content == body[95:]
+    assert beyond.status_code == 416 and beyond.headers["content-range"] == "bytes */100"
+    assert whole.headers["cache-control"] == part.headers["cache-control"] == "no-store"

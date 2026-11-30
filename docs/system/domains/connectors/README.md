@@ -48,6 +48,15 @@ watch links, cleared on account replacement. Streams expose only registered
 local nonce/asset paths; manifests contain no signed source URLs. Transfers use
 the existing strict HLS parser/host checks and serial fetch policy.
 
+Safari and iOS play the stream natively (the app uses hls.js elsewhere) and fetch segments in
+byte ranges, asking again when a reply ignores the range or is slow. Before 30 Nov 2026 the
+helper answered each range with the whole segment and fetched it from Hudl anew every time: one
+segment was asked for 46 times in a minute, each ask queued on the one Playwright worker, and
+the match would not load remotely. The stream route now answers a single `bytes=` range with 206
+(`Accept-Ranges: bytes`, 416 past the end), and the worker keeps the open stream's last
+`SEGMENT_MEMORY` (12) segments in memory, so a repeat or a range costs no Hudl request (one
+request per recent segment, never more; cleared with each new stream and on close).
+
 The modern library renders cards from GraphQL VideoItem nodes, so DOM anchors
 alone can miss matches. Observe successful normal UI responses and extract
 `data.library.edges[].node` with `__typename == VideoItem`, `id`, `title`;

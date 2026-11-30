@@ -185,3 +185,55 @@ def test_empty_prefetch_is_not_playback_evidence() -> None:
     response.text.return_value = ""
     observation.response(response)
     assert observation.manifests == {}
+
+
+def test_a_repeated_stream_segment_is_served_without_another_hudl_request(tmp_path: Path) -> None:
+    # Safari's native player asked for one segment 46 times in a minute; each ask was a new Hudl
+    # fetch queued behind the others on the one Playwright worker, and playback stalled.
+    from unittest.mock import MagicMock
+
+    from app.connectors.hudl_browser import BrowserConnection
+
+    connection = BrowserConnection(MagicMock(), MagicMock(), tmp_path)
+    connection._stream_id = "current-stream"
+    connection._assets = {str(i): f"https://video.hudl.com/part{i}.ts" for i in range(3)}
+    with patch(
+        "app.connectors.hudl_browser._account.fetch_media", side_effect=lambda _c, url: url.encode()
+    ) as fetch:
+        for _ in range(5):
+            body, kind = connection.resource("current-stream", "1")
+            assert body == b"https://video.hudl.com/part1.ts"
+            assert kind == "application/octet-stream"
+        assert fetch.call_count == 1
+        connection.resource("current-stream", "2")
+        assert fetch.call_count == 2
+    connection._executor.shutdown()
+
+
+def test_stream_segment_memory_keeps_only_recent_segments_of_the_open_stream(
+    tmp_path: Path,
+) -> None:
+    from unittest.mock import MagicMock
+
+    from app.connectors.hudl_browser import BrowserConnection
+    from app.connectors.hudl_browser._account import SEGMENT_MEMORY
+
+    connection = BrowserConnection(MagicMock(), MagicMock(), tmp_path)
+    connection._stream_id = "current-stream"
+    n = SEGMENT_MEMORY + 2
+    connection._assets = {str(i): f"https://video.hudl.com/part{i}.ts" for i in range(n)}
+    with patch(
+        "app.connectors.hudl_browser._account.fetch_media", side_effect=lambda _c, url: url.encode()
+    ) as fetch:
+        for i in range(n):
+            connection.resource("current-stream", str(i))
+        assert fetch.call_count == n
+        connection.resource("current-stream", str(n - 1))  # recent: from memory
+        assert fetch.call_count == n
+        connection.resource("current-stream", "0")  # long gone: fetched again
+        assert fetch.call_count == n + 1
+        connection._stream_id = "next-stream"
+        with pytest.raises(CaptureError, match="expired"):
+            connection.resource("current-stream", str(n - 1))
+        assert fetch.call_count == n + 1, "an old stream's memory is never served"
+    connection._executor.shutdown()

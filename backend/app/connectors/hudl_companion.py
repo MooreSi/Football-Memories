@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import threading
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -736,9 +737,7 @@ def create_companion(output: Path) -> FastAPI:
     @app.get("/stream/{stream}/{asset}")
     def stream_resource(stream: str, asset: str, request: Request) -> Response:
         content, media_type = request.app.state.account.resource(stream, asset)
-        return Response(
-            content=content, media_type=media_type, headers={"Cache-Control": "no-store"}
-        )
+        return byte_range_response(content, media_type, request.headers.get("range"))
 
     @app.get("/network")
     def network(request: Request) -> dict[str, str | None]:
@@ -767,6 +766,29 @@ def create_companion(output: Path) -> FastAPI:
         return JSONResponse({"accepted": True}, status_code=202)
 
     return app
+
+
+def byte_range_response(content: bytes, media_type: str, header: str | None) -> Response:
+    """The whole body, or the one byte range asked for (206). Apple's players fetch media in
+    ranges and ask again when a server ignores them; several ranges are answered whole."""
+    plain = {"Cache-Control": "no-store", "Accept-Ranges": "bytes"}
+    size = len(content)
+    match = re.fullmatch(r"bytes=(\d*)-(\d*)", (header or "").strip())
+    if match is None or match.groups() == ("", ""):
+        return Response(content=content, media_type=media_type, headers=plain)
+    first, last = match.groups()
+    if first:
+        start, end = int(first), min(int(last), size - 1) if last else size - 1
+    else:
+        start, end = max(0, size - int(last)), size - 1
+    if start >= size or start > end:
+        return Response(status_code=416, headers={**plain, "Content-Range": f"bytes */{size}"})
+    return Response(
+        content=content[start : end + 1],
+        status_code=206,
+        media_type=media_type,
+        headers={**plain, "Content-Range": f"bytes {start}-{end}/{size}"},
+    )
 
 
 def main() -> None:

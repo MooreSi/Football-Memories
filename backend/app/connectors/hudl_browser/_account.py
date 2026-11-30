@@ -45,6 +45,12 @@ from ._capture import (
 )
 from ._timing import recorded_duration
 
+# Segments of the open stream kept in memory, newest last. Apple's players ask for the same
+# segment many times (byte ranges, cancels on a slow reply: one segment 46 times in a minute on
+# 30 Nov 2026); each ask was a new Hudl fetch queued on the one worker. Kept: one Hudl request per
+# recent segment, never more. About 3-8 MB a segment at the highest quality.
+SEGMENT_MEMORY = 12
+
 
 class BrowserConnection:
     """One worker owns one ephemeral session. Remote URLs never leave this worker."""
@@ -98,6 +104,8 @@ class BrowserConnection:
         self._library_failure: str | None = None
         self._playlist = b""
         self._stream_id = ""
+        self._segments: dict[tuple[str, str], bytes] = {}
+        self._segments_lock = threading.Lock()
         self._state: dict[str, Any] = {
             "state": "idle",
             "message": "Save your Hudl account, then Test to find matches.",
@@ -286,6 +294,7 @@ class BrowserConnection:
         self._browser = self._context = self._page = None
         self._page_crashed = False
         self._assets.clear()
+        self._forget_segments()
         self._stream_id = ""
         self._stream_match = ""
         self._stream_playlist = ""
@@ -612,6 +621,7 @@ class BrowserConnection:
             elif wide is not None:
                 self._angle_note = "Hudl's extra-wide angle did not load, so its default was used."
         self._wide_untried = switch and not angle
+        self._forget_segments()
         self._stream_id = secrets.token_urlsafe(24)
         self._stream_match = identity
         self._stream_playlist = manifest.local_playlist
@@ -680,7 +690,20 @@ class BrowserConnection:
         return now - float(saved.get("poster_checked_at", 0)) > UNAVAILABLE_RETRY_S
 
     def resource(self, stream: str, asset: str) -> tuple[bytes, str]:
+        remembered = self._remembered(stream, asset)
+        if remembered is not None:  # no queue behind other work, no Hudl request
+            return remembered, "application/octet-stream"
         return self._executor.submit(self._resource, stream, asset).result(timeout=90)
+
+    def _remembered(self, stream: str, asset: str) -> bytes | None:
+        with self._segments_lock:
+            if not stream or stream != self._stream_id:
+                return None
+            return self._segments.get((stream, asset))
+
+    def _forget_segments(self) -> None:
+        with self._segments_lock:
+            self._segments.clear()
 
     def _resource(self, stream: str, asset: str) -> tuple[bytes, str]:
         if stream != self._stream_id or not stream:
@@ -689,7 +712,16 @@ class BrowserConnection:
             return self._playlist, "application/vnd.apple.mpegurl"
         if asset not in self._assets:
             raise CaptureError("Unknown stream resource.")
-        return fetch_media(self._context, self._assets[asset]), "application/octet-stream"
+        remembered = self._remembered(stream, asset)  # a duplicate queued behind the first fetch
+        if remembered is not None:
+            return remembered, "application/octet-stream"
+        body = fetch_media(self._context, self._assets[asset])
+        with self._segments_lock:
+            self._segments = {k: v for k, v in self._segments.items() if k[0] == stream}
+            self._segments[(stream, asset)] = body
+            while len(self._segments) > SEGMENT_MEMORY:
+                del self._segments[next(iter(self._segments))]
+        return body, "application/octet-stream"
 
     def _download(self, identity: str) -> Path:
         observation = self._observe(identity, False)
