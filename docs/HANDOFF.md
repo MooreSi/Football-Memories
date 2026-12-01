@@ -1,3 +1,20 @@
+## Nothing refreshes Hudl matches on its own any more (1 December 2026, D-064)
+
+- Owner: "Stop the periodic match refresh for the families as it's causing Hudl account
+  restrictions, families have to manually refresh Hudl for new matches".
+- Gateway: c685424 on gateway main, LIVE as `fm-gateway-gateway:hudl-manual-c685424` (override
+  `~/fm-archive-gateway/images-hudl-manual.yaml`; same compose files, env and mounts as
+  people-394580e). The match watcher no longer asks any library to Refresh. It had refreshed every
+  library, admin included, every 3 h. It reads a library's list once after each Refresh the
+  family makes, so new-match emails still follow. Before the release the old image was paused by
+  setting `users.hudl_checked_at` to 2100-01-01 on all 8 rows. That column is now unused.
+- App: the app no longer looks for new matches when it opens or comes back into view (it did once
+  the list was 6 h old). Kept: opening still reads tags for never-indexed matches (decision 012);
+  whether that stops too is open decision 026. Families get this when their library updates from
+  main; the admin library is moved with `_move`.
+- Rollback: gateway image people-394580e (override images-people.yaml). The app is the commit
+  before this one.
+
 ## Admin's iPhone could not play Hudl streams remotely: FIXED, confirmed on the iPhone (1 December 2026, 07:25)
 
 - Confirmed 1 December 07:23 from the admin's own server log: the owner's iPhone (iOS 18.7 Safari,

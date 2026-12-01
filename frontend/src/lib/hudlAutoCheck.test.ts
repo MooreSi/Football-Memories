@@ -6,9 +6,12 @@ const ready = { state: "ready", message: "", busy: false, configured: true, cata
 // Fully indexed now also means a full-quality snapshot exists (owner report 2026-11-11).
 const indexed = [{ id: "a", title: "A", age_group: "U11", capture_key: "k", tag_status: "synced" as const, poster_url: "http://127.0.0.1:8766/account/match/a/poster" }];
 
-it("looks for new matches on opening the app when the list is older than six hours", () => {
-  expect(autoCheck({ ...ready, catalogue_checked_at: now / 1000 - 7 * 3600 }, indexed, now)).toBe("refresh");
-  expect(autoCheck({ ...ready, catalogue_checked_at: null }, [], now)).toBe("refresh");
+// Owner request 2026-12-01: automatic match refreshes were causing Hudl account restrictions;
+// families press Refresh themselves, so however old the list, opening the app never refreshes it.
+it("never looks for new matches on its own, however old the list", () => {
+  expect(autoCheck({ ...ready, catalogue_checked_at: now / 1000 - 7 * 3600 }, indexed, now)).toBeNull();
+  expect(autoCheck({ ...ready, catalogue_checked_at: null }, indexed, now)).toBeNull();
+  expect(autoCheck({ ...ready, catalogue_checked_at: now / 1000 - 30 * 86400 }, [], now)).toBeNull();
 });
 
 it("records tags for matches that were never indexed", () => {
@@ -32,10 +35,7 @@ it("starts the sweep when indexed matches still lack a full-quality snapshot", (
   expect(autoCheck(status, [{ ...base, id: "a", poster_url: null, tag_status: "unavailable" }], Date.now())).toBeNull();
 });
 
-// Owner request 2026-11-15: the check now also runs on returning to the app, so a
-// failed sign-in must not be retried on every return: one try per six hours.
-it("does not look for new matches again within six hours of the last try", () => {
-  const stale = { ...ready, catalogue_checked_at: null };
-  expect(autoCheck(stale, indexed, now, now - 3600 * 1000)).toBeNull();
-  expect(autoCheck(stale, indexed, now, now - 7 * 3600 * 1000)).toBe("refresh");
+it("still records tags for a never-indexed match when the list is old (owner decision 012)", () => {
+  const gap = [...indexed, { id: "b", title: "B", age_group: "U11", capture_key: "j" }];
+  expect(autoCheck({ ...ready, catalogue_checked_at: now / 1000 - 7 * 3600 }, gap, now)).toBe("sync_tags");
 });

@@ -4,8 +4,8 @@ import { renderWithProviders, stubFetch } from "../test/render";
 import { useHudlAutoCheck } from "./hudl/useHudlAutoCheck";
 import { useVeoAutoCheck } from "./veo/useVeoAutoCheck";
 
-// Owner request 2026-11-15: new Veo and Hudl matches show in the library on their own:
-// checked on opening the app and on coming back to it, at most every six hours.
+// Owner request 2026-11-15: new Veo matches show in the library on their own: checked on
+// opening the app and on coming back to it. Hudl stopped doing so on 2026-12-01 (below).
 const H = "http://127.0.0.1:8766";
 const now = 1_800_000_000_000;
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); localStorage.clear(); });
@@ -38,15 +38,21 @@ it("leaves Veo alone on a Veo match page, where it would stop the video", async 
   expect(posted("/veo/action")).toEqual([]);
 });
 
-it("looks for new Hudl matches again on coming back to the app once the list is old", async () => {
+// Owner request 2026-12-01: automatic Hudl match refreshes were causing Hudl account
+// restrictions; families press Refresh for new matches. Neither opening the app nor coming
+// back to it asks Hudl for new matches, however old the list.
+it("never asks Hudl for new matches on its own, on opening or coming back", async () => {
   vi.useFakeTimers({ now, toFake: ["Date"] });
-  stubFetch(routes(now / 1000, now / 1000 - 60));
+  stubFetch(routes(now / 1000, now / 1000 - 30 * 86400));
   renderWithProviders(<Checks />, "/");
   await new Promise(r => setTimeout(r, 50));
-  expect(posted("/account/action")).toEqual([]);
   vi.setSystemTime(now + 7 * 3600 * 1000);
   comeBack();
-  await vi.waitFor(() => expect(posted("/account/action")).toEqual(["refresh"]));
+  await new Promise(r => setTimeout(r, 50));
+  vi.setSystemTime(now + 30 * 3600 * 1000);
+  comeBack();
+  await new Promise(r => setTimeout(r, 50));
+  expect(posted("/account/action")).toEqual([]);
 });
 
 // Owner decision 012 (2026-11-20): with no age group saved, a Hudl match never indexed

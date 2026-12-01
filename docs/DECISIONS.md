@@ -4,6 +4,25 @@ Decisions made while building, newest first. Owner-only questions live in
 [owner-decisions/](owner-decisions/README.md). Format: ID, date, decision,
 why, consequence.
 
+## D-064 (2026-12-01) Nothing refreshes Hudl matches on its own; families press Refresh
+
+Owner request: "Stop the periodic match refresh for the families as it's causing Hudl account
+restrictions, families have to manually refresh Hudl for new matches".
+- The gateway's match watcher (gateway c685424) no longer asks any library to Refresh. It had been
+  doing so for every library, admin included, every three hours, one Hudl sign-in per ten-minute
+  round. It now reads a library's saved list once after each Refresh the family makes, so
+  new-match emails still follow. The live rows were paused the same morning, before the
+  release (`users.hudl_checked_at` set to 2100-01-01).
+- The app no longer looks for new matches when it opens or when its tab comes back into view
+  (it did once the list was six hours old, decision 003 and the 2026-11-15 request). This holds
+  everywhere the app runs: families, admin and the desktop app.
+- Kept: opening the app still records tags for matches never indexed (decision 012), and the
+  tag sweep still follows each manual Refresh. Whether that automatic tag read should stop too is
+  decision 026.
+- Why: automatic sign-ins were the traffic Hudl objected to.
+- Consequence: a new match appears only after someone in that library presses Refresh, and the
+  family's new-match email comes after that Refresh, not within three hours.
+
 ## D-063 (2026-11-29) Whole pitch is ticked by default for Veo windows
 
 Owner decision 020 answered: "make whole pitch ticked by default".

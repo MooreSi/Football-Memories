@@ -17,6 +17,10 @@ page per match; after that only new matches are visited.
 
 ## Provisional default in use
 
+- Owner request 2026-12-01 (D-064): the app no longer re-reads the match list by itself, on
+  opening or on coming back, however old it is. Automatic refreshes were causing Hudl account
+  restrictions. Families press Refresh. The lines below about the six-hour re-read are history.
+
 - Runs after each Test/Refresh, and from "Index remaining matches" on the
   player page. Opening the app (owner request, D-023) re-reads the match list
   when it is over 6 hours old, otherwise indexes matches still lacking tags.

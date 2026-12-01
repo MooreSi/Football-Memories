@@ -115,12 +115,16 @@ Admin batch updates touch only approved/running libraries and preserve update
 preferences. It uses the existing container-restart mechanism: select an idle time
 (no downloads/renders); there is no new live busy-job admission guard.
 
-## Gateway-driven Hudl refresh and new-match emails (owner request 2026-11-27)
+## New-match emails from each family's own Refresh (owner requests 2026-11-27, 2026-12-01)
 
-The gateway (`app/match_watch.py`, Gateway repo docs/EMAIL.md) now calls each hosted library's
-helper directly through its web container: `POST /helper/account/action {"action":"refresh"}`
-every three hours (one library per ten-minute round, skipped when busy, unconfigured or
-refreshed in the last hour), then `GET /helper/library` 20 minutes later. The helper contract it
-relies on: `/account` keys `configured`, `busy`, `catalogue_checked_at`; `/library` items `id`,
-`title`, `age_group`/`age_groups`, `season_label`. Changing those breaks new-match emails silently.
-A refresh at the storage limit is refused by `_hosted_refusal` (it is in DOWNLOADS).
+Until 2026-12-01 the gateway (`app/match_watch.py`, Gateway repo docs/EMAIL.md) asked every
+hosted library, admin included, to Refresh from Hudl every three hours
+(`POST /helper/account/action {"action":"refresh"}`). The owner stopped it because it was causing
+Hudl account restrictions (D-064, gateway c685424). Now, every ten minutes, the gateway reads
+`GET /helper/account`. When `catalogue_checked_at` (the family's own last Refresh) is newer than
+its last read, or a refused email is still owed, it reads `GET /helper/library`; neither call
+reaches Hudl. The helper contract it relies on: `/account` keys `configured`, `busy`,
+`syncing`, `catalogue_checked_at`; `/library` items `id`, `title`, `age_group`/`age_groups`,
+`season_label`. Changing those breaks new-match emails silently. `users.hudl_checked_at` is
+unused; on 2026-12-01 it was set to 2100-01-01 on the live rows to pause the old image before the
+release.

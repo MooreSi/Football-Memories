@@ -1,3 +1,18 @@
+## Nothing refreshes Hudl matches on its own (owner request, D-064; 1 December 2026)
+
+| Task | Status |
+|---|---|
+| Gateway match watcher paused on the live rows (`users.hudl_checked_at` = 2100-01-01, 8 rows) | done |
+| Gateway: never asks a library to Refresh; reads the list after the family's own Refresh (c685424) | done, deployed |
+| App: no automatic match refresh on opening or coming back | done, tests seen failing first |
+| Automatic tag reads on opening (decision 012) | kept; decision 026 open |
+
+Verification: gateway 613 passed (2 skipped, 4 docker deselected), ruff, format, mypy clean, web 80
+passed, typecheck and build OK; the new gateway tests failed first on the old code (8 refresh calls
+in a simulated day). App: backend 948 passed on SQLite and 948 on Postgres (network-block tests
+among them), ruff, format, mypy clean, alembic no drift; frontend 1363 passed, typecheck and build
+OK; the new app test failed first (3 refreshes on open and two returns). Not run against Hudl.
+
 ## Match moments v5 (kick-off line-ups, still spectators); DEPLOYED both Macs (30 November 2026, 11:53)
 
 | Task | Status |
