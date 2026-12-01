@@ -8,6 +8,9 @@
 | v6 (seven matches, centred) trained; held-out check against v5 | done, loses; not deployed |
 | RCW v NL sides checked without a model (`taker_kit.py`) | done, swapped |
 | Dense line of people inside a touchline left out (worker 9a39e33, test seen failing) | done, not deployed |
+| Grouped folds, ten matches, plain and centred, two seed sets | done, centred ahead of v5 |
+| v7 and v7r trained (ten matches, centred); held out on NL matches, whole and as clips | done, not clearly ahead on clips; not deployed |
+| Remaining NL matches analysed; folds over all, scored on clips | under way |
 
 Verification: leave-one-match-out with thresholds tuned on the other matches, kind / team. Leamington
 0.738 / 0.727 (A) and 0.720 / 0.704 (B) centred, against 0.668 / 0.654 and 0.681 / 0.667 plain. Held

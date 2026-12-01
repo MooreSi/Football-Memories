@@ -305,6 +305,50 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   - Seven plain: 0.578 / 0.472 -> 0.582 / 0.491.
   RCW v NL's ends: 4 of 6 windows right (2 before). It goes into the final leave-one-out runs and
   ships with the next worker release either way.
+- 1 December night, ten matches complete (the four, Tamworth, Blaby, Melton, Wolves, RCW v NL,
+  Kidderminster RMC), grouped folds (scratch `eval_matches.py FOLDS=5`: each fold model trains on
+  about eight matches and predicts the two it never saw; thresholds tuned on the other matches),
+  crowd rule on, on the six new matches (kind / team):
+
+  | | seeds A | seeds B |
+  |---|---|---|
+  | v5 (four matches) | 0.635 / 0.548 | 0.634 / 0.541 |
+  | plain folds | 0.643 / 0.544 | 0.637 / 0.531 |
+  | centred folds | 0.661 / 0.571 | 0.646 / 0.549 |
+
+  More matches alone did not help (plain); centred did, on both seed sets. Thresholds above the
+  0.9 grid top and wider same-kind separation (Veo logs two of one kind within 10 s for 2% of
+  out-of-plays) changed nothing (0.642 / 0.544 and 0.640 / 0.544).
+- v7 (centred, crowd rule, all ten matches, thresholds from the folds' unseen predictions) and a
+  replicate v7r (seeds +100), scratch `~/fm-eval/models` on the MacBook, NOT DEPLOYED. Scored on
+  the NL matches none of v5, v6, v7 trained on (AFC Birmingham 4 windows, Bolehall (1) 3, Sutton
+  Pumas 3, Solihull CB (1) 2), kind / team:
+
+  | | whole windows | 4-minute clips | 3-minute clips |
+  |---|---|---|---|
+  | v5 | 0.629 / 0.512 | 0.644 / 0.547 | 0.657 / 0.545 |
+  | v6 | 0.672 / 0.561 | 0.683 / 0.563 | 0.687 / 0.550 |
+  | v7 | 0.648 / 0.525 | 0.644 / 0.522 | 0.673 / 0.543 |
+  | v7r | 0.655 / 0.512 | 0.650 / 0.538 | 0.675 / 0.554 |
+
+  Clips are cut as live runs are (kits, ends and centring from the clip alone). v7 and v7r differ
+  by up to 0.09 on one match: one training run is noisy on four test matches. Centred models beat
+  v5 by kind on whole windows; on clips only v6 clearly does, and v6 was below v5 by kind on the
+  three RCW matches. Not enough to replace v5 yet.
+- Retuning v5's own thresholds on 4-minute clips decoded as live (no half times, the clip's start
+  as a start; tuned on the other matches): 0.643 / 0.532 against 0.635 / 0.525 over the ten new
+  matches. Within noise. The final evaluation tunes and scores on clips (scratch `CLIPS=240`,
+  `honest_clips.py`), since live runs are clips.
+- NL v Solihull Academy is unusable as it stands: Veo's calibration draws the pitch 68 x 87 m and
+  puts a median of 66 people on it (other matches or crowds on neighbouring pitches); every model
+  scores under 0.3 there. Left out of training and of the pooled numbers above.
+- Sides: Bolehall (1), Sutton Pumas and Solihull CB (1) swapped, AFC Birmingham and Solihull
+  Academy kept; v5's agreement and the model-free set-piece check agreed on all five. Kidderminster
+  RMC's swap stands: its kick-off line-up agrees.
+- Three NL v AFC Birmingham windows (run on the mini from cuts made on the MacBook) failed in the
+  worker's review step (appearance crops / identities) after their training files were final; the
+  worker records only the error type. Checked whole and marked `training-usable.json`; the
+  scratch lane now logs the error text.
 
 ## Limits (say these with any number)
 - Four RCW matches, all with RCW in yellow, all one Veo camera: unseen numbers are each match left

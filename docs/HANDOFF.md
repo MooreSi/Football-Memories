@@ -63,7 +63,15 @@
   model retrained on all matches if that scores better unseen. 9a39e33 on the same branch leaves
   out a dense line of people well inside a touchline (RCW v NL: half of all samples; v5 unseen
   pooled 0.605 / 0.494 -> 0.626 / 0.528 with no retraining; fires on no other match; spec 900).
-  RCW v NL's sides are swapped (two checks agree). Remaining: 7 matches running, 3 waiting.
+  RCW v NL's sides are swapped (two checks agree).
+- 1 Dec night: centred grouped folds beat v5 on six new matches on both seed sets (0.661 / 0.571
+  and 0.646 / 0.549 against about 0.635 / 0.545). Candidates v7 / v7r (ten matches, centred, crowd
+  rule; MacBook `~/fm-eval/models`, not deployed) beat v5 on whole NL windows but not clearly on
+  3-4 minute clips, which is what live runs are; spec 900 has the tables. v5 stays live. Solihull
+  Academy's Veo pitch is 87 m wide (66 people on it): unusable. Next: the remaining 7 NL matches
+  finish (about 20 h), then grouped folds over all usable matches with clip scoring (`CLIPS=240`),
+  and deploy only if a model beats v5 on clips. A deploy needs the dev branch's worker code on
+  both Macs and no running node task (pause the scratch lanes first).
 
 - v5 (worker main 8bb941a, `models/match-moments-v5`) replaced v4 the same morning: kick-off
   line-ups decide which end a team defends (SBITC's low sun reversed two windows' teams) and still
