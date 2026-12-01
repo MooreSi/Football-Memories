@@ -1,3 +1,27 @@
+## Spec 940: the match ball from ball chains; gateway live, worker and app WAITING (1 December 2026)
+
+Owner (30 Nov): "keep going and fix the ball identification". Full account and numbers:
+[spec 940](todo/football-memories/940-match-ball-chains.md).
+- Cause: the marker took the wrong ball (spares by the bags, a ball beyond the fence, cones) more
+  than it missed the right one. Fix: the worker links low-bar ball sightings into chains
+  (`ball_chains.json`); the lab picks the match ball from chains by movement, who is beside it and
+  where the pitch is (`ballChains.ts`, `labBall`).
+- Scores, old -> new (right / wrong): RCW 39/0 -> 40/1, Wolves 28/2 -> 30/1, Stoke 14/4 -> 17/4
+  (labelled held-out frames); NL vs Boldmere 44/15 -> 58/4 (assistant by-eye list, tuned on it).
+- LIVE: gateway main 8d7ff47 (`fm-gateway-gateway:ball-chains-8d7ff47`, override
+  `~/fm-archive-gateway/images-ball-chains.yaml`).
+- NOT LIVE, on purpose: worker main 6360ac9 and app branch `codex/ball-chains`. Another session's
+  match batch (`train-moments-*`, lanes from scratchpad `align/`, code `~/fm-worker-exp` 8bb941a)
+  is running jobs on the MacBook; new worker code there fails each of them (code digest check), and
+  new code on the mini alone makes the gateway refuse Split analyses (the owner's saved mode).
+- TO FINISH, in this order, once no `run_match_windows` process runs on the mini and no
+  `node_task` on the MacBook: (1) worker 6360ac9 to both Macs by the usual route (backup MacBook
+  `src.8bb941a`; files `ball_chains.py`, `coreml_detector.py`, `worker.py`), digests equal, local and
+  remote ready; (2) merge app `codex/ball-chains` to main, updater, move admin; (3) on a real run
+  press "Update ball" and check the new run lists `ball_chains.json` and the marker follows the ball.
+- Verified: worker suite exit 0, ruff, format, project checks; gateway suite exit 0, ruff, format,
+  mypy; frontend 1,396 pass, typecheck, build. Backend untouched, not run.
+
 ## Match moments on more Veo matches (decision 025): v6 trained, NOT deployed; v5 stays (1 December 2026, 14:20)
 
 - 14 more Veo matches were read (all fetched by 14:14). 10 are analysed or under way, on three
