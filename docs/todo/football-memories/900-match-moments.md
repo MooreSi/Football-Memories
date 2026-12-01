@@ -246,6 +246,42 @@ v4 scores lower than v3 on Leamington itself (0.77 against 0.88 in training) bec
 fits one match. Rollback: worker 4f81338 with `models/match-moments-v3` and the plist
 `models/worker-before-moments-v4.plist` (code and model go back together).
 
+## More Veo matches (decision 025, 30 November - 1 December 2026)
+
+The owner answered decision 025 "yes". 14 more Veo matches with team events (6 RCW, 8 NL) were read
+read-only, by spec 870 `save_sources`. They were analysed as whole-pitch windows in scratch
+runtimes on both Macs, with the renders stored on the MacBook. The sides were fixed per match by
+v5's team agreement (`own_kit.py`): Melton and Kidderminster RMC were swapped, and RCW v NL is mixed
+by window. By 1 December afternoon, seven matches were complete for training (the four plus
+Tamworth, Blaby and Melton) and three more were partly complete for testing.
+
+- v5 unseen on the new matches (kind / team): Tamworth 0.665 / 0.635, Blaby 0.613 / 0.587, Melton
+  0.640 / 0.524, Wolves 0.663 / 0.626, RCW v NL 0.531 / 0.294 (sides mixed), Kidderminster RMC
+  0.560 / 0.410.
+- Seven-match leave-one-match-out, two seed sets (mini A, MacBook B), thresholds tuned on the other
+  matches. Centring the five inputs per window (worker `codex/moments-centred` caf960d) against
+  plain:
+  - Leamington: 0.738 / 0.720 against 0.668 / 0.681 by kind, and 0.727 / 0.704 against
+    0.654 / 0.667 with the team, so +0.055 on both seeds.
+  - SBITC: +0.036. TFA: -0.026.
+  - All seven pooled: +0.006 by kind and +0.012 with the team.
+- v6 is the centred recipe on all seven matches (`models/match-moments-v6`, thresholds tuned over
+  the seven, kick-off, shot, goal kick, corner and throw-in 0.9, out of play 0.8, goal 0.3). It is
+  NOT DEPLOYED. On the three matches no model was trained on (Wolves 8 windows, RCW v NL 4,
+  Kidderminster RMC 4), kind / team:
+  - v5: 0.615 / 0.514.
+  - Seven matches plain (scratch `runtime/scratch-models/match-moments-v6plain`): 0.587 / 0.496.
+  - v6: 0.564 / 0.481. Centring cost RCW v NL 0.531 -> 0.286 by kind (recall 0.20), and no
+    threshold set brings it back (best 0.416).
+  The team numbers lean towards v5, because v5's agreement set those matches' sides. The kind
+  numbers do not.
+- So far, four to seven matches did not lift unseen matches. Centring helps Leamington, but on a
+  new match it can remove what the model needs. v5 stays live. Next: the remaining matches finish,
+  then the same leave-one-out runs and the same held-out check, before any new model goes live.
+- Scorer fix found on the way: `eval_prod.predict_window` built inputs with `mm.inputs`, which
+  bypasses a saved model's centring and gave v6 no predictions. It now uses the model's own
+  `inputs`, as `match_moments.spot` (the live path) does.
+
 ## Limits (say these with any number)
 - Four RCW matches, all with RCW in yellow, all one Veo camera: unseen numbers are each match left
   out of training in turn. v4 itself is trained on all four, so no match is left to test it unseen.

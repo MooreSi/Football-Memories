@@ -1,3 +1,20 @@
+## Match moments on more Veo matches (decision 025): v6 trained, NOT deployed; v5 stays (1 December 2026, 14:20)
+
+- 14 more Veo matches were read (all fetched by 14:14). 10 are analysed or under way, on three
+  lanes plus three resumed matches. Renders are stored on the MacBook (`fm-cut/<match>`, checked
+  against Veo's sha256). Training runtimes are mirrored to the MacBook every 10 minutes, and parity
+  is checked by sha256 (`parity.sh` in the session scratch). Details are in spec 900, "More Veo
+  matches".
+- v6 (`models/match-moments-v6`: 7 matches, per-window centring, worker codex/moments-centred
+  caf960d) beats plain on Leamington leave-one-out by +0.055, but loses to v5 on three matches no
+  model saw: v5 0.615, seven plain 0.587, v6 0.564 by kind. v6 is not deployed and the live worker
+  is unchanged (8bb941a + v5).
+- MacBook: it was on a 15 W charger (throttled; the worker's 30 s probe timed out) until the owner
+  plugged in 68 W at about 14:00. My MacBook batch cuts run at nice 10, so the probe answers in
+  14-19 s at 100% CPU. Families' jobs come first.
+- Next: when the remaining matches are complete, run own_kit, leave-one-out with and without
+  centring, and the held-out check. Deploy only a model that beats v5 on unseen matches.
+
 ## Nothing refreshes Hudl matches on its own any more (1 December 2026, D-064)
 
 - Owner: "Stop the periodic match refresh for the families as it's causing Hudl account
@@ -10,8 +27,9 @@
   setting `users.hudl_checked_at` to 2100-01-01 on all 8 rows. That column is now unused.
 - App: the app no longer looks for new matches when it opens or comes back into view (it did once
   the list was 6 h old). Kept: opening still reads tags for never-indexed matches (decision 012);
-  whether that stops too is open decision 026. Families get this when their library updates from
-  main; the admin library is moved with `_move`.
+  whether that stops too is open decision 026. RELEASED: main da8a727 built at 11:40, and all 8
+  libraries (admin included, all on automatic updates) ran da8a727 by 11:53. Health 200 on each,
+  no tracebacks, and the served bundle no longer has the Hudl re-read.
 - Rollback: gateway image people-394580e (override images-people.yaml). The app is the commit
   before this one.
 

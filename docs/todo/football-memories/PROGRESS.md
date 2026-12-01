@@ -1,3 +1,18 @@
+## Match moments on more Veo matches (decision 025): v6 not deployed (1 December 2026)
+
+| Task | Status |
+|---|---|
+| 14 more Veo matches read (read only, spec 870), renders stored on the MacBook | done |
+| Whole-pitch analysis of the new matches (scratch, both Macs) | 4 of 14 complete, 6 under way |
+| Seven-match leave-one-out, centred and plain, two seed sets | done |
+| v6 (seven matches, centred) trained; held-out check against v5 | done, loses; not deployed |
+
+Verification: leave-one-match-out with thresholds tuned on the other matches, kind / team. Leamington
+0.738 / 0.727 (A) and 0.720 / 0.704 (B) centred, against 0.668 / 0.654 and 0.681 / 0.667 plain. Held
+out (Wolves, RCW v NL, Kidderminster RMC; no model trained on them): v5 0.615 / 0.514, seven plain
+0.587 / 0.496, v6 0.564 / 0.481. Training data, events, scripts and code are sha256-identical on both
+Macs. No worker or model deploy.
+
 ## Nothing refreshes Hudl matches on its own (owner request, D-064; 1 December 2026)
 
 | Task | Status |
