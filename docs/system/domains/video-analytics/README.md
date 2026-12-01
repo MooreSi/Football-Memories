@@ -757,3 +757,25 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   the spares gone the path stopped picking up short real stretches (it pays a break cost per
   stretch). Score any ball-path change on the labelled frames, not by the spares it removes.
 
+## The match ball from ball chains (spec 940, 1 December 2026)
+
+- The ball was rarely missed; the wrong ball was taken. On NL vs Boldmere the old marker was on a
+  spare by the bags, a ball beyond the fence, a cone or a training ball at about a third of the
+  moments looked at. A path rule that knows nothing of people or the pitch cannot tell them apart.
+- `ball_chains.json` (worker `ball_chains.py`): about 8 searches a second, the ball model from 0.15
+  and COCO from its usual 0.5, linked into chains with the camera's movement taken out. Points are
+  `[time_s, cx, cy, w, h, score, steady x, steady y]`, fractions of the picture.
+- `ballChains.ts` chooses the match ball: it moves, players are beside it, it is on the pitch, it
+  is not on a body, it is round if it never moves, and it is one ball at a time. `labBall` takes
+  chains when a run has them; `scripts/lab-ball-path.mjs <job> <out>` writes the path at every
+  sighting with each chain's reading (why it was or was not taken).
+- Gotchas, each measured: COCO under 0.5 is disc cones (and a cone is flat: 1.36-1.52 wide for
+  tall against 0.86-1.25 for a resting ball). A chain can hop between two resting spares when one
+  flickers, so "moved" must discount one jump. The drawn outline is rough and reads a ball in
+  front of the camera as outside: far side only, four in five sightings. The pitch measure is
+  least exact at the far touchline: a ball players are on there is kept.
+- A result folder published twice lists its own old manifest as a file, and every later stage
+  refuses it: remove `manifest.json` before `publish` when adding a file to a finished result.
+- Scoring a ball change: `~/Football-Ball-Model/eval/{rcw,stoke,wolves}` labelled frames; the
+  research files and by-eye lists are scratch only (footage of children is never committed).
+
