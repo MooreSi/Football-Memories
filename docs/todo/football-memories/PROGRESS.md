@@ -3,15 +3,20 @@
 | Task | Status |
 |---|---|
 | 14 more Veo matches read (read only, spec 870), renders stored on the MacBook | done |
-| Whole-pitch analysis of the new matches (scratch, both Macs) | 4 of 14 complete, 6 under way |
+| Whole-pitch analysis of the new matches (scratch, both Macs) | 5 of 14 complete, 6 under way, 3 waiting |
 | Seven-match leave-one-out, centred and plain, two seed sets | done |
 | v6 (seven matches, centred) trained; held-out check against v5 | done, loses; not deployed |
+| RCW v NL sides checked without a model (`taker_kit.py`) | done, swapped |
+| Dense line of people inside a touchline left out (worker 9a39e33, test seen failing) | done, not deployed |
 
 Verification: leave-one-match-out with thresholds tuned on the other matches, kind / team. Leamington
 0.738 / 0.727 (A) and 0.720 / 0.704 (B) centred, against 0.668 / 0.654 and 0.681 / 0.667 plain. Held
 out (Wolves, RCW v NL, Kidderminster RMC; no model trained on them): v5 0.615 / 0.514, seven plain
 0.587 / 0.496, v6 0.564 / 0.481. Training data, events, scripts and code are sha256-identical on both
-Macs. No worker or model deploy.
+Macs. No worker or model deploy. Evening: with 9a39e33 and the models unchanged, held out v5
+0.626 / 0.528, v6 0.610 / 0.531, seven plain 0.582 / 0.491 (RCW v NL now 6 windows, swapped);
+the rule fired on no window or 3-4 minute slice of the eleven other matches. Worker suite 597
+passed, ruff clean.
 
 ## Nothing refreshes Hudl matches on its own (owner request, D-064; 1 December 2026)
 

@@ -281,6 +281,30 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
 - Scorer fix found on the way: `eval_prod.predict_window` built inputs with `mm.inputs`, which
   bypasses a saved model's centring and gave v6 no predictions. It now uses the model's own
   `inputs`, as `match_moments.spot` (the live path) does.
+- 1 December evening, RCW v NL complete (6 windows): its sides are swapped (own = the kit nearer
+  RCW yellow). v5's team agreed on 30 of 73 moments unswapped. A check that uses no model agreed
+  too: for Veo's throw-ins, corners, goal kicks and kick-offs, the kit of the person nearest the
+  ball (`taker_kit.py`, scratch) matched the swapped file 21 of 33 times with the rule below. The
+  same check reads 72-100% on the four first matches and 89% on swapped Melton.
+- Why RCW v NL scored low: about half of all person samples in every window lay in one 5 m band,
+  5 to 9 m inside Veo's far touchline, at 4.4 to 5.8 times the middle's density. All of them read
+  as the other side's kit, they were dark (lightness 45 against 111) and moved at half the speed:
+  a line of people (or false detections), not play. The touchline rules miss anything more than
+  8 m in. So the other kit was learned partly from them, 80% of people on the pitch counted as
+  theirs, and our end was wrong in four of six windows (ends against Veo's goal kicks and corners,
+  `ends_truth.py`: 53 of 59 windows right over ten matches before the change).
+- Worker `codex/moments-centred` 9a39e33 (not deployed): `crowd_line()` finds such a band (a
+  quarter of the samples at 4x the middle's density, in the outer 35% either side) and
+  `load_window` leaves out tracks with half their samples in it. It fired on every RCW v NL window
+  and on none of the 61 windows of the eleven other matches, nor on any of 739 three- and
+  four-minute slices of them (live runs are clips). The rule was tuned on RCW v NL itself.
+  Models unchanged, the three unseen matches (kind / team):
+  - v5: 0.605 / 0.494 -> 0.626 / 0.528 (RCW v NL 0.523 / 0.308 -> 0.608 / 0.454).
+  - v6: 0.547 / 0.466 -> 0.610 / 0.531 (RCW v NL 0.320 / 0.204 -> 0.571 / 0.467): the crowd was
+    what centring had amplified.
+  - Seven plain: 0.578 / 0.472 -> 0.582 / 0.491.
+  RCW v NL's ends: 4 of 6 windows right (2 before). It goes into the final leave-one-out runs and
+  ships with the next worker release either way.
 
 ## Limits (say these with any number)
 - Four RCW matches, all with RCW in yellow, all one Veo camera: unseen numbers are each match left

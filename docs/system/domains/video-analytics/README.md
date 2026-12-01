@@ -661,6 +661,16 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   team in its own half, Veo's camera on the centre) is the plainest end signal and was right in
   all 12 windows that had one. (8) Spectators also stand several metres inside Veo's touchline:
   standing still near a touchline for a minute marks them. Ends then right in 23 of 23 windows.
+- More matches (decision 025, 1 Dec): (9) a line of people can stand far inside Veo's touchline
+  and still move about. RCW v NL: half of all person samples in one 5 m band 5 to 9 m inside the
+  far line (4-6x the middle's density, dark, half the speed of play), beyond both touchline rules.
+  It took the other side's kit (80% of people read as theirs) and reversed four of six windows'
+  ends. Worker 9a39e33 `crowd_line()` (a quarter of the samples at 4x the middle's density in the
+  outer 35%) leaves out tracks with half their samples in the band; it fired on no other match.
+  (10) Which team is Veo's "own" differs by match (an away kit, NL's own matches): a model-free
+  check is the kit of the person nearest the ball at Veo's set pieces (72-100% on matches known
+  right). Ends against Veo's goal kicks and corners (goal kick at the end its side defends) give a
+  per-window truth for the end vote.
 
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 

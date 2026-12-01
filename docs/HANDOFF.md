@@ -56,10 +56,14 @@
   scratch: spec 870 `save_sources` picked by Veo id) into `runtime/train-moments-sources/<name>`
   two at a time, and analysed as whole-pitch windows in `runtime/train-moments-<name>` by two
   lanes (mini local, MacBook remote; `lane.sh`, `run_match_windows2.py`, worker 8bb941a code). Each
-  match's scratch renders are deleted once its windows are complete. Worker branch
+  match's renders stay on the MacBook (`~/fm-store/<match>`, hard links; the owner asked on
+  1 Dec to store the data there; Tamworth, Blaby and Melton's were deleted before that). Worker branch
   `codex/moments-centred` (per-window centring of five inputs, +0.01 kind / +0.02 team unseen
   on two seed sets, tests seen failing first, suite green) is not deployed yet: it ships with the
-  model retrained on all matches if that scores better unseen.
+  model retrained on all matches if that scores better unseen. 9a39e33 on the same branch leaves
+  out a dense line of people well inside a touchline (RCW v NL: half of all samples; v5 unseen
+  pooled 0.605 / 0.494 -> 0.626 / 0.528 with no retraining; fires on no other match; spec 900).
+  RCW v NL's sides are swapped (two checks agree). Remaining: 7 matches running, 3 waiting.
 
 - v5 (worker main 8bb941a, `models/match-moments-v5`) replaced v4 the same morning: kick-off
   line-ups decide which end a team defends (SBITC's low sun reversed two windows' teams) and still
