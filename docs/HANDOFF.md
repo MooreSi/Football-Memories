@@ -1,4 +1,9 @@
-## Admin's iPhone could not play Hudl streams remotely: third fix RELEASED to admin, unconfirmed (30 November 2026, 22:14)
+## Admin's iPhone could not play Hudl streams remotely: FIXED, confirmed on the iPhone (1 December 2026, 07:25)
+
+- Confirmed 1 December 07:23 from the admin's own server log: the owner's iPhone (iOS 18.7 Safari,
+  remote) read the master, then `media.m3u8`, fetched segments in order every two seconds and its
+  seeks loaded each part's init segment and carried on. fa2bac3 is the fix; hls.js on iOS was not
+  needed. The local saved segments used to diagnose it have been deleted.
 
 - Owner report: the Sheffield Wednesday pitch 1 match would not load on their iPhone (spinner, `--:--`).
   The phone fetched one 1.9 MB HEVC segment dozens of times in full and never asked for the next.
@@ -6,9 +11,8 @@
   real improvements but did not fix it. fa2bac3 serves `playlist.m3u8` as a one-rendition master
   naming Hudl's `CODECS`/`RESOLUTION` in front of `media.m3u8`; reasoning and the offline checks are in
   docs/system/domains/connectors/README.md. Admin moved to fa2bac3; desktop helper restarted on it.
-- NOT confirmed on an iPhone (no iOS simulator runtime on either Mac). If the owner says it still
-  fails, next is hls.js on iOS via ManagedMediaSource in `StreamPlayer` (HudlAccount.tsx), keeping
-  the native-HLS `load()` call off the hls.js path.
+- At release it could not be checked here (no iOS simulator runtime on either Mac); the owner's
+  next attempt (above) confirmed it.
 
 ## Match moments v5 on four RCW matches (decision 022): DEPLOYED (30 November 2026, 11:53)
 

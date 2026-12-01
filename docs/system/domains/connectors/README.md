@@ -70,9 +70,11 @@ it. What the local stream lacked was Hudl's master playlist. The match was HEVC 
 as a bare media playlist, and Apple's players decide what they can decode from a master's
 `CODECS`. The parser now keeps the chosen rendition's `CODECS` and `RESOLUTION` (plain values only),
 and `playlist.m3u8` is a one-rendition master (`master_playlist`) in front of `media.m3u8`. With no
-codecs named it is the media playlist as before. Not confirmed on an iPhone when written: no iOS
-simulator runtime is installed on either Mac. If it still fails, the next step is hls.js on iOS
-(ManagedMediaSource), which hls.js 1.7 supports.
+codecs named it is the media playlist as before. Confirmed on the owner's iPhone (iOS 18.7
+Safari, remote, 1 December 2026 07:23): it read the master, then `media.m3u8`, then fetched
+segments in order every two seconds, and its seeks loaded each part's own init segment and carried
+on. So Apple's native player needs the master's `CODECS` for this HEVC stream; hls.js on iOS was
+not needed.
 
 The modern library renders cards from GraphQL VideoItem nodes, so DOM anchors
 alone can miss matches. Observe successful normal UI responses and extract
