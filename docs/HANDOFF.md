@@ -76,16 +76,20 @@ training: v9".
   through the real Split path with the live code and v9, in a scratch folder: complete in 821 s,
   18 moments, 13 of Veo's 16 found, every team right, 5 extra (v8: 13 found, 8 extra). The job in
   the app still shows v8's moments (complete, so not run again); a new run uses v9.
-- A retrain MUST pass `--epochs 4000`: the worker default is still 300 (scratch
-  `train_final_mac.sh` takes `EPOCHS=4000`). Changing the default is a worker code change, not
-  done.
+- The default is fixed in the worker: main c0cf542, with no `--epochs` training takes about
+  eight passes over its data, never under 300 (4,331 steps for these 18 matches). Training code
+  only and NOT deployed (live worker stays f4b26d5, spotting unchanged); the next worker deploy
+  carries it and changes the code digest, so both Macs. Worker suite 627 passed.
 - Now there is a gap between fit and unseen (v9 on its own training matches 0.815 / 0.767
   against about 0.75 / 0.67 unseen on the same five matches; v8 had none), so the next gain is
-  more varied training data, not more steps. RUNNING on the MacBook (`~/fm-eval/align/sweep.sh`,
-  nice 20, started 14:00): tags s4000k6 (six randomised copies), s4000aug (ball rate, people
-  count and zoom varied) and s4000k6aug; each ends with `joint_<tag>.log` and
-  `honest_clips_<tag>.log`. If one clearly beats 0.734 / 0.632, retrain with it and deploy as
-  v10; if not, v9 stays.
+  more matches, not more steps. Tried and not kept (same folds, joint fit 0.727 / 0.633 for
+  v9's recipe): six randomised copies 0.715 / 0.628; ball rate, people count and zoom varied
+  0.715 / 0.630; both 0.720 / 0.627. Nothing of mine is running on either Mac now.
+- NEXT for alignment, in order of likely gain: (a) more Veo matches with team events (none are
+  left in the cache; reading more needs the owner's yes); (b) the end a team defends, wrong on
+  about one 4-minute clip in five and worth about +0.05 on the team score; no clip-only signal
+  beat the rule, so it needs the match's other runs or the half passed in with the job;
+  (c) throw-ins cannot align (Veo logs about half of those it shows).
 - OPEN: (1) Remote and This Mac whole-pitch runs: fixed and deployed by another session (worker
   f4b26d5, "Match moments in Remote and This Mac runs"); its own handoff entry has the checks;
   (2) NL v Boldmere's app runs were follow-cam only, so it shows no moments

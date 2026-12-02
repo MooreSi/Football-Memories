@@ -8,13 +8,14 @@
 | v9 trained on 18 matches for 4,000 steps, thresholds from the 4,000-step folds' unseen clips | done |
 | v9 on the owner's RCW v Leamington clip end to end (real Split path, scratch folder) | done; 13 of 16 Veo tags found, every team right, 5 extra (v8: 13 and 8 extra) |
 | v9 live (model-only: LaunchAgent flag, worker code 3a33136 unchanged) | done; local and remote ready |
-| Augmentation to close the new gap between fit (0.815 / 0.767) and unseen | running (six copies; ball rate, people, zoom) |
-| Worker default `--epochs` still 300 | open; a retrain must pass `--epochs 4000` |
+| Augmentation to close the new gap between fit (0.815 / 0.767) and unseen | done, none kept: 0.715 / 0.628, 0.715 / 0.630, 0.720 / 0.627 against 0.727 / 0.633 |
+| Worker default: training steps follow the data size (worker main c0cf542, tests seen failing first) | done; training code only, not deployed |
 | The owner's Leamington job in the app still shows v8's moments | left; complete runs are not run again unasked |
 
 Verification: honest thresholds (each match tuned on the other matches' clips), 3-net fold models
-that never saw the match, v5 on the same clips 0.618 / 0.498. No code changed, so no suite was
-run; the model loads with the deployed code and the end-to-end run above completed. Details:
+that never saw the match, v5 on the same clips 0.618 / 0.498. The model went live with no code
+change; it loads with the deployed code and the end-to-end run above completed. The later
+training-steps fix: worker suite 627 passed, ruff, format and project checks clean. Details:
 [spec 900](900-match-moments.md), "Longer training: v9".
 
 ## Match moments v8 (18 matches) and the Split merge fix; DEPLOYED both Macs (2 December 2026, 10:42)

@@ -675,11 +675,12 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Eighteen matches (v8 then v9, 2 December). (11) WRONG AS FIRST WRITTEN ("more matches stopped
   helping; the inputs set the ceiling"). The cause was training length: `Spotter.train` runs a
   fixed number of optimiser steps (`--epochs`, default 300) of eight chunks each, whatever the
-  data size, so 18 matches got under one pass. A model that scores the same on its own training
+  data size, so 18 matches got half a pass (541 steps make one). A model that scores the same on its own training
   matches as on unseen ones is under-fitted, not at a ceiling: check the fit on training clips
   before blaming the inputs. 4,000 steps took unseen 4-minute clips from 0.636 / 0.522 to
   0.734 / 0.632 (v5 0.618 / 0.498); 10,000 steps and a wider network add nothing. When the data
-  grows, scale the steps with it (`--epochs 4000` for 18 matches; the default is still 300).
+  grows, the steps must grow with it: since worker c0cf542 training with no `--epochs` takes
+  about eight passes over its data (`training_steps`), and a model records its `steps`.
   Also: a fold evaluation in the scratch only centres the inputs when `NORM` is set; the first
   "v8 recipe" folds ran plain by mistake. (12) Judge on clips cut as live
   runs are (kits, ends and centring from the clip alone, no half times): whole-window scores

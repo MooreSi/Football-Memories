@@ -424,8 +424,9 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
 ## Longer training: v9, DEPLOYED (2 December 2026, 13:46)
 
 - Cause found. `Spotter.train` runs a fixed number of optimiser steps (`--epochs`, default 300),
-  each on eight random 240-step chunks, whatever the data size. That is about five passes over
-  four matches and under one pass over eighteen: every model since the matches grew was
+  each on eight random 240-step chunks, whatever the data size. Measured: the 18 matches build
+  666 sequences of 1,039,386 steps, 541 optimiser steps a pass, so 300 steps is 0.55 of a pass
+  (2.2 passes over the four-match set). Every model since the matches grew was
   under-trained, which is why more matches "stopped helping" and why v8 scored no higher on its
   own training matches than on unseen ones.
 - Measured on centred grouped folds (5 folds over 17 matches, 3 nets, each fold model predicts
@@ -470,9 +471,12 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
 - Fit against unseen, same clips, kind / team (five matches: Wolves, Boldmere, Tamworth, Sutton
   Pumas, RCW v NL): v8 on its own training matches 0.682 / 0.608; v9 on its own training matches
   0.815 / 0.767; the 4,000-step folds on the same matches unseen about 0.75 / 0.67. So there is
-  now a gap between fit and unseen (there was none before): the next gains come from more or
-  more varied training data, not more steps. Augmentation tests are running (six randomised
-  copies; ball rate, people count and zoom varied).
+  now a gap between fit and unseen (there was none before): the next gains come from more
+  matches, not more steps.
+- Varying the training data more did not help. Same folds at 4,000 steps, one joint threshold
+  tune over all 17 matches' unseen clips, kind / team: v9's recipe (two randomised copies)
+  0.727 / 0.633; six randomised copies 0.715 / 0.628; ball rate, people count and zoom varied
+  as well (scratch `AUG2=0.5,0.3,0.1`) 0.715 / 0.630; both 0.720 / 0.627. None kept.
 - The owner's clip, RCW v Leamington 15:00-19:00 (16 Veo tags sent with the job; Leamington is a
   training match, so this is fit, not a test), end to end through the real Split path with the
   live code and v9 in a scratch folder: complete in 821 s, 18 moments, 13 of Veo's 16 found,
@@ -483,9 +487,12 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
 - DEPLOYED 2 December 13:46 as a model-only change: LaunchAgent flag `models/match-moments-v9`,
   worker code unchanged (main 3a33136 on both Macs), worker restarted, local and remote ready.
   Rollback: `models/worker-before-moments-v9.plist` (v8 flag), bootout and bootstrap.
-- Not changed: the default of `--epochs` is still 300 in the worker code. A retrain MUST pass
-  `--epochs 4000` (scratch `train_final_mac.sh` does: `EPOCHS=4000`). Changing the default is a
-  worker code change for the next worker release.
+- The default is fixed in the worker (main c0cf542, training code only, NOT deployed: spotting
+  is unchanged and the live worker stays f4b26d5). With no `--epochs`, `train-moments` takes
+  `training_steps()`: about eight passes over the sequences, never under 300 (4,331 for these
+  18 matches; v9 was trained with `--epochs 4000`, 7.4 passes). A model now records its `steps`.
+  Three tests seen failing first; worker suite 627 passed, ruff, format and project checks
+  clean. The next worker deploy carries it (code digest changes, so both Macs).
 - What is still weak. Throw-ins (Veo logs about half of those it shows, so they cannot align
   well). Shots against out-of-play (Veo's judgement call). The team on about one clip in five
   where the end a side defends is read wrong from a 4-minute clip (the true end is worth about
