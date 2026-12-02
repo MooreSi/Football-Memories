@@ -10,7 +10,7 @@
 | Owner's Leamington clip with the deployed code, end to end (real Split path, scratch folder) | done; complete in 752 s, the same 18 moments (13 of 16 found) |
 | The folds again with the new end choice at spotting | done; 0.732 / 0.650 (rule 0.734 / 0.632) |
 | Training on the ends Veo's events teach (16 of 107 windows differ from the rule) | done, NOT kept: 0.712 / 0.603 and 0.725 / 0.594; worker branch `codex/moments-taught-ends` left unmerged |
-| Folds with the 16 doubtful windows, or the 7 unreliable-kit windows, left out of training | running on the MacBook since 22:22; v10 only if one beats 0.732 / 0.650 |
+| Folds with the 16 doubtful windows, or the 7 unreliable-kit windows, left out of training | done 23:38, NOT kept: 0.721 / 0.649 and 0.723 / 0.647 against 0.732 / 0.650; no v10, v9 stays |
 
 ## Match moments v9: trained for 4,000 steps; LIVE (2 December 2026, 13:46)
 

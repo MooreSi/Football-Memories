@@ -38,11 +38,15 @@ Full account: [spec 900](todo/football-memories/900-match-moments.md), "The end 
   the kits as labelled sit at the rule's end, so Veo's end makes the positions and the kit
   labels disagree. The worker change is on branch `codex/moments-taught-ends` (e3e7e89, tests
   seen failing first, suite 636 passed), NOT merged and not to be merged as it is.
-- RUNNING on the MacBook since 22:22 (`~/fm-eval/align`, `lomo_s4000dr16.log`,
-  `lomo_s4000dr7.log`, about 80 minutes each, nice 20): the same folds with those 16 windows
-  left out of training, and with only the seven unreliable-kit windows left out. A v10 follows
-  only if one beats 0.732 / 0.650: retrain with `train_final_mac.sh` (EXCLUDE the windows,
-  `EPOCHS=4000`), thresholds from that run's own unseen clips, model-only deploy.
+- TRIED AND NOT KEPT (finished 23:38): the same folds with those 16 windows left out of
+  training 0.721 / 0.649, and with only the seven unreliable-kit windows left out 0.723 / 0.647,
+  against 0.732 / 0.650 (MacBook `~/fm-eval/align`, `honest_clips_s4000dr16.log`,
+  `honest_clips_s4000dr7.log`). Leaving windows out costs the kind score and gains nothing with
+  team. So NO v10: v9 with the end choice (worker e02ac2d) is the deployed model. Nothing of this
+  work is still running on either Mac.
+- What is left is the owner's: more Veo matches (decision 025; ten matches scored about 0.03
+  lower by kind than 13 to 14 on the same seven unseen matches, so more still help), a
+  whole-pitch run for NL v Boldmere, and throw-ins (Veo logs about half of those it shows).
 
 ## Remote runs write match moments; busy runs no longer fail the review bound: LIVE (2 December 2026, 14:55)
 

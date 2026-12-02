@@ -550,6 +550,11 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   and the model learns the kits less well. The worker change (branch
   `codex/moments-taught-ends`, e3e7e89; `end_votes`, `taught_ends`; four tests seen failing
   first; suite 636 passed) is NOT merged.
+- Leaving the doubtful windows out of training instead (rule's ends, new end choice at
+  spotting) is no better either: the 16 windows left out 0.721 / 0.649, only the seven
+  unreliable-kit windows left out 0.723 / 0.647, unchanged training 0.732 / 0.650. Less data
+  costs about 0.01 by kind and the team score does not move. No v10 was trained: v9 with the
+  end choice stays the live model.
 
 ## Limits (say these with any number)
 - v9 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are

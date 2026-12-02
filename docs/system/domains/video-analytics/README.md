@@ -698,7 +698,9 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   (even a kick-off line-up reads the other way through Bournville's second half). Training on
   Veo's end there looked plainly right (unseen models agree with Veo's teams best at that end)
   and made unseen clips worse (0.712 / 0.603 against 0.732 / 0.650): a diagnosis is not a
-  result until the folds say so. The change is kept on a worker branch, unmerged.
+  result until the folds say so. The change is kept on a worker branch, unmerged. Leaving
+  those windows out of training is no better (0.721 / 0.649; the seven unreliable-kit windows
+  only, 0.723 / 0.647): fewer windows cost the kind score and the team score stays put.
 - Gotcha, live for three days (2 December): the Split merge (`distributed.REVIEW_FILES`) lists
   the files the review step may add. Spec 930 made the review write `identities.json` and did
   not add it there, so every new analysis in Split mode failed with "Review changed unrelated
