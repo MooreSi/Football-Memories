@@ -688,7 +688,15 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   0.6); tune on both sets' unseen predictions together. (14) Kits close in colour (Bolehall)
   leave a match's team labels weak whichever way its sides are set, and one window of a match
   can learn the two kits the other way round (`kit_flip.py` in the scratch); leave that window
-  out of training.
+  out of training. (15) Ends on short clips (worker e02ac2d, 2 December): a 3 to 4 minute clip
+  often has no kick-off line-up, and where the players stand put the end wrong on 36 of 190
+  unseen four-minute clips (the team flips for the whole clip). The trained model knows better:
+  read the clip from both ends and keep the end at which it names the teams more surely (175 of
+  190 with a line-up first; its summed event scores are no guide, 119). `choose_end` does this
+  when spotting. (16) Training still takes each window's end from the same rule, and in 16 of
+  107 whole training windows that end is against Veo's own goal kicks and corners for the half
+  (even a kick-off line-up reads the other way through Bournville's second half): a labelled
+  match carries its own end truth, so check the rule against it before training on it.
 - Gotcha, live for three days (2 December): the Split merge (`distributed.REVIEW_FILES`) lists
   the files the review step may add. Spec 930 made the review write `identities.json` and did
   not add it there, so every new analysis in Split mode failed with "Review changed unrelated

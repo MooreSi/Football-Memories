@@ -1,3 +1,38 @@
+## Match moments: the model helps choose the end a team defends: LIVE (2 December 2026, 21:10)
+
+Full account: [spec 900](todo/football-memories/900-match-moments.md), "The end a team defends".
+- Why: after v9 the team was wrong on 14% of kind-matched moments on unseen 4-minute clips, and
+  44% of those sat in 11 of 144 clips whose teams were flipped whole: with no kick-off line-up
+  in the clip, where the players stand (`defended_end`) had put our team at the wrong end.
+- What changed (worker main e02ac2d, `match_moments.choose_end`): a kick-off line-up still
+  decides; else the clip is read from both ends and the end at which the model names the teams
+  more surely stands; level, the old rule decides. Spotting only; training and the model file
+  are unchanged (v9, sha256 4d179aab...).
+- Measured before the change, each model on matches it never saw (a ten-match model on seven NL
+  matches, an eight-match NL model on the other ten), ends judged by Veo's goal kicks and
+  corners: end right on 175 of 190 four-minute clips (154 by the old rule). Kind / team:
+  0.701 / 0.611 -> 0.699 / 0.629 and 0.688 / 0.616 -> 0.694 / 0.643 (true end: 0.643, 0.651).
+- Also tried at 4,000 steps on the same folds, none better than v9's recipe (0.734 / 0.632
+  honest): training on 4-minute clips as well 0.725 / 0.625; weight decay 0.01 0.716 / 0.614;
+  dropout 0.5 0.701 / 0.603; six nets a fold 0.725 / 0.626.
+- LIVE: worker main e02ac2d on the mini (coordinator detached, LaunchAgent kickstarted 21:10,
+  plist and its `match-moments-v9` flag untouched) and the MacBook (`match_moments.py`, `cli.py`
+  copied; backup `src.f4b26d5`). Queue idle and no node task before; code digest 8e142277... on
+  both; local and remote ready. Rollback: coordinator f4b26d5 and MacBook `src.f4b26d5`
+  together. Worker suite 632 passed, CI green on e02ac2d. This also carries c0cf542 (training
+  steps follow the data size).
+- The owner's RCW v Leamington clip reads the same before and after (it has a kick-off): 18
+  moments, 13 of Veo's 16 found, every team right, 5 extra. No third run was queued in the app;
+  the v9 run d07249e2 stands.
+- FOUND on the way, test RUNNING on the MacBook (`~/fm-eval/align`, logs `lomo_s4000ch.log`,
+  `lomo_s4000cl.log`, `lomo_s4000cld.log`, started 21:01, about 80 minutes): in 16 of 107
+  training windows the end training used (the same rule) is against Veo's own goal kicks and
+  corners for that half, and models that never saw those matches agree with Veo's teams best at
+  Veo's end in nearly every window (scratch `diag_config.py`). The three fold runs score the
+  new end choice alone, with training ends taken from Veo's events, and with seven windows whose
+  kits look unreliable left out as well. If training on Veo's ends wins, the worker's
+  `train_from_runs` needs it (test first) and the model is retrained as v10.
+
 ## Remote runs write match moments; busy runs no longer fail the review bound: LIVE (2 December 2026, 14:55)
 
 Worker only (repo Football-Video-Analytics, fix 787e1eb, main f4b26d5; record e1bfe1c). The two
@@ -74,8 +109,12 @@ training: v9".
   `models/worker-before-moments-v9.plist` (v8 flag), bootout and bootstrap.
 - Checked end to end: the owner's RCW v Leamington clip (job 7b01ad79) from its saved base
   through the real Split path with the live code and v9, in a scratch folder: complete in 821 s,
-  18 moments, 13 of Veo's 16 found, every team right, 5 extra (v8: 13 found, 8 extra). The job in
-  the app still shows v8's moments (complete, so not run again); a new run uses v9.
+  18 moments, 13 of Veo's 16 found, every team right, 5 extra (v8: 13 found, 8 extra).
+- IN THE APP: a second run of that clip, job d07249e2 (queued 15:16 in the live queue as a copy
+  of the owner's request with a new id; the 07:10 run 7b01ad79 with v8's moments is untouched
+  and still listed). The live worker completed it in Split with v9 (model sha 4d179aab): 18
+  moments, 13 of Veo's 16 found, every team right, 5 extra; missed a goal kick (the app has it
+  4 s late) and two shots; extra four shots and that goal kick.
 - The default is fixed in the worker: main c0cf542, with no `--epochs` training takes about
   eight passes over its data, never under 300 (4,331 steps for these 18 matches). Training code
   only and NOT deployed (live worker stays f4b26d5, spotting unchanged); the next worker deploy

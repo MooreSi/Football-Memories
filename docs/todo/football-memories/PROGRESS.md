@@ -1,3 +1,15 @@
+## Match moments: the end a team defends, chosen with the model; LIVE (2 December 2026, 21:10)
+
+| Task | Status |
+|---|---|
+| More settings at 4,000 steps (clips in training, weight decay, dropout, six nets) | done, none kept: 0.701 to 0.725 kind against 0.734 |
+| Where the team goes wrong on unseen clips | done; 44% of wrong teams sit in 11 of 144 clips flipped whole (the end) |
+| End chosen by the model's certainty, tested with two models on matches they never saw | done; end right on 175 of 190 clips (rule 154); team 0.611 -> 0.629 and 0.616 -> 0.643 |
+| Worker `choose_end` (line-up, else the surer reading, else the rule), five tests seen failing first | done; main e02ac2d, suite 632 passed, CI green |
+| Deployed on both Macs (code only; v9 unchanged) | done 21:10; digests equal, local and remote ready |
+| Owner's Leamington clip with the deployed code | same 18 moments as before (13 of 16 found); end-to-end Split check in a scratch folder: see HANDOFF |
+| Training ends against Veo's goal kicks and corners (16 of 107 windows differ) | fold test running on the MacBook; retrain as v10 only if it wins |
+
 ## Match moments v9: trained for 4,000 steps; LIVE (2 December 2026, 13:46)
 
 | Task | Status |
@@ -10,7 +22,7 @@
 | v9 live (model-only: LaunchAgent flag, worker code 3a33136 unchanged) | done; local and remote ready |
 | Augmentation to close the new gap between fit (0.815 / 0.767) and unseen | done, none kept: 0.715 / 0.628, 0.715 / 0.630, 0.720 / 0.627 against 0.727 / 0.633 |
 | Worker default: training steps follow the data size (worker main c0cf542, tests seen failing first) | done; training code only, not deployed |
-| The owner's Leamington job in the app still shows v8's moments | left; complete runs are not run again unasked |
+| A v9 run of the owner's Leamington clip in the app (new job d07249e2 beside the v8 run) | done; live worker, Split, 13 of 16 Veo tags found, every team right, 5 extra |
 
 Verification: honest thresholds (each match tuned on the other matches' clips), 3-net fold models
 that never saw the match, v5 on the same clips 0.618 / 0.498. The model went live with no code

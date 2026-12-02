@@ -482,8 +482,11 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   live code and v9 in a scratch folder: complete in 821 s, 18 moments, 13 of Veo's 16 found,
   every team right, 5 extra (v8 on the same clip: 13 found, 8 extra; v5: 14 found, 10 extra).
   Missed: a goal kick (the app has one 4 s later, outside the 3 s tolerance) and two shots.
-  Extra: four shots and that goal kick. The job in the app still shows v8's moments (its run
-  was complete, so it was not run again); a new run of the clip uses v9.
+  Extra: four shots and that goal kick.
+- In the app: the clip was then run again through the live queue as a new job (d07249e2, a copy
+  of the owner's request with a new id; the 07:10 run with v8's moments is untouched). The live
+  worker completed it in Split with v9: the same 18 moments, 13 of 16 found, every team right, 5
+  extra.
 - DEPLOYED 2 December 13:46 as a model-only change: LaunchAgent flag `models/match-moments-v9`,
   worker code unchanged (main 3a33136 on both Macs), worker restarted, local and remote ready.
   Rollback: `models/worker-before-moments-v9.plist` (v8 flag), bootout and bootstrap.
@@ -498,6 +501,44 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   where the end a side defends is read wrong from a 4-minute clip (the true end is worth about
   +0.05 on the team score). Kidderminster (RMC) and Bolehall (1) score 0.45 and 0.40 with team
   against 0.74 and 0.69 by kind: their team labels are weak (kits close in colour), not the kind.
+
+## The end a team defends, chosen with the model: DEPLOYED (2 December 2026, 21:10)
+
+- More settings on v9's recipe first (same centred grouped folds, 4,000 steps, unseen 4-minute
+  clips, honest thresholds, 13 matches v5 never saw; v9's recipe 0.734 / 0.632): each training
+  window also as 4-minute clips 0.725 / 0.625; weight decay 0.01 0.716 / 0.614; dropout 0.5
+  0.701 / 0.603; six nets a fold instead of three 0.725 / 0.626. None kept.
+- Timing is not the problem: found moments sit a median 0.0 to 0.1 s from Veo's for every kind,
+  and a looser tolerance buys little (2 s 0.688 / 0.601, 3 s 0.727 / 0.633, 5 s 0.744 / 0.647).
+- Where the team goes wrong (the 4,000-step folds, 13 new matches): 205 of 1,453 kind-matched
+  moments (14%). 90 of them (44%) sit in 11 of 144 clips where the whole clip is flipped, in
+  three matches: Kidderminster (RMC) 3 clips, Bolehall (1) 5, Sutton Pumas 3.
+- The end rule (`defended_end`: where the players stand, a kick-off line-up first) on 190
+  four-minute clips of 17 matches, against the end Veo's own goal kicks and corners give for
+  the half: right on 154. Reading the clip from both ends and keeping the end at which the
+  model names the teams more surely (mean distance of P(own) from 0.5 where it sees an event):
+  176; a line-up first and else that: 175; the model's summed event scores instead: 119. Two
+  models, each scored only on matches it never saw (ten matches -> seven NL matches; the eight
+  NL matches -> the other ten), both 4,000 steps. Kind / team with the rule, with the new
+  choice, and with the true end: seven NL matches 0.701 / 0.611, 0.699 / 0.629, 0.701 / 0.643;
+  the other ten 0.688 / 0.616, 0.694 / 0.643, 0.693 / 0.651. So the choice recovers most of
+  what the true end is worth.
+- Worker main e02ac2d: `choose_end` (line-up, else the surer reading, else the rule) used by
+  `spot`; `step_features(w, end=)`. Five tests seen failing first; suite 632 passed. Deployed on
+  both Macs 21:10 with v9 unchanged. The owner's Leamington clip (it has a kick-off) reads the
+  same as before.
+- Learning curve, a by-product: the ten-match model scores 0.701 / 0.611 on the seven NL
+  matches where the folds' models (13 to 14 matches) score about 0.73 / 0.62 on the same
+  matches. More matches still help.
+- Training ends: in 16 of 107 training windows the rule's end (which training also uses) is
+  against Veo's goal kicks and corners for the half (Melton w2, RCW v NL w1-2, Kidderminster
+  (RMC) w3-5, Bolehall (1) w1-3, Sutton Pumas w5-6, Bournville w4-6, Boldmere w2, Solihull CB
+  (2) w1). Each window read at both ends by a model that never saw its match (scratch
+  `diag_config.py`): the model's team agrees with Veo's best at Veo's end in almost every
+  window (85 to 100% there), including Bournville's second half, where the kick-off line-up
+  itself reads the other way. Seven windows agree poorly at either end (Kidderminster (RMC)
+  w3-5, Sutton Pumas w4-5, Bolehall (1) w3 and w5): kits close in colour. A fold test of
+  training on Veo's ends is running (see HANDOFF).
 
 ## Limits (say these with any number)
 - v9 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are
