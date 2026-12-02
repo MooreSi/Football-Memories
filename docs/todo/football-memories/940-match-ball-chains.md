@@ -1,6 +1,6 @@
 # 940: The match ball from ball chains
 
-**Status:** Built and scored; gateway live; worker and app waiting for the MacBook to be free (1 December 2026)
+**Status:** Live on worker (both Macs), gateway and app; checked on a real run (2 December 2026)
 **Sensitive:** no (worker analysis stage, one more served run file, Video Lab ball decision; no account, credential or library change)
 
 ## Owner request (30 November 2026)
@@ -88,12 +88,15 @@ on a labelled spare or non-ball. Unlabelled: shown where nothing was labelled (s
 - "Moved" as the largest distance in half a second: a chain hopping once between two resting
   spares counted as moving. It is now distance less the largest single step.
 
-### Deployment
-- Gateway main 8d7ff47 live (image `fm-gateway-gateway:ball-chains-8d7ff47`, override
-  `~/fm-archive-gateway/images-ball-chains.yaml`): serves `ball_chains.json`.
-- Worker main 6360ac9: tested (suite, real stage on a scratch result), NOT live. Another session's
-  match batch (`train-moments-*`, started 30 November) is running jobs on the MacBook with the
-  current worker code; new code there would fail every one of them, and new code on the mini alone
-  would refuse the owner's Split analyses. It goes to both Macs when that batch ends.
-- App branch `codex/ball-chains`: not on main, because "Update ball" would queue a run that the
-  live worker cannot yet fill. Merge it straight after the worker deploy.
+### Deployment (2 December 2026)
+- Gateway main 8d7ff47 live since 1 December (image `fm-gateway-gateway:ball-chains-8d7ff47`,
+  override `~/fm-archive-gateway/images-ball-chains.yaml`): serves `ball_chains.json`.
+- Worker main b1e9e52 live on both Macs once the other session's match batch had left the MacBook
+  (code digests equal, local and remote ready; MacBook backup `src.8bb941a`).
+- App main 1ddb4c8 (merge of `codex/ball-chains`), built as `latest`, admin library moved; families
+  update themselves.
+- Real run 6960e968 (NL vs Boldmere, review preparation of dca3fdc1 in Split, queued by the
+  gateway call behind "Update ball"): 10 minutes, `ball_chains.json` listed (379 chains, 5,065
+  sightings, the stage 274 s). The lab's decision on it: 58 right, 4 wrong, 7 missed on the by-eye
+  list (old path on the same run: 44, 15, 10). In the Lab the marker is drawn where the scored path
+  is. The button was not pressed in a signed-in session; its click is covered by a frontend test.

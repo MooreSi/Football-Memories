@@ -1,4 +1,4 @@
-## Spec 940: the match ball from ball chains; gateway live, worker and app WAITING (1 December 2026)
+## Spec 940: the match ball from ball chains; LIVE everywhere, checked on a real run (2 December 2026)
 
 Owner (30 Nov): "keep going and fix the ball identification". Full account and numbers:
 [spec 940](todo/football-memories/940-match-ball-chains.md).
@@ -8,19 +8,23 @@ Owner (30 Nov): "keep going and fix the ball identification". Full account and n
   where the pitch is (`ballChains.ts`, `labBall`).
 - Scores, old -> new (right / wrong): RCW 39/0 -> 40/1, Wolves 28/2 -> 30/1, Stoke 14/4 -> 17/4
   (labelled held-out frames); NL vs Boldmere 44/15 -> 58/4 (assistant by-eye list, tuned on it).
-- LIVE: gateway main 8d7ff47 (`fm-gateway-gateway:ball-chains-8d7ff47`, override
-  `~/fm-archive-gateway/images-ball-chains.yaml`).
-- NOT LIVE, on purpose: worker main 6360ac9 and app branch `codex/ball-chains`. Another session's
-  match batch (`train-moments-*`, lanes from scratchpad `align/`, code `~/fm-worker-exp` 8bb941a)
-  is running jobs on the MacBook; new worker code there fails each of them (code digest check), and
-  new code on the mini alone makes the gateway refuse Split analyses (the owner's saved mode).
-- TO FINISH, in this order, once no `run_match_windows` process runs on the mini and no
-  `node_task` on the MacBook: (1) worker 6360ac9 to both Macs by the usual route (backup MacBook
-  `src.8bb941a`; files `ball_chains.py`, `coreml_detector.py`, `worker.py`), digests equal, local and
-  remote ready; (2) merge app `codex/ball-chains` to main, updater, move admin; (3) on a real run
-  press "Update ball" and check the new run lists `ball_chains.json` and the marker follows the ball.
+- LIVE (2 Dec, about 10:00): worker main b1e9e52 on both Macs (code digest 99752776... equal, local
+  and remote ready; MacBook backup `src.8bb941a`); app main 1ddb4c8 built as `latest`, admin library
+  moved to it (families update themselves); gateway main 8d7ff47 since 1 Dec. The other session's
+  worker branch `codex/moments-centred` no longer has to carry the ball chains deploy.
+- Real run: 6960e968 (NL vs Boldmere, review preparation of dca3fdc1, queued through the live
+  gateway's `queue_child`, the call behind "Update ball"; Split). 10 minutes; lists
+  `ball_chains.json` (379 chains, 5,065 sightings, stage 274 s). The lab's decision on it scores
+  58 right / 4 wrong on the by-eye list (old path on the same run 44 / 15). In the Lab (read-only
+  harness, hosted Vite) the file loads and the marker sits where the scored path is at 0:20, 1:02,
+  1:40 and 2:30; no "Find the match ball" prompt. The button itself was not pressed in the owner's
+  signed-in session (an agent cannot sign in); its click is covered by the frontend test only.
+- Not solved here: the owner's 07:10 analysis of RCW vs Leamington (7b01ad79, Split) failed at
+  07:25 with ValueError on the OLD worker (8bb941a), after analysis-base was written. The worker
+  keeps no traceback. Possibly the MacBook under the match batch; not investigated.
 - Verified: worker suite exit 0, ruff, format, project checks; gateway suite exit 0, ruff, format,
-  mypy; frontend 1,396 pass, typecheck, build. Backend untouched, not run.
+  mypy; frontend 1,396 pass, typecheck, build (on the branch; main differed from it in docs only).
+  Backend untouched, not run.
 
 ## Match moments on more Veo matches (decision 025): final evaluation next, NOT deployed; v5 stays (2 December 2026, 06:30)
 
