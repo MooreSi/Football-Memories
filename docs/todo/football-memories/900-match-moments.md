@@ -350,7 +350,15 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   worker records only the error type. Checked whole and marked `training-usable.json`; the
   scratch lane now logs the error text.
 
-## Eighteen matches: v8, DEPLOYED (2 December 2026)
+## Eighteen matches: v8 (2 December 2026; replaced by v9 the same day)
+
+- CORRECTION (2 December, afternoon). Two things in this section were wrong and are put right in
+  "Longer training: v9" below. (a) The fold evaluation here ran without the centring setting, so
+  "v8 recipe" 0.638 / 0.512 and 0.634 / 0.511 are the PLAIN recipe; v8 as deployed was centred,
+  and its recipe scored like for like is 0.636 / 0.522. (b) "The model is not overfitting, the
+  inputs set the ceiling" was the wrong reading: v8 scored the same on its own training matches
+  as on unseen ones because it was UNDER-trained (300 optimiser steps whatever the data size).
+  The text below is kept as written.
 
 - All of decision 025's matches are in: 7 more NL matches finished overnight (AFC Birmingham,
   Bolehall (1) and (2), Sutton Pumas, Solihull CB (1) and (2), Bournville, Boldmere). Solihull
@@ -413,9 +421,80 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   The failed job was put back in the live queue after the deploy and completed in Split with
   v8: 13 of Veo's 16 found, every team right, 8 extra (missed two goal kicks and a shot).
 
+## Longer training: v9, DEPLOYED (2 December 2026, 13:46)
+
+- Cause found. `Spotter.train` runs a fixed number of optimiser steps (`--epochs`, default 300),
+  each on eight random 240-step chunks, whatever the data size. That is about five passes over
+  four matches and under one pass over eighteen: every model since the matches grew was
+  under-trained, which is why more matches "stopped helping" and why v8 scored no higher on its
+  own training matches than on unseen ones.
+- Measured on centred grouped folds (5 folds over 17 matches, 3 nets, each fold model predicts
+  matches it never saw), 4-minute clips decoded as live, thresholds tuned per match on the other
+  matches' clips ("honest"). Pooled over the 13 matches v5 never saw / all 17, kind / kind and
+  team:
+
+  | training | 13 matches v5 never saw | all 17 |
+  |---|---|---|
+  | v5 as live (its own thresholds) | 0.618 / 0.498 | |
+  | 300 steps (v8's recipe, like for like) | 0.636 / 0.522 | 0.629 / 0.525 |
+  | 1,500 steps | 0.710 / 0.610 | 0.706 / 0.616 |
+  | 4,000 steps (v9's recipe) | 0.734 / 0.632 | 0.727 / 0.633 |
+  | 4,000 steps, hidden 128 | 0.723 / 0.634 | 0.718 / 0.636 |
+  | 10,000 steps | 0.727 / 0.629 | 0.725 / 0.633 |
+
+  By kind every one of the 17 matches improves from 300 to 4,000 steps (lowest gain +0.02
+  AFC Birmingham, highest +0.17 Blaby and Solihull CB (2)); with team 16 of 17 do (Sutton Pumas
+  0.627 to 0.609). 10,000 steps and a network twice as wide add nothing: 4,000 is where it
+  levels off.
+- Per kind on the same clips, 13 matches v5 never saw (Veo / app / found, F1 by kind):
+
+  | | 4,000 steps | 300 steps | v5 |
+  |---|---|---|---|
+  | KICK OFF | 130 / 131 / 120, 0.92 | 130 / 129 / 109, 0.84 | 130 / 152 / 113, 0.80 |
+  | SHOT | 454 / 406 / 291, 0.68 | 454 / 565 / 296, 0.58 | 454 / 510 / 287, 0.60 |
+  | GOAL | 105 / 99 / 89, 0.87 | 105 / 98 / 71, 0.70 | 105 / 116 / 71, 0.64 |
+  | OUT OF PLAY | 817 / 754 / 602, 0.77 | 817 / 1030 / 628, 0.68 | 817 / 1117 / 627, 0.65 |
+  | GOAL KICK | 233 / 229 / 192, 0.83 | 233 / 254 / 174, 0.71 | 233 / 193 / 140, 0.66 |
+  | CORNER KICK | 145 / 154 / 109, 0.73 | 145 / 189 / 98, 0.59 | 145 / 179 / 103, 0.64 |
+  | THROW IN | 157 / 151 / 53, 0.34 | 157 / 202 / 57, 0.32 | 157 / 168 / 43, 0.26 |
+
+  Every kind improves; goals most (0.64 to 0.87: 89 of Veo's 105 found with 10 extra, against 71
+  with 45 extra). The app now logs about as many moments as Veo does (1,924 against 2,041; v5
+  2,435). Without throw-ins, which Veo logs for only about half of those it shows, the six other
+  kinds together score 0.77.
+- v9 = v8's recipe and data (centred inputs, crowd rule, 18 matches, 106 windows, 3,602 Veo
+  events, six nets, two randomised copies) trained for 4,000 steps (`train-moments --epochs
+  4000`; 17 minutes on the MacBook). Thresholds from one joint tune over the 4,000-step folds'
+  unseen clip predictions: KICK OFF 0.65, SHOT 0.9, GOAL 0.3, OUT OF PLAY 0.8, GOAL KICK 0.9,
+  CORNER KICK 0.9, THROW IN 0.9. `moments-model.json` sha256 4d179aab...
+- Fit against unseen, same clips, kind / team (five matches: Wolves, Boldmere, Tamworth, Sutton
+  Pumas, RCW v NL): v8 on its own training matches 0.682 / 0.608; v9 on its own training matches
+  0.815 / 0.767; the 4,000-step folds on the same matches unseen about 0.75 / 0.67. So there is
+  now a gap between fit and unseen (there was none before): the next gains come from more or
+  more varied training data, not more steps. Augmentation tests are running (six randomised
+  copies; ball rate, people count and zoom varied).
+- The owner's clip, RCW v Leamington 15:00-19:00 (16 Veo tags sent with the job; Leamington is a
+  training match, so this is fit, not a test), end to end through the real Split path with the
+  live code and v9 in a scratch folder: complete in 821 s, 18 moments, 13 of Veo's 16 found,
+  every team right, 5 extra (v8 on the same clip: 13 found, 8 extra; v5: 14 found, 10 extra).
+  Missed: a goal kick (the app has one 4 s later, outside the 3 s tolerance) and two shots.
+  Extra: four shots and that goal kick. The job in the app still shows v8's moments (its run
+  was complete, so it was not run again); a new run of the clip uses v9.
+- DEPLOYED 2 December 13:46 as a model-only change: LaunchAgent flag `models/match-moments-v9`,
+  worker code unchanged (main 3a33136 on both Macs), worker restarted, local and remote ready.
+  Rollback: `models/worker-before-moments-v9.plist` (v8 flag), bootout and bootstrap.
+- Not changed: the default of `--epochs` is still 300 in the worker code. A retrain MUST pass
+  `--epochs 4000` (scratch `train_final_mac.sh` does: `EPOCHS=4000`). Changing the default is a
+  worker code change for the next worker release.
+- What is still weak. Throw-ins (Veo logs about half of those it shows, so they cannot align
+  well). Shots against out-of-play (Veo's judgement call). The team on about one clip in five
+  where the end a side defends is read wrong from a 4-minute clip (the true end is worth about
+  +0.05 on the team score). Kidderminster (RMC) and Bolehall (1) score 0.45 and 0.40 with team
+  against 0.74 and 0.69 by kind: their team labels are weak (kits close in colour), not the kind.
+
 ## Limits (say these with any number)
-- v8 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are
-  grouped folds of the same recipe, since v8 itself trained on every match. The text below is from
+- v9 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are
+  grouped folds of the same recipe, since v9 itself trained on every match. The text below is from
   the four-match model.
 - Four RCW matches, all with RCW in yellow, all one Veo camera: unseen numbers are each match left
   out of training in turn. v4 itself is trained on all four, so no match is left to test it unseen.

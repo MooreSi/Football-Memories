@@ -1,3 +1,22 @@
+## Match moments v9: trained for 4,000 steps; LIVE (2 December 2026, 13:46)
+
+| Task | Status |
+|---|---|
+| v8's recipe scored like for like (the first folds ran without centring) | done; 0.636 / 0.522 on the 13 matches v5 never saw |
+| Cause of the small gains found: 300 optimiser steps whatever the data size | done |
+| Training-length sweep on centred grouped folds, unseen 4-minute clips | done; 1,500 steps 0.710 / 0.610, 4,000 steps 0.734 / 0.632, 10,000 steps and hidden 128 no better |
+| v9 trained on 18 matches for 4,000 steps, thresholds from the 4,000-step folds' unseen clips | done |
+| v9 on the owner's RCW v Leamington clip end to end (real Split path, scratch folder) | done; 13 of 16 Veo tags found, every team right, 5 extra (v8: 13 and 8 extra) |
+| v9 live (model-only: LaunchAgent flag, worker code 3a33136 unchanged) | done; local and remote ready |
+| Augmentation to close the new gap between fit (0.815 / 0.767) and unseen | running (six copies; ball rate, people, zoom) |
+| Worker default `--epochs` still 300 | open; a retrain must pass `--epochs 4000` |
+| The owner's Leamington job in the app still shows v8's moments | left; complete runs are not run again unasked |
+
+Verification: honest thresholds (each match tuned on the other matches' clips), 3-net fold models
+that never saw the match, v5 on the same clips 0.618 / 0.498. No code changed, so no suite was
+run; the model loads with the deployed code and the end-to-end run above completed. Details:
+[spec 900](900-match-moments.md), "Longer training: v9".
+
 ## Match moments v8 (18 matches) and the Split merge fix; DEPLOYED both Macs (2 December 2026, 10:42)
 
 | Task | Status |

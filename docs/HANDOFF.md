@@ -56,24 +56,47 @@ Owner (30 Nov): "keep going and fix the ball identification". Full account and n
   mypy; frontend 1,396 pass, typecheck, build (on the branch; main differed from it in docs only).
   Backend untouched, not run.
 
-## Match moments v8 DEPLOYED; Split analyses work again (2 December 2026, 10:42)
+## Match moments v9 LIVE: trained 13 times longer, a large gain on unseen matches (2 December 2026, 13:46)
 
-- CORRECTION and IN PROGRESS (2 Dec 11:20). The 17-match fold evaluation below (`final_eval.sh`,
-  tags c17 / c17b) ran WITHOUT the centring setting (`NORM=n_on,opp_sx,n_touch,vfov,own_sx`), so
-  0.638 / 0.512 and 0.634 / 0.511 are the PLAIN recipe. v8 as deployed is centred (the worker's
-  default) with thresholds tuned on those plain predictions; it has not been scored like for
-  like. Not harmful (saved centred models beat v5 on the eight unseen NL matches) but not yet
-  proven. Being redone now, together with a bigger finding: training runs 300 optimiser steps of
-  8 chunks whatever the data size, about five passes over four matches but under one pass over
-  18, so the model is under-trained. MacBook `~/fm-eval/align/sweep.sh` (centred folds, 3 seeds):
-  tags s300 (the proper v8 baseline), s1500, s4000, s4000h128 (hidden 128); each ends with
-  `joint_<tag>.log` (fit on unseen clips) and `honest_clips_<tag>.log`. Also running there:
-  `end_model.py`, a learned end detector (the end a team defends is wrong in 38 of 202
-  4-minute clips, kits in 2; the true end is worth +0.05 on the team score and nothing on kind;
-  a learned vote over the existing end signals gets 84% against the rule's 81%).
-  Next: pick the best setting, retrain as v9, tune thresholds on its own unseen clip
-  predictions, deploy if it beats v5 and v8's recipe clearly; then correct spec 900, PROGRESS,
-  the worker HANDOFF and the report page, which still carry the plain numbers as "v8 recipe".
+Full account and tables: [spec 900](todo/football-memories/900-match-moments.md), "Longer
+training: v9".
+- Cause: training ran 300 optimiser steps whatever the data size (under one pass over 18
+  matches), so every model since the matches grew was under-trained. v9 is v8's recipe and data
+  trained for 4,000 steps (`train-moments --epochs 4000`).
+- Unseen 4-minute clips decoded as live, 13 matches v5 never saw, honest thresholds, kind / kind
+  and team (centred grouped folds, 3 nets): v5 0.618 / 0.498; 300 steps (v8's recipe like for
+  like) 0.636 / 0.522; 1,500 steps 0.710 / 0.610; 4,000 steps 0.734 / 0.632; hidden 128 and
+  10,000 steps no better. By kind every one of 17 matches improves.
+- LIVE as a model-only change: LaunchAgent flag `models/match-moments-v9` (sha256 4d179aab...),
+  worker code unchanged at the time (main 3a33136, both Macs), restarted 13:46, local and remote
+  ready. Since about 14:10 the worker is main f4b26d5 (the other session's Remote moments and
+  review bound deploy; v9 flag untouched, checked). Rollback of the model alone:
+  `models/worker-before-moments-v9.plist` (v8 flag), bootout and bootstrap.
+- Checked end to end: the owner's RCW v Leamington clip (job 7b01ad79) from its saved base
+  through the real Split path with the live code and v9, in a scratch folder: complete in 821 s,
+  18 moments, 13 of Veo's 16 found, every team right, 5 extra (v8: 13 found, 8 extra). The job in
+  the app still shows v8's moments (complete, so not run again); a new run uses v9.
+- A retrain MUST pass `--epochs 4000`: the worker default is still 300 (scratch
+  `train_final_mac.sh` takes `EPOCHS=4000`). Changing the default is a worker code change, not
+  done.
+- Now there is a gap between fit and unseen (v9 on its own training matches 0.815 / 0.767
+  against about 0.75 / 0.67 unseen on the same five matches; v8 had none), so the next gain is
+  more varied training data, not more steps. RUNNING on the MacBook (`~/fm-eval/align/sweep.sh`,
+  nice 20, started 14:00): tags s4000k6 (six randomised copies), s4000aug (ball rate, people
+  count and zoom varied) and s4000k6aug; each ends with `joint_<tag>.log` and
+  `honest_clips_<tag>.log`. If one clearly beats 0.734 / 0.632, retrain with it and deploy as
+  v10; if not, v9 stays.
+- OPEN: (1) Remote and This Mac whole-pitch runs: fixed and deployed by another session (worker
+  f4b26d5, "Match moments in Remote and This Mac runs"); its own handoff entry has the checks;
+  (2) NL v Boldmere's app runs were follow-cam only, so it shows no moments
+  until it is run whole pitch; (3) Solihull CB (2) fails on the MacBook node 70-80 minutes in
+  (cause not found); (4) decision 026 still waits for the owner.
+
+## Match moments v8 and the Split fix (2 December 2026, 10:42; v8 replaced by v9 at 13:46)
+
+- CORRECTION: the fold numbers below (0.638 / 0.512, 0.634 / 0.511) are the PLAIN recipe (the
+  evaluation ran without the centring setting); v8's own recipe like for like is 0.636 / 0.522.
+  "More matches no longer help; the limit is the inputs" was wrong: v8 was under-trained.
 - LIVE: worker main 3a33136 on both Macs (coordinator detached; MacBook `distributed.py` and
   `match_moments.py` copied, backup `src.b1e9e52`), LaunchAgent flag `models/match-moments-v8`,
   code digest 3a155e6c... on both, local and remote ready. It carries the ball chains of spec 940
