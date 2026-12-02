@@ -22,16 +22,27 @@ Full account: [spec 900](todo/football-memories/900-match-moments.md), "The end 
   together. Worker suite 632 passed, CI green on e02ac2d. This also carries c0cf542 (training
   steps follow the data size).
 - The owner's RCW v Leamington clip reads the same before and after (it has a kick-off): 18
-  moments, 13 of Veo's 16 found, every team right, 5 extra. No third run was queued in the app;
-  the v9 run d07249e2 stands.
-- FOUND on the way, test RUNNING on the MacBook (`~/fm-eval/align`, logs `lomo_s4000ch.log`,
-  `lomo_s4000cl.log`, `lomo_s4000cld.log`, started 21:01, about 80 minutes): in 16 of 107
-  training windows the end training used (the same rule) is against Veo's own goal kicks and
-  corners for that half, and models that never saw those matches agree with Veo's teams best at
-  Veo's end in nearly every window (scratch `diag_config.py`). The three fold runs score the
-  new end choice alone, with training ends taken from Veo's events, and with seven windows whose
-  kits look unreliable left out as well. If training on Veo's ends wins, the worker's
-  `train_from_runs` needs it (test first) and the model is retrained as v10.
+  moments, 13 of Veo's 16 found, every team right, 5 extra. Checked end to end after the deploy
+  through the real Split path in a scratch folder (deployed code, v9, review on the MacBook):
+  complete in 752 s, the same 18 moments as the earlier v9 run. No third run was queued in the
+  app; the v9 run d07249e2 stands.
+- Third check, on the folds (17 matches, each unseen, honest thresholds, 13 matches v5 never
+  saw): the same 4,000-step fold recipe with the new end choice at spotting 0.732 / 0.650
+  (the old rule 0.734 / 0.632).
+- TRIED AND NOT KEPT: training on the ends Veo's own events teach. In 16 of 107 training windows
+  the rule's end (which training uses) is against Veo's goal kicks and corners for the half,
+  and unseen models agree with Veo's teams best at Veo's end in nearly every window (scratch
+  `diag_config.py`). But folds trained on Veo's ends scored 0.712 / 0.603, and 0.725 / 0.594
+  with seven windows of unreliable kits left out as well, against 0.732 / 0.650 (Wolves fell
+  from 0.742 to 0.514 with team). Why is not established; my reading is that in those windows
+  the kits as labelled sit at the rule's end, so Veo's end makes the positions and the kit
+  labels disagree. The worker change is on branch `codex/moments-taught-ends` (e3e7e89, tests
+  seen failing first, suite 636 passed), NOT merged and not to be merged as it is.
+- RUNNING on the MacBook since 22:22 (`~/fm-eval/align`, `lomo_s4000dr16.log`,
+  `lomo_s4000dr7.log`, about 80 minutes each, nice 20): the same folds with those 16 windows
+  left out of training, and with only the seven unreliable-kit windows left out. A v10 follows
+  only if one beats 0.732 / 0.650: retrain with `train_final_mac.sh` (EXCLUDE the windows,
+  `EPOCHS=4000`), thresholds from that run's own unseen clips, model-only deploy.
 
 ## Remote runs write match moments; busy runs no longer fail the review bound: LIVE (2 December 2026, 14:55)
 

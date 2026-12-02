@@ -695,8 +695,10 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   190 with a line-up first; its summed event scores are no guide, 119). `choose_end` does this
   when spotting. (16) Training still takes each window's end from the same rule, and in 16 of
   107 whole training windows that end is against Veo's own goal kicks and corners for the half
-  (even a kick-off line-up reads the other way through Bournville's second half): a labelled
-  match carries its own end truth, so check the rule against it before training on it.
+  (even a kick-off line-up reads the other way through Bournville's second half). Training on
+  Veo's end there looked plainly right (unseen models agree with Veo's teams best at that end)
+  and made unseen clips worse (0.712 / 0.603 against 0.732 / 0.650): a diagnosis is not a
+  result until the folds say so. The change is kept on a worker branch, unmerged.
 - Gotcha, live for three days (2 December): the Split merge (`distributed.REVIEW_FILES`) lists
   the files the review step may add. Spec 930 made the review write `identities.json` and did
   not add it there, so every new analysis in Split mode failed with "Review changed unrelated

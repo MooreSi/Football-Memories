@@ -530,15 +530,26 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
 - Learning curve, a by-product: the ten-match model scores 0.701 / 0.611 on the seven NL
   matches where the folds' models (13 to 14 matches) score about 0.73 / 0.62 on the same
   matches. More matches still help.
-- Training ends: in 16 of 107 training windows the rule's end (which training also uses) is
-  against Veo's goal kicks and corners for the half (Melton w2, RCW v NL w1-2, Kidderminster
-  (RMC) w3-5, Bolehall (1) w1-3, Sutton Pumas w5-6, Bournville w4-6, Boldmere w2, Solihull CB
-  (2) w1). Each window read at both ends by a model that never saw its match (scratch
-  `diag_config.py`): the model's team agrees with Veo's best at Veo's end in almost every
-  window (85 to 100% there), including Bournville's second half, where the kick-off line-up
-  itself reads the other way. Seven windows agree poorly at either end (Kidderminster (RMC)
-  w3-5, Sutton Pumas w4-5, Bolehall (1) w3 and w5): kits close in colour. A fold test of
-  training on Veo's ends is running (see HANDOFF).
+- After the deploy: the owner's Leamington clip end to end through the real Split path in a
+  scratch folder with the deployed code and v9: complete in 752 s, the same 18 moments. And the
+  folds again (17 matches, each unseen, honest thresholds, 13 matches v5 never saw) with the
+  new end choice at spotting: 0.732 / 0.650 against 0.734 / 0.632 with the rule.
+- Training ends, tried and NOT kept. In 16 of 107 training windows the rule's end (which
+  training also uses) is against Veo's goal kicks and corners for the half (Melton w2, RCW v NL
+  w1-2, Kidderminster (RMC) w3-5, Bolehall (1) w1-3, Sutton Pumas w5-6, Bournville w4-6,
+  Boldmere w2, Solihull CB (2) w1). Each window read at both ends by a model that never saw
+  its match (scratch `diag_config.py`): the model's team agrees with Veo's best at Veo's end in
+  almost every window (85 to 100% there), including Bournville's second half, where the
+  kick-off line-up itself reads the other way. Seven windows agree poorly at either end
+  (Kidderminster (RMC) w3-5, Sutton Pumas w4-5, Bolehall (1) w3 and w5): kits close in colour.
+  So training on Veo's ends looked right, and it made unseen clips worse: folds trained that
+  way (new end choice at spotting) 0.712 / 0.603; with the seven windows left out as well
+  0.725 / 0.594; unchanged training 0.732 / 0.650. Wolves fell from 0.742 to 0.514 with team,
+  Bournville from 0.673 to 0.545. Not explained. My reading: in those windows the kits as
+  labelled sit at the rule's end, so forcing Veo's end makes positions and kit labels disagree
+  and the model learns the kits less well. The worker change (branch
+  `codex/moments-taught-ends`, e3e7e89; `end_votes`, `taught_ends`; four tests seen failing
+  first; suite 636 passed) is NOT merged.
 
 ## Limits (say these with any number)
 - v9 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are

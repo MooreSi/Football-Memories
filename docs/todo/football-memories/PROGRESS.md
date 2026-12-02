@@ -7,8 +7,10 @@
 | End chosen by the model's certainty, tested with two models on matches they never saw | done; end right on 175 of 190 clips (rule 154); team 0.611 -> 0.629 and 0.616 -> 0.643 |
 | Worker `choose_end` (line-up, else the surer reading, else the rule), five tests seen failing first | done; main e02ac2d, suite 632 passed, CI green |
 | Deployed on both Macs (code only; v9 unchanged) | done 21:10; digests equal, local and remote ready |
-| Owner's Leamington clip with the deployed code | same 18 moments as before (13 of 16 found); end-to-end Split check in a scratch folder: see HANDOFF |
-| Training ends against Veo's goal kicks and corners (16 of 107 windows differ) | fold test running on the MacBook; retrain as v10 only if it wins |
+| Owner's Leamington clip with the deployed code, end to end (real Split path, scratch folder) | done; complete in 752 s, the same 18 moments (13 of 16 found) |
+| The folds again with the new end choice at spotting | done; 0.732 / 0.650 (rule 0.734 / 0.632) |
+| Training on the ends Veo's events teach (16 of 107 windows differ from the rule) | done, NOT kept: 0.712 / 0.603 and 0.725 / 0.594; worker branch `codex/moments-taught-ends` left unmerged |
+| Folds with the 16 doubtful windows, or the 7 unreliable-kit windows, left out of training | running on the MacBook since 22:22; v10 only if one beats 0.732 / 0.650 |
 
 ## Match moments v9: trained for 4,000 steps; LIVE (2 December 2026, 13:46)
 
