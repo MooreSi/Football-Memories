@@ -691,10 +691,24 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Gotcha: the worker records only an error's type. To read a live failure, run the failed stage
   again from the job's `analysis-base` into a scratch folder with the same arguments (the job is
   only read). That found the Split failure in two runs.
-- Open: a whole-pitch run in Remote mode writes no `match_moments.json` (only the mini's stage is
-  given the moments model). An 8-minute whole-pitch window on This Mac fails the review step's
-  64 MB bound on `track_appearance.json` where the same window through the MacBook completes
-  (seen on scratch training windows; cause of the difference not found).
+- Remote and match moments (worker 787e1eb, 2 December): the MacBook holds no moments model
+  and is not given one. For a Remote whole-pitch run the mini spots the moments on the result
+  that comes back, before publishing it (`RemoteNode.job(..., moments=)` calls
+  `veo_pitch.add_moments`). Anything else only the mini can add to a Remote result belongs in
+  that same `finish` step, so the result is still published once.
+- Gotcha: player view metadata (`track_appearance.json`, `track_views.jsonl`) is bounded at
+  64 MB by the worker and by the gateway. A view is 512 numbers, about 3,850 bytes, so six views
+  a tracklet pass the bound at about 16,600 views: a busy 8 to 10 minute window (4,000 to 6,000
+  tracklets) failed the whole analysis in the review step, on either Mac. The worker now lowers
+  the views a track keeps until the file fits (`appearance.view_cap`;
+  `review_preparation.views_per_track` in the summary, 6 on an ordinary run). This was first
+  read as "fails on This Mac, completes through the MacBook": it was the match, not the Mac.
+- Gotcha: a job that fails on the MacBook node reads on the mini as `ConnectionError` whatever
+  went wrong there (the node task exits non-zero and keeps no traceback). Solihull CB (2)'s
+  "connection" failures 70 to 80 minutes in were most likely the review bound above. To read a
+  node failure, run the same stage on the mini from the same inputs.
+- Not looked at: why a 9 minute follow-cam window has 4,000 to 6,000 tracklets for about 20
+  people; `team_assignments.json` reaches 44 to 49 MB on those windows and has no bound.
 - The MacBook (18 GB) holds three analyses at once; six filled its swap and windows passed the
   node's three hour bound.
 

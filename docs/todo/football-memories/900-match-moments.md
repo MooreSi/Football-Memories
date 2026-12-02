@@ -447,6 +447,24 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
    owner sets which end we defend per half once per match in Video Lab (carried to every clip of
    it, like the team setup of decision 021), or the worker remembers each half's end across clips
    of one match. Default: each clip decides alone, as now.
-5. Remote mode: a whole-pitch run with execution Remote writes no `match_moments.json` (the
-   MacBook has no moments model; only the mini's stage is given one). Split and This Mac do.
-   Default: left as it is; the owner's saved mode is Split.
+5. Remote mode: ANSWERED 2 December (worker 787e1eb, live as main f4b26d5). A whole-pitch run with execution
+   Remote wrote no `match_moments.json`: the whole job goes to the MacBook, which holds no
+   moments model. Now the mini spots the moments itself on the result the MacBook sends back,
+   before that result is published (`veo_pitch.add_moments` from `RemoteNode.job`). The model is
+   not copied to the MacBook: one model on one Mac for every mode, and no change to the synced
+   model set. Test seen failing first: a Remote job through the real node task gets the same
+   moments file, byte for byte, as the same job on This Mac. On real data a copy of a result the
+   MacBook made in Remote mode (NL v Solihull CB (1), window 1) gained 62 moments from v8 in 12 s.
+   Limit: in Remote the panorama detections are the MacBook's, so moments can differ a little
+   from a run on the mini.
+   The 64 MB review bound seen with it ("fails on This Mac, completes through the MacBook") was
+   not a difference between the Macs. Of 115 scratch training windows, the 13 with over 19,000
+   player views failed (Bournville, Solihull CB (2), AFC Birmingham: 4,166 to 6,026 tracklets in
+   8 to 10 minutes) and the 102 with up to 16,399 completed, on either Mac; those three matches
+   happened to run on the mini. Solihull CB (2)'s earlier failures on the MacBook "70 to 80
+   minutes in" were most likely the same bound, read on the mini as a connection error (not
+   proved: the node keeps no traceback). The review step now keeps fewer views a track (6 down
+   to as few as 1) when six each would pass the bound, and says so in
+   `review_preparation.views_per_track`. Checked on one failed window (AFC Birmingham window
+   2, 19,155 views at six each; clip cut again with the job's own sha256): the live code raised
+   the same error, the fix completes with four views a track and a 54.5 MB file.

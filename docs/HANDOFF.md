@@ -1,3 +1,33 @@
+## Remote runs write match moments; busy runs no longer fail the review bound: LIVE (2 December 2026, 14:55)
+
+Worker only (repo Football-Video-Analytics, fix 787e1eb, main f4b26d5; record e1bfe1c). The two
+gaps left out of the v8 deploy. Closes "OPEN" items (1) and (5) of the v8 section below and
+most likely explains (3). Details: spec 900 open question 5 and the video-analytics domain file.
+- Remote: a whole-pitch run with execution Remote wrote no `match_moments.json` (the MacBook
+  holds no moments model). Now the mini spots the moments on the result the MacBook sends back,
+  before it is published. The model is not copied to the MacBook. This Mac and Split already
+  wrote moments.
+- The 64 MB review bound was never "This Mac fails, the MacBook completes". Of 115 scratch
+  training windows the 13 with over 19,000 player views failed and the 102 with up to 16,399
+  completed, on either Mac; the three busiest matches happened to run on the mini. A live run
+  of a busy 8 to 10 minute window would have failed in any mode. The review step now keeps
+  fewer views a track (6 down to as few as 1) so the file fits; the bound itself is unchanged.
+  Solihull CB (2)'s failures on the MacBook "70-80 minutes in" read as ConnectionError on the
+  mini and were most likely this bound (not proved: the node keeps no traceback).
+- Tests seen failing first; worker suite 624 passed, ruff, format, project checks clean.
+  Failure reproduced on a real window (AFC Birmingham window 2, clip cut again with the job's
+  own sha256): live code raised the same error, the fix completes at four views a track.
+- LIVE: coordinator f4b26d5, MacBook four src files copied (backup `src.3a33136`), code digest
+  0be0fae2... on both, local and remote ready. Code only: the plist and its v9 flag untouched.
+  Rollback: coordinator 3a33136 and MacBook `src.3a33136` together.
+- Checked after the deploy: the owner's Leamington clip as a new Remote job in a scratch
+  runtime through the real MacBook node: complete in 1,287 s, 18 moments from v9, result
+  validates. NOT checked: a Remote run queued from the app, a busy window in the live queue.
+- Left: 4,000 to 6,000 tracklets in a 9 minute window for about 20 people is heavy
+  fragmentation, not looked at; `team_assignments.json` reaches 44 to 49 MB on those windows
+  with no bound. The 13 failed scratch windows were not re-run (training already counts them).
+- App, gateway and backend untouched; nothing of theirs was run.
+
 ## Spec 940: the match ball from ball chains; LIVE everywhere, checked on a real run (2 December 2026)
 
 Owner (30 Nov): "keep going and fix the ball identification". Full account and numbers:
