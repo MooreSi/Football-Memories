@@ -13,7 +13,7 @@ const GROUP_CHOICES: { label: string; team: Team | null; role: Role | null }[] =
 ];
 
 /** `plain`: inside another panel (the Training tab's Set up teams), without its own card and heading. */
-export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, plain = false, people = false }: { jobId: string; sourceHash: string; onQueued: (id: string) => void; upgrade?: boolean; plain?: boolean; people?: boolean }) {
+export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, plain = false, people = false, ball = false }: { jobId: string; sourceHash: string; onQueued: (id: string) => void; upgrade?: boolean; plain?: boolean; people?: boolean; ball?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function prepare() {
@@ -30,6 +30,13 @@ export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, 
     <Button variant="primary" disabled={busy} onClick={() => void prepare()}>{busy ? "Starting…" : "Prepare player grouping"}</Button>
     {error && <p role="alert" className="text-sm text-warn">{error}</p>}
   </div>;
+  // Spec 940: a run analysed before the worker followed the ball (ball_chains.json).
+  if (ball) return <section className="panel space-y-3 p-4" aria-label="Match ball">
+    <h2 className="font-semibold">Find the match ball</h2>
+    <p className="text-sm text-fg-muted">This run was analysed before the lab followed the ball along its path. Update it so the ball marker stays on the ball in play and leaves spare balls by the bags, on the sideline and beyond the pitch alone. Your saved labels carry over to the new run and the original run is kept.</p>
+    <Button variant="primary" disabled={busy} onClick={() => void prepare()}>{busy ? "Starting…" : "Update ball"}</Button>
+    {error && <p role="alert" className="text-sm text-warn">{error}</p>}
+  </section>;
   // Spec 930: a run analysed before the worker wrote people (identities.json).
   if (people) return <section className="panel space-y-3 p-4" aria-label="People">
     <h2 className="font-semibold">Keep tags on the right person</h2>

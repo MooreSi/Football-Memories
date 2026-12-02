@@ -35,10 +35,11 @@ import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNum
 import { mergeDense } from "../components/videoLab/playArea";
 import { buildMoments, filterMoments, type Filter } from "../components/videoLab/moments";
 import { rememberKits } from "../components/videoLab/kits";
-import { labPeople, ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labCamera, labKits, labOffPitch, labPanorama, labRows, labTimeline } from "../components/videoLab/decisions";
+import { labPeople, ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labPanorama, labRows, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isMatchMoments, momentsAsAnalytics } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
+import { isBallChains } from "../components/videoLab/ballChains";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
 import { markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
@@ -204,9 +205,13 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
     return () => player.removeEventListener("loadedmetadata", go);
   }, [videoView]);
   const denseHasBalls = !!dense.data?.balls?.length;
-  const detections = useJobText(job.id, "detections.jsonl", has("detections.jsonl") && (!has("dense_tracks.json") || dense.isFetched) && !denseHasBalls);
+  // Spec 940: the worker's ball chains; the match ball is chosen from them by who is beside it and where the pitch is.
+  const ballChains = useJobFile(job.id, "ball_chains.json", has("ball_chains.json"), isBallChains);
+  const detections = useJobText(job.id, "detections.jsonl", has("detections.jsonl") && (!has("dense_tracks.json") || dense.isFetched) && !denseHasBalls && (!has("ball_chains.json") || ballChains.isError));
   // A whole-pitch run's ball keeps its spec 880 path (no camera-steadied tracking was asked for there).
-  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, wholePitch ? undefined : camera), [dense.data, detections.data, assignments.data, camera, wholePitch]);
+  const ballCamera = wholePitch ? undefined : camera;
+  const ballWho = useMemo(() => labBallWho(assignments.data?.observations, timeline, offPitch, ballCamera, review, automaticBoundaries), [assignments.data, timeline, offPitch, ballCamera, review?.pitch_keyframes, review?.pitch_boundaries, review?.pitch_size, automaticBoundaries]);
+  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho), [dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho]);
   const [showBall, setShowBall] = useState(true);
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
   // A whole-pitch run with a match moments model gives its moments instead (teams by the kit you taught).
@@ -305,6 +310,7 @@ function Workspace({ job, others, onQueued }: { job: Job; others: Job[]; onQueue
           : !has("track_appearance.json") && summary?.source_sha256 && <PrepareGrouping jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {appearance.data && !appearance.data.tracks.some(t=>t.views?.length) && summary?.source_sha256 && <PrepareGrouping upgrade jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {appearance.data && appearance.data.tracks.some(t=>t.views?.length) && !has("identities.json") && summary?.source_sha256 && <PrepareGrouping people jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
+        {appearance.data && has("identities.json") && !has("ball_chains.json") && summary?.source_sha256 && <PrepareGrouping ball jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         <TeamSummary moments={moments} />
         {summary && <details className="panel p-4"><summary className="cursor-pointer font-semibold">What these results mean</summary>
           <p className="mt-2 text-sm leading-relaxed text-fg-muted">No confirmed football events are produced automatically. Model suggestions and estimated teams wait for your approval. Tracked people are short stretches, not named players, and may include referees and spectators. Ball proximity does not establish possession.</p>

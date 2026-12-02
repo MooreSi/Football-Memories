@@ -62,6 +62,7 @@ try {
     pitch: isPitchTracks(json("pitch_tracks.json")) ? pitchPeople(json("pitch_tracks.json")) : undefined,
     pitchSize: json("pitch_tracks.json")?.pitch,
     dense: json("dense_tracks.json"),
+    ballChains: flags.includes("--no-chains") ? undefined : json("ball_chains.json"),
     motion: json("camera_motion.json"),
     panorama: json(atlas ? "pitch_atlas.json" : "pitch_panorama.json"),
     colour,

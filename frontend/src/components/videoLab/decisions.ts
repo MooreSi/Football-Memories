@@ -1,12 +1,13 @@
 import type { Appearance, Assignment, Assignments, Observation, Review } from "./labTypes";
 import { bindPanorama, bridgePoses, pitchProposal, type Panorama } from "./panorama";
-import { buildCamera, offPitchTracks, outlineAt, stabilise, standingOnPitch, type Camera, type CameraMotion } from "./pitch";
-import { boundaryAt } from "./boundary";
+import { buildCamera, insidePitch, offPitchTracks, outlineAt, stabilise, standingOnPitch, type Camera, type CameraMotion, type Corners } from "./pitch";
+import { boundaryAt, type Boundary } from "./boundary";
 import { buildMarkers } from "./pitchMarkers";
 import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
 import { denseBalls, parseBalls, trackBall, type BallPoint } from "./ball";
+import { chainBall, readChains, type BallChains, type BallPerson, type ChainReading } from "./ballChains";
 import { goalPitch } from "./goalPitch";
 import { playShare } from "./playShare";
 import { PITCH_PRESETS, type PitchSize } from "./metres";
@@ -165,8 +166,58 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   return identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people);
 }
 
-export function labBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined): BallPoint[] {
+/** Spec 940: what the chain ball needs to know about the people and the pitch. */
+export type BallWho = {
+  rows: Observation[] | undefined; timeline: TeamTimeline; offPitch: Set<number>; marks: PitchKeyframe[]; size: PitchSize | null | undefined;
+  /** The pitch outline in the picture at a moment, as the lab draws it (null: none then). */
+  outline?: (time_s: number) => Corners | null;
+};
+
+/** What the chain ball needs, from the same pitch and people the page shows. */
+export function labBallWho(rows: Observation[] | undefined, timeline: TeamTimeline, offPitch: Set<number>, camera: LabCamera | undefined, review: Review | null | undefined, automaticBoundaries: Boundary[]): BallWho {
+  const marks = usableMarks(camera, review), boundaries = review?.pitch_boundaries ?? [];
+  const outlined = camera && (marks.length || boundaries.length || automaticBoundaries.length || camera.panorama || camera.proposal);
+  return { rows, timeline, offPitch, marks, size: review?.pitch_size, outline: outlined ? t => boundaryAt(camera, boundaries, automaticBoundaries, t) ?? outlineAt(camera, marks, t) : undefined };
+}
+
+const BALL_ON_LINE = 0.02;  // a ball this close to the outline (fraction of the picture) is on the line
+const SAMPLE_NEAR_S = 0.06; // a chain sighting meets the people sampled this close in time
+
+export function labBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[]): BallPoint[] {
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
+  if (chains?.chains.length) {
+    // Spec 940: the worker's ball chains, judged by who is beside the ball and where the pitch is.
+    const byTime = new Map<number, BallPerson[]>();
+    for (const o of who?.rows ?? []) {
+      if (o.image_box?.length !== 4) continue;
+      const role = (who!.timeline.at(o.track_id, o.time_s) ?? who!.timeline.tracks.get(o.track_id))?.role;
+      const list = byTime.get(o.time_s) ?? [];
+      list.push({ x: (o.image_box[0] + o.image_box[2]) / 2, y: o.image_box[3], h: o.image_box[3] - o.image_box[1], sideline: role === "other" || who!.offPitch.has(o.track_id) });
+      byTime.set(o.time_s, list);
+    }
+    const times = [...byTime.keys()].sort((a, b) => a - b);
+    const peopleAt = (t: number) => {
+      let lo = 0, hi = times.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] < t) lo = mid + 1; else hi = mid; }
+      const near = [times[lo - 1], times[lo]].filter(v => v !== undefined && Math.abs(v - t) <= SAMPLE_NEAR_S).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
+      return near === undefined ? null : byTime.get(near)!;
+    };
+    const size = who?.size ?? ASSUMED_PITCH;
+    const source = who && camera && (who.marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, who.marks, size) : null;
+    const outlines = new Map<number, Corners | null>();
+    const offPitch = who?.outline ? (t: number, x: number, y: number) => {
+      if (!outlines.has(t)) outlines.set(t, who.outline!(t));
+      const outline = outlines.get(t);
+      if (!outline) return null;
+      // The far side only: the camera stands on the near touchline, where a ball on the line is in play
+      // and the drawn outline is least exact (NL vs Boldmere 3:27: the ball in front of the camera read as outside).
+      const middle = outline.reduce((sum, c) => sum + c[1], 0) / outline.length;
+      return y < middle && !insidePitch([x, y], outline, BALL_ON_LINE);
+    } : undefined;
+    const ctx = { width: w, height: h, peopleAt: times.length ? peopleAt : undefined, ground: source ? (t: number, x: number, y: number) => source.project(t, [x, y]) : undefined, size, offPitch };
+    readings?.push(...readChains(chains, ctx)); // for scoring a run (scripts/lab-ball-path.mjs)
+    return chainBall(chains, ctx);
+  }
   const toPitch = camera ? (t: number, x: number, y: number) => stabilise(camera, t, x, y) : undefined;
   if (dense?.balls?.length) return trackBall(denseBalls(dense, w, h), w, h, toPitch);
   return detections ? trackBall(parseBalls(detections), w, h, toPitch) : [];
@@ -199,6 +250,8 @@ export type RunFiles = {
   motion?: CameraMotion; panorama?: Panorama; detections?: string; remembered?: KitPrototype[];
   /** Spec 930: identities.json, and a whole-pitch run's pitch tracks (as `pitchPeople` reads them). */
   people?: PeopleDoc; pitch?: PitchLink[]; pitchSize?: { length_m: number; width_m: number };
+  /** Spec 940: ball_chains.json. */
+  ballChains?: BallChains;
   /** Ask for balanced colour (benchmark candidates); raw otherwise. */
   colour?: ColourSpace;
   /** Match title: its age group gives the pitch shape for the goal outline, as on the page. */
@@ -237,8 +290,8 @@ export function labTeams(f: RunFiles, place: ReturnType<typeof labPlace> = labPl
 export function labPredictions(f: RunFiles) {
   const rows = labRows(f.assignments, f.dense);
   const space = labSpace(rows, f.colour);
-  const { camera, automaticBoundaries, kits, timeline } = labTeams(f);
-  const ball = labBall(f.dense, f.detections, f.assignments, camera);
+  const { camera, automaticBoundaries, kits, timeline, offPitch } = labTeams(f);
+  const ball = labBall(f.dense, f.detections, f.assignments, camera, f.ballChains, labBallWho(f.assignments.observations, timeline, offPitch, camera, f.review, automaticBoundaries));
   const w = f.assignments.image_width, h = f.assignments.image_height;
   const index = indexObservations(f.assignments.observations);
   const observations: Prediction[] = [], balls: { time_s: number; x: number; y: number }[] = [];
