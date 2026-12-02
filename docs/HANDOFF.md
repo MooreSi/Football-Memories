@@ -28,6 +28,22 @@ Owner (30 Nov): "keep going and fix the ball identification". Full account and n
 
 ## Match moments v8 DEPLOYED; Split analyses work again (2 December 2026, 10:42)
 
+- CORRECTION and IN PROGRESS (2 Dec 11:20). The 17-match fold evaluation below (`final_eval.sh`,
+  tags c17 / c17b) ran WITHOUT the centring setting (`NORM=n_on,opp_sx,n_touch,vfov,own_sx`), so
+  0.638 / 0.512 and 0.634 / 0.511 are the PLAIN recipe. v8 as deployed is centred (the worker's
+  default) with thresholds tuned on those plain predictions; it has not been scored like for
+  like. Not harmful (saved centred models beat v5 on the eight unseen NL matches) but not yet
+  proven. Being redone now, together with a bigger finding: training runs 300 optimiser steps of
+  8 chunks whatever the data size, about five passes over four matches but under one pass over
+  18, so the model is under-trained. MacBook `~/fm-eval/align/sweep.sh` (centred folds, 3 seeds):
+  tags s300 (the proper v8 baseline), s1500, s4000, s4000h128 (hidden 128); each ends with
+  `joint_<tag>.log` (fit on unseen clips) and `honest_clips_<tag>.log`. Also running there:
+  `end_model.py`, a learned end detector (the end a team defends is wrong in 38 of 202
+  4-minute clips, kits in 2; the true end is worth +0.05 on the team score and nothing on kind;
+  a learned vote over the existing end signals gets 84% against the rule's 81%).
+  Next: pick the best setting, retrain as v9, tune thresholds on its own unseen clip
+  predictions, deploy if it beats v5 and v8's recipe clearly; then correct spec 900, PROGRESS,
+  the worker HANDOFF and the report page, which still carry the plain numbers as "v8 recipe".
 - LIVE: worker main 3a33136 on both Macs (coordinator detached; MacBook `distributed.py` and
   `match_moments.py` copied, backup `src.b1e9e52`), LaunchAgent flag `models/match-moments-v8`,
   code digest 3a155e6c... on both, local and remote ready. It carries the ball chains of spec 940
