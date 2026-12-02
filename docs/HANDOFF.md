@@ -22,7 +22,33 @@ Owner (30 Nov): "keep going and fix the ball identification". Full account and n
 - Verified: worker suite exit 0, ruff, format, project checks; gateway suite exit 0, ruff, format,
   mypy; frontend 1,396 pass, typecheck, build. Backend untouched, not run.
 
-## Match moments on more Veo matches (decision 025): v6 trained, NOT deployed; v5 stays (1 December 2026, 14:20)
+## Match moments on more Veo matches (decision 025): final evaluation next, NOT deployed; v5 stays (2 December 2026, 06:30)
+
+- STATE 2 Dec 06:30. Complete: NL v AFC Birmingham, Bolehall (1), Solihull CB (1), Sutton Pumas,
+  Bournville (6 windows each). Running: NL v Boldmere (5 of 6, MacBook), Solihull CB (2) (1 of 3,
+  on the mini), Bolehall (2) (1 of 6, MacBook, about 12:30). Excluded: Solihull Academy.
+- NEXT, in order: (1) when Boldmere and Solihull CB (2) are in, side checks (`taker_kit.py`,
+  `DRY=1 own_kit.py`, `kit_flip.py`) and v5/v6/v7/v7r on all six Boldmere windows; (2) MacBook
+  `~/fm-eval/align/final_eval.sh c17 nl-bournville,nl-boldmere,nl-solihull-cb-2` (grouped folds,
+  4-minute clips decoded as live, v5 on the same clips, thresholds for the final model);
+  (3) `train_final_mac.sh v8 thresholds_c17_clips.json <matches>`; (4) deploy only if the folds
+  beat v5 on clips, otherwise ship the crowd rule with v5. Worker branch `codex/moments-centred`
+  now has main merged in locally (58e17eb, ball chains from spec 940; suite run on the merge), so
+  this deploy also carries out step (1) of spec 940's "TO FINISH" above.
+- Train on 4-minute clips (c14tc): 0.651 / 0.533 on clips of the new matches, against 0.661 /
+  0.536 for the centred folds trained on whole windows. Dropped.
+- Boldmere, first three windows, seen by no model, 4-minute clips decoded as live: v5 0.636 /
+  0.491, v6 0.648 / 0.480, v7 0.656 / 0.546, v7r 0.667 / 0.557 (kind / kind and team).
+- A window analysed on the mini (not the MacBook) fails in the review step with "Player view
+  metadata exceeds the bounded review size", after every file training reads is written.
+  `mark_usable.py` checks such a window is whole and writes `training-usable.json`; the loaders
+  count it. Bournville's six and AFC Birmingham's four are of this kind.
+- The MacBook (18 GB) holds three analyses at once. Six filled its swap: windows passed the three
+  hour bound or dropped, hours lost. Extra matches queue behind `throttled.sh`.
+- Solihull CB (2) fails on the MacBook even when it is idle (ConnectionError 70-80 minutes in,
+  cause not found; the node drops the detail). It is running on the mini (`local_after.sh`).
+- Sides: Bournville and Boldmere's event files are right as fetched; Bolehall (1)'s team labels
+  are weak (kits close in colour, taker check 54%).
 
 - 14 more Veo matches were read (all fetched by 14:14). 10 are analysed or under way, on three
   lanes plus three resumed matches. Renders are stored on the MacBook (`fm-cut/<match>`, checked
