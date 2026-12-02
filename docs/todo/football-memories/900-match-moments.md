@@ -350,7 +350,73 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   worker records only the error type. Checked whole and marked `training-usable.json`; the
   scratch lane now logs the error text.
 
+## Eighteen matches: v8, DEPLOYED (2 December 2026)
+
+- All of decision 025's matches are in: 7 more NL matches finished overnight (AFC Birmingham,
+  Bolehall (1) and (2), Sutton Pumas, Solihull CB (1) and (2), Bournville, Boldmere). Solihull
+  Academy stays out (Veo's pitch is wrong). 18 matches, 107 usable whole-pitch windows.
+- Sides (v5's agreement and the model-free set-piece check): Bournville and Boldmere right as
+  fetched (89%, 85%); Bolehall (2) swapped (both checks) and its window 4 learned the kits the
+  wrong way round, so that window is left out of training; Solihull CB (2) kept but weakly
+  confirmed (set pieces 8 of 16, v5 71%); Bolehall (1) weak (kits close in colour, 54%).
+- Final evaluation, as live: every window cut into 4-minute clips (kits, ends and centring from
+  the clip alone, no half times), grouped folds over 17 matches (each fold model predicts matches
+  it never saw; thresholds tuned on the other matches' clips), two seed sets. Pooled over the 13
+  matches v5 never saw (kind / kind and team):
+
+  | | 4-minute clips, unseen |
+  |---|---|
+  | v5 as live (its own thresholds) | 0.618 / 0.498 |
+  | v5, thresholds re-tuned on these clips | 0.624 / 0.504 |
+  | v8 recipe, folds, seeds A | 0.638 / 0.512 |
+  | v8 recipe, folds, seeds B | 0.634 / 0.511 |
+
+  Per kind on the same clips (Veo / app / found, F1 by kind), folds seeds A against v5:
+
+  | | folds | v5 |
+  |---|---|---|
+  | KICK OFF | 130 / 154 / 115, 0.81 | 130 / 152 / 113, 0.80 |
+  | SHOT | 454 / 623 / 326, 0.61 | 454 / 510 / 287, 0.60 |
+  | GOAL | 105 / 119 / 79, 0.71 | 105 / 116 / 71, 0.64 |
+  | OUT OF PLAY | 817 / 1016 / 613, 0.67 | 817 / 1117 / 627, 0.65 |
+  | GOAL KICK | 233 / 241 / 174, 0.73 | 233 / 193 / 140, 0.66 |
+  | CORNER KICK | 145 / 201 / 107, 0.62 | 145 / 179 / 103, 0.64 |
+  | THROW IN | 157 / 207 / 54, 0.30 | 157 / 168 / 43, 0.26 |
+
+- Saved models as live on 4-minute clips of the eight NL matches none of them trained on (90
+  clips): v5 0.610 / 0.479, v6 0.628 / 0.492, v7 0.623 / 0.497, v7r 0.630 / 0.508. NL v Boldmere
+  alone (the match the owner asked about): v5 0.589 / 0.462, v7 0.614 / 0.512, v7r 0.643 / 0.538;
+  every model finds its 5 goals.
+- Training on 4-minute clips instead of whole windows: 0.651 / 0.533 against 0.661 / 0.536 on the
+  earlier 14-match set. Dropped.
+- v8 = centred inputs, crowd rule, all 18 matches (106 windows, 3,602 Veo events), six nets,
+  thresholds tuned on both seed sets' unseen clip predictions together (alone the two sets
+  disagreed on GOAL 0.35 / 0.6): KICK OFF 0.8, SHOT 0.8, GOAL 0.5, OUT OF PLAY 0.7, GOAL KICK 0.9,
+  CORNER KICK 0.9, THROW IN 0.9.
+- DEPLOYED 2 December 10:42 with worker main 3a33136 (mini coordinator and MacBook node, digests
+  equal, both ready). Rollback: flag back to v5 (`models/worker-before-moments-v8.plist`); v5
+  loads with this code.
+- What this means: the gain over v5 is real on both seed sets and on the saved models, and it is
+  small (about +0.02 by kind, +0.01 with team). Going from 4 to 18 matches moved unseen scores
+  very little. v8 scores about the same on clips of matches it trained on (0.60-0.62) as the folds
+  do on matches they never saw, so the model is not overfitting: what limits it is what the
+  inputs can tell (sampled ball, people as dots, no pose) and how consistent Veo's own tags are.
+  More Veo matches will not change that much. The next step up needs better inputs for shots and
+  throw-ins, not more matches.
+- The owner's own run. A whole-pitch run of RCW v Leamington 15:00-19:00 from Video Lab
+  (2 December 07:10, Split) FAILED: every new analysis in Split mode had failed since 29 November
+  (worker 0034830, spec 930) because the review step wrote `identities.json` and the Split merge
+  refused it. Fixed in worker 9b0a3e5 (test with the real review step, seen failing). On that
+  clip's re-run stage, against the 16 Veo tags the app sent with it: v5 finds 14 with 10 extra,
+  v8 13 with 8 extra, every team right; goal, kick-off, both corners and 3 of 4 shots found by
+  both (Leamington is a training match for both, so this is fit, not a test).
+  The failed job was put back in the live queue after the deploy and completed in Split with
+  v8: 13 of Veo's 16 found, every team right, 8 extra (missed two goal kicks and a shot).
+
 ## Limits (say these with any number)
+- v8 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are
+  grouped folds of the same recipe, since v8 itself trained on every match. The text below is from
+  the four-match model.
 - Four RCW matches, all with RCW in yellow, all one Veo camera: unseen numbers are each match left
   out of training in turn. v4 itself is trained on all four, so no match is left to test it unseen.
   A match where RCW wear another kit falls back on the kit taught in Video Lab for the team labels,
@@ -368,7 +434,9 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   shifts between halves.
 
 ## Open questions (provisional default in use)
-1. More matches: still the main lever, now with diminishing steps (learning curve above).
+1. More matches: no longer the main lever (2 December: 4 to 18 matches moved unseen scores by
+   about 0.02; every cached Veo match with team events is now read). Earlier text:
+   More matches: still the main lever, now with diminishing steps (learning curve above).
    Each further Veo match needs its panorama (~3.7 GB of Veo reads, read only) and about 5 hours
    of whole-pitch analysis (six windows, live tracker; the MacBook can take half). Default: the
    four matches decision 022 allowed; any other needs its own yes (decision 025).
@@ -379,3 +447,6 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
    owner sets which end we defend per half once per match in Video Lab (carried to every clip of
    it, like the team setup of decision 021), or the worker remembers each half's end across clips
    of one match. Default: each clip decides alone, as now.
+5. Remote mode: a whole-pitch run with execution Remote writes no `match_moments.json` (the
+   MacBook has no moments model; only the mini's stage is given one). Split and This Mac do.
+   Default: left as it is; the owner's saved mode is Split.

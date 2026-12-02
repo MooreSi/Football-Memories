@@ -1,3 +1,23 @@
+## Match moments v8 (18 matches) and the Split merge fix; DEPLOYED both Macs (2 December 2026, 10:42)
+
+| Task | Status |
+|---|---|
+| Remaining NL matches analysed (decision 025: all 18 usable matches in) | done |
+| Sides and kits checked per match (`taker_kit.py`, `own_kit.py`, `kit_flip.py`) | done; Bolehall (2) swapped, one window left out |
+| Grouped folds over 17 matches, 4-minute clips decoded as live, two seed sets, v5 on the same clips | done; folds ahead of v5 on both |
+| v8 trained on 18 matches, thresholds from both seed sets' unseen clip predictions | done |
+| Owner's failed whole-pitch run of RCW v Leamington diagnosed (Split merge refused `identities.json`) | done; worker 9b0a3e5, test seen failing |
+| Worker main 3a33136 + v8 on both Macs | done; digests equal, both ready |
+| The failed job re-run from its base through the real Split path (scratch) | done; complete, 28 moments |
+| The owner's failed job put back in the live queue | done; complete in Split with v8, 13 of 16 Veo tags found, teams all right, 8 extra |
+| Remote mode writes no match moments; This Mac fails review on 8-minute whole-pitch windows | open |
+
+Verification: unseen 4-minute clips of 13 matches v5 never saw, kind / kind and team: folds 0.638 /
+0.512 and 0.634 / 0.511, v5 0.618 / 0.498 (re-tuned 0.624 / 0.504). Saved 10-match models on eight
+unseen NL matches: v7r 0.630 / 0.508, v5 0.610 / 0.479. Worker suite 614 passed, ruff and format
+clean (on the merge with ball chains). Not run: app backend and frontend suites (no app code
+changed). Details: [spec 900](900-match-moments.md), "Eighteen matches".
+
 ## Match moments on more Veo matches (decision 025): v6 not deployed (1 December 2026)
 
 | Task | Status |

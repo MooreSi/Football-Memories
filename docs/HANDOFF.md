@@ -26,31 +26,53 @@ Owner (30 Nov): "keep going and fix the ball identification". Full account and n
   mypy; frontend 1,396 pass, typecheck, build (on the branch; main differed from it in docs only).
   Backend untouched, not run.
 
-## Match moments on more Veo matches (decision 025): final evaluation next, NOT deployed; v5 stays (2 December 2026, 06:30)
+## Match moments v8 DEPLOYED; Split analyses work again (2 December 2026, 10:42)
 
-- STATE 2 Dec 06:30. Complete: NL v AFC Birmingham, Bolehall (1), Solihull CB (1), Sutton Pumas,
-  Bournville (6 windows each). Running: NL v Boldmere (5 of 6, MacBook), Solihull CB (2) (1 of 3,
-  on the mini), Bolehall (2) (1 of 6, MacBook, about 12:30). Excluded: Solihull Academy.
-- NEXT, in order: (1) when Boldmere and Solihull CB (2) are in, side checks (`taker_kit.py`,
-  `DRY=1 own_kit.py`, `kit_flip.py`) and v5/v6/v7/v7r on all six Boldmere windows; (2) MacBook
-  `~/fm-eval/align/final_eval.sh c17 nl-bournville,nl-boldmere,nl-solihull-cb-2` (grouped folds,
-  4-minute clips decoded as live, v5 on the same clips, thresholds for the final model);
-  (3) `train_final_mac.sh v8 thresholds_c17_clips.json <matches>`; (4) deploy only if the folds
-  beat v5 on clips, otherwise ship the crowd rule with v5. Worker branch `codex/moments-centred`
-  now has main merged in locally (58e17eb, ball chains from spec 940; suite run on the merge), so
-  this deploy also carries out step (1) of spec 940's "TO FINISH" above.
+- LIVE: worker main 3a33136 on both Macs (coordinator detached; MacBook `distributed.py` and
+  `match_moments.py` copied, backup `src.b1e9e52`), LaunchAgent flag `models/match-moments-v8`,
+  code digest 3a155e6c... on both, local and remote ready. It carries the ball chains of spec 940
+  (already live since 09:58), centred inputs, the crowd-line rule and the Split merge fix.
+  Rollback: flag back to v5 (`models/worker-before-moments-v8.plist`; v5 loads with this code).
+  Coordinator b1e9e52 + MacBook `src.b1e9e52` also brings the Split failure back.
+- SPLIT BUG, live since 29 November (worker 0034830, spec 930): every NEW analysis in Split mode
+  (the owner's saved mode) failed with "Review changed unrelated artifact", because the review
+  step wrote `identities.json` and the Split merge did not accept it. The owner's whole-pitch run
+  of RCW v Leamington 15:00-19:00 (job 7b01ad79, 2 Dec 07:10) failed this way. Fixed in worker
+  9b0a3e5 with a test that runs the real review step through the merge (seen failing). Checked
+  after the deploy: that job's saved base through the real Split path in a scratch folder,
+  complete in 622 s, 28 moments. The job itself was then put back in the live queue at 10:54 (its
+  failed status and `analysis-base` removed; request and samples untouched) and the live worker
+  completed it at about 11:05 in Split with v8: 28 moments, `ball_chains.json` and
+  `identities.json` in the result. Against the 16 Veo tags sent with it: 13 found, every team
+  right, 8 extra; missed two goal kicks and one shot.
+- v8: 18 Veo matches (decision 025, all read), 106 windows, 3,602 team events. Unseen, 4-minute
+  clips decoded as live, 13 matches v5 never saw: v8's recipe in grouped folds 0.638 / 0.512 and
+  0.634 / 0.511 (two seed sets); v5 0.618 / 0.498. Small but on both sets and on saved models
+  (eight unseen NL matches: v5 0.610 / 0.479, v7r 0.630 / 0.508). Tables: spec 900, "Eighteen
+  matches". More matches no longer help much; the limit is the inputs and Veo's own tags.
+- On the owner's clip (stage re-run, 16 Veo tags): v5 finds 14 with 10 extra, v8 13 with 8 extra,
+  every team right. Leamington is a training match, so that is fit, not a test.
+- OPEN: (1) a whole-pitch run in Remote mode writes no match moments (the MacBook has no moments
+  model); (2) NL v Boldmere's app runs were follow-cam only, so it shows no moments until it is
+  run whole pitch; (3) Solihull CB (2) fails on the MacBook node 70-80 minutes in even when idle
+  (cause not found; it ran on the mini); (4) decision 026 still waits for the owner; (5) an
+  8-minute whole-pitch window run on This Mac fails in the review step ("Player view metadata
+  exceeds the bounded review size", a 64 MB bound) where the same window through the MacBook
+  completes; seen only on scratch training windows, not yet on a live run.
+- Scratch (session scratchpad `align/`, mirrored to the MacBook `~/fm-eval/align`): `final_eval.sh`,
+  `joint_th.py`, `train_final_mac.sh`, `repro_leam.py` / `repro_split.py` / `verify_split.py` (re-run
+  a failed live job's stage in scratch to read the traceback the worker does not keep),
+  `owner_clip.py`. Training runtimes `runtime/train-moments-*` on both Macs; renders on the
+  MacBook `~/fm-store/<match>`. The lanes and the render offload are stopped; `mirror.sh` too.
 - Train on 4-minute clips (c14tc): 0.651 / 0.533 on clips of the new matches, against 0.661 /
   0.536 for the centred folds trained on whole windows. Dropped.
 - Boldmere, first three windows, seen by no model, 4-minute clips decoded as live: v5 0.636 /
   0.491, v6 0.648 / 0.480, v7 0.656 / 0.546, v7r 0.667 / 0.557 (kind / kind and team).
-- A window analysed on the mini (not the MacBook) fails in the review step with "Player view
-  metadata exceeds the bounded review size", after every file training reads is written.
-  `mark_usable.py` checks such a window is whole and writes `training-usable.json`; the loaders
+- For training, such a window (open item 5) is still good: every file training reads is written
+  before the review step. `mark_usable.py` checks such a window is whole and writes `training-usable.json`; the loaders
   count it. Bournville's six and AFC Birmingham's four are of this kind.
 - The MacBook (18 GB) holds three analyses at once. Six filled its swap: windows passed the three
   hour bound or dropped, hours lost. Extra matches queue behind `throttled.sh`.
-- Solihull CB (2) fails on the MacBook even when it is idle (ConnectionError 70-80 minutes in,
-  cause not found; the node drops the detail). It is running on the mini (`local_after.sh`).
 - Sides: Bournville and Boldmere's event files are right as fetched; Bolehall (1)'s team labels
   are weak (kits close in colour, taker check 54%).
 

@@ -672,6 +672,32 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   right). Ends against Veo's goal kicks and corners (goal kick at the end its side defends) give a
   per-window truth for the end vote.
 
+- Eighteen matches (v8, 2 December). (11) More matches stopped helping: 4 to 18 matches moved
+  unseen 4-minute clips from 0.618 / 0.498 to about 0.636 / 0.512, and v8 scores no higher on
+  clips of matches it trained on. The model is not overfitting; the inputs (a ball seen 3 times a
+  second, people as dots) and Veo's own tagging set the ceiling. (12) Judge on clips cut as live
+  runs are (kits, ends and centring from the clip alone, no half times): whole-window scores
+  flatter a model. (13) Two six-net runs of one recipe tune different thresholds (GOAL 0.35 and
+  0.6); tune on both sets' unseen predictions together. (14) Kits close in colour (Bolehall)
+  leave a match's team labels weak whichever way its sides are set, and one window of a match
+  can learn the two kits the other way round (`kit_flip.py` in the scratch); leave that window
+  out of training.
+- Gotcha, live for three days (2 December): the Split merge (`distributed.REVIEW_FILES`) lists
+  the files the review step may add. Spec 930 made the review write `identities.json` and did
+  not add it there, so every new analysis in Split mode failed with "Review changed unrelated
+  artifact"; the fake review in the merge's tests wrote only the old files, so the suite stayed
+  green. The test now runs the real review step through the merge. A new file from any stage
+  must be added to the merge of every mode that runs that stage elsewhere.
+- Gotcha: the worker records only an error's type. To read a live failure, run the failed stage
+  again from the job's `analysis-base` into a scratch folder with the same arguments (the job is
+  only read). That found the Split failure in two runs.
+- Open: a whole-pitch run in Remote mode writes no `match_moments.json` (only the mini's stage is
+  given the moments model). An 8-minute whole-pitch window on This Mac fails the review step's
+  64 MB bound on `track_appearance.json` where the same window through the MacBook completes
+  (seen on scratch training windows; cause of the difference not found).
+- The MacBook (18 GB) holds three analyses at once; six filled its swap and windows passed the
+  node's three hour bound.
+
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 
 - Veo's calibration still needs adjusting (owner: "manual adjustment is always needed"). On RCW vs
