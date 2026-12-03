@@ -1,6 +1,7 @@
 import { useMemo, useState, type RefObject } from "react";
 import { Button } from "../ui/Button";
 import type { Review } from "./labTypes";
+import { drawnState } from "./lineMarkModel";
 import { panoramaMatrixAt } from "./panorama";
 import type { Camera } from "./pitch";
 import { bringIntoView, IN_PICTURE, LINE_LABEL, lineGround, lineMark, linesInView, openState, posesOf, resolveLineMarks, viewRect, type EditState, type Ground, type LineName } from "./pitchLines";
@@ -43,8 +44,10 @@ export function usePitchLines({ camera, enabled, video, at, review, update, onOp
       video.current?.pause();
       const time = now(), here = panoramaMatrixAt(ground.data, time);
       if (!here) { setProblem("The camera's position is not solved at this moment, so the pitch lines cannot be drawn here. Move a few seconds and try again."); return; }
-      // A line mark saved at this moment reopens as saved; otherwise the lines of the nearest one, else the pitch as drawn here.
-      const next = openState(ground, camera, review?.pitch_keyframes ?? [], time) ?? fresh(viewRect(ground, here));
+      // Spec 1020: on a pitch drawn from line marks, the pitch exactly as drawn here. Otherwise a line mark
+      // saved at this moment reopens as saved, else the lines of the nearest one, else the pitch as drawn here.
+      const marks = review?.pitch_keyframes ?? [];
+      const next = (camera?.markers?.fromLines ? drawnState(ground, camera.markers, marks, time) : null) ?? openState(ground, camera, marks, time) ?? fresh(viewRect(ground, here));
       if (!next) { setProblem("The pitch lines cannot be drawn in this view: the camera is not looking at the ground. Move to another moment."); return; }
       setProblem(""); onOpen?.(); setState(next);
     },
@@ -74,7 +77,7 @@ export function PitchLinesPanel({ lines }: { lines: PitchLines }) {
       <span className="min-w-16 text-center tabular-nums">{clock(lines.at)}</span>
       {STEPS.map(([s, label]) => s > 0 && <Button key={label} aria-label={label} onClick={() => lines.step(s)}>+{s} s</Button>)}
     </div>
-    <p className="text-sm text-fg-muted">Each line has two dots: drag them onto the painted line. A line you have placed stays exactly where you put it, and the lines you have not placed turn to follow. Place every line you can see: both touchlines and two of the goal lines and halfway line fix the pitch outright. The halfway line stays midway between the goal lines, so placing two of those three places the third. Step or play the video to check the lines hold as the camera moves, then save. If they drift somewhere else in the clip, open the editor there, move only what is off and save again. Arrow keys nudge a dot.</p>
+    <p className="text-sm text-fg-muted">Each line has two dots: drag them onto the painted line. The editor opens on the pitch exactly as it is drawn here. A line you move stays exactly where you put it, and the lines you have not moved turn to follow. Place every line you can see: both touchlines and two of the goal lines and halfway line fix the pitch outright. The halfway line stays midway between the goal lines, so placing two of those three places the third. Saving keeps every line in the picture where it is; a line out of the picture is taken from the moments where you saw it. Step or play the video to check the lines hold as the camera moves. If they drift somewhere else in the clip, open the editor there, move only what is off and save again. Arrow keys nudge a dot.</p>
     {!lines.pose && <p role="status" className="text-sm text-warn">The camera's position is not solved at this moment, so the lines cannot be drawn here. Move a few seconds.</p>}
     {state.touched.length > 0 && <p className="text-xs text-fg-muted">Placed: {state.touched.map(l => LINE_LABEL[l]).join(", ")}. Lines you have not placed keep their place, or take it from another moment where you placed them.</p>}
     {lines.pose && lines.missing.length > 0 && <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted"><span>Not in this view:</span>

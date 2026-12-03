@@ -4,6 +4,7 @@ import { buildCamera, insidePitch, offPitchTracks, outlineAt, stabilise, standin
 import { boundaryAt, type Boundary } from "./boundary";
 import { buildMarkers } from "./pitchMarkers";
 import { isLineMark } from "./pitchLines";
+import { lineMarkers } from "./lineMarkModel";
 import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
@@ -34,7 +35,8 @@ export function labCamera(motion: CameraMotion | undefined, panorama: Panorama |
   // and once a line mark is saved every pitch mark of the run follows them. Corner marks on a run
   // with no line mark keep the registered poses they were placed and accepted through.
   const carried = (atlas && panorama && motionPoses(panorama, base)) || undefined, marks = review?.pitch_keyframes ?? [];
-  const markers = atlas ? buildMarkers(carried && marks.some(isLineMark) ? carried : poses, marks) : null;
+  // Spec 1020: line marks place each line where it was seen in the picture (lineMarkModel.ts).
+  const markers = atlas ? lineMarkers(carried ?? poses, marks) ?? buildMarkers(carried && marks.some(isLineMark) ? carried : poses, marks) : null;
   // Where the registered poses rock against the measured motion (some Hudl footage), the outline set on
   // the atlas, its halfway line and the automatic proposal are carried by the motion too: drawn through
   // the registered poses they jump as the camera moves (261108 U11 v Stoke: up to 364 px between samples

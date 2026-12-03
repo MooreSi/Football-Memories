@@ -1018,3 +1018,32 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   sample's points through the measured step and compare with the next sample's (the scratch
   check behind the numbers in spec 990). In a hidden Browser pane the page's animation frames do
   not run; seek with `seeked` and read the SVG, or show the pane.
+
+
+## Line marks count where they were seen (spec 1020, 3 December 2026)
+
+- A saved line mark can hold lines that were off the picture when it was saved: the editor
+  carried the other lines in and saving kept them all. On Stoke 5097091d six of seven marks did
+  (up to 1.9 picture widths off). They are stale copies carried through the drifting camera chain,
+  not placements. `seenLines` (`lineMarkModel.ts`) counts a line only where its saved dots cross
+  the picture (one dot: inside it). Old reviews keep the stale lines; the model ignores them.
+- Line-marked runs no longer fit one whole pitch per mark and blend the fits by time (that moved
+  lines placed exactly at both marks, and let stale and guessed lines drive the pitch). At each
+  camera sample one weighted fit takes every line from its nearest sightings either side,
+  interpolated as a plane through the camera in ray space, weight 1 / (gap + 0.05 s)^2.
+  Interpolating the sightings' points instead collapsed the pitch where two sightings disagreed.
+  A one-dot sighting takes its direction from the other sighting. Corner or mixed marks keep the
+  spec 800 model.
+- The editor opens on the pitch exactly as drawn (`drawnState`), with every line pinned by two
+  dots inside the picture; saving keeps every in-picture line where it is. So "open, move what is
+  off, save" never moves what was right.
+- Gotcha: the keeper's ring depends on the outline. `offPitchTracks` hides anyone outside it on
+  more than half their rows, and a keeper stands on the goal line, so an outline off by tens of
+  px there hides him first (Stoke tracks 333, 349, 424). Check the outline before suspecting the
+  kit model.
+- Gotcha (checking lines on frames): a top-hat paint mask scores lines poorly on this footage.
+  Grass stripes, shirts and the next pitch's lines are all "paint", so a line 150 px off can score
+  8 px. Draw old and new on full-size frames and look, as spec 990 said.
+- What the model cannot fix: a gap of minutes between sightings of a line (the chain drifts
+  about 225 px of 1920 over 100 s) and dots placed off the paint (Stoke's halfway at 87.4 s, about
+  30 px). Both need a mark there; worker spec 1010 is on the drift.

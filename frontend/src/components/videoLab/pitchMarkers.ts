@@ -12,7 +12,8 @@ import type {Corners,PitchKeyframe} from "./pitch";
  * through its own points; another mark's points only help when a mark's own points cannot fix a fit
  * (near-collinear). Between two marks the fits blend by time, so registration drift between moments
  * is spread out instead of carried; before the first and after the last mark the nearest holds. */
-export type MarkerModel={data:Panorama;normal:number[];keys:{time_s:number;matrix:number[]}[]};
+/** `fromLines`: built from line marks (lineMarkModel.ts), one key at every camera sample. */
+export type MarkerModel={data:Panorama;normal:number[];keys:{time_s:number;matrix:number[]}[];fromLines?:boolean};
 type Ref={ray:number[];pitch:Point};
 
 const OTHER_WEIGHT=.02;
@@ -69,7 +70,9 @@ export function markerMatrixAt({keys}:MarkerModel,at:number):number[]{
  if(at<=keys[0].time_s)return keys[0].matrix;
  const last=keys[keys.length-1];
  if(at>=last.time_s)return last.matrix;
- const b=keys.findIndex(k=>k.time_s>at),a=keys[b-1],f=(at-a.time_s)/(keys[b].time_s-a.time_s);
+ let lo=0,hi=keys.length-1;
+ while(hi-lo>1){const mid=(lo+hi)>>1;if(keys[mid].time_s>at)hi=mid;else lo=mid;}
+ const a=keys[lo],b=hi,f=(at-a.time_s)/(keys[b].time_s-a.time_s);
  return a.matrix.map((v,i)=>v+(keys[b].matrix[i]-v)*f);
 }
 
