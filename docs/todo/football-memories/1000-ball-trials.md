@@ -64,7 +64,8 @@ might help.
 Scratch trials are judged by the gates above. If a trial is wired in, its worker tests are listed
 here first and seen failing.
 
-Trial 1 wiring, worker branch `codex/motion-ball` (c743a9b), written before the code:
+Trial 1 wiring, worker main c743a9b (first on a branch; owner: "keep everything to main").
+Inert until detector.json names `ball_motion`; not deployed. Tests written before the code:
 - `tests/test_motion_stack.py`: neighbours about 1/15 s either side (30, 29.97, 60, 24.5, 10 and
   5 frames a second); channel order before, now, after with a kicked ball in three places and the
   camera's pan taken out; a resting ball and the grass in one place in every channel; a missing

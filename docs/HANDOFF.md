@@ -13,13 +13,13 @@ number moved to 1000), data and runs on the MacBook under `~/fm-eval/t990/`.
   same crops): mining 26 Veo windows + Hudl Sheffield on the MacBook (`run_t1.sh` then trains
   motion-v1 and colour-v1). Held-out frames' stacks are built (`eval/*/stack`). Baseline gate
   82 found / 59 false on RCW + Stoke + Wolves before 118 s.
-- Worker wiring written tests first on worker branch `codex/motion-ball` (c743a9b, pushed, not
-  merged): a `"ball_motion"` entry in detector.json makes the ball chains' search hand the
+- Worker wiring written tests first, on worker main c743a9b (owner: "keep everything to main";
+  not deployed, inert until configured): a `"ball_motion"` entry in detector.json makes the ball chains' search hand the
   detector a motion stack (`motion_stack.py`); sampled detections unchanged.
 - TO FINISH: export both models (1920x1088), score with `t990_eval.py` and `t990_t1_score.py`,
   label unlabelled hits blind into `eval/*/labels-990.json`; if the gate passes, path check on
-  Wolves ef10dd16 (scratch copy, `t990_path.py`, export-lab-decisions, `score_path.py`), merge
-  the branch, deploy to both Macs (mlpackage in `models/`, `ball_motion` in mini's detector.json).
+  Wolves ef10dd16 (scratch copy, `t990_path.py`, export-lab-decisions, `score_path.py`), then
+  deploy to both Macs (mlpackage in `models/`, `ball_motion` in mini's detector.json).
 
 ## The pitch holds as the camera moves; the line editor at full size: LIVE (3 December 2026)
 
