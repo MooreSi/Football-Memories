@@ -1,4 +1,4 @@
-## Pitch editor: move a line whole, size the boxes, snap to the markings (spec 1040); on main (3 December 2026)
+## Pitch editor: move a line whole, size the boxes, snap to the markings (spec 1040); LIVE (3 December 2026, 22:35)
 
 | Task | Status |
 |---|---|
@@ -6,7 +6,7 @@
 | Penalty boxes drawn and sized in the editor, saved in the line mark, used by overlay, 2D map, analytics | done |
 | Snap lines to the markings: detector, laying lines, panel report with put back / other marking / undo | done; 31 + 8 model tests, 3 page tests, each detector rule broken in turn |
 | Real Stoke frames (5097091d, b9c46bdc), seven moments, close-ups by eye; browser check in the read-only harness | done; 25.4 s near touchline onto the circled cones |
-| Released: main built as `latest`, admin library checked | see HANDOFF |
+| Released: main 13140d6 built as `latest`, admin library moved | done 22:35; admin web, backend, capture on 13140d6 |
 | Two-cone far line at 150 s; mini-goal bars at the far fence; box corners not snapped | open (spec 1040, Limits) |
 
 ## The camera path holds the painted lines (spec 1010); LIVE (3 December 2026, 20:50)

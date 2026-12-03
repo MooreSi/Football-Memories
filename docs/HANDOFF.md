@@ -1,4 +1,4 @@
-## Pitch editor: move a line whole, size the penalty boxes, snap lines to the markings: on main (3 December 2026)
+## Pitch editor: move a line whole, size the penalty boxes, snap lines to the markings: LIVE, main 13140d6 on the admin library (3 December 2026)
 
 Full account: [spec 1040](todo/football-memories/1040-pitch-editor-snap-and-boxes.md). Owner, on
 261108 U11 v Stoke 5097091d at 5:15: the near touchline could not be pulled back to the white
@@ -15,7 +15,7 @@ changed. "computer vision should be better than a human eye". App only (frontend
   cones only, went to paint 42 px away), mini-goal bars 17 px above the far line at 2.9 s.
 - Checks: frontend 1,737 passed on main 0e3d6f9, typecheck, build; backend 956 passed on SQLite
   and on a throwaway Postgres 17, ruff, format, mypy, alembic no drift (backend unchanged).
-- Release: updater check requested after the push; admin library not yet confirmed.
+- Release: main 13140d6 built as `latest` (check requested 22:33:52 UTC); admin library moved with `_move` about 22:35 UTC from 0e3d6f9 (an ancestor), capture idle: web, backend and capture on 13140d6, health ok, served Video Lab bundle holds the snap control. Families update on their own.
 
 ## Match stats: Chances counts attempts, as On target does: LIVE, main 38c4b52 on the admin library and local 8765 (3 December 2026)
 

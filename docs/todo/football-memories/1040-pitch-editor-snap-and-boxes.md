@@ -1,6 +1,6 @@
 # 1040: Move a line whole, size the penalty boxes, snap lines to the markings
 
-**Status:** Shipped 3 December 2026 (app only)
+**Status:** Shipped 3 December 2026 (app only); LIVE on the admin library as main 13140d6
 **Sensitive:** no (Video Lab frontend only. No Hudl request, no credential, session or library
 change; no worker, gateway or backend change. The snap reads the paused frame in the browser; no
 picture leaves the page.)
