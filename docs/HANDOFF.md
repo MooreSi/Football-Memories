@@ -1,4 +1,4 @@
-## Colour themes in Settings: BUILT (3 December 2026)
+## Colour themes in Settings: LIVE (3 December 2026)
 
 Owner asked for a Themes option between Connections and Update with dark, light and other
 themes that stay chosen until changed. Settings > Themes offers System, Dark (default,
@@ -12,6 +12,9 @@ localStorage `fm.theme` and applied before first paint by `frontend/index.html`;
   and the picker at 375 px. Not checked: Video Lab and Player Lab in Light (admin screens with
   some hard-coded slate text, remapped but not viewed).
 - Per browser, not per account: a family member on another device starts on Dark.
+- Live: main 3f47453 built as `latest`, admin library moved with `_move` (families update on
+  their own); owner's 8765 frontend rebuilt from a clean main worktree, because an untracked
+  `frontend/src/lib/broadcast.test.ts` from another session breaks `tsc` in the working copy.
 
 ## Ball trials: a motion ball model, zoomed panorama tiles: IN PROGRESS (3 December 2026)
 

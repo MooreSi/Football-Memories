@@ -1,4 +1,4 @@
-## Colour themes in Settings; BUILT (3 December 2026)
+## Colour themes in Settings; LIVE (3 December 2026)
 
 | Task | Status |
 |---|---|
@@ -6,6 +6,7 @@
 | Six themes with WCAG AA text contrast checked by test | done |
 | Settings > Themes tab between Connections and Update | done |
 | Every theme checked in the browser (Library, Player Hub, match, Settings, 375 px) | done; Video/Player Lab in Light not viewed |
+| Released: main 3f47453 on admin, 8765 rebuilt | done |
 
 ## Ball trials: motion model and panorama tiles (spec 1000); IN PROGRESS (3 December 2026)
 
