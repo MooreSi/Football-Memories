@@ -184,10 +184,30 @@ times (median distance of the drawn lines' pixels to the nearest painted line, p
 | within 10 s of a saved mark (17 times) | 24.0 | 20.0 |
 | further from a mark (24 times) | 29.2 | 28.8 |
 
-The camera is no longer what keeps Stoke's lines off the paint: even 0.1 s from the 235.9 s mark
-the box drawn matches no paint, and at 201.2 s the halfway line is about 40 px off with the box
-on open grass, with either camera. That is the line-mark pitch fit (spec 1020) or the saved dots.
-Not looked into here.
+Nearest-paint distance is a weak measure on Stoke. The touchlines there are rows of flat cone
+discs, not paint, and Stoke's painted penalty areas are arcs while the Lab draws rectangles. A line
+drawn parallel to its paint can also land near other paint: it scored the 201.2 s halfway line,
+about 45 px off, at 10 px. So this table says little line by line.
+
+Line by line, judged by eye on full-resolution frames with each drawn line in its own colour
+(locked camera, spec 1020 in the build; corrected 3 December 2026, after the spec 1020 session
+asked for it per line):
+- 236.0 s, 0.1 s after the 235.9 s mark (near and right marked there): the near touchline passes
+  through its cone disc (about 2 to 3 px of 1920), and the right goal line is on the paint (median
+  2 px, 65% of its points within 4 px). The fit is right for the lines seen at the mark. An
+  earlier version of this section said the box drawn matched no paint there; that was wrong.
+- 236.0 s, far touchline (last marked at 116.2 s): 16 to 32 px above the cone row, worst toward
+  the right corner. At 120.0 s, 3.8 s after its mark, it is already 4 to 16 px above the cones,
+  and the camera moves under 2 px over those 3.8 s. So most of it comes from the 116.2 s dots or
+  the fit, not drift.
+- Halfway (last marked at 87.4 s): at 91.0 s, 3.6 s after the mark, it runs parallel to the
+  painted halfway line through the centre circle, about 75 px of 1920 to its left; at 201.2 s it
+  is 41 to 49 px left. It is already off at the mark, so this is not drift. Possibly the dots
+  follow a cone row; also, the fit moves every line together to fit one pitch template.
+- Penalty boxes: rectangles against painted arcs, so they never match. That is the template, not
+  the camera or the fit.
+Measured and locked camera draw these almost the same (far touchline at 236.0 s: 25.8 against
+25.6 px from paint), so the line-mark error is not the camera here.
 
 ## From a line mark to the spots spec 1020 found off (Stoke, 3 December 2026)
 The spec 1020 session saw lines off the paint on the far touchline from 95 to 180 s and on the
@@ -200,25 +220,35 @@ both views see (scratch `spots.py`, `spots2.py`):
 
 | from mark | to | measured motion | locked path |
 |---|---|---|---|
-| 87.4 s | 95, 100, 105, 110, 115 s | 1.6 to 3.2 / 6.3 to 13.7 | 0.3 to 1.3 / 1.4 to 2.0 |
-| 87.4 s | 116.2 s (mark) | 1.9 / 9.0 | 0.7 / 1.6 |
-| 116.2 s | 115 to 140 s | 0.0 to 0.2 / 0.1 to 0.5 | 0.2 to 0.6 / 0.6 to 1.0 |
-| 116.2 s | 145, 148 s | 0.5, 1.1 / 2.4, 3.8 | 0.7, 0.8 / 1.3, 2.1 |
-| 116.2 s | 165, 170, 175 s | 8.7 to 8.9 / 32.8 to 45.1 | 0.3 to 0.4 / 1.1 to 1.6 |
-| 116.2 s | 180 s | 1.7 / 8.9 | 1.2 / 3.0 |
-| 116.2 s | 190, 210 s | 18.8, 16.0 / 42.4, 40.1 | 0.9, 3.6 / 2.3, 4.8 |
-| 235.9 s | 180 s (139 points only) | 19.3 / 45.4 | 3.9 / 13.9 |
-| 22.7 s | 26.2 s (mark) | 0.7 / 1.3 | 0.5 / 1.1 |
-| 21.9 s | 26.2 s (mark) | 0.7 / 1.7 | 1.3 / 3.4 |
+| 87.4 s | 95, 100, 105, 110, 115 s | 2.1 to 2.9 / 6.3 to 14.0 | 0.7 to 1.1 / 1.2 to 2.4 |
+| 87.4 s | 116.2 s (mark) | 1.9 / 10.0 | 1.2 / 2.4 |
+| 116.2 s | 87.4 s (mark) | 2.6 / 8.4 | 1.1 / 2.1 |
+| 116.2 s | 115 to 140 s | 0.5 to 1.2 / 0.9 to 1.8 | 0.3 to 1.1 / 0.6 to 2.0 |
+| 116.2 s | 145, 148 s | 1.2, 0.8 / 2.8, 5.3 | 1.2, 0.6 / 2.1, 1.1 |
+| 116.2 s | 160 s | 1.9 / 9.8 | 0.4 / 1.0 |
+| 116.2 s | 165, 170, 175 s | 6.5 to 7.6 / 31.1 to 33.8 | 0.4 to 1.1 / 1.2 to 1.8 |
+| 116.2 s | 180, 190 s | 2.0, 9.6 / 10.3, 36.0 | 1.0, 0.3 / 2.5, 1.7 |
+| 116.2 s | 220 s (192 points only) | 4.4 / 10.2 | 1.1 / 4.0 |
+| 22.7 s | 26.2 s (mark) | 0.6 / 1.2 | 0.5 / 1.0 |
+| 21.9 s | 26.2 s (mark) | 0.9 / 2.2 | 1.1 / 2.1 |
 
-- From 165 s on, the measured motion is 9 to 19 px off at the median (p90 33 to 45) from the
-  116.2 s and 235.9 s marks, 180 s from 116.2 s aside (1.7 / 8.9). The locked path stays at 0.3
-  to 3.9. So on the far-touchline stretch from 165 s the camera is the cause, and a rebuild with
-  the locked path should fix it.
-- At 148 s and between 116.2 and 145 s, the measured motion is already within about 1 to 4 px on
-  the lines both views see. A halfway line about 50 px off there is not the camera.
-- No reference exists, direct or two-hop, from any mark to 150 to 160 s, 200 s, or from 235.9 s to
-  anything before 180 s: those views share too little paint.
+An earlier version of this table, pushed in 5b0366d, was measured on a crude top-hat line mask
+by mistake: it marks about 16% of a Stoke frame against 1.9% for the worker's `line_mask`. These
+numbers use the worker's mask. The pattern is the same. With these masks, this spec's main Stoke
+long-gap table above reproduces exactly (summary and per-pair JSON byte-identical).
+
+- The camera drift is real: from the 116.2 s mark to 160 to 190 s the measured motion is off 1.9
+  to 9.6 px at the median (p90 10 to 36) on the lines both views see, and the locked path 0.3 to
+  1.1 (p90 1.0 to 2.5).
+- But the camera does not explain the far touchline. The Lab draws it off its cones 3.8 s after
+  its 116.2 s mark (see "Seen in the Lab"). Its two marks may follow different things: the painted
+  line at 87.4 s, a row of cone discs below the paint at 116.2 s. Which is the U11 touchline is
+  the owner's call. The locked path removes only the camera's part.
+- At 148 s and between 116.2 and 145 s, the measured motion is within about 1 px at the median
+  (p90 up to 5.3 at 148 s). The halfway line is already off 3.6 s after its own mark, so that
+  is not the camera either.
+- No reference exists, direct or two-hop, from any mark to 150 to 155 s or 200 to 210 s, or from
+  235.9 s to anything earlier: those views share too little paint.
 - The measure sees only lines in both views. A scale error shows most far from the shared lines.
   So an error that spec 1020 saw away from them, such as the centre circle between 87.4 and
   116.2 s, can be larger than this table says.

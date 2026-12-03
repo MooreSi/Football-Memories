@@ -1078,9 +1078,17 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   at a corner over 1 s). Neither seen in the Lab yet.
 - `registrationSteady` gives the same verdict with `locked_steps` as with `steps` on Stoke,
   Sheffield Wednesday, Wolves and Veo, so spec 990's unsteady handling is unchanged.
-- Seen in the Lab on Stoke: the drawn pitch is off the paint even at a saved mark, with either
-  camera (spec 1010, "Seen in the Lab"). Before blaming the camera for lines off the paint,
-  check the drawing at a mark's own time, where the camera plays no part.
+- Seen in the Lab on Stoke: lines seen at a mark sit on their paint or cones there, but the far
+  touchline and halfway line are already off a few seconds after the mark that last placed them
+  (spec 1010, "Seen in the Lab"). Before blaming the camera for lines off the paint, check the
+  drawing just after the mark that placed that line, where the camera plays almost no part.
+- Distance to the nearest painted line can't judge a single drawn line. Stoke's touchlines are
+  rows of flat cone discs, not paint; its painted penalty areas are arcs while the Lab draws
+  rectangles; and a line about 45 px off, parallel to its paint, scored 10 px because other paint
+  lay nearby. Judge single lines by eye on full-resolution frames, each line in its own colour.
+- Line masks for a scratch check must come from the worker's own `pitch_outline.line_mask`. A
+  quick top-hat mask marks about 16% of a Stoke frame (turf texture) against 1.9%, and every
+  nearest-paint distance then reads near zero.
 - Checking the drawn pitch without eyes: in the harness, seek, wait for `seeked`, read the
   `People on screen` SVG's `Pitch outline` polygon and labelled polylines (1920 x 1080), and
   score them against `line_mask` of that sample. The overlay is stable 250 ms after `seeked`

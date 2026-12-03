@@ -58,13 +58,14 @@ motion, so the owner re-saves them every few seconds. Built in worktrees: app
   reads `locked_steps`. Families update themselves.
 - Seen in the Lab through the read-only harness (Stoke served with the scratch rerun's
   `camera_motion.json`, the owner's current review, nothing saved): the Lab loads
-  `locked_steps` and draws with them. NOT fixed by this: on Stoke the drawn pitch is far from the
-  paint even at a saved mark (236.0 s, 0.1 s from the 235.9 s mark: the box drawn matches no
-  paint; 201.2 s: the halfway line about 40 px of 1920 off, the box on open grass), with either
-  camera. Drawn lines against the paint at 41 times: median 24 -> 20 px within 10 s of a mark,
-  29 -> 29 px further away. So on Stoke the line-mark pitch fit (spec 1020) or the saved dots,
-  not the camera, now set how far the lines sit from the paint. Worth a look by the spec 1020
-  session before telling the owner the drift is fixed there.
+  `locked_steps` and draws with them. Line by line on Stoke (corrected; spec 1010 "Seen in the
+  Lab"): at 236.0 s, 0.1 s after the 235.9 s mark, the near touchline sits on its cone disc and
+  the right goal line on the paint, so the fit is right for lines seen at a mark. NOT fixed by
+  the camera: the far touchline (marked at 116.2 s) is already 4 to 16 px of 1920 off its cone
+  row 3.8 s after its mark, and 16 to 32 px at 236 s. The halfway line (marked at 87.4 s) is about
+  75 px off the painted halfway 3.6 s after its mark, and 41 to 49 px at 201.2 s. Both are off at
+  the mark, so the dots or the fit (spec 1020) are the cause, not drift. Stoke's touchlines are
+  cone rows and its penalty areas painted arcs, so distance to paint can't judge those lines.
 - Checks: frontend 1,656 passed (261 files, on main 8b895a8), typecheck, build; backend untouched, 948 passed on
   SQLite and 948 on Postgres 17 (throwaway container), alembic no drift, ruff, format, mypy
   clean. Worker suite 661 passed, ruff, format and project checks clean.
