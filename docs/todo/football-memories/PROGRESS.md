@@ -9,7 +9,7 @@
 | Worker deployed to both Macs | done ~20:44; main 5258be2, digests equal, local and remote ready |
 | App main released, admin library moved | done; 7a05e17 on admin, families update themselves |
 | Seen in the Lab (read-only harness, Stoke) | Lab draws with `locked_steps`; lines seen at a mark sit on it; far touchline and halfway are off just after the marks that placed them (dots or fit, spec 1020), not the camera |
-| Existing runs get the locked path | owner: "Rebuild complete pitch" on a run |
+| Existing runs get the locked path | owner: "Rebuild complete pitch" on a run. Stoke done on request: child b9c46bdc (21:12 UTC), accuracy as the scratch rerun |
 
 ## Keeper saves: every shot on target in a long tag (spec 1030); LIVE (3 December 2026, 20:47)
 

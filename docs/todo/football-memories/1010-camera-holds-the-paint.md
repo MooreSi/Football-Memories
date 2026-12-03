@@ -252,10 +252,37 @@ long-gap table above reproduces exactly (summary and per-pair JSON byte-identica
 - The measure sees only lines in both views. A scale error shows most far from the shared lines.
   So an error that spec 1020 saw away from them, such as the centre circle between 87.4 and
   116.2 s, can be larger than this table says.
-- The live Stoke run has no `locked_steps` until its camera stage is rebuilt.
+- Stoke's camera stage was rebuilt on the owner's request (child run b9c46bdc, below); the
+  parent 5097091d keeps its old file.
 
 ## Not done
 - Existing runs keep their files: the owner gets the locked path on a run with "Rebuild complete
-  pitch" (a new camera-tracking child run). No run was rebuilt here.
+  pitch" (a new camera-tracking child run). Only Stoke has been rebuilt so far.
+
+## Stoke rebuilt (3 December 2026, 21:12 UTC)
+On the owner's request: camera-tracking child b9c46bdc of 5097091d, queued through the gateway's
+`queue_child` as the admin (the code behind the Lab's button), parent untouched, review revision
+20 copied. It ran split on the MacBook with GPU line finding: stage 154 s, of which locking 42 s;
+panorama ready (613 of 1,180 frames). `locked_steps` is complete (236 keyframes, 3,823 links) and
+passes the Lab's check; the measured `steps` equal the parent's to 1e-8 (4 of 1,179 differ in the
+last rounded digit).
+
+The GPU line mask gives a slightly different locked path from the CPU scratch rerun (frame-grid
+difference median 10 px of 1920, mostly in the corners outside the paint), but the same accuracy
+against the paint. Same reference as the long-gap table above, px of 1920, median / p90 /
+worst tenth:
+
+| gap | measured motion | scratch rerun (CPU) | live run b9c46bdc (GPU) |
+|---|---|---|---|
+| 30 s | 3.3 / 10.7 / 14.7 | 1.0 / 1.8 / 1.7 | 0.9 / 1.8 / 1.7 |
+| 60 s | 8.4 / 10.8 / 38.3 | 0.8 / 1.7 / 1.8 | 0.9 / 1.7 / 1.8 |
+| 100 s | 12.6 / 104.0 / 66.2 | 1.0 / 5.1 / 1.9 | 1.2 / 4.5 / 1.9 |
+
+(The reference picks the best of the paths it is given, so with this set of paths the measured
+motion's 100 s row differs a little from the main table's.) From the line marks: 116.2 s to 165,
+170, 175 s is 0.3 to 1.0 / 1.1 to 1.6 on the live path against 6.5 to 7.6 / 31 to 34 measured.
+
+The owner opens "pitch tracking of 5097091d" in the Lab to see it. Its review is a copy: line
+marks moved on 5097091d from now on do not reach b9c46bdc, so mark edits belong on b9c46bdc.
 - The short-gap wobble and the corner tilt (above) are not seen by eye in the Lab.
 

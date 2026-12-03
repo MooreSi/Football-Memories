@@ -71,6 +71,14 @@ motion, so the owner re-saves them every few seconds. Built in worktrees: app
   Wolves and Veo no worse. Checked by eye at full size on Stoke.
 - Existing runs need "Rebuild complete pitch" (a camera-tracking child) to get the locked path.
   The camera stage takes about twice as long (Stoke 55.6 s -> 119.6 s in a scratch rerun).
+- Stoke rebuilt on the owner's request (3 December 2026, 21:12 UTC): camera-tracking child
+  b9c46bdc of 5097091d, queued through the gateway's own `queue_child` as the admin (docker exec,
+  same code as the Lab button; parent untouched, review revision 20 copied). Ran split on the
+  MacBook with GPU line finding in about 3 minutes (stage 154 s, locking 42 s); panorama ready
+  (613 of 1,180 frames). `locked_steps` complete (236 keyframes, 3,823 links); measured `steps`
+  equal the parent's to 1e-8. Against the paint, same as the scratch rerun: over 60 s 0.9 / 1.7
+  px of 1920 (measured 8.4 / 10.8), over 100 s 1.2 / 4.5 (measured 12.6 / 104.0). Mark edits on
+  Stoke now belong on b9c46bdc: its review is a copy, and edits on 5097091d do not reach it.
 - Live: worker main 5258be2 on both Macs about 20:44 UTC (code digest ff730453...; it also took
   c743a9b's inert motion-ball wiring live; MacBook backup `src.e5214ca`). App main 7a05e17 built
   as `latest` by the updater; admin library moved with `_move` (capture idle): web, backend and
