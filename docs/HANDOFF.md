@@ -1,4 +1,4 @@
-## Theme saved to the account: BUILT (3 December 2026)
+## Theme saved to the account: LIVE (3 December 2026)
 
 Owner: "save the theme to the account so it follows across devices". `GET/PUT
 /api/settings/theme` stores it as preference `theme` in the library's database (one account =
@@ -8,6 +8,9 @@ device that chose a theme before this change uploads it once. If the account can
 the choice still applies on that device and Settings says "Saved on this device only".
 Tests first: `backend/tests/api/test_theme_setting.py`, account cases in `lib/theme.test.ts`
 and `ThemeSettings.test.tsx`. No migration (preferences is key-value).
+Live: main c22a6bd on admin (`_move`, after checking it contains admin's 7a05e17); owner's
+8765 backend and frontend rebuilt from a clean main worktree. Checked there: pick Pitch, wipe
+the browser copy, reload, Pitch comes back from the account; test row then deleted (theme null).
 
 ## The camera path holds the painted lines (spec 1010): LIVE (3 December 2026)
 
