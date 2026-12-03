@@ -106,13 +106,15 @@ export function TeamSetup({ jobId, appearance, review, update, teams, kits = [],
   </section>;
 }
 
-export function TeamSummary({ moments }: { moments: Moment[] }) {
+/** hudl: a run made from a Hudl match counts Hudl's tags where a Veo run counts Veo's. */
+export function TeamSummary({ moments, hudl = false }: { moments: Moment[]; hudl?: boolean }) {
+  const theirs = hudl ? "hudl" : "veo";
   const live = moments.filter(m => m.status !== "rejected");
   const rows: [Team | null, string][] = [["own", "Our team"], ["opponent", "Opponent"], [null, "No team yet"]];
   const n = (team: Team | null, test: (m: Moment) => boolean) => live.filter(m => m.team === team && test(m)).length;
   return <section className="panel p-4" aria-label="Team statistics"><h2 className="mb-3 font-semibold">Team statistics</h2>
-    <table className="w-full text-sm"><thead className="text-left text-xs text-fg-muted"><tr><th className="py-1 font-normal">Team</th><th className="font-normal">Veo tags</th><th className="font-normal">Approved actions</th><th className="font-normal">Estimated, to review</th></tr></thead>
-      <tbody>{rows.map(([team, label]) => <tr key={label} className="border-t border-line"><td className="py-1.5">{label}</td><td className="tabular-nums">{n(team, m => m.source === "veo")}</td><td className="tabular-nums">{n(team, m => m.source !== "veo" && m.status === "approved")}</td><td className="tabular-nums">{n(team, m => m.status === "unreviewed")}</td></tr>)}</tbody></table>
-    <p className="mt-2 text-xs text-fg-muted">Veo counts are Veo's own tags. Estimated teams come from who was nearest the ball (or the camera's focus) and become counts you can trust only once approved.</p>
+    <table className="w-full text-sm"><thead className="text-left text-xs text-fg-muted"><tr><th className="py-1 font-normal">Team</th><th className="font-normal">{hudl ? "Hudl tags" : "Veo tags"}</th><th className="font-normal">Approved actions</th><th className="font-normal">Estimated, to review</th></tr></thead>
+      <tbody>{rows.map(([team, label]) => <tr key={label} className="border-t border-line"><td className="py-1.5">{label}</td><td className="tabular-nums">{n(team, m => m.source === theirs)}</td><td className="tabular-nums">{n(team, m => m.source !== "veo" && m.status === "approved")}</td><td className="tabular-nums">{n(team, m => m.status === "unreviewed")}</td></tr>)}</tbody></table>
+    <p className="mt-2 text-xs text-fg-muted">{hudl ? "Hudl counts are the club's own tags in Hudl for these minutes." : "Veo counts are Veo's own tags."} Estimated teams come from who was nearest the ball (or the camera's focus) and become counts you can trust only once approved.</p>
   </section>;
 }

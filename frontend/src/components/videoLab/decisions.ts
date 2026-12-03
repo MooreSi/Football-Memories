@@ -1,8 +1,9 @@
 import type { Appearance, Assignment, Assignments, Observation, Review } from "./labTypes";
-import { bindPanorama, bridgePoses, pitchProposal, type Panorama } from "./panorama";
+import { bindPanorama, bridgePoses, motionPoses, pitchProposal, type Panorama } from "./panorama";
 import { buildCamera, insidePitch, offPitchTracks, outlineAt, stabilise, standingOnPitch, type Camera, type CameraMotion, type Corners } from "./pitch";
 import { boundaryAt, type Boundary } from "./boundary";
 import { buildMarkers } from "./pitchMarkers";
+import { isLineMark } from "./pitchLines";
 import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
@@ -29,8 +30,12 @@ export function labCamera(motion: CameraMotion | undefined, panorama: Panorama |
   const base = buildCamera(motion), poses = panorama && bridgePoses(panorama, base);
   // Spec 800: with registered poses for this source, your pitch marks are reference points on the ground.
   const atlas = !!(poses && sourceSha && poses.source_sha256 === sourceSha);
-  const markers = atlas ? buildMarkers(poses, review?.pitch_keyframes ?? []) : null;
-  return { ...base, panorama: bindPanorama(poses, review?.pitch_panorama, sourceSha), proposal: pitchProposal(poses, sourceSha), ...(atlas ? { atlas } : {}), ...(markers ? { markers } : {}) };
+  // The pitch line editor works in poses carried by the frame-to-frame camera motion (motionPoses),
+  // and once a line mark is saved every pitch mark of the run follows them. Corner marks on a run
+  // with no line mark keep the registered poses they were placed and accepted through.
+  const carried = (atlas && panorama && motionPoses(panorama, base)) || undefined, marks = review?.pitch_keyframes ?? [];
+  const markers = atlas ? buildMarkers(carried && marks.some(isLineMark) ? carried : poses, marks) : null;
+  return { ...base, panorama: bindPanorama(poses, review?.pitch_panorama, sourceSha), proposal: pitchProposal(poses, sourceSha), ...(atlas ? { atlas, poses: carried ?? poses } : {}), ...(markers ? { markers } : {}) };
 }
 
 /** The marks that place the pitch. On an atlas run they act only through the atlas; when it can use

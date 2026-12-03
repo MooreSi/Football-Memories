@@ -650,3 +650,23 @@ negatives; unlabelled time stays unknown. A model suggestion needs explicit
 confirmation; source hashes, clip-relative times and track intervals bound every
 review. Conflicting/stale identities are rejected. Sample button duration follows
 the catalogue (up to600s); long player labels wrap at375px.
+
+## Video Lab: pitch lines on the video, Hudl tags beside the app's (spec 950, 3 December 2026)
+
+- "Edit pitch on video" (runs placed through atlas poses; not whole-pitch Veo runs) shrinks the
+  video and draws five lines, each with two dots (`PitchLineLayer`, role `slider`, arrow keys
+  nudge, Shift for a bigger step). Lines out of view are listed with "Bring into view". The panel
+  under the video says what is placed, saves ("Save pitch here"), restarts or cancels.
+- Every drag is worked out from the state when the dot was picked up, so a drag never drifts. A
+  dot always follows the pointer: when laying the line through its other dot would fold the
+  pitch, the line slides instead.
+- Opening at a moment with no mark of its own starts from the nearest line mark's lines, and the
+  panel lists them as placed. That is deliberate: saving there keeps what was right and changes
+  only what was moved.
+- A run from a Hudl match: the moments list has a "Hudl tags" source filter, the summary table
+  shows Hudl and App columns per team, and a note says why when Hudl's tags cannot be read (no
+  match id on the run, helper not answering, match not in this computer's library, no tags
+  stored yet). Hudl's tags have no approve or reject controls: they are the club's record.
+- The reference image rule did not apply (no screen was restyled); the editor uses the existing
+  panel, button and overlay styles.
+

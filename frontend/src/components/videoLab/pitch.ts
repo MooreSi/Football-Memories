@@ -1,4 +1,4 @@
-import {panoramaPointsAt,type BoundPanorama} from "./panorama";
+import {panoramaPointsAt,type BoundPanorama,type Panorama} from "./panorama";
 import type { Observation } from "./labTypes";
 import { fittedCorners, PITCH_CORNERS, type Landmark } from "./landmarks";
 import { markerPointsAt, type MarkerModel } from "./pitchMarkers";
@@ -30,9 +30,10 @@ function apply(m: Matrix, [x, y]: [number, number]): [number, number] {
 /** Each sample's camera relative to the start of its segment (segments are split at cuts). */
 /** `markers` (spec 800): your pitch marks placed through the atlas poses, ahead of every other outline.
  * `atlas`: this source has registered atlas poses, so marks are only ever read through them.
+ * `poses`: those registered poses (bridged across unsolved stretches), for the pitch line editor.
  * `plan` (app spec 910, a whole-pitch Veo run): Veo's own calibration as world ray -> normalised pitch
  * (near-left 0,0; far-right 1,1). It places the pitch exactly until your marks or confirmed corners do. */
-export type Camera = { panorama?:BoundPanorama; proposal?:BoundPanorama; markers?:MarkerModel; atlas?:boolean; plan?:Matrix; times: number[]; segment: number[]; total: Matrix[]; inverse: Matrix[] };
+export type Camera = { panorama?:BoundPanorama; proposal?:BoundPanorama; markers?:MarkerModel; atlas?:boolean; poses?:Panorama; plan?:Matrix; times: number[]; segment: number[]; total: Matrix[]; inverse: Matrix[] };
 
 export function buildCamera(motion: CameraMotion): Camera {
   const identity = [1, 0, 0, 0, 1, 0, 0, 0, 1];

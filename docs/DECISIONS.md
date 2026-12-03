@@ -4,6 +4,23 @@ Decisions made while building, newest first. Owner-only questions live in
 [owner-decisions/](owner-decisions/README.md). Format: ID, date, decision,
 why, consequence.
 
+## D-065 (2026-12-03) Line marks ride the frame-to-frame motion, and a placed line belongs to its moment
+
+Owner request: "I should be able to move the pitch boundaries and half way line on the actual
+video player", and Hudl analyses "need to use whatever is available within the video streams".
+Spec 950.
+- The pitch can be placed by dragging five lines on the paused video. A line laid through two
+  dots is exact; the picture decides, not the estimated level ground.
+- Pitch marks on a run with a line mark are carried by the worker's frame-to-frame motion from
+  one registered pose per shot, not by each frame's registered pose. Measured on the Hudl
+  reference run: the registered poses put a marked line 60 to 80 px of 853 off ten seconds later;
+  the motion keeps it on the paint 140 s away. Runs with only corner marks are unchanged, so
+  nothing already accepted moves.
+- A line placed at one moment is never refitted with another moment's dots. Tried and removed: a
+  shared least-squares fit moved placed lines off their paint.
+- Hudl's tags are shown beside the app's on Hudl runs, as Hudl recorded them, never merged.
+- Not decided here: what to do about the app's tags not matching Hudl's (owner decision 028).
+
 ## D-064 (2026-12-01) Nothing refreshes Hudl matches on its own; families press Refresh
 
 Owner request: "Stop the periodic match refresh for the families as it's causing Hudl account

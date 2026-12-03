@@ -8,6 +8,7 @@ import type { BallPoint } from "./ball";
 import type { ShirtNumber } from "./shirtNumbers";
 import type { Camera, PitchKeyframe } from "./pitch";
 import type { AnalyticsTag } from "./analyticsTags";
+import type { HudlRun } from "./hudlTags";
 import { AnalyticsSummary } from "./AnalyticsSummary";
 
 /** Spec 880: a whole-pitch Veo run. Veo's homography places the follow-cam (the ball) exactly, and the
@@ -37,6 +38,8 @@ type Props = {
   numbers?: Map<number, ShirtNumber>;
   /** Pitch analytics tags read off this pitch (analyticsTags.ts), summarised under it. */
   analytics?: AnalyticsTag[];
+  /** A run made from a Hudl match: Hudl's own tags for the same minutes, compared in the summary. */
+  hudl?: HudlRun;
 };
 type View = "live" | "own" | "opponent";
 const COLS = 12, ROWS = 8;
@@ -85,7 +88,7 @@ function Marker({ x, y, r, info, selected, shirt, faint = false }: { x: number; 
 
 /** Spec 610 + live 2D pitch: everyone's position moving with the video, team heat maps and the
  * selected person's running. Builds from the automatic outline as soon as a match is analysed. */
-export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSize, teamAt, onSelect, videoRef, ball, frame, everyone = false, numbers, analytics, veo }: Props) {
+export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSize, teamAt, onSelect, videoRef, ball, frame, everyone = false, numbers, analytics, hudl, veo }: Props) {
   const [view, setView] = useState<View>("live");
   const [custom, setCustom] = useState(false);
   const now = useFrameTime(videoRef ?? NO_REF, at);
@@ -169,7 +172,7 @@ export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSiz
       {selected !== null && <p className="text-sm">{moved && moved.seconds > 0
         ? <>Selected person: <strong>{Math.round(moved.distance_m)} m covered</strong> over {clock(moved.seconds)} tracked · top speed {moved.top_speed_ms.toFixed(1)} m/s ({Math.round(moved.top_speed_ms * 3.6)} km/h)</>
         : veo ? "The selected person is not linked to anyone on the whole-pitch camera at this moment." : source.exact && size ? "The selected person has no positions on the marked pitch yet." : "Distance and speed need the pitch size and marked corners."}</p>}
-      {analytics && <AnalyticsSummary tags={analytics} />}
+      {analytics && <AnalyticsSummary tags={analytics} hudl={hudl} />}
     </>}
   </section>;
 }

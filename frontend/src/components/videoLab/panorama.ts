@@ -49,6 +49,46 @@ export function bridgePoses(data:Panorama,camera:Camera):Panorama {
  return {...data,frame_to_panorama:fill(data.frame_to_panorama)!,...(data.frame_to_world?{frame_to_world:fill(data.frame_to_world)}:{})};
 }
 
+/**
+ * The registered poses, with every sample of a camera shot carried from one registered pose by the
+ * frame-to-frame camera motion: the shot's registered sample nearest its middle. The registration
+ * solves each view on its own model of the camera, and on footage that model does not fit (Hudl's
+ * panned view of a stitched picture) the solved poses of two moments disagree: the same painted line
+ * 60 to 80 pixels of 853 apart ten seconds on, and a third of the frames unsolved. The motion between
+ * consecutive frames is measured from the picture itself and holds a line for minutes. A shot with no
+ * registered sample has no poses. Null when the motion does not share the registration's sample times
+ * or nothing is registered.
+ */
+export function motionPoses(data:Panorama,camera:Camera):Panorama|null {
+ const n=data.times.length,solved=data.projection?data.frame_to_world:data.frame_to_panorama;
+ if(!solved || solved.length!==n || camera.times.length!==n || !data.times.every((t,i)=>Math.abs(t-camera.times[i])<=1e-3) || !solved.some(Boolean)) return null;
+ const mul=(a:number[],b:number[])=>[0,1,2].flatMap(r=>[0,1,2].map(c=>a[r*3]*b[c]+a[r*3+1]*b[3+c]+a[r*3+2]*b[6+c]));
+ const anchor=new Map<number,number>();
+ for(let i=0;i<n;){
+  let j=i;
+  while(j+1<n && camera.segment[j+1]===camera.segment[i]) j++;
+  const middle=(data.times[i]+data.times[j])/2;
+  let k=-1;
+  for(let m=i;m<=j;m++) if(solved[m] && (k<0 || Math.abs(data.times[m]-middle)<Math.abs(data.times[k]-middle))) k=m;
+  if(k>=0) anchor.set(camera.segment[i],k);
+  i=j+1;
+ }
+ const carry=(frames:(number[]|null)[]|undefined)=>frames && frames.length===n ? frames.map((_,i)=>{
+  const k=anchor.get(camera.segment[i]);
+  if(k===undefined || !frames[k]) return null;
+  if(k===i) return frames[k];
+  // Picture at i -> picture at k, then k's registered pose. The move is the true product of the steps,
+  // so its sign is right as it stands; it is scaled to determinant 1, never by the weight it gives one
+  // corner of the picture, which is zero or negative once the view has turned a right angle from k's.
+  const move=mul(camera.total[k],camera.inverse[i]);
+  const det=move[0]*(move[4]*move[8]-move[5]*move[7])-move[1]*(move[3]*move[8]-move[5]*move[6])+move[2]*(move[3]*move[7]-move[4]*move[6]);
+  if(!(det>1e-12) || !Number.isFinite(det)) return null;
+  const scale=Math.cbrt(det),out=mul(frames[k]!,move.map(v=>v/scale));
+  return out.every(Number.isFinite)?out:null;
+ }) : frames;
+ return {...data,frame_to_panorama:carry(data.frame_to_panorama)!,...(data.frame_to_world?{frame_to_world:carry(data.frame_to_world)}:{})};
+}
+
 /** A registered image-to-panorama pose; never interpolate through a cut or unknown view. */
 export function panoramaMatrixAt(data:Panorama,at:number):number[]|null {
  if(!data.times.length || at<data.times[0] || at>data.times[data.times.length-1]+0.25) return null;

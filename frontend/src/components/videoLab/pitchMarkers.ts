@@ -81,9 +81,14 @@ export function markerImageToPitch(m:MarkerModel,at:number):number[]|null{
  return out.every(Number.isFinite)?out:null;
 }
 
+/* The ray to each pitch point. Every fit is scaled to weigh the marked ground's centre ray +1, and
+ * that weight is positive over all the ground and zero only at the horizon, so the inverse gives the
+ * ray on the ground's side as it stands. (It used to be turned to within a right angle of the marked
+ * points: wrong for a touchline camera, whose near corners lie further round than that from a mark
+ * made looking along the pitch.) */
 function raysOf(m:MarkerModel,at:number,points:Point[]):number[][]{
  const back=inverse(markerMatrixAt(m,at));
- return points.map(([u,v])=>{const r=applyRay(back,[u,v,1]);return dot(r,m.normal)<0?r.map(n=>-n):r;});
+ return points.map(([u,v])=>applyRay(back,[u,v,1]));
 }
 
 /** Pitch points in the frame at a time (unclipped; off-screen allowed). A point behind the camera is

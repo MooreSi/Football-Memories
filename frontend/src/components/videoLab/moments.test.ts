@@ -73,3 +73,23 @@ describe("pitch analytics tags", () => {
     expect(momentCounts(moments)).toEqual(momentCounts(buildMoments({ veo, suggestions, review, teams })));
   });
 });
+
+describe("Hudl tags", () => {
+  const hudl = [
+    { id: "hudl-7", code: "OPPOSITION THROW", label: "throw", type: "throw" as const, team: "opponent" as const, time_s: 18, end_s: 33, source_time_s: 118 },
+    { id: "hudl-9", code: "PRESSING", label: "pressing", type: null, team: null, time_s: 22, end_s: 42, source_time_s: 122 },
+  ];
+  const moments = buildMoments({ veo, suggestions, review, teams, hudl });
+  it("join the timeline as their own source, with the team Hudl gave them", () => {
+    expect(moments.find(m => m.id === "hudl-7")).toMatchObject({ source: "hudl", type: "throw", team: "opponent", teamBasis: "hudl", status: "hudl", time: 18, end: 33, sourceTime: 118, evidence: "OPPOSITION THROW" });
+    expect(moments.find(m => m.id === "hudl-9")).toMatchObject({ source: "hudl", type: "pressing", team: null, teamBasis: "none", status: "hudl" });
+  });
+  it("never replace or hide Veo tags, suggestions or your actions", () => {
+    expect(moments.filter(m => m.source !== "hudl").map(m => m.id)).toEqual(buildMoments({ veo, suggestions, review, teams }).map(m => m.id));
+  });
+  it("filter as their own source and stay out of the lab's tagged-action counts", () => {
+    expect(filterMoments(moments, { source: "hudl", team: null, type: null }).map(m => m.id)).toEqual(["hudl-7", "hudl-9"]);
+    expect(filterMoments(moments, { source: "hudl", team: "opponent", type: null }).map(m => m.id)).toEqual(["hudl-7"]);
+    expect(momentCounts(moments)).toEqual(momentCounts(buildMoments({ veo, suggestions, review, teams })));
+  });
+});

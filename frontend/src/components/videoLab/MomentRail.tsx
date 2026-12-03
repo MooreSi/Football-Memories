@@ -1,16 +1,20 @@
 import { useEffect, useRef } from "react";
 import type { Filter, Moment, Source } from "./moments";
+import type { HudlRun } from "./hudlTags";
 import { clock, teamName } from "./labTypes";
 import { ACTIVE_ROW } from "../match/statsUi";
 
 const SOURCES: [Source, string][] = [["veo", "Veo tags"], ["model", "Model suggestions"], ["you", "Added by you"], ["analytics", "Pitch analytics"]];
 const TEAMS: [Filter["team"], string][] = [["own", "Our team"], ["opponent", "Opponent"], ["none", "No team yet"]];
 const chip = (active: boolean) => `flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs ${active ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`;
-const status = { teacher: "Veo", unreviewed: "To review", approved: "Approved", rejected: "Rejected", estimated: "Analytics" };
+const status = { teacher: "Veo", hudl: "Hudl", unreviewed: "To review", approved: "Approved", rejected: "Rejected", estimated: "Analytics" };
 
-type Props = { moments: Moment[]; visible: Moment[]; filter: Filter; setFilter: (f: Filter) => void; cursor: number | null; onPlay: (index: number) => void };
+/** hudl: set for a run made from a Hudl match. Its tags are listed as Hudl tags in place of the Veo row
+ *  (a Hudl clip has no Veo tags), and its note says why when Hudl's tags could not be read. */
+type Props = { moments: Moment[]; visible: Moment[]; filter: Filter; setFilter: (f: Filter) => void; cursor: number | null; onPlay: (index: number) => void; hudl?: HudlRun };
 
-export function MomentRail({ moments, visible, filter, setFilter, cursor, onPlay }: Props) {
+export function MomentRail({ moments, visible, filter, setFilter, cursor, onPlay, hudl }: Props) {
+  const sources = !hudl ? SOURCES : [["hudl", "Hudl tags"] as [Source, string], ...SOURCES.filter(([key]) => key !== "veo" || moments.some(m => m.source === "veo"))];
   const pool = moments.filter(m => filter.showRejected || m.status !== "rejected");
   const count = (test: (m: Moment) => boolean) => pool.filter(test).length;
   const types = [...new Set(pool.filter(m => (!filter.source || m.source === filter.source)).map(m => m.type))].sort();
@@ -25,7 +29,8 @@ export function MomentRail({ moments, visible, filter, setFilter, cursor, onPlay
   const toggle = <K extends keyof Filter>(key: K, value: Filter[K]) => setFilter({ ...filter, [key]: filter[key] === value ? null : value });
   return <aside className="panel flex min-h-0 min-w-0 flex-col gap-3 p-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)]" aria-label="Match moments">
     <div className="space-y-1"><h2 className="px-1 text-xs uppercase tracking-widest text-fg-subtle">Source</h2>
-      {SOURCES.map(([key, label]) => <button key={key} className={chip(filter.source === key)} aria-pressed={filter.source === key} onClick={() => toggle("source", key)}>{label}<span className="tabular-nums">{count(m => m.source === key)}</span></button>)}</div>
+      {sources.map(([key, label]) => <button key={key} className={chip(filter.source === key)} aria-pressed={filter.source === key} onClick={() => toggle("source", key)}>{label}<span className="tabular-nums">{count(m => m.source === key)}</span></button>)}
+      {hudl?.note && <p className="px-1 text-xs text-fg-muted">{hudl.note}</p>}</div>
     <div className="space-y-1"><h2 className="px-1 text-xs uppercase tracking-widest text-fg-subtle">Team</h2>
       {TEAMS.map(([key, label]) => <button key={String(key)} className={chip(filter.team === key)} aria-pressed={filter.team === key} onClick={() => toggle("team", key)}>{label}<span className="tabular-nums">{count(m => key === "none" ? m.team === null : m.team === key)}</span></button>)}</div>
     <label className="block px-1 text-xs text-fg-muted">Type<select className="mt-1 w-full rounded-md border border-line bg-ink-900 p-1.5 text-sm text-fg" value={filter.type ?? ""} onChange={e => setFilter({ ...filter, type: e.target.value || null })}><option value="">All types</option>{types.map(t => <option key={t} value={t}>{t} ({count(m => m.type === t)})</option>)}</select></label>

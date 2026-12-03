@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
+import { PitchLineLayer } from "./PitchLineLayer";
+import type { EditState, Ground } from "./pitchLines";
+import { panoramaMatrixAt } from "./panorama";
 import type { Assignment, Assignments, Observation } from "./labTypes";
 import { inPlay, mergeDense, type DenseTracks } from "./playArea";
 import { feet, footMargin, insidePitch, outlineAt, type Camera, type Corners, type PitchKeyframe } from "./pitch";
@@ -136,25 +139,29 @@ type Props = {
   markLandmarks?: Landmark[]; onMarkLandmarks?: (points: Landmark[]) => void;
   boundaries?: Boundary[]; automaticBoundaries?: Boundary[]; boundaryEditing?:Corners|null; onBoundaryEditing?:(p:Corners)=>void; boundarySelected?:number; onBoundarySelect?:(n:number)=>void;
   camera?: Camera; marks?: PitchKeyframe[]; size?: PitchSize; showOutline?: boolean; marking?: Corners | null; onMarking?: (corners: Corners) => void;
+  /** The pitch line editor (pitchLines.ts): the five lines drawn over the shrunken video, at the playhead. */
+  lines?: { ground: Ground; state: EditState; onChange: (next: EditState) => void } | null;
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
   const now = useFrameTime(videoRef, at);
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   const { outline, halfway, boxes = [], people: ordered, ball: ballNow } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, camera, marks, boundaries, automaticBoundaries, size }, now);
   const glows = Object.entries(TEAM_COLOUR);
+  // While any pitch editor is open the picture shrinks to leave a margin, and the saved pitch is hidden.
+  const editing = !!(marking || boundaryEditing || lines);
   return <div className="relative overflow-hidden rounded-xl bg-black">
-    <div className="relative transition-transform" style={marking || boundaryEditing ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
+    <div className="relative transition-transform" style={editing ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
     <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime)} onSeeked={e => onTime(e.currentTarget.currentTime)} className="aspect-video w-full" controls preload="metadata" src={src} aria-label="Match video" />
     {((showBoxes && assignments) || ballNow) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
       <defs>{glows.map(([key, colour]) => <linearGradient key={key} id={`lab-glow-${key}`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor={colour} stopOpacity="0" /><stop offset="0.55" stopColor={colour} stopOpacity="0.22" /><stop offset="1" stopColor={colour} stopOpacity="0.55" />
       </linearGradient>)}</defs>
-      {outline && showOutline && !marking && !boundaryEditing && <polygon points={outline.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="#22c55e" fillOpacity={0.05} stroke="white" strokeOpacity={0.7} strokeWidth={h / 400} strokeDasharray={`${h / 60} ${h / 90}`} aria-label="Pitch outline" />}
-      {halfway && showOutline && !marking && !boundaryEditing && <polyline points={halfway.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="none" stroke="#f59e0b" strokeOpacity={0.85} strokeWidth={h / 350} strokeDasharray={`${h / 50} ${h / 80}`} aria-label="Halfway line" />}
-      {showOutline && !marking && !boundaryEditing && boxes.map((line, n) => <polyline key={n} points={line.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="none" stroke="white" strokeOpacity={0.7} strokeWidth={h / 400} strokeDasharray={`${h / 60} ${h / 90}`} aria-label="Penalty box line" />)}
+      {outline && showOutline && !editing && <polygon points={outline.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="#22c55e" fillOpacity={0.05} stroke="white" strokeOpacity={0.7} strokeWidth={h / 400} strokeDasharray={`${h / 60} ${h / 90}`} aria-label="Pitch outline" />}
+      {halfway && showOutline && !editing && <polyline points={halfway.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="none" stroke="#f59e0b" strokeOpacity={0.85} strokeWidth={h / 350} strokeDasharray={`${h / 50} ${h / 80}`} aria-label="Halfway line" />}
+      {showOutline && !editing && boxes.map((line, n) => <polyline key={n} points={line.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="none" stroke="white" strokeOpacity={0.7} strokeWidth={h / 400} strokeDasharray={`${h / 60} ${h / 90}`} aria-label="Penalty box line" />)}
       {ordered.map(({ row, info, colour }) => {
         const [x1, y1, x2, y2] = row.image_box!;
         const key = glows.find(([, c]) => c === colour)?.[0] ?? "none";
@@ -185,5 +192,6 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
     </div>
     {boundaryEditing && onBoundaryEditing && <BoundaryLayer points={boundaryEditing} onChange={onBoundaryEditing} selected={boundarySelected} onSelect={onBoundarySelect ?? (()=>undefined)} />}
     {marking && onMarking && <MarkLayer corners={marking} onChange={onMarking} landmarks={markLandmarks} onLandmarks={onMarkLandmarks} />}
+    {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} />}
   </div>;
 }

@@ -1,3 +1,34 @@
+## Hudl runs in the Video Lab: pitch lines on the video, Hudl's tags beside the app's (3 December 2026)
+
+Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md). App only
+(frontend); no worker, gateway or backend change. Release: see the end of this section.
+- Owner request, 3 December: Hudl analyses place the pitch badly; "I should be able to move the
+  pitch boundaries and half way line on the actual video player"; the sidebar should show Hudl's
+  analytics beside the app's "and they should be nearly the same". Reference run: U11 v Sheffield
+  Wednesday (H) pitch 1, 5e5ebc6e.
+- Built: "Edit pitch on video" (five lines, two dots each, a placed line is exact; saved as a
+  spec 800 mark). Line marks are carried by the worker's frame-to-frame motion, not each frame's
+  registered pose (`motionPoses`). Hudl's tags are a source in the moments list and a column
+  beside the app's in the summary table. A marker ray bug for touchline cameras is fixed.
+- Measured: with two line marks (128 s, 160 s) the pitch is on the paint across the 4 minutes.
+  Through the registered poses the same marks were 65 to 80 px of 853 off within 10 s; 381 of
+  1,180 frames have no solved pose at all.
+- NOT achieved: the app's tags are not "nearly the same" as Hudl's. F1 0.21 before, 0.20 with the
+  pitch right (4 s tolerance); possession 82 / 18 against Hudl's 70 / 30. The ball is seen in 282
+  of 656 sampled frames. Open: [owner decision 028](owner-decisions/028-app-tags-against-hudl-tags.md);
+  default is to show both and change nothing in the worker.
+- Tried and removed: fitting two marks' dots together. It pulled placed lines off their paint
+  (19 px of 1080) and left a mark that would not reopen. A mark keeps its own lines.
+- Honest notes: the two-mark tests of that fit were my own, uncommitted, and were replaced when
+  the real run showed its premise wrong. The synthetic test camera's "motion" was a still camera
+  under moving poses; it now has its real motion. No committed test assertion was changed.
+- No worker job was started (owner's pause, below). Scratch harness, frames and the cached tag
+  file (children's names) were never committed and are deleted.
+- Checks: frontend 1,487 passed (242 files), typecheck, build. Backend untouched, run anyway: 948 passed
+  (SQLite) and 948 passed (throwaway Postgres 17), ruff, format and mypy clean, alembic no drift.
+- The worker's samples skip 179.8 s to 184.0 s on this run: no pitch is drawn there. Not new.
+- `.claude/launch.json` still holds another session's uncommitted `labels-harness` entry: not mine.
+
 ## Match moments: two people in one loud colour are no longer a kit: LIVE (3 December 2026, 00:17)
 
 Full account: [spec 900](todo/football-memories/900-match-moments.md), "Kits: a pair in a loud

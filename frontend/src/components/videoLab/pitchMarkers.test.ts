@@ -4,7 +4,7 @@ import { labCamera, usableMarks } from "./decisions";
 import { fixesPitch, PITCH_CORNERS, type Point } from "./landmarks";
 import { imageToPitch } from "./metres";
 import type { Panorama } from "./panorama";
-import type { CameraMotion, PitchKeyframe } from "./pitch";
+import { insidePitch, type CameraMotion, type PitchKeyframe } from "./pitch";
 import { landmarksToSave, markingStart } from "./markingStart";
 import { rayPanorama } from "./atlasGeometry";
 import { buildMarkers, markerBoxesAt, markerHalfwayAt, markerImageToPitch, markerOutlineAt, markerPointsAt, penaltyBoxes } from "./pitchMarkers";
@@ -117,6 +117,33 @@ const review = (extra: Partial<Review>): Review => ({ revision: 1, source_sha256
 // An accepted atlas review whose corners are placed wrongly (a 9v9 laid inside a bigger pitch).
 const WRONG: Point[] = [[0.2, 0.3], [0.5, 0.35], [0.55, 0.6], [0.25, 0.65]];
 const accepted = { panorama_id: ID, points: WRONG, corners: WRONG, accepted: true as const };
+
+describe("a camera at the touchline, looking along the pitch", () => {
+  /* The same camera, with the pitch at its feet: X -30..30 m, Z 2..42 m. Marked while looking at the
+   * far left of the pitch, the near-right corner is more than a right angle away from every marked point. */
+  const beside = (t: number, [u, v]: Point): Point => {
+    const w = inv(pose(yawAt(t), zoomAt(t))), p = [u * 60 - 30, 10, v * 40 + 2];
+    const q = [0, 1, 2].map(r => w[r * 3] * p[0] + w[r * 3 + 1] * p[1] + w[r * 3 + 2] * p[2]);
+    return [q[0] / q[2], q[1] / q[2]];
+  };
+  const MARKED: Point[] = [[0.05, 0.5], [0.35, 0.5], [0.35, 0.95], [0.05, 0.95]];
+  const left: PitchKeyframe = { time_s: 0, corners: PITCH_CORNERS.map(p => [Math.min(3, Math.max(-2, beside(0, p)[0])), Math.min(3, Math.max(-2, beside(0, p)[1]))] as Point), fit_corner_indices: [], landmarks: MARKED.map((pitch, i) => ({ name: `Point ${i + 1}`, pitch, image: beside(0, pitch) })) };
+  it("places the corner behind the marked view where it really is once the camera turns to it", () => {
+    // Negative control: the near-right corner really is more than a right angle from the middle of the marked points.
+    const ray = ([u, v]: Point) => [u * 60 - 30, 10, v * 40 + 2], mid = MARKED.map(ray).reduce((s, r) => s.map((x, i) => x + r[i] / Math.hypot(...r)), [0, 0, 0]);
+    expect(ray([1, 0]).reduce((s, x, i) => s + x * mid[i], 0)).toBeLessThan(0);
+    const model = buildMarkers(atlas(), [left])!;
+    near(markerPointsAt(model, 8, [[1, 0]])![0], beside(8, [1, 0]), 5);
+    near(markerPointsAt(model, 8, [[1, 1]])![0], beside(8, [1, 1]), 5);
+  });
+  it("keeps a player in the far half of the pitch inside the outline", () => {
+    const outline = markerOutlineAt(buildMarkers(atlas(), [left])!, 8)!;
+    expect(insidePitch(beside(8, [0.8, 0.5]), outline, 0)).toBe(true);
+    expect(insidePitch(beside(8, [0.6, 0.3]), outline, 0)).toBe(true);
+    // Negative control: beyond the far touchline is outside.
+    expect(insidePitch(beside(8, [0.8, 1.3]), outline, 0)).toBe(false);
+  });
+});
 
 describe("the lab camera with pitch markers", () => {
   it("draws, measures and tests 'on the pitch' from the markers ahead of the atlas", () => {

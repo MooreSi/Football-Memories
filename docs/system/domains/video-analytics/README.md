@@ -849,3 +849,46 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Scoring a ball change: `~/Football-Ball-Model/eval/{rcw,stoke,wolves}` labelled frames; the
   research files and by-eye lists are scratch only (footage of children is never committed).
 
+## Hudl runs: pitch from placed lines, carried by frame-to-frame motion (spec 950, 3 December 2026)
+
+- A Hudl run takes the follow-cam route (atlas, one pose a frame, one painted-lines outline). It
+  does not expect a whole-pitch view, but its camera model does not fit Hudl's picture: a panned
+  view of a stitched wide picture, not a rotating pinhole camera. On U11 v Sheffield Wednesday
+  5e5ebc6e: outline wrong, 381 of 1,180 frames unsolved, and the solved poses of two moments
+  disagree (a painted line carried 32 s through them lands 40 to 90 px of 1920 off; a marked
+  pitch is 60 to 80 px of 853 off ten seconds on). `registration.median_px` (0.199 here) says
+  nothing about this: it is the fit of matched pairs, not agreement across the clip.
+- `camera_motion.json` (optical flow between consecutive samples) is much better on the same run:
+  lines carried by it stay on their paint 140 s away. `motionPoses` (`panorama.ts`) carries one
+  registered pose per shot (nearest the shot's middle) to every sample with it. The pitch line
+  editor works in those poses, and a run with a line mark places all its pitch marks through them
+  (`labCamera`). Runs with only corner marks keep the registered poses.
+- Gotcha: never scale a carried move by its bottom-right entry or refuse it when that is not
+  positive. That entry is the weight of the picture's top-left corner in the anchor's view; it is
+  zero or negative once the camera has turned a right angle from the anchor (474 of 1,180 frames
+  here). Scale to determinant 1. (`bridgePoses` still has the old guard, for bridges of 30 s.)
+- Gotcha: two moments' dots must never be fitted together. A least-squares pitch over the dots of
+  two marks pulled each mark's own lines 19 px of 1080 off where they were placed, and the saved
+  points then no longer described one pitch, so the mark would not reopen. A mark keeps its own
+  lines exactly; it borrows only lines it never placed (`resolveLineMarks`).
+- Gotcha (`pitchMarkers.raysOf`): do not turn pitch rays to within a right angle of the marked
+  points. A touchline camera marked looking along the pitch has near corners further round than
+  that; the outline folded and everyone read as off the pitch.
+- The level ground (`levelGround`) is an estimate. On this run painted lines that are square on
+  the grass are not square on it, so the line editor lets the picture decide: a line laid through
+  two dots is exact, and the pitch is the perspective map through four lines (`planMap`).
+- A line mark is an ordinary spec 800 mark: `fit_corner_indices: []`, landmarks "Pitch fit N"
+  (up to 16, pinning the pitch) and "<Line>, point N" (the placed lines' dots). `isLineMark`,
+  `markLines`, `markState` read it back.
+- The worker's samples can skip: this run has none between 179.8 s and 184.0 s, and the Lab
+  draws no pitch across a gap over 1.5 s.
+- Hudl's tags for a run: `hudlWindowTags` takes the match's cached tags that start inside
+  `[source_offset_s, source_offset_s + duration_s)`. The run's catalogue row (`/samples`) names
+  the Hudl match (`hudl_match_id`); a run without it shows a note, not tags. Codes that name a
+  player are left out. Hudl clips are fixed-length windows, so one run covers a few minutes.
+- With the pitch right the app's tags still do not match Hudl's (F1 0.20 at 4 s, possession
+  agreement 0.60 at 0.96 coverage; throw-ins 5 against 7, out of play 8 against 8). The ball is
+  seen in 282 of 656 sampled frames; that, not the pitch, is now the limit. Owner decision 028.
+- Checking a pitch change on a real run without the browser: draw `outlineAt` on frames across
+  the whole clip and look at them full size. A 480 px crop of the Lab page hides errors of 20 px.
+
