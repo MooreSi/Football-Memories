@@ -1,4 +1,4 @@
-## Match stats: Chances counts attempts, as On target does: LIVE (3 December 2026)
+## Match stats: Chances counts attempts, as On target does: LIVE, main 38c4b52 on the admin library and local 8765 (3 December 2026)
 
 Owner: "Yes, check Chances" (my question after the On target row: does Chances undercount the
 same way). It did. Account in [spec 1030](todo/football-memories/1030-keeper-saves.md), section
@@ -12,7 +12,11 @@ same way). It did. Account in [spec 1030](todo/football-memories/1030-keeper-sav
 - Least certain: overruns of 1-5 s (525 of the 873) could be one move pressed twice.
 - Test first, seen failing (opponent 4 for 5). No existing test edited.
 - Checks: frontend 1,679 passed rebased on main 403eea4, typecheck, build. Backend untouched, not run.
-- Release: RELEASE_PENDING
+- Release: main 38c4b52 built as `latest` (check requested 21:17:59 UTC); admin library moved
+  with `_move` about 21:20 UTC from 327f110 (an ancestor), nothing capturing or downloading:
+  web, backend and capture on 38c4b52, health ok, no other container changed, served bundle
+  holds the CHANCE rule. Owner's 8765 rebuilt from a clean 38c4b52 worktree (the session that
+  built it at 21:13 from 327f110 had finished; its worktree was gone); bundle checked.
 
 ## Broadcast graphics, round 2: crests, top right, Screenshot, full screen, Hudl timing: LIVE, main 327f110 on the admin library and local 8765 (3 December 2026)
 

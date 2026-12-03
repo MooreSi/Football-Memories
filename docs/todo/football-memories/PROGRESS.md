@@ -23,7 +23,7 @@
 | Match stats On target row counts shots too (`lib/shotsOnTarget.ts`) | done; opposition 901 -> 969, equals saves + conceded in 95 of 97 matches |
 | On target row released: main bfd9435, admin moved | done 21:07; 8765 left to the session testing broadcast edits there |
 | Chances row counts attempts too (`lib/shotTags.ts`) | done; long chance tags hold 2-3 shots 8 of 27 times (0 of 117 ordinary); ours 5,724 -> 6,312, opposition 4,647 -> 4,935 |
-| Chances row released | pending |
+| Chances row released: main 38c4b52, admin moved, 8765 rebuilt | done ~21:20 |
 | Matches that tag no shots on target (150 of 241) | not done; saves stay "not counted" | (owner: not now)
 
 ## Moments play on from a click; rotate to full screen; LIVE (3 December 2026)
