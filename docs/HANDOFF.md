@@ -1,4 +1,4 @@
-## The pitch holds as the camera moves; the line editor at full size (3 December 2026)
+## The pitch holds as the camera moves; the line editor at full size: LIVE (3 December 2026)
 
 Full account: [spec 990](todo/football-memories/990-pitch-holds-on-hudl-runs.md). Owner, on
 261108 U11 v Stoke 5097091d: the outline jumps as the camera moves, and editing the pitch on the
@@ -26,6 +26,13 @@ gateway or backend change. Built in the worktree `.claude/worktrees/pitch-lock` 
   first, seen failing: 19 across three new files; no existing test edited.
 - Checks: frontend 1,595 passed (253 files), typecheck, build; backend untouched, 948 passed on
   SQLite and 948 on Postgres 17 (throwaway container), alembic no drift, ruff, format, mypy clean.
+- App release: main 7baeede, built as `latest` by the updater (check requested 17:58 UTC).
+  Admin library moved with `_move` about 18:00 UTC: web, backend and capture on 7baeede, nothing
+  else changed (47 containers compared), backend health 200, the served `VideoLabPage` bundle
+  holds the new note. Capture was idle first. Families update themselves.
+- For the owner: Video Lab, Stoke run: the outline now moves with the picture. It is still not
+  on the paint there (the atlas is wrong for this video): press "Edit pitch on video", drag the
+  lines onto the paint, save; step on with the buttons and save again where it drifts.
 
 ## The app's analytics on the video: a live call, the club's tag with it, broadcast graphics: LIVE (3 December 2026)
 

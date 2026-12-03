@@ -1,6 +1,6 @@
 # 990: The pitch holds as the camera moves, and the line editor at full size
 
-**Status:** Shipped 3 December 2026 (app only)
+**Status:** Shipped 3 December 2026 (app only); LIVE on the admin library as main 7baeede
 **Sensitive:** no (Video Lab frontend only. No Hudl request, no credential, session or library
 change; no worker, gateway or backend change.)
 
