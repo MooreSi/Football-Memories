@@ -1,4 +1,4 @@
-## The app's analytics on the video: a live call, the club's tag with it, broadcast graphics (3 December 2026)
+## The app's analytics on the video: a live call, the club's tag with it, broadcast graphics: LIVE (3 December 2026)
 
 Full account: [spec 980](todo/football-memories/980-live-analytics-on-the-video.md). Owner asked
 for the analytics split by team, a pill top right of the Lab video with the call at the
@@ -27,6 +27,15 @@ another session was working in the main checkout.
 - Checks: frontend 1,576 passed (250 files), typecheck, build; backend untouched, 948 passed
   on SQLite, ruff, format and mypy clean. The Postgres run and alembic check were NOT run (no
   backend change; nothing serves 55432). Scores against Veo's tags byte-identical on two runs.
+- App release: main 863bd90, CodeQL green, built as `latest` 15:15 UTC (update check requested
+  through `updates/requests/check`). Admin library moved with `_move` about 15:18 UTC: web,
+  backend and capture on 863bd90, nothing else changed (47 containers compared before and
+  after), backend health 200, the served `VideoLabPage` bundle holds "Analytics graphics".
+  Capture was idle first. Families update themselves. The local 8765 build was not rebuilt.
+- The main checkout was left as it was (another session's uncommitted `.claude/launch.json`);
+  it is behind origin/main by this work until someone pulls there.
+- For the owner: Video Lab, any finished run with analytics: the pill is top right of the
+  video, the Hudl or Veo pill under it, "Analytics graphics" beside "Play through the list".
 
 ## Mark missed balls: frames where the Lab found no ball, for the owner to box: LIVE (3 December 2026)
 
