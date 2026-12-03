@@ -1,5 +1,6 @@
 import type { HudlMoment } from "../api/hudl";
 import { looksLikePlayer } from "./hudlPlayer";
+import { shotsIn, usualLength } from "./shotsOnTarget";
 
 export type Kind = { name: string; count: number };
 export type Axis = { name: string; ours: number; theirs: number; unit?: "%" };
@@ -76,14 +77,27 @@ export function codeSides(moments: HudlMoment[], club: string | null): (code: st
   };
 }
 
-/** Splits a match's codes into our team and the opposition, paired by situation (see codeSides). */
+/** Spec 1030: each ON TARGET code's shots, two for a tag longer than the match's usual one,
+ *  as the keepers' saves read them (shotsOnTarget.ts). */
+function shotCounts(moments: HudlMoment[], place: (code: string) => Placed): Map<string, number> {
+  const tags = moments.filter((m) => place(m.category).stem === "ON TARGET");
+  const usual = usualLength([...new Map(tags.map((m) => [m.id, m])).values()]);
+  const shots = new Map<string, number>();
+  for (const m of tags) shots.set(m.category, (shots.get(m.category) ?? 0) + shotsIn(m, usual).length);
+  return shots;
+}
+
+/** Splits a match's codes into our team and the opposition, paired by situation (see codeSides).
+ *  Each code counts its tags, except shots on target, which count shots (shotCounts). */
 export function teamProfile(moments: HudlMoment[], club: string | null): { axes: Axis[]; neutral: Kind[] } {
   const counts = situations(moments);
   const place = codeSides(moments, club);
+  const shots = shotCounts(moments, place);
   const ours = new Map<string, number>();
   const theirs = new Map<string, number>();
   const neutral: Kind[] = [];
-  for (const [code, n] of counts) {
+  for (const [code, tags] of counts) {
+    const n = shots.get(code) ?? tags;
     const { side, stem } = place(code);
     if (side === "theirs") theirs.set(stem, (theirs.get(stem) ?? 0) + n);
     else if (side === "ours") ours.set(stem, (ours.get(stem) ?? 0) + n);

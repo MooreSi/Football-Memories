@@ -20,7 +20,8 @@
 | Fix in `lib/goals.ts`, tests seen failing first | done; three red then green, duplicate guard red without de-duplication |
 | Effect on the cache | done; saves 518 -> 590 in 37 of 241 matches, goals, spells and conceded unchanged |
 | Released: main 8b895a8 built as `latest`, admin moved, 8765 rebuilt | done 20:47; admin web, backend, capture on 8b895a8 |
-| Matches that tag no shots on target (150 of 241) | not done; saves stay "not counted" |
+| Match stats On target row counts shots too (`lib/shotsOnTarget.ts`) | done; opposition 901 -> 969, equals saves + conceded in 95 of 97 matches |
+| Matches that tag no shots on target (150 of 241) | not done; saves stay "not counted" | (owner: not now)
 
 ## Moments play on from a click; rotate to full screen; LIVE (3 December 2026)
 

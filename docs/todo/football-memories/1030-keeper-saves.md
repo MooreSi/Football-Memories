@@ -61,8 +61,22 @@ and 75 -> 85, the U12 keepers 61 -> 74 and 41 -> 46.
 - 150 of 241 matches tag no shots on target at all (79 of them in 2026). Their saves stay "not
   counted"; an estimate from what follows each chance (our goal kick: 18% were saved, a corner:
   54%, neither: 64%, measured on the matches that tag them) would be a new reading, not a fix.
-- The match stats' "On target" row still counts tags, so a long tag is one shot there; shots
-  faced (saves + conceded) can now be one or two above it in a match.
+
+## Follow-up: the On target row (owner: "fix the on target row in match stats too")
+The match stats' "On target" row counted tags, so a long tag was one shot there and shots faced
+(saves + conceded) ran above it. The shot reading moved to `lib/shotsOnTarget.ts` (`usualLength`,
+`shotsIn`), used by the saves and by `teamProfile` (`lib/matchProfile.ts`), which feeds the match
+stats, the match report's team bars and the library's team profile: each ON TARGET code now
+counts shots, every other code still counts tags.
+- Cache (admin library, 97 matches with the row): opposition 901 -> 969, ours 1,088 -> 1,151, 56
+  matches change, every other row unchanged. The opposition's On target now equals saves + goals
+  conceded in 95 of 97 matches (60 before); the two left each have a goal Hudl tagged with no ON
+  TARGET tag (U10 v Sheffield Wednesday Pitch One 34:05, U11 v West Brom Game 1 7:48).
+- Seen, not changed: 873 of 10,371 CHANCE tags also run more than 1 s over their usual length, so
+  the Chances row may undercount the same way; not checked that those hold two chances.
+- Test first: `hudlTeamStats.test.ts`, a 46 s opposition tag among 25 s ones, seen failing on the
+  old code (opponent 4 for 5). Its first fixture named the club "Riverside", which left our
+  "RIVERSIDE FC" code unplaced (own 0); the club became "Riverside FC" before the red run.
 
 ## Tests
 Seven new in `goals.test.ts`. Three seen failing first (each one save short: 3 for 4, 4 for 5,

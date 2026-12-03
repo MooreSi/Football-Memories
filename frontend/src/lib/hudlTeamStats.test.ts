@@ -24,3 +24,13 @@ it("counts each side's tags into named rows, with possession first", () => {
 it("has no rows when no tag names a side", () => {
   expect(hudlTeamStats([m("SAM EXAMPLE", 1)], "Riverside")).toEqual([]);
 });
+
+// Spec 1030 (2026-12-03): an ON TARGET tag more than a second over the match's usual length
+// holds two shots, as the keepers' saves count them, so the row agrees with saves + conceded.
+it("counts two shots on target in a tag longer than the match's usual one", () => {
+  const moments = [
+    ...[100, 200, 300].map((at) => m("RIVERSIDE FC ON TARGET", at, 25)),
+    ...[400, 500, 600].map((at) => m("OPPOSITION ON TARGET", at, 25)), m("OPPOSITION ON TARGET", 700, 46),
+  ];
+  expect(hudlTeamStats(moments, "Riverside FC")).toEqual([{ label: "On target", own: 3, opponent: 5 }]);
+});

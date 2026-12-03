@@ -1,3 +1,20 @@
+## Match stats: On target counts shots, as the saves do: SHIPPED (3 December 2026)
+
+Owner, after spec 1030: "fix the on target row in match stats too". Account in
+[spec 1030](todo/football-memories/1030-keeper-saves.md), follow-up section. App only (frontend);
+built in the worktree `.claude/worktrees/on-target` (detached origin/main).
+- `lib/shotsOnTarget.ts` holds the long-tag reading; `teamProfile` (match stats, report team
+  bars, library team profile) counts shots for ON TARGET codes, tags for every other code.
+- Cache (admin library): opposition On target 901 -> 969, ours 1,088 -> 1,151 in 56 of 97
+  matches; other rows unchanged. Opposition On target = saves + conceded in 95 of 97 (was 60);
+  the two left have a goal tagged with no ON TARGET tag.
+- Seen, not changed: 873 of 10,371 CHANCE tags are long too; the Chances row may undercount.
+- Test first, seen failing (opponent 4 for 5). No existing test edited.
+- Checks: frontend 1,666 passed (261 files) rebased on main 8788b7e; before that 1,657 on a second
+  run, the first having one timeout in
+  `LibraryHosted.test.tsx` (load average 28; passes alone twice and in the full re-run).
+  Typecheck, build; backend untouched, 948 passed on SQLite, ruff, mypy clean.
+
 ## Theme saved to the account: LIVE (3 December 2026)
 
 Owner: "save the theme to the account so it follows across devices". `GET/PUT
@@ -62,8 +79,7 @@ origin/main) because another session has uncommitted work in the main checkout.
 - Not certain: 16 of the added saves had the goal 1 to 2.5 s after the first shot (could be one
   shot pressed twice; the keeper tag says mostly a save then a rebound).
 - Not done: 150 of 241 matches tag no shots on target, so their saves stay "not counted" (an
-  estimate from what follows each chance is possible, a new reading); the match stats' "On
-  target" row still counts tags.
+  estimate from what follows each chance is possible, a new reading; owner: "Not now").
 - Tests first: three seen failing (one save short each); two duplicate-record guards seen
   failing; two guards that pass either way. No existing test edited.
 - Checks (rebased on main f874297): frontend 1,653 passed (260 files), typecheck, build; backend
