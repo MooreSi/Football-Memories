@@ -64,6 +64,24 @@ might help.
 Scratch trials are judged by the gates above. If a trial is wired in, its worker tests are listed
 here first and seen failing.
 
+Trial 1 wiring, worker branch `codex/motion-ball` (c743a9b), written before the code:
+- `tests/test_motion_stack.py`: neighbours about 1/15 s either side (30, 29.97, 60, 24.5, 10 and
+  5 frames a second); channel order before, now, after with a kicked ball in three places and the
+  camera's pan taken out; a resting ball and the grass in one place in every channel; a missing
+  neighbour or another scene leaves that channel as the frame itself. First red only on the
+  missing module, so each was then checked against four broken versions (channels swapped, no
+  camera taken out, another scene accepted, no floor of one frame): every one failed.
+- `tests/test_coreml_detector.py`: with a stack the candidates come from the motion model on it
+  (src "motion", handed over as after, now, before) and COCO's sure balls from the frame;
+  without a stack nothing changes; sampled detections never use it; hash-checked and named in
+  provenance; a split run's ball identity is unchanged. Red: no such argument or attribute.
+- `tests/test_ball_chains.py`: each searched frame's stack holds the frames two before and two
+  after (the clip's ends use the frame itself), and rows, times and balls are otherwise the same;
+  a clip shorter than the offset is still searched (red: 0 rows, a slice bug in the first
+  version).
+- The worker's stack builder gives byte-identical stacks to the training script's on real Veo
+  frames (three checked).
+
 ## Real-account check
 None needed: nothing here talks to Hudl or Veo.
 
