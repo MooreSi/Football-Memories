@@ -28,9 +28,22 @@ Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md
   (SQLite) and 948 passed (throwaway Postgres 17), ruff, format and mypy clean, alembic no drift.
 - The worker's samples skip 179.8 s to 184.0 s on this run: no pitch is drawn there. Not new.
 - `.claude/launch.json` still holds another session's uncommitted `labels-harness` entry: not mine.
-- NEXT, in progress (same session): owner decision 028 answered option 2 on 3 December, "Yes,
-  lift the pause": ball finding on Hudl footage in the worker, scored against Hudl's tags on the
-  reference run. Nothing deployed for it yet.
+- Decision 028 answered option 2 (3 December, "Yes, lift the pause"). Work stopped part-way when
+  the session's usage limit was reached; NOTHING of it is deployed and no job is running.
+  - CORRECTION to the figures above: F1 0.21 / 0.20 came from `score-analytics-tags.mjs` reading
+    the ball without ball chains. The page uses chains. With chains (script now does too; use
+    `--no-chains` for the old reading): no marks F1 0.34, possession agreement 0.70; marked pitch
+    F1 0.34, agreement 0.65. The app has a ball on 209 of 271 in-play half seconds (77%).
+  - Worker branch `codex/hudl-ball` (ed61846, pushed, NOT merged): ball chains take the camera
+    step from optical flow. It removes 15 false cuts on the reference run (in play 209 -> 215 of
+    271, F1 0.35) but on NL v Boldmere it loses three correct stretches because the new step
+    reads less travel than the Lab's 40 px "moved" bar expects. Do not deploy before that is
+    settled. Full note: worker docs/HANDOFF.md.
+  - Found, not fixed: in the low sun (136-147 s) the ball model returns nothing for the ball at a
+    player's feet (zoom, CLAHE, gamma: no gain), which needs labelled examples; the chooser sits
+    on spare balls by the goal that a keeper moves about (86-95 s, 184-214 s); team colours in
+    the back-light read own-heavy (own 4,062, opponent 2,435 of shown people).
+  - Scratch frames and the cached tag copy are deleted again.
 - Release: main 6264278, CI green, built as `latest` 11:53 UTC. Admin library moved with `_move`
   11:56 UTC (web, backend and capture on 6264278, nothing else changed; backend health 200; the
   served Video Lab bundle holds the editor and the Hudl tags). Capture was idle first (no traffic

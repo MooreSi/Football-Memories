@@ -3,7 +3,7 @@
 //
 //   node scripts/score-analytics-tags.mjs <job folder> --hudl <match detail json> --club "<club>"
 //        [--offset <s>] [--title "<match title>"] [--from <s>] [--to <s>] [--tolerance <s>]
-//        [--params '<json>'] [--sweep] [--json]
+//        [--params '<json>'] [--sweep] [--json] [--no-chains]
 //   node scripts/score-analytics-tags.mjs <job folder> --veo [...]   (the run's own veo_tags.json)
 //
 // <job folder> is the worker's runtime/jobs/<id> (result/ plus review.json). The Hudl file is the
@@ -60,9 +60,12 @@ try {
   const inputs = { assignments, dense, appearance: json("track_appearance.json"), review, camera, automaticBoundaries, remembered: [] };
   const rows = d.labRows(assignments, dense);
   const kits = d.labKits(rows, review, []);
-  const timeline = d.labTimeline(inputs, rows, kits, d.labOffPitch(inputs));
+  const offPitch = d.labOffPitch(inputs);
+  const timeline = d.labTimeline(inputs, rows, kits, offPitch);
   const detections = existsSync(join(result, "detections.jsonl")) ? readFileSync(join(result, "detections.jsonl"), "utf8") : undefined;
-  const ball = d.labBall(dense, detections, assignments, camera);
+  // The match ball as the page chooses it: from the run's ball chains when it has them (spec 940).
+  const chains = args.includes("--no-chains") ? undefined : json("ball_chains.json");
+  const ball = d.labBall(dense, detections, assignments, camera, chains, d.labBallWho(assignments.observations, timeline, offPitch, camera, review, automaticBoundaries));
   const peopleDense = dense?.balls ? undefined : dense;
   const base = { rows: mergeDense(assignments.observations, peopleDense), camera, marks: d.usableMarks(camera, review), size: review?.pitch_size, ball, frame: { w: assignments.image_width, h: assignments.image_height }, timeline };
 
