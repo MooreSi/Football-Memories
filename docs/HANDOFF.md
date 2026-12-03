@@ -1,7 +1,7 @@
-## Hudl runs in the Video Lab: pitch lines on the video, Hudl's tags beside the app's (3 December 2026)
+## Hudl runs in the Video Lab: pitch lines on the video, Hudl's tags beside the app's: LIVE (3 December 2026, 11:56)
 
 Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md). App only
-(frontend); no worker, gateway or backend change. Release: see the end of this section.
+(frontend); no worker, gateway or backend change. Released: main 6264278 on the admin library.
 - Owner request, 3 December: Hudl analyses place the pitch badly; "I should be able to move the
   pitch boundaries and half way line on the actual video player"; the sidebar should show Hudl's
   analytics beside the app's "and they should be nearly the same". Reference run: U11 v Sheffield
@@ -28,6 +28,10 @@ Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md
   (SQLite) and 948 passed (throwaway Postgres 17), ruff, format and mypy clean, alembic no drift.
 - The worker's samples skip 179.8 s to 184.0 s on this run: no pitch is drawn there. Not new.
 - `.claude/launch.json` still holds another session's uncommitted `labels-harness` entry: not mine.
+- Release: main 6264278, CI green, built as `latest` 11:53 UTC. Admin library moved with `_move`
+  11:56 UTC (web, backend and capture on 6264278, nothing else changed; backend health 200; the
+  served Video Lab bundle holds the editor and the Hudl tags). Capture was idle first (no traffic
+  on its outside interface). Families update themselves. The local 8765 build was not rebuilt.
 
 ## Match moments: two people in one loud colour are no longer a kit: LIVE (3 December 2026, 00:17)
 
