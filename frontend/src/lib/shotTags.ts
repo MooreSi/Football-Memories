@@ -7,6 +7,10 @@ import type { HudlMoment } from "../api/hudl";
 // as at a save (17 of 35; a save 55%, a goal 25%): such a tag holds a first shot at its usual
 // point and a last at its end. Lengths over the usual run on from 0.1 s; under a second over is
 // one shot pressed twice. Saves (goals.ts) and the On target row (matchProfile.ts) both read it.
+// CHANCE tags too (the Chances row): 873 of 10,371 cached run more than 1 s over the usual 25 s.
+// The end of such a tag lines up with an ON TARGET or GOAL tag 35-82% of the time by length
+// (an ordinary chance is on target 48%), and in the 6 matches where Hudl marks each player's
+// finishing, 8 of 27 long chance tags hold two or three separate shots, 0 of 117 ordinary ones.
 const SECOND_SHOT_S = 1;
 // The usual length must be the outright most common, seen at least this often in the match.
 const USUAL_MIN = 3;

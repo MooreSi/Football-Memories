@@ -34,3 +34,15 @@ it("counts two shots on target in a tag longer than the match's usual one", () =
   ];
   expect(hudlTeamStats(moments, "Riverside FC")).toEqual([{ label: "On target", own: 3, opponent: 5 }]);
 });
+
+// A CHANCE tag more than a second over the match's usual length holds a second attempt too:
+// measured 2026-12-03, its end lines up with an ON TARGET or GOAL tag about as often as an
+// ordinary chance is on target, and where Hudl marks each player's finishing, 8 of 27 long
+// chance tags hold two or three separate shots (0 of 117 ordinary ones).
+it("counts two chances in a chance tag longer than the match's usual one", () => {
+  const moments = [
+    ...[100, 200, 300].map((at) => m("RIVERSIDE FC CHANCE", at, 25)),
+    ...[400, 500, 600].map((at) => m("OPPOSITION CHANCE", at, 25)), m("OPPOSITION CHANCE", 700, 46),
+  ];
+  expect(hudlTeamStats(moments, "Riverside FC")).toEqual([{ label: "Chances", own: 3, opponent: 5 }]);
+});

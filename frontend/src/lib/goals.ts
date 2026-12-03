@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HudlMoment } from "../api/hudl";
 import { keeperSpells } from "./keeperInference";
-import { shotsIn, usualLength } from "./shotsOnTarget";
+import { shotsIn, usualLength } from "./shotTags";
 import { codeKey } from "./codes";
 import { looksLikePlayer } from "./hudlPlayer";
 import { codeSides } from "./matchProfile";

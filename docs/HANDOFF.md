@@ -1,3 +1,19 @@
+## Match stats: Chances counts attempts, as On target does: LIVE (3 December 2026)
+
+Owner: "Yes, check Chances" (my question after the On target row: does Chances undercount the
+same way). It did. Account in [spec 1030](todo/football-memories/1030-keeper-saves.md), section
+"Follow-up: the Chances row". App only (frontend); built in `.claude/worktrees/chances`.
+- `lib/shotsOnTarget.ts` is now `lib/shotTags.ts`; `teamProfile` counts attempts for CHANCE codes
+  too, each stem against its own usual length.
+- Evidence (admin cache): 873 of 10,371 chance tags run more than 1 s long; where Hudl tags each
+  player's finishing (6 matches), 8 of 27 long ones hold 2-3 separate shots, 0 of 117 ordinary.
+- Cache: Chances ours 5,724 -> 6,312, opposition 4,647 -> 4,935, 186 of 237 matches; other rows
+  unchanged; On target never above Chances now (was once per side).
+- Least certain: overruns of 1-5 s (525 of the 873) could be one move pressed twice.
+- Test first, seen failing (opponent 4 for 5). No existing test edited.
+- Checks: frontend 1,679 passed rebased on main 403eea4, typecheck, build. Backend untouched, not run.
+- Release: RELEASE_PENDING
+
 ## Broadcast graphics, round 2: crests, top right, Screenshot, full screen, Hudl timing: LIVE, main 327f110 on the admin library and local 8765 (3 December 2026)
 
 Owner asked: graphics in Screenshot and full screen (phones too); Hudl moments from when they

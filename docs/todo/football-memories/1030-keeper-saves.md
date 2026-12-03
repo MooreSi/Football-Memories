@@ -64,7 +64,7 @@ and 75 -> 85, the U12 keepers 61 -> 74 and 41 -> 46.
 
 ## Follow-up: the On target row (owner: "fix the on target row in match stats too")
 The match stats' "On target" row counted tags, so a long tag was one shot there and shots faced
-(saves + conceded) ran above it. The shot reading moved to `lib/shotsOnTarget.ts` (`usualLength`,
+(saves + conceded) ran above it. The shot reading moved to `lib/shotsOnTarget.ts` (later `lib/shotTags.ts`) (`usualLength`,
 `shotsIn`), used by the saves and by `teamProfile` (`lib/matchProfile.ts`), which feeds the match
 stats, the match report's team bars and the library's team profile: each ON TARGET code now
 counts shots, every other code still counts tags.
@@ -73,10 +73,31 @@ counts shots, every other code still counts tags.
   conceded in 95 of 97 matches (60 before); the two left each have a goal Hudl tagged with no ON
   TARGET tag (U10 v Sheffield Wednesday Pitch One 34:05, U11 v West Brom Game 1 7:48).
 - Seen, not changed: 873 of 10,371 CHANCE tags also run more than 1 s over their usual length, so
-  the Chances row may undercount the same way; not checked that those hold two chances.
+  the Chances row may undercount the same way; not checked that those hold two chances
+  (checked and changed next).
 - Test first: `hudlTeamStats.test.ts`, a 46 s opposition tag among 25 s ones, seen failing on the
   old code (opponent 4 for 5). Its first fixture named the club "Riverside", which left our
   "RIVERSIDE FC" code unplaced (own 0); the club became "Riverside FC" before the red run.
+
+## Follow-up: the Chances row (owner: "Yes, check Chances")
+Checked on the admin library's cache (241 matches, 10,371 CHANCE tags), then changed the same way.
+- Long chance tags: 873 run more than 1 s over the match-side's usual length (25 s in 471 of 473
+  match-sides): 525 by 1-5 s, the rest up to over 40 s.
+- Their tail holds a shot: an ordinary chance is on target or a goal at its start 48% of the time;
+  the end of a long one lines up with an ON TARGET or GOAL end 35-82% of the time by length.
+- The deciding check, in the 6 matches where Hudl tags each player's finishing: 0 of 117 ordinary
+  chance tags hold two separate finishing touches, 8 of 27 long ones hold two or three, and a
+  finishing touch sits near the tail of 21 of the 27. So a long chance tag is usually two attempts.
+- Before the change On target ran above Chances in one match for each side; none after.
+- Change: `lib/shotsOnTarget.ts` became `lib/shotTags.ts`, and `teamProfile` reads CHANCE codes
+  with it as well, each code against its own stem's usual length (ON TARGET and CHANCE).
+- Cache, with the app's own code: Chances ours 5,724 -> 6,312, opposition 4,647 -> 4,935, 186 of
+  237 matches change, every other row unchanged.
+- Least certain: the 1-5 s overruns (525 of 873) are the hardest to tell from one move pressed
+  twice; the finishing-touch matches are too few to split by length. A tag under 1 s over is still
+  one chance.
+- Test first: `hudlTeamStats.test.ts`, a 46 s opposition chance among 25 s ones, seen failing on
+  the old code (opponent 4 for 5). No existing test edited.
 
 ## Tests
 Seven new in `goals.test.ts`. Three seen failing first (each one save short: 3 for 4, 4 for 5,

@@ -257,8 +257,11 @@ U10 v Stoke City reads 12-9.
   and a last at its end; each goal takes the touching shot nearest its ball going in, the rest
   are saves. Before, every tag touching a goal was dropped whole. Saves on the cache 518 -> 590.
   The keeper's own tag is no save signal: he is tagged at a third of wide shots too.
-  The same reading (`lib/shotsOnTarget.ts`) counts the On target row in `teamProfile` (match
-  stats, report bars, library profile): ON TARGET codes count shots, every other code its tags.
+  The same reading (`lib/shotTags.ts`) counts the On target and Chances rows in `teamProfile`
+  (match stats, report bars, library profile): ON TARGET and CHANCE codes count attempts, each
+  against its own stem's usual length, every other code its tags. Long CHANCE tags hold two
+  attempts too: in the 6 cached matches that tag each player's finishing, 8 of 27 long chance
+  tags hold two or three finishing touches, 0 of 117 ordinary ones.
 - Keeper inference (spec 400, 2026-11-21) supersedes the original global votes.
   Score active player tags starting 0–30 s before our goal kicks with inverse
   distance from a four-second lead, normalized per kick. Keep all candidates:

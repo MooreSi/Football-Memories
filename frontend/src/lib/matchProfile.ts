@@ -1,6 +1,6 @@
 import type { HudlMoment } from "../api/hudl";
 import { looksLikePlayer } from "./hudlPlayer";
-import { shotsIn, usualLength } from "./shotsOnTarget";
+import { shotsIn, usualLength } from "./shotTags";
 
 export type Kind = { name: string; count: number };
 export type Axis = { name: string; ours: number; theirs: number; unit?: "%" };
@@ -77,18 +77,23 @@ export function codeSides(moments: HudlMoment[], club: string | null): (code: st
   };
 }
 
-/** Spec 1030: each ON TARGET code's shots, two for a tag longer than the match's usual one,
- *  as the keepers' saves read them (shotsOnTarget.ts). */
+// Spec 1030: codes whose tags can hold more than one attempt (shotTags.ts).
+const SHOT_STEMS = ["ON TARGET", "CHANCE"];
+
+/** Each shot code's attempts: two for a tag longer than the usual one for that stem in the
+ *  match, as the keepers' saves read ON TARGET tags. */
 function shotCounts(moments: HudlMoment[], place: (code: string) => Placed): Map<string, number> {
-  const tags = moments.filter((m) => place(m.category).stem === "ON TARGET");
-  const usual = usualLength([...new Map(tags.map((m) => [m.id, m])).values()]);
   const shots = new Map<string, number>();
-  for (const m of tags) shots.set(m.category, (shots.get(m.category) ?? 0) + shotsIn(m, usual).length);
+  for (const stem of SHOT_STEMS) {
+    const tags = moments.filter((m) => place(m.category).stem === stem);
+    const usual = usualLength([...new Map(tags.map((m) => [m.id, m])).values()]);
+    for (const m of tags) shots.set(m.category, (shots.get(m.category) ?? 0) + shotsIn(m, usual).length);
+  }
   return shots;
 }
 
 /** Splits a match's codes into our team and the opposition, paired by situation (see codeSides).
- *  Each code counts its tags, except shots on target, which count shots (shotCounts). */
+ *  Each code counts its tags, except chances and shots on target, which count attempts. */
 export function teamProfile(moments: HudlMoment[], club: string | null): { axes: Axis[]; neutral: Kind[] } {
   const counts = situations(moments);
   const place = codeSides(moments, club);
