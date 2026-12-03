@@ -267,9 +267,9 @@ panorama ready (613 of 1,180 frames). `locked_steps` is complete (236 keyframes,
 passes the Lab's check; the measured `steps` equal the parent's to 1e-8 (4 of 1,179 differ in the
 last rounded digit).
 
-The GPU line mask gives a slightly different locked path from the CPU scratch rerun (frame-grid
-difference median 10 px of 1920, mostly in the corners outside the paint), but the same accuracy
-against the paint. Same reference as the long-gap table above, px of 1920, median / p90 /
+The GPU line mask gives a slightly different locked path from the CPU scratch rerun: in px of
+1920, median 1.7 (p90 5.3) at the frame centre and 10 (p90 54) at the corners, which extrapolate
+furthest. The accuracy against the paint is the same. Same reference as the long-gap table above, px of 1920, median / p90 /
 worst tenth:
 
 | gap | measured motion | scratch rerun (CPU) | live run b9c46bdc (GPU) |
