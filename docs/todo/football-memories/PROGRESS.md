@@ -20,12 +20,13 @@
 | Released: main 8b895a8 built as `latest`, admin moved, 8765 rebuilt | done 20:47; admin web, backend, capture on 8b895a8 |
 | Matches that tag no shots on target (150 of 241) | not done; saves stay "not counted" |
 
-## Moments play on from a click; rotate to full screen; BUILT (3 December 2026)
+## Moments play on from a click; rotate to full screen; LIVE (3 December 2026)
 
 | Task | Status |
 |---|---|
 | Click a moment: plays at once and carries on (Hudl, Veo) | done; tests seen failing first |
 | Phone turned sideways while playing: video full screen | done; unit tests, guards mutation-checked |
+| Released: on admin in main 7a05e17, 8765 rebuilt | done |
 | Checked on a real phone / iOS simulator | not done: no simulator installed, needs the owner's phone |
 
 ## Colour themes in Settings; LIVE (3 December 2026)

@@ -79,7 +79,9 @@ score at that point always on screen. App frontend only.
 - On a phone turned sideways the video goes to its own full screen (462dbb6), where these
   graphics do not show.
 
-## Moments play on from a click; phones go full screen when turned: BUILT (3 December 2026)
+## Moments play on from a click; phones go full screen when turned: LIVE (3 December 2026)
+
+Live on admin in main 7a05e17 (moved by another session's release, which sits on fdc421f); 8765 rebuilt from fdc421f.
 
 Owner asked: picking a tagged moment on a match page should start it straight away and carry on
 through the moments; on a phone, turning it sideways while the video plays should show the video
