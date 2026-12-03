@@ -709,17 +709,24 @@ with its marker comment.
   iPhone Safari cannot put an element full screen: only `video.webkitEnterFullscreen()`.
   Owner confirmed it works on their iPhone (2026-12-03).
 
-Broadcast graphics on a match (owner request 2026-12-03): a Hudl or Veo match page shows a
-score bug top left with the score at the playhead, always, and the tagged moment at the
-playhead on a lower-third strap, switched by "Match graphics" beside Screenshot (on by default,
-remembered in localStorage `fm.matchGraphics`). Logic in `lib/broadcast.ts`, drawing in
+Broadcast graphics on a match (owner requests 2026-12-03): a Hudl or Veo match page shows a
+compact score bug top right (top left is where Hudl burns its own score into the video): the two
+club crests (`TeamBadge` size "em"), the score at the playhead and the clock. Low on the left,
+just above the video's controls, the tagged moment on a strap. "Match graphics" beside Screenshot
+turns both on and off (localStorage `fm.matchGraphics`). Logic in `lib/broadcast.ts`, drawing in
 `components/match/BroadcastOverlay.tsx`; the strap is Video Lab's `Strap` (spec 980) with the
-club names in place of "Our team" / "Opponent". Gotchas: a Hudl goal tag is a 25 s clip that
-starts 20 s before the ball goes in, so the running score and the goal strap both use
-`ball_in_s` from `goals.ts`, or the graphic gives the goal away during the build-up. Hudl's
-possession, contested and out-of-play spans are left off the strap: they cover most of a match
-and would hide the moments. Goals the owner added without a time are left out of the running
-score; when the timed goals do not add up to the match score, the bug shows an amber dot and
-says so in its title and accessible name. Overlay colours are fixed hex, not ink tokens: the
-Light theme turns `ink-950` pale. The graphics are HTML over the player, so the browser's own
-full-screen video and Screenshot do not include them.
+club names. Screenshot draws the same graphics (`broadcastSvg`) over the frame, with the crests
+copied from the page as data URLs (an SVG drawn as a picture cannot fetch them). "Full screen"
+(and F) puts the player with its graphics full screen; turning a phone sideways does the same
+(`useRotateFullscreen` with a `fill` fallback); where the page cannot go full screen (iPhone) or
+the browser never answers (seen in an embedded pane), the player fills the window instead. The
+video's own full-screen button is hidden (`controlsList="nofullscreen"`; iPhone Safari ignores
+that, and its own player shows no graphics). Gotchas: Hudl event tags are fixed clips with a
+lead-in, so each moment is moved to when it happens (`LEAD_S` in broadcast.ts, measured on the
+owner's cached tags, 296 matches: restarts at the end of the out-of-play span inside the clip,
+throw 5 s, corner and free kick 7, goal kick 5, kick-off 2; goal, chance, on target 20; cross 10;
+foul 14; offside 10; box entry 12) and shown for 6 s (a goal 8). Possession, contested and
+out-of-play spans stay off the strap. Goals the owner added without a time are left out of the
+running score, with an amber dot when the timed goals do not add up. Overlay colours are fixed
+hex, not ink tokens (the Light theme turns `ink-950` pale). The strap clears the controls at
+4.5 rem from the bottom: Chrome's time and timeline rows reach about that.

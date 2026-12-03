@@ -64,3 +64,22 @@ it("does not end a full screen the viewer chose", () => {
   expect(s.enter).not.toHaveBeenCalled();
   expect(s.exit).not.toHaveBeenCalled();
 });
+
+// Owner request 2026-12-03 (broadcast graphics): a match page puts its player and graphics full
+// screen. Where the page cannot (iPhone), it fills the screen itself rather than switching to the
+// video's own player, which would hide the graphics.
+it("fills the screen with the page's own player where pages cannot go full screen, if it has one", () => {
+  const video = document.createElement("video") as HTMLVideoElement & Record<string, unknown>;
+  Object.defineProperty(video, "paused", { configurable: true, value: false });
+  const webkit = vi.fn();
+  video.webkitEnterFullscreen = webkit;
+  const shell = document.createElement("div");
+  Object.defineProperty(shell, "requestFullscreen", { configurable: true, value: undefined });
+  const fill = { enter: vi.fn(), exit: vi.fn() };
+  renderHook(() => useRotateFullscreen({ current: video }, { current: shell }, fill));
+  turn("landscape-primary");
+  expect(fill.enter).toHaveBeenCalledTimes(1);
+  expect(webkit).not.toHaveBeenCalled();
+  turn("portrait-primary");
+  expect(fill.exit).toHaveBeenCalledTimes(1);
+});

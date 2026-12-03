@@ -1,8 +1,10 @@
-import { Camera, CircleDot, Tv, Move, Eraser, Footprints, Hash, MoveUpRight, PenLine, PenTool, Pencil, Redo2, Slash, Spline, SquareDashed, Trash, Type, Undo2, X } from "lucide-react";
+import { Camera, CircleDot, Maximize2, Minimize2, Tv, Move, Eraser, Footprints, Hash, MoveUpRight, PenLine, PenTool, Pencil, Redo2, Slash, Spline, SquareDashed, Trash, Type, Undo2, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { HudlMoment } from "../../api/hudl";
 import { COLOURS, DEFAULT_COLOUR, H, W, curveThrough, moveShape, drawingFileName, finish, frameNoteId, isFrameNote } from "../../lib/drawing";
-import { captureDrawing, saveFile } from "../../lib/frameCapture";
+import { canvasMeasure, captureDrawing, crestDataUrl, saveFile } from "../../lib/frameCapture";
+import { type BroadcastGraphic, broadcastSvg } from "../../lib/broadcast";
+import { useRotateFullscreen } from "../../lib/rotateFullscreen";
 import { formatClock } from "../../lib/format";
 import type { MomentNote, Shape, ShapeKind } from "../../lib/viewerState";
 import { Button } from "../ui/Button";
@@ -37,13 +39,50 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (["INPUT
 const toolClass = "grid size-9 shrink-0 place-items-center rounded-xl text-fg-muted transition hover:bg-white/10 hover:text-fg aria-pressed:bg-gradient-to-br aria-pressed:from-accent-strong aria-pressed:to-[#3b82f6] aria-pressed:text-ink-950 aria-pressed:shadow-[0_0_18px_-4px_rgb(34_211_238/0.85)] disabled:opacity-30";
 const Divider = () => <span aria-hidden className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />;
 
-export function MatchDrawing({ matchId, title, notes, target, now, saving, error, onSave, onGoTo, onEditing, controls, overlay, graphics, children }: {
+export function MatchDrawing({ matchId, title, notes, target, now, saving, error, onSave, onGoTo, onEditing, controls, overlay, graphics, graphic, children }: {
   matchId: string; title: string; notes: MomentNote[] | undefined; target?: HudlMoment; now: number;
   saving: boolean; error?: string; onSave: (note: MomentNote, done: () => void) => void; onGoTo: (time: number) => void; onEditing?: (on: boolean) => void; controls?: ReactNode;
   /** Owner request 3 December 2026: broadcast graphics over the video, and their switch beside Screenshot. */
-  overlay?: ReactNode; graphics?: { on: boolean; onToggle: () => void }; children: ReactNode;
+  overlay?: ReactNode; graphics?: { on: boolean; onToggle: () => void };
+  /** What the overlay shows now, drawn into the screenshot too (the strap only while it is on). */
+  graphic?: BroadcastGraphic; children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
+  // Owner request 3 December 2026: full screen takes the player with its graphics, not the
+  // video alone. "native" is the browser's full screen; "fill" covers the window where a page
+  // cannot go full screen (iPhone).
+  const [full, setFull] = useState<"off" | "native" | "fill">("off");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => { videoRef.current = stage.current?.querySelector("video") ?? null; });
+  useEffect(() => {
+    const onChange = () => setFull((f) => (document.fullscreenElement && document.fullscreenElement === stage.current ? "native" : f === "native" ? "off" : f));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const fill = { enter: () => setFull("fill"), exit: () => setFull((f) => (f === "fill" ? "off" : f)) };
+  useRotateFullscreen(videoRef, stage, fill);
+  const enterFull = () => {
+    const el = stage.current;
+    if (el && typeof el.requestFullscreen === "function") {
+      // Some embedded browsers (in-app panes) never answer the request: fill the window instead.
+      const slow = setTimeout(() => { if (document.fullscreenElement !== el) setFull("fill"); }, 1500);
+      void el.requestFullscreen().catch(() => setFull("fill")).finally(() => clearTimeout(slow));
+    } else setFull("fill");
+  };
+  const exitFull = () => {
+    if (full === "native" && document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+    setFull("off");
+  };
+  useEffect(() => {
+    if (session) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape" && full === "fill") exitFull();
+      else if (e.key.toLowerCase() === "f") { if (full === "off") enterFull(); else exitFull(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const [session, setSession] = useState<Session | null>(null);
   const [tool, setTool] = useState<Tool>("arrow");
   const [colour, setColour] = useState(DEFAULT_COLOUR);
@@ -80,7 +119,9 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
     const time = session?.target.time_s ?? video()?.currentTime ?? now;
     setShot({ busy: true });
     try {
-      const { blob, frame } = await captureDrawing(video(), shapes, text);
+      const crestOf = (team: "own" | "opponent") => crestDataUrl(stage.current?.querySelector<HTMLImageElement>(`[data-bug-crest="${team}"] img`) ?? null);
+      const layer = graphic ? broadcastSvg({ ...graphic, crests: { ours: crestOf("own"), theirs: crestOf("opponent") } }, canvasMeasure() ?? undefined) : undefined;
+      const { blob, frame } = await captureDrawing(video(), shapes, text, layer);
       const name = drawingFileName(title, time);
       saveFile(blob, name);
       setShot({ message: frame ? `Saved ${name}` : `Saved ${name} without the video frame (the browser would not share it)` });
@@ -108,13 +149,19 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
   const shotMessage = shot.message && <span role={shot.error ? "alert" : "status"} className={`text-xs ${shot.error ? "text-danger" : "text-fg-muted"}`}>{shot.message}</span>;
 
   return <>
-    <div ref={stage} className="relative">
-      {children}
-      {overlay}
-      {session
-        ? <Surface shapes={session.shapes} tool={tool} colour={colour} width={width} onAdd={(s) => commit([...session.shapes, s])} onErase={(i) => commit(session.shapes.filter((_, j) => j !== i))}
-          onMove={(i, s) => commit(session.shapes.map((x, j) => (j === i ? s : x)))} />
-        : <NoteOverlay notes={activeNotes(notes, now)} />}
+    <div ref={stage} role={full === "off" ? undefined : "region"} aria-label={full === "off" ? undefined : "Match video, full screen"}
+      className={full === "off" ? "relative" : "fixed inset-0 z-[100] grid place-items-center bg-black"}>
+      {/* Full screen: the picture as large as fits, its graphics with it. */}
+      <div className={full === "off" ? "relative" : "relative w-[min(100vw,calc(100dvh*16/9))]"}>
+        {children}
+        {overlay}
+        {session
+          ? <Surface shapes={session.shapes} tool={tool} colour={colour} width={width} onAdd={(s) => commit([...session.shapes, s])} onErase={(i) => commit(session.shapes.filter((_, j) => j !== i))}
+            onMove={(i, s) => commit(session.shapes.map((x, j) => (j === i ? s : x)))} />
+          : <NoteOverlay notes={activeNotes(notes, now)} />}
+      </div>
+      {full !== "off" && <button type="button" aria-label="Exit full screen" title="Exit full screen (F or Esc)" onClick={exitFull}
+        className="absolute right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] grid size-10 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/80"><Minimize2 size={18} aria-hidden /></button>}
     </div>
     {session ? (
       <div role="toolbar" aria-label="Drawing tools" className="space-y-2 rounded-2xl border border-white/10 bg-gradient-to-b from-ink-800/95 to-ink-900/95 p-2 shadow-[0_14px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-accent/20">
@@ -164,8 +211,9 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
         <Button onClick={drawHere}><PenTool size={15} className="text-accent" /> Draw on video</Button>
         {target && <Button onClick={() => noteMoment(target)}><PenLine size={14} /> {notes?.some((n) => n.moment_id === target.id) ? "Edit note" : "Note / draw"} on {formatClock(target.time_s)} {target.category}</Button>}
         <Button variant="ghost" aria-label="Download screenshot" title="Download a PNG of this frame with any drawing on it" disabled={shot.busy} onClick={screenshot}><Camera size={15} /> Screenshot</Button>
-        {graphics && <Button variant={graphics.on ? "subtle" : "ghost"} aria-label="Match graphics" aria-pressed={graphics.on} title={graphics.on ? "Hide the tagged moment graphics (the score stays)" : "Show the tagged moments as broadcast graphics"} onClick={graphics.onToggle}>
+        {graphics && <Button variant={graphics.on ? "subtle" : "ghost"} aria-label="Match graphics" aria-pressed={graphics.on} title={graphics.on ? "Hide the score and the tagged moment graphics" : "Show the score and the tagged moments as broadcast graphics"} onClick={graphics.onToggle}>
           <Tv size={15} className={graphics.on ? "text-accent" : undefined} /> Match graphics</Button>}
+        <Button variant="ghost" aria-label="Full screen" title="Full screen, with the graphics (F)" onClick={enterFull}><Maximize2 size={15} /> <span className="hidden md:inline">Full screen</span></Button>
         {drawings.length > 0 && <span className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-muted">
           Drawings
           {drawings.slice(0, 8).map((n) => (

@@ -43,11 +43,11 @@ function Pill({ call, badge, name }: { call: LiveCall | null; badge: "App" | "Hu
  *  `name` replaces "Our team" / "Opponent" and `label` the group's accessible name. */
 // Fixed colours, not theme tokens: the Light theme turns ink-950 pale, and a strap over video
 // must read the same in every theme.
-export function Strap({ call, strap, opacity, top = false, name, label = "Analytics strap" }: { call: LiveCall; strap: NonNullable<Scene["strap"]>; opacity: number; top?: boolean; name?: string; label?: string }) {
+export function Strap({ call, strap, opacity, top = false, name, label = "Analytics strap", at }: { call: LiveCall; strap: NonNullable<Scene["strap"]>; opacity: number; top?: boolean; name?: string; label?: string; at?: string }) {
   // A lower third: the team on a slab of its colour, the call beside it, a figure where there is one.
   // On the whole-pitch strip it sits at the top instead: the video's controls fill the bottom of so short a picture.
   const slant = "0.55em";
-  return <div role="group" aria-label={label} data-place={top ? "top" : "bottom"} className={`pointer-events-none absolute ${top ? "left-[1.5%] top-[6%]" : "bottom-[15%] left-[3%]"} flex items-stretch text-[length:clamp(10px,1.55cqw,18px)] font-extrabold uppercase leading-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]`} style={{ opacity }}>
+  return <div role="group" aria-label={label} data-place={top ? "top" : "bottom"} className={`pointer-events-none absolute ${at ?? (top ? "left-[1.5%] top-[6%]" : "bottom-[15%] left-[3%]")} flex items-stretch text-[length:clamp(10px,1.55cqw,18px)] font-extrabold uppercase leading-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]`} style={{ opacity }}>
     <span className={`flex items-center text-[#060a14] ${call.team ? "pl-[0.9em] pr-[1.4em]" : "w-[1.1em]"}`} style={{ background: colourOf(call.team), clipPath: `polygon(0 0, 100% 0, calc(100% - ${slant}) 100%, 0 100%)` }}>{call.team ? name ?? teamName(call.team) : ""}</span>
     <span className="flex items-center bg-[#060a14]/90 py-[0.62em] pl-[1.25em] pr-[1.1em] tracking-wide text-white" style={{ marginLeft: `-${slant}`, clipPath: `polygon(${slant} 0, 100% 0, 100% 100%, 0 100%)` }}>{strap.title}</span>
     {strap.detail && <span className="flex items-center bg-white/95 px-[0.8em] tabular-nums normal-case text-[#060a14]">{strap.detail}</span>}

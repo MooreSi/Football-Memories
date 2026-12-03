@@ -18,7 +18,7 @@ import { markHudlMomentWatched } from '../lib/hudlWatched';
 import { HeadToHeadRecord, hudlHeadToHead } from '../components/match/MatchInsights';
 import { matchScore, useScoreCorrections } from '../lib/matchScore';
 import { matchGoals, useGoalEntries } from '../lib/goals';
-import { broadcastCallAt, hudlBroadcastTags, matchClock, scoreAt } from '../lib/broadcast';
+import { broadcastCallAt, broadcastGraphic, hudlBroadcastTags, matchClock, scoreAt } from '../lib/broadcast';
 import { BroadcastOverlay, useMatchGraphics } from '../components/match/BroadcastOverlay';
 import { TeamStatsTable } from '../components/match/TeamStatsTable';
 import { GoalsPanel } from '../components/match/GoalsPanel';
@@ -225,8 +225,10 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const teamRows = hudlTeamStats(moments, club);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from the goals.
   const goals = matchGoals(match, club, goalEntries.data?.[id]).goals;
-  const overlay = <BroadcastOverlay ours={club || 'Us'} theirs={theirs} score={scoreAt(goals, now)} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
-    final={matchScore(match, club, corrections.data)} clock={matchClock(now)} call={broadcastCallAt({ hudl: strapTags }, now)} graphics={graphics} />;
+  const call = broadcastCallAt({ hudl: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now), ours = club || 'Us';
+  const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
+    final={matchScore(match, club, corrections.data)} clock={clock} call={call} graphics={graphics} />;
+  const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;
   const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Hudl tagged moments">
         <div className="flex flex-wrap items-end gap-3">
           <h2 className="mr-auto text-xl font-semibold">Tagged moments & players</h2>
@@ -264,7 +266,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
       <div ref={player}>{streamUrl ? <MatchDrawing matchId={id} title={match.title} notes={notes.data} target={noteTarget} now={now} saving={saveNote.isPending}
         error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
         onGoTo={time => { setQueue(undefined); setSeek({ time, nonce: Date.now() }); }} onEditing={setDrawing}
-        overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }}
+        overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
         controls={filtered.length > 0 && <span className="flex items-center gap-1">
           <Button variant="ghost" aria-label="Previous tagged moment (B)" title="Previous tagged moment (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
           <Button aria-label="Next tagged moment (N)" title="Next tagged moment (N, or the media next key)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>

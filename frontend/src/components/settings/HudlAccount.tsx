@@ -8,7 +8,6 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { ForgetAccount } from "./ForgetAccount";
-import { useRotateFullscreen } from "../../lib/rotateFullscreen";
 
 const BASE = HUDL;
 const KEY = ["hudl-account"];
@@ -26,7 +25,6 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 
 export function StreamPlayer({ url, seek, onTime, poster }: { url: string; seek?: {time:number; nonce:number}; onTime?: (seconds:number)=>void; poster?:string|null }) {
   const video = useRef<HTMLVideoElement>(null);
-  useRotateFullscreen(video);
   const timeHandler = useRef(onTime);
   timeHandler.current = onTime;
   useEffect(() => {
@@ -78,7 +76,7 @@ export function StreamPlayer({ url, seek, onTime, poster }: { url: string; seek?
   const touch = typeof window.matchMedia === "function" && window.matchMedia("(hover: none)").matches;
   const [hover, setHover] = useState(false);
   return <div className="space-y-2">
-    <video ref={video} poster={poster||undefined} crossOrigin="anonymous" controls={touch || hover} playsInline preload="none"
+    <video ref={video} poster={poster||undefined} crossOrigin="anonymous" controls={touch || hover} controlsList="nofullscreen" playsInline preload="none"
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       aria-label="Hudl match stream" className="aspect-video w-full rounded-xl bg-black" />
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}

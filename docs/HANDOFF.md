@@ -1,3 +1,23 @@
+## Broadcast graphics, round 2: crests, top right, Screenshot, full screen, Hudl timing: LIVE (3 December 2026)
+
+Owner asked: graphics in Screenshot and full screen (phones too); Hudl moments from when they
+happen, not the clip's lead-in; the score top right (Hudl burns its own score top left); the
+strap lower; "Match graphics" turns off both; crests instead of names, smaller.
+- `lib/broadcast.ts`: `LEAD_S` per Hudl kind, measured on the cached tags (numbers in the
+  interface domain README); `broadcastSvg` / `broadcastGraphic` for the screenshot.
+- `MatchDrawing`: "Full screen" (F) on the player with its graphics; rotation via
+  `useRotateFullscreen(video, stage, fill)`; fills the window where full screen is refused or
+  never answered. The Hudl and Veo players no longer run their own rotation hook and hide the
+  video's own full-screen button.
+- Tests first, seen red: broadcast (timing, SVG), rotateFullscreen (fill), MatchBroadcast
+  (crests, toggle hides both, screenshot layer, full screen native/fill/stalled). Two of my own
+  earlier tests were changed because the owner changed the rule: the toggle now hides the score,
+  and the screenshot shows crests, not names.
+- Checked on the rebuilt 8765 page on the real Veo match the helper already streamed: crest bug
+  top right (7-0, 1H 15:00), strap clear of Chrome's controls, Full screen (fill, as the embedded
+  pane never answers the request) and Escape, crests copyable into the PNG. NOT checked: a real
+  phone, a real Hudl match (no Hudl stream was open), the downloaded PNG itself.
+
 ## Match stats: On target counts shots, as the saves do: LIVE (3 December 2026)
 
 Owner, after spec 1030: "fix the on target row in match stats too". Account in

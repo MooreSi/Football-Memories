@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HudlMoment } from "../api/hudl";
 import { matchGoals } from "./goals";
-import { broadcastCallAt, hudlBroadcastTags, matchClock, scoreAt, veoBroadcastTags } from "./broadcast";
+import { broadcastCallAt, broadcastSvg, hudlBroadcastTags, matchClock, scoreAt, veoBroadcastTags } from "./broadcast";
 
 // Owner request 3 December 2026: broadcast graphics on a Hudl or Veo match. A strap with the
 // moment at the playhead (toggled) and a score bug with the score at that point (always).
@@ -81,5 +81,70 @@ describe("matchClock", () => {
   it("is the video time when the halves are not known", () => {
     expect(matchClock(754)).toBe("12:34");
     expect(matchClock(754, [])).toBe("12:34");
+  });
+});
+
+// Owner request 3 December 2026 (second round): a Hudl moment shows from when it happens, not
+// through the lead-in its clip starts with. Where the moment sits in each clip was measured on
+// the owner's cached tags (296 matches): restarts when the ball comes back in (the end of the
+// out-of-play span), chances and shots when the ball goes out after them.
+describe("Hudl moments start when they happen", () => {
+  const clip = (id: string, category: string, time_s: number, duration_s: number): HudlMoment => ({ id, category, time_s, duration_s });
+  const tags = hudlBroadcastTags([
+    clip("t", "ASTON VILLA THROW", 100, 15),
+    clip("c", "OPPOSITION CHANCE", 300, 25),
+    clip("k", "ASTON VILLA CORNER", 500, 15),
+    clip("x", "ASTON VILLA CROSS", 700, 15),
+    clip("o", "OPPOSITION THROW", 900, 15),
+  ], "Aston Villa");
+  const at = (t: number) => broadcastCallAt({ hudl: tags }, t);
+
+  it("shows a throw-in from the throw, 5 s into its clip", () => {
+    expect(at(103)).toBeNull();
+    expect(at(105.5)).toMatchObject({ label: "Throw", team: "own" });
+  });
+
+  it("shows a chance from the shot, 20 s into its clip, not during the build-up", () => {
+    expect(at(301)).toBeNull();
+    expect(at(318)).toBeNull();
+    expect(at(320.5)).toMatchObject({ label: "Chance", team: "opponent" });
+  });
+
+  it("shows a corner from the kick, 7 s in, and a cross from the ball in, 10 s in", () => {
+    expect(at(505)).toBeNull();
+    expect(at(507.5)).toMatchObject({ label: "Corner" });
+    expect(at(708)).toBeNull();
+    expect(at(710.5)).toMatchObject({ label: "Cross" });
+  });
+
+  it("takes a moment off a few seconds after it happens, not at the end of a long clip", () => {
+    expect(at(905.5)).toMatchObject({ label: "Throw", team: "opponent" });
+    expect(at(913)).toBeNull();
+  });
+});
+
+describe("broadcastSvg (the graphics in a screenshot)", () => {
+  const graphic = { ours: "Aston Villa", theirs: "Derby & District", score: { ours: 2, theirs: 1, untimed: 0 }, clock: "1H 23:41",
+    call: { label: "Chance", team: "opponent" as const, name: "Derby & District" } };
+
+  // Owner change 3 December 2026: the score bug shows the two crests, not the names, to take less room.
+  it("draws the score bug with the two crests, the score and the clock, not the names", () => {
+    const crest = "data:image/png;base64,AAAA";
+    const svg = broadcastSvg({ ...graphic, call: null, crests: { ours: crest, theirs: null } });
+    expect(svg).toMatch(/^<svg /);
+    expect(svg).toContain(`href="${crest}"`);
+    expect(svg).toContain(">DD<"); // no crest to hand: initials, as the app shows them
+    expect(svg).not.toContain("ASTON VILLA");
+    expect(svg).not.toContain("DERBY");
+    expect(svg).toContain(">2<");
+    expect(svg).toContain(">1<");
+    expect(svg).toContain(">1H 23:41<");
+    expect(svg).not.toContain("CHANCE");
+  });
+
+  it("draws the strap with the team and the moment when there is one", () => {
+    const svg = broadcastSvg(graphic);
+    expect(svg).toContain(">CHANCE<");
+    expect(svg.match(/DERBY &amp; DISTRICT/g)).toHaveLength(1);
   });
 });

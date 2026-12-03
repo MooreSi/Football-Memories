@@ -12,7 +12,8 @@ export function initials(name: string): string {
 // so a crest that failed is asked for again twice before the initials stay.
 const RETRY_MS = [30_000, 90_000];
 
-const SIZES = { sm: "size-9 text-xs", md: "size-14 text-base", lg: "size-20 text-xl" } as const;
+// "em": sized by the text around it (the broadcast score bug over the video).
+const SIZES = { sm: "size-9 text-xs", md: "size-14 text-base", lg: "size-20 text-xl", em: "size-[1.7em] text-[0.6em] !ring-1" } as const;
 
 function TeamIdentity({ name, size = "md", tone = "home" }: { name: string; size?: keyof typeof SIZES; tone?: "home" | "away" }) {
   // "Home" and "Opposition" stand in for an unknown side: there is no crest to ask for.

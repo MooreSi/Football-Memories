@@ -9,7 +9,6 @@ import { formatClock } from "../lib/format";
 import { fixtureLabel } from "../lib/hudlFixture";
 import { advanceTagged, arrived, needsSeek, nextMoment, playFrom, taggedPlaylist } from "../lib/taggedPlayback";
 import { showPlayer } from "../lib/showPlayer";
-import { useRotateFullscreen } from "../lib/rotateFullscreen";
 import { DownloadChoice } from "./HudlMatchPage";
 import { useVeoClubOf } from "../lib/useVeoClub";
 import { teamSplit, veoMomentum } from "../lib/veoTeamSplit";
@@ -26,7 +25,7 @@ import { fixtureParts } from "../lib/hudlFixture";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useNotes, useSaveNote } from "../lib/viewerState";
 import { matchGoals, useGoalEntries } from "../lib/goals";
-import { broadcastCallAt, matchClock, scoreAt, veoBroadcastTags } from "../lib/broadcast";
+import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoBroadcastTags } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 
 const HALF = ["1st half", "2nd half", "Extra time 1", "Extra time 2"];
@@ -40,7 +39,6 @@ export function VeoMatchFullPage() {
 function VeoPlayer({ url, seek, onTime, poster }: { url: string; seek?: { time: number; nonce: number }; onTime: (t: number) => void; poster?: string | null }) {
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
-  useRotateFullscreen(video);
   useEffect(() => {
     const el = video.current;
     if (!el || !seek) return;
@@ -48,7 +46,7 @@ function VeoPlayer({ url, seek, onTime, poster }: { url: string; seek?: { time: 
     if (el.readyState) go(); else el.addEventListener("loadedmetadata", go, { once: true });
   }, [seek?.nonce]);
   return <div className="space-y-2">
-    <video ref={video} aria-label="Veo match video" className="aspect-video w-full rounded-xl bg-black" controls playsInline preload="metadata"
+    <video ref={video} aria-label="Veo match video" className="aspect-video w-full rounded-xl bg-black" controls controlsList="nofullscreen" playsInline preload="metadata"
       crossOrigin="anonymous" src={url} poster={poster ?? undefined} onTimeUpdate={e => onTime(e.currentTarget.currentTime)}
       onError={() => setFailed(true)} onLoadedMetadata={() => setFailed(false)} />
     {failed && <p role="alert" className="text-sm text-danger">The video stopped loading. Select Watch match to start it again.</p>}
@@ -229,8 +227,11 @@ export function VeoMatchFull({ id }: { id: string }) {
   const teamRows = teamSplit(match.team_data);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
   const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
-  const overlay = <BroadcastOverlay ours={team || "Us"} theirs={opponent ?? "Opponent"} score={scoreAt(goals, now)} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
-    final={match.score} clock={matchClock(now, match.halves)} call={broadcastCallAt({ veo: strapTags }, now)} graphics={graphics} />;
+  const call = broadcastCallAt({ veo: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now, match.halves);
+  const ours = team || "Us", theirs = opponent ?? "Opponent";
+  const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
+    final={match.score} clock={clock} call={call} graphics={graphics} />;
+  const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;
   const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Veo highlight moments">
         <div className="flex flex-wrap items-center gap-3"><h2 className="mr-auto text-xl font-semibold">Veo highlights</h2>
           {chosen.length > 0 && <Button variant="primary" disabled={!stream} title={stream ? undefined : "Available once the video is ready"} onClick={playTagged}><Play size={16} /> Play Tagged ({chosen.length})</Button>}
@@ -292,7 +293,7 @@ export function VeoMatchFull({ id }: { id: string }) {
         : stream ? <MatchDrawing matchId={id} title={label ?? match.title} notes={notes.data} target={focus} now={now} saving={saveNote.isPending}
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => setSeek({ time, nonce: Date.now() })} onEditing={setDrawing}
-            overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }}
+            overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
             controls={shown.length > 0 && <span className="flex items-center gap-1">
               <Button variant="ghost" aria-label="Previous highlight (B)" title="Previous highlight (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
               <Button aria-label="Next highlight (N)" title="Next highlight (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
