@@ -1,3 +1,43 @@
+## Broadcast graphics on Hudl and Veo match pages: BUILT, not released (3 December 2026)
+
+Owner asked for broadcast-quality graphics over a match, from the Hudl or Veo tags: the moment
+at the playhead on a strap like Video Lab's, toggled by a button beside Screenshot, and the
+score at that point always on screen. App frontend only.
+- `lib/broadcast.ts`: `scoreAt` (goals up to t; a Hudl goal counts from `ball_in_s`),
+  `hudlBroadcastTags` (player codes and possession/contested/out-of-play spans left out, goals
+  moved to ball-in for 8 s), `veoBroadcastTags` (Veo team events with side, then highlights),
+  `matchClock` (Veo halves: "1H 12:34", HT, FT; Hudl: video time).
+- `components/match/BroadcastOverlay.tsx`: score bug top left, strap lower left (Video Lab's
+  `Strap`, now exported with `name`/`label`), "Match graphics" button in `MatchDrawing`.
+- Tests first, seen failing: `lib/broadcast.test.ts` (8), `pages/MatchBroadcast.test.tsx` (4).
+  No existing test edited.
+- Checked in the browser on a scratch page with fixed states (Dark and Light): not on a real
+  match, because port 5173 (the only port the local helper accepts besides 8765) was another
+  session's dev server running that session's unfinished edits to the same two pages.
+- NOT done: graphics in Screenshot and in browser full-screen (HTML over the player); a strap
+  for a Hudl tag shows for the tag's whole clip, lead-in included (only goals are moved).
+- Another session had uncommitted edits to HudlMatchPage/VeoMatchFullPage (click-to-play,
+  `showPlayer`, `rotateFullscreen`) at commit time; only this change's hunks were committed and
+  checked on a clean worktree of main: frontend 1,638 passed, typecheck, build.
+
+## Moments play on from a click; phones go full screen when turned: BUILT (3 December 2026)
+
+Owner asked: picking a tagged moment on a match page should start it straight away and carry on
+through the moments; on a phone, turning it sideways while the video plays should show the video
+full screen, not the page in landscape. App frontend only.
+- Hudl and Veo match pages: clicking a moment starts tagged playback from it through the moments
+  after it (the ticked ones if it is ticked, else the ones shown), with the "Playing tagged moment
+  n of m" bar and Stop; the player scrolls into sight if it is off screen. `playFrom` in
+  `lib/taggedPlayback.ts`, `lib/showPlayer.ts`.
+- `lib/rotateFullscreen.ts` (`useRotateFullscreen`) on the Hudl stream, the Veo player, the
+  library VideoPlayer and the Clips queue player: touch screens only, only while playing, asked
+  inside the orientation change event (the Fullscreen spec allows that without a tap); iPhone
+  Safari falls back to the video's own full-screen player; turning upright leaves only a full
+  screen it started.
+- Tests seen red first; each fullscreen guard checked by breaking it. NOT checked on a real phone
+  or simulator (no iOS simulators installed on this Mac). If iPhone refuses full screen without
+  a tap, the fallback is the full-screen button in the video controls; nothing else breaks.
+
 ## Colour themes in Settings: LIVE (3 December 2026)
 
 Owner asked for a Themes option between Connections and Update with dark, light and other

@@ -682,3 +682,14 @@ rule and has no rules for Dark, so the reference screens are unchanged. Gotchas:
 so a new alpha step (e.g. `bg-white/40`) needs a line there. `lib/theme.test.ts` checks WCAG
 AA contrast for each theme's text tokens; add new themes there by adding a tokens block
 with its marker comment. The choice is per browser, not per account.
+
+## Moments play on; rotate to full screen (owner request 2026-12-03)
+
+- A clicked moment on a Hudl or Veo match page starts tagged playback from it through the moments
+  after it (ticked ones if it is ticked, else those shown). Next/Previous then move within that
+  queue as with Play Tagged.
+- Turning a phone sideways while a video plays asks for full screen inside the orientation change
+  event (`useRotateFullscreen`). A matchMedia change callback is not inside that event, so it
+  would need a tap; listen on `screen.orientation` (`orientationchange` on older iPhone Safari).
+  iPhone Safari cannot put an element full screen: only `video.webkitEnterFullscreen()`.
+  Unverified on a real device as of 2026-12-03.

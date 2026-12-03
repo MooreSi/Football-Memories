@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Maximize, Pause, Play, Repeat, Repeat1, SkipBack, SkipForward } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useRotateFullscreen } from "../../lib/rotateFullscreen";
 import { api } from "../../api/client";
 import type { MomentItem } from "../../api/types";
 import { type Buffers, clipWindow } from "../../lib/events";
@@ -27,6 +28,7 @@ export function QueuePlayer({ queue, index, onIndex, playToken, windowOf }: Prop
   const qc = useQueryClient();
   const video = useRef<HTMLVideoElement>(null);
   const shell = useRef<HTMLDivElement>(null);
+  useRotateFullscreen(video, shell);
   const [playing, setPlaying] = useState(false);
   const [autoNext, setAutoNext] = useState(true);
   const [loop, setLoop] = useState(false);

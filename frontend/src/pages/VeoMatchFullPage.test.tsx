@@ -310,3 +310,22 @@ it("keeps Play Tagged going when Next or Previous moves between the queued highl
   await at(1901);
   expect(bar()).toHaveTextContent(/2 of 3.*5:00/);
 });
+
+// Owner request 2026-12-03: picking a highlight plays it at once and carries on through the
+// highlights shown after it.
+it("plays a clicked highlight and carries on through the highlights after it", async () => {
+  stub(ready);
+  renderWithProviders(<App />, "/veo/veo-a");
+  const user = userEvent.setup();
+  const list = await screen.findByRole("list", { name: "Veo highlights" });
+  await user.click(await within(list).findByRole("button", { name: /5:00/ }));
+  const bar = () => screen.getByRole("status", { name: "Tagged playback" });
+  expect(bar()).toHaveTextContent(/1 of 2.*5:00.*GOAL/);
+  const video = screen.getByLabelText("Veo match video") as HTMLVideoElement;
+  const at = (s: number) => act(() => {
+    Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: s });
+    video.dispatchEvent(new Event("timeupdate"));
+  });
+  await at(301); await at(321);
+  expect(bar()).toHaveTextContent(/2 of 2.*31:40/);
+});

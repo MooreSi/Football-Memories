@@ -7,7 +7,9 @@ import { Button } from "../components/ui/Button";
 import { MatchDrawing } from "../components/match/MatchDrawing";
 import { formatClock } from "../lib/format";
 import { fixtureLabel } from "../lib/hudlFixture";
-import { advanceTagged, arrived, needsSeek, nextMoment, taggedPlaylist } from "../lib/taggedPlayback";
+import { advanceTagged, arrived, needsSeek, nextMoment, playFrom, taggedPlaylist } from "../lib/taggedPlayback";
+import { showPlayer } from "../lib/showPlayer";
+import { useRotateFullscreen } from "../lib/rotateFullscreen";
 import { DownloadChoice } from "./HudlMatchPage";
 import { useVeoClubOf } from "../lib/useVeoClub";
 import { teamSplit, veoMomentum } from "../lib/veoTeamSplit";
@@ -35,6 +37,7 @@ export function VeoMatchFullPage() {
 function VeoPlayer({ url, seek, onTime, poster }: { url: string; seek?: { time: number; nonce: number }; onTime: (t: number) => void; poster?: string | null }) {
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  useRotateFullscreen(video);
   useEffect(() => {
     const el = video.current;
     if (!el || !seek) return;
@@ -144,6 +147,15 @@ export function VeoMatchFull({ id }: { id: string }) {
   const current = queue?.list[queue.index];
   const active = current ?? focus;
   const watch = (h: VeoHighlight) => { setQueue(undefined); setFocus(h); setSeek({ time: h.time_s, nonce: Date.now() }); };
+  // Owner request 2026-12-03: a clicked highlight plays at once and carries on through the
+  // highlights after it (the ticked ones if it is ticked, else those shown).
+  const player = useRef<HTMLDivElement>(null);
+  const start = (h: VeoHighlight) => {
+    setQueue({ list: playFrom(h, everything.filter(x => selected.includes(x.id)), shown), index: 0 });
+    setFocus(h);
+    setSeek({ time: h.time_s, nonce: Date.now() });
+    showPlayer(player.current);
+  };
   const playTagged = () => {
     const list = taggedPlaylist(chosen);
     if (!list.length) return;
@@ -236,7 +248,7 @@ export function VeoMatchFull({ id }: { id: string }) {
             className={`tile flex items-center gap-1 pl-3 ${active?.id === h.id ? "border-ok bg-ok/10 ring-2 ring-inset ring-ok" : ""}`}>
             <input type="checkbox" aria-label={`Select ${h.category} at ${formatClock(h.time_s)}`} checked={selected.includes(h.id)}
               onChange={e => setSelected(s => e.target.checked ? [...s, h.id] : s.filter(x => x !== h.id))} />
-            <button type="button" disabled={!stream} onClick={() => watch(h)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left disabled:cursor-default">
+            <button type="button" disabled={!stream} onClick={() => start(h)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left disabled:cursor-default">
               <span className="min-w-0 flex-1"><span className="text-xs text-pin">{formatClock(h.time_s)}</span>
                 <span className="block truncate text-sm uppercase">{h.category}</span>
                 {h.team && <span className="block truncate text-xs text-fg-subtle">Veo team data</span>}
@@ -266,7 +278,7 @@ export function VeoMatchFull({ id }: { id: string }) {
         {match.score && <div className="tile flex items-baseline gap-3 px-5 py-3"><span className="text-3xl font-semibold tabular-nums">{match.score.ours}–{match.score.theirs}</span><span className="text-xs text-fg-subtle">From Veo</span></div>}
         {match.available && <Button variant="primary" disabled={busy} onClick={() => action.mutate({ name: "download", label })}><Download size={16} /> Download full match</Button>}
       </header>
-      {!match.available ? <p className="panel p-5 text-sm text-fg-muted">Veo no longer has the video for this match, so only its details are kept.</p>
+      <div ref={player}>{!match.available ? <p className="panel p-5 text-sm text-fg-muted">Veo no longer has the video for this match, so only its details are kept.</p>
         : stream ? <MatchDrawing matchId={id} title={label ?? match.title} notes={notes.data} target={focus} now={now} saving={saveNote.isPending}
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => setSeek({ time, nonce: Date.now() })} onEditing={setDrawing}
@@ -278,7 +290,7 @@ export function VeoMatchFull({ id }: { id: string }) {
           </MatchDrawing>
         : <div className="panel grid aspect-video place-items-center"><div className="space-y-3 p-4 text-center">
             <p className="text-sm">{own && status.data?.message ? status.data.message : "Preparing the Veo video…"}</p>
-            {!busy && <Button onClick={() => action.mutate({ name: "watch" })}><Play size={14} /> Watch match</Button>}</div></div>}
+            {!busy && <Button onClick={() => action.mutate({ name: "watch" })}><Play size={14} /> Watch match</Button>}</div></div>}</div>
       {current && <div role="status" aria-label="Tagged playback" className="panel flex flex-wrap items-center gap-3 p-3 text-sm">
         <ListVideo size={16} className="text-accent" aria-hidden />
         <span className="mr-auto">Playing tagged moment {queue!.index + 1} of {queue!.list.length} · <span className="text-pin">{formatClock(current.time_s)}</span> {current.category}</span>

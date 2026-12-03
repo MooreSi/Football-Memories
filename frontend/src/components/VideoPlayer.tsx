@@ -8,6 +8,7 @@ import { type Buffers, clipWindow, nextEventIndex, previousEventIndex } from "..
 import { formatClock } from "../lib/format";
 
 import { useHlsSource } from "../lib/useHlsSource";
+import { useRotateFullscreen } from "../lib/rotateFullscreen";
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
@@ -75,6 +76,7 @@ export function VideoPlayer({
   useHlsSource(videoRef, src);
   const shellRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<{ start: number; end: number; index: number } | null>(null);
+  useRotateFullscreen(videoRef, shellRef);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);

@@ -105,3 +105,35 @@ it('keeps Play Tagged going when Next or Previous moves between the queued momen
  await at(40); await at(46);
  expect(screen.queryByRole('status',{name:'Tagged playback'})).toBeNull();
 });
+
+// Owner request 2026-12-03: picking a moment plays it at once and carries on through the
+// moments shown after it, without pressing Play Tagged.
+it('plays a clicked moment and carries on through the moments after it',async()=>{
+ open();const user=userEvent.setup();
+ const list=await screen.findByRole('region',{name:'Hudl tagged moments'});
+ const video=document.querySelector('video')!;
+ const play=vi.spyOn(video,'play').mockResolvedValue(undefined);
+ Object.defineProperty(video,'readyState',{configurable:true,value:4});
+ const at=(s:number)=>act(()=>{Object.defineProperty(video,'currentTime',{configurable:true,writable:true,value:s});video.dispatchEvent(new Event('timeupdate'));});
+ await user.click(within(list).getByRole('button',{name:/0:20/}));
+ const bar=()=>screen.getByRole('status',{name:'Tagged playback'});
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 2');
+ expect(bar()).toHaveTextContent('0:20');
+ expect(play).toHaveBeenCalled();
+ expect(video.currentTime).toBe(20);
+ await at(21); await at(26);
+ expect(bar()).toHaveTextContent('Playing tagged moment 2 of 2');
+ expect(bar()).toHaveTextContent('0:40');
+ expect(video.currentTime).toBe(40);
+ await at(41); await at(46);
+ expect(screen.queryByRole('status',{name:'Tagged playback'})).toBeNull();
+});
+
+it('keeps to the chosen player when a clicked moment carries on',async()=>{
+ open();const user=userEvent.setup();
+ await screen.findByRole('option',{name:'Sam Example'});
+ await user.selectOptions(screen.getByLabelText('Tagged code / player'),'Sam Example');
+ const list=screen.getByRole('region',{name:'Hudl tagged moments'});
+ await user.click(within(list).getByRole('button',{name:/0:10/}));
+ expect(screen.getByRole('status',{name:'Tagged playback'})).toHaveTextContent('Playing tagged moment 1 of 2');
+});

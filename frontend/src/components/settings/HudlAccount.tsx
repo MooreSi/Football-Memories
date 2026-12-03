@@ -8,6 +8,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { ForgetAccount } from "./ForgetAccount";
+import { useRotateFullscreen } from "../../lib/rotateFullscreen";
 
 const BASE = HUDL;
 const KEY = ["hudl-account"];
@@ -25,6 +26,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 
 export function StreamPlayer({ url, seek, onTime, poster }: { url: string; seek?: {time:number; nonce:number}; onTime?: (seconds:number)=>void; poster?:string|null }) {
   const video = useRef<HTMLVideoElement>(null);
+  useRotateFullscreen(video);
   const timeHandler = useRef(onTime);
   timeHandler.current = onTime;
   useEffect(() => {

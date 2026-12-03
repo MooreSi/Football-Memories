@@ -12,7 +12,8 @@ import { Button } from '../components/ui/Button';
 import { MatchScoreBox } from '../components/match/MatchScoreBox';
 import { useHomeClub } from '../lib/useHomeClub';
 import { formatClock } from '../lib/format';
-import { advanceTagged, arrived, needsSeek, nextMoment, taggedPlaylist, timeLeft } from '../lib/taggedPlayback';
+import { advanceTagged, arrived, needsSeek, nextMoment, playFrom, taggedPlaylist, timeLeft } from '../lib/taggedPlayback';
+import { showPlayer } from '../lib/showPlayer';
 import { markHudlMomentWatched } from '../lib/hudlWatched';
 import { HeadToHeadRecord, hudlHeadToHead } from '../components/match/MatchInsights';
 import { useScoreCorrections } from '../lib/matchScore';
@@ -156,6 +157,15 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   // The moment outlined in green: the one Play Tagged is on, or the one last clicked.
   const active = current ?? focus;
   const watch = (m: HudlMoment) => { setQueue(undefined); setFocus(m); markHudlMomentWatched(m.id); setSeek({ time: m.time_s, nonce: Date.now() }); };
+  // Owner request 2026-12-03: a clicked moment plays at once and carries on through the
+  // moments after it (the ticked ones if it is ticked, else those shown).
+  const player = useRef<HTMLDivElement>(null);
+  const start = (m: HudlMoment) => {
+    setQueue({ list: playFrom(m, moments.filter(x => selected.includes(x.id)), filtered), index: 0 });
+    setFocus(m);
+    setSeek({ time: m.time_s, nonce: Date.now() });
+    showPlayer(player.current);
+  };
   // Owner request 2026-11-13: skip to the next/previous tagged moment of the codes shown,
   // by button, N / B (same keys on Mac and Windows) or the keyboard's media keys.
   const list = useRef<HTMLUListElement>(null);
@@ -221,7 +231,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         {code && <Link to={`/player/hudl/${encodeURIComponent(code)}`}><Button>See every match tagged “{code}”</Button></Link>}
         {match.tag_status === 'unsynced' && <p role="note" className="rounded-xl border border-warn/20 bg-warn/5 p-4 text-sm text-fg-muted">Hudl has not marked this tag timeline as synced. You can still stream or download the full match. Tagged moment and player downloads are unavailable until verified timings are available.</p>}
         {!moments.length && match.tag_status !== 'unsynced' && <p className="text-sm text-fg-muted">Tags load and cache when you open this match, independently of full-match downloads. Videos without supported tags can still stream.</p>}
-        <ul ref={list} className="grid max-h-[600px] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{filtered.map(m => <li data-moment={m.id} aria-current={active?.id === m.id ? true : undefined} className={`tile flex items-center gap-3 p-3 ${active?.id === m.id ? 'border-ok bg-ok/10 ring-2 ring-inset ring-ok' : ''}`} key={m.id}><input type="checkbox" aria-label={`Select ${m.category} at ${formatClock(m.time_s)}`} checked={selected.includes(m.id)} onChange={e => setSelected(s => e.target.checked ? [...s, m.id] : s.filter(x => x !== m.id))} /><button className="min-w-0 flex-1 text-left" onClick={() => watch(m)}><span className="text-xs text-pin">{formatClock(m.time_s)}</span><span className="block truncate text-sm">{phaseOf.has(m.id) ? `${phaseOf.get(m.id)!.outcome === 'goal' ? 'Goal' : 'Chance'}: ${phaseOf.get(m.id)!.steps.join(' → ')}` : m.category}</span>{noted.get(m.id)?.text && <span className="block truncate text-xs text-fg-muted">{noted.get(m.id)!.text}</span>}</button>{noted.has(m.id) && <StickyNote size={14} aria-label="Has a note" className="text-pin" />}<Play size={14} /></li>)}</ul>
+        <ul ref={list} className="grid max-h-[600px] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{filtered.map(m => <li data-moment={m.id} aria-current={active?.id === m.id ? true : undefined} className={`tile flex items-center gap-3 p-3 ${active?.id === m.id ? 'border-ok bg-ok/10 ring-2 ring-inset ring-ok' : ''}`} key={m.id}><input type="checkbox" aria-label={`Select ${m.category} at ${formatClock(m.time_s)}`} checked={selected.includes(m.id)} onChange={e => setSelected(s => e.target.checked ? [...s, m.id] : s.filter(x => x !== m.id))} /><button className="min-w-0 flex-1 text-left" onClick={() => start(m)}><span className="text-xs text-pin">{formatClock(m.time_s)}</span><span className="block truncate text-sm">{phaseOf.has(m.id) ? `${phaseOf.get(m.id)!.outcome === 'goal' ? 'Goal' : 'Chance'}: ${phaseOf.get(m.id)!.steps.join(' → ')}` : m.category}</span>{noted.get(m.id)?.text && <span className="block truncate text-xs text-fg-muted">{noted.get(m.id)!.text}</span>}</button>{noted.has(m.id) && <StickyNote size={14} aria-label="Has a note" className="text-pin" />}<Play size={14} /></li>)}</ul>
       </section>;
   return <div className="analysis-workspace">
     <aside className="analysis-rail moments-rail panel flex flex-col overflow-hidden">
@@ -241,7 +251,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         {!embedded && <Link to={`/report/match/${encodeURIComponent(id)}`}><Button><Share2 size={16} /> Share report</Button></Link>}
         <Button variant="primary" disabled={busy} onClick={() => action.mutate({ action: 'download', match_id: id })}><Download size={16} /> Download full match</Button>
       </header>
-      {streamUrl ? <MatchDrawing matchId={id} title={match.title} notes={notes.data} target={noteTarget} now={now} saving={saveNote.isPending}
+      <div ref={player}>{streamUrl ? <MatchDrawing matchId={id} title={match.title} notes={notes.data} target={noteTarget} now={now} saving={saveNote.isPending}
         error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
         onGoTo={time => { setQueue(undefined); setSeek({ time, nonce: Date.now() }); }} onEditing={setDrawing}
         controls={filtered.length > 0 && <span className="flex items-center gap-1">
@@ -249,7 +259,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
           <Button aria-label="Next tagged moment (N)" title="Next tagged moment (N, or the media next key)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
         </span>}>
         <StreamPlayer url={streamUrl} seek={seek} onTime={onTime} poster={match.thumbnail_url} />
-      </MatchDrawing> : <div className="panel grid aspect-video place-items-center"><div className="space-y-3 text-center"><p>{own ? status.data?.message : 'Preparing highest-quality stream…'}</p>{!busy && <Button onClick={() => action.mutate({ action: 'stream', match_id: id })}>Stream highest quality</Button>}</div></div>}
+      </MatchDrawing> : <div className="panel grid aspect-video place-items-center"><div className="space-y-3 text-center"><p>{own ? status.data?.message : 'Preparing highest-quality stream…'}</p>{!busy && <Button onClick={() => action.mutate({ action: 'stream', match_id: id })}>Stream highest quality</Button>}</div></div>}</div>
       {current && <div role="status" aria-label="Tagged playback" className="panel flex flex-wrap items-center gap-3 p-3 text-sm">
         <ListVideo size={16} className="text-accent" aria-hidden />
         <span className="mr-auto">Playing tagged moment {queue!.index + 1} of {queue!.list.length} · <span className="text-pin">{formatClock(current.time_s)}</span> {current.category}</span>

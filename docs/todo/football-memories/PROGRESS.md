@@ -1,3 +1,11 @@
+## Moments play on from a click; rotate to full screen; BUILT (3 December 2026)
+
+| Task | Status |
+|---|---|
+| Click a moment: plays at once and carries on (Hudl, Veo) | done; tests seen failing first |
+| Phone turned sideways while playing: video full screen | done; unit tests, guards mutation-checked |
+| Checked on a real phone / iOS simulator | not done: no simulator installed, needs the owner's phone |
+
 ## Colour themes in Settings; LIVE (3 December 2026)
 
 | Task | Status |

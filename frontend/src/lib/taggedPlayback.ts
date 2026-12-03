@@ -1,8 +1,16 @@
 import type { HudlMoment } from "../api/hudl";
 
 /** "Play Tagged": every chosen moment in match order, one after another. */
-export function taggedPlaylist(moments: HudlMoment[]): HudlMoment[] {
+export function taggedPlaylist<T extends { id: string; time_s: number }>(moments: T[]): T[] {
   return [...moments].sort((a, b) => a.time_s - b.time_s || a.id.localeCompare(b.id));
+}
+
+/** Owner request 2026-12-03: a clicked moment plays at once and playback carries on through
+ *  the moments after it. The ticked moments if the clicked one is ticked, else those shown. */
+export function playFrom<T extends { id: string; time_s: number }>(clicked: T, ticked: T[], shown: T[]): T[] {
+  const pool = ticked.some((m) => m.id === clicked.id) ? ticked : shown;
+  const list = taggedPlaylist(pool.some((m) => m.id === clicked.id) ? pool : [...pool, clicked]);
+  return list.slice(list.findIndex((m) => m.id === clicked.id));
 }
 
 /** Index to play after `current` once playback reaches `time`; null when the queue is finished,
