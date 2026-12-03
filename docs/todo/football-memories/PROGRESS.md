@@ -29,7 +29,7 @@
 | Click a moment: plays at once and carries on (Hudl, Veo) | done; tests seen failing first |
 | Phone turned sideways while playing: video full screen | done; unit tests, guards mutation-checked |
 | Released: on admin in main 7a05e17, 8765 rebuilt | done |
-| Checked on a real phone / iOS simulator | not done: no simulator installed, needs the owner's phone |
+| Checked on a real phone | done: owner confirmed rotating works on their iPhone |
 
 ## Colour themes in Settings; LIVE (3 December 2026)
 

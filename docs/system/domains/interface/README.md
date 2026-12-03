@@ -705,7 +705,7 @@ with its marker comment.
   event (`useRotateFullscreen`). A matchMedia change callback is not inside that event, so it
   would need a tap; listen on `screen.orientation` (`orientationchange` on older iPhone Safari).
   iPhone Safari cannot put an element full screen: only `video.webkitEnterFullscreen()`.
-  Unverified on a real device as of 2026-12-03.
+  Owner confirmed it works on their iPhone (2026-12-03).
 
 Broadcast graphics on a match (owner request 2026-12-03): a Hudl or Veo match page shows a
 score bug top left with the score at the playhead, always, and the tagged moment at the

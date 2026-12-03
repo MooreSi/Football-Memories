@@ -120,9 +120,8 @@ full screen, not the page in landscape. App frontend only.
   inside the orientation change event (the Fullscreen spec allows that without a tap); iPhone
   Safari falls back to the video's own full-screen player; turning upright leaves only a full
   screen it started.
-- Tests seen red first; each fullscreen guard checked by breaking it. NOT checked on a real phone
-  or simulator (no iOS simulators installed on this Mac). If iPhone refuses full screen without
-  a tap, the fallback is the full-screen button in the video controls; nothing else breaks.
+- Tests seen red first; each fullscreen guard checked by breaking it. Owner confirmed rotating
+  to full screen works on their iPhone (3 December 2026).
 
 ## Colour themes in Settings: LIVE (3 December 2026)
 
