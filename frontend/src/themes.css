@@ -1,0 +1,200 @@
+/* Colour themes (Settings > Themes, owner request 2026-12-03). lib/theme.ts sets
+   data-theme on <html>. "dark" is the original look and has no rules here: every rule
+   below applies only to the other themes, so the default screens are unchanged.
+   Each tokens block is read by lib/theme.test.ts, which checks WCAG contrast for
+   body, secondary and hint text and for box borders. Keep the marker comments. */
+
+/* tokens:light */
+:root[data-theme="light"], :root[data-theme="light"] .app-surface {
+  --color-ink-950: #f3f4f7;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #f8f9fb;
+  --color-ink-800: #eef0f4;
+  --color-ink-700: #e2e5eb;
+  --color-line: #c9cfd9;
+  --color-fg: #141821;
+  --color-fg-muted: #464d5c;
+  --color-fg-subtle: #586072;
+  --color-accent: #3346c4;
+  --color-accent-strong: #2a3aa8;
+  --color-violet: #6a46d9;
+  --color-ok: #047857;
+  --color-warn: #9a5b06;
+  --color-danger: #c42b2b;
+  --color-pin: #9a6a00;
+  --theme-canvas: radial-gradient(ellipse at 70% 0%, #dfe5ff80, transparent 55%), #f3f4f7;
+  --theme-panel: linear-gradient(160deg, #ffffff, #fbfbfd);
+  --theme-panel-flat: #ffffff;
+  --theme-tile: #f7f8fb;
+  --theme-edge: #dde1e8;
+  --theme-shadow: 0 1px 2px #1418210d, 0 12px 32px -20px #14182140;
+  --theme-header: linear-gradient(100deg, #ffffffeb, #f4f6fdeb 50%, #f1f3fbeb);
+  --theme-brand: linear-gradient(180deg, #141821 40%, #3346c4);
+  --theme-kicker: linear-gradient(90deg, #2563eb, #6a46d9);
+  --theme-hover: #1418210a;
+  --theme-active: linear-gradient(115deg, #3346c41f, #3346c40d);
+  --theme-active-edge: inset 0 0 0 1px #3346c433;
+  --theme-stripe: #14182106;
+}
+
+/* tokens:midnight */
+:root[data-theme="midnight"], :root[data-theme="midnight"] .app-surface {
+  --color-ink-950: #070c18;
+  --color-ink-900: #0b1222;
+  --color-ink-850: #0f172b;
+  --color-ink-800: #131d36;
+  --color-ink-700: #1b2745;
+  --color-line: #2a3a60;
+  --color-fg: #eaf0fa;
+  --color-fg-muted: #a3b0ca;
+  --color-fg-subtle: #8492b0;
+  --color-accent: #22d3ee;
+  --color-accent-strong: #06b6d4;
+  --theme-canvas: radial-gradient(1100px 600px at 50% -10%, #7c5cff22, transparent 70%), radial-gradient(1200px 500px at 50% 115%, #16653430, transparent 70%), #070c18;
+  --theme-panel: linear-gradient(180deg, #161f38e0, #0c1224e6);
+  --theme-panel-flat: #0f172b;
+  --theme-tile: #18223ed9;
+  --theme-edge: #ffffff12;
+  --theme-shadow: 0 24px 60px -30px #000e, inset 0 1px 0 #ffffff0a;
+  --theme-header: linear-gradient(100deg, #0a1128f2, #131b3ff2 45%, #0b1a2ef2);
+  --theme-brand: linear-gradient(180deg, #ffffff 30%, #a5f3fc);
+  --theme-kicker: linear-gradient(90deg, #67e8f9, #a5b4fc);
+  --theme-hover: #ffffff0d;
+  --theme-active: linear-gradient(115deg, #22d3ee30, #7c5cff1f);
+  --theme-active-edge: inset 0 0 0 1px #22d3ee40;
+  --theme-stripe: #ffffff05;
+}
+
+/* tokens:pitch */
+:root[data-theme="pitch"], :root[data-theme="pitch"] .app-surface {
+  --color-ink-950: #07120d;
+  --color-ink-900: #0b1a13;
+  --color-ink-850: #0f2119;
+  --color-ink-800: #13291f;
+  --color-ink-700: #1c3a2c;
+  --color-line: #2c5240;
+  --color-fg: #eef6f0;
+  --color-fg-muted: #afc6b5;
+  --color-fg-subtle: #8fab98;
+  --color-accent: #e8c25a;
+  --color-accent-strong: #c9a13a;
+  --theme-canvas: repeating-linear-gradient(90deg, #ffffff03 0 120px, transparent 120px 240px), radial-gradient(1000px 520px at 50% -10%, #e8c25a14, transparent 70%), #07120d;
+  --theme-panel: linear-gradient(170deg, #15291fe8, #0d1c15eb);
+  --theme-panel-flat: #0f2119;
+  --theme-tile: #183024d9;
+  --theme-edge: #ffffff10;
+  --theme-shadow: 0 20px 50px -30px #000d, inset 0 1px 0 #ffffff08;
+  --theme-header: linear-gradient(100deg, #08160ff2, #0f2a1cf2 50%, #0a1d14f2);
+  --theme-brand: linear-gradient(180deg, #ffffff 30%, #f3dc9a);
+  --theme-kicker: linear-gradient(90deg, #e8c25a, #a7e3b8);
+  --theme-hover: #ffffff0b;
+  --theme-active: linear-gradient(115deg, #e8c25a2e, #e8c25a12);
+  --theme-active-edge: inset 0 0 0 1px #e8c25a3d;
+  --theme-stripe: #ffffff04;
+}
+
+/* tokens:graphite */
+:root[data-theme="graphite"], :root[data-theme="graphite"] .app-surface {
+  --color-ink-950: #0d0d0e;
+  --color-ink-900: #141416;
+  --color-ink-850: #19191c;
+  --color-ink-800: #1f1f23;
+  --color-ink-700: #2a2a2f;
+  --color-line: #3c3c43;
+  --color-fg: #f3f3f4;
+  --color-fg-muted: #b8b8bf;
+  --color-fg-subtle: #9a9aa3;
+  --color-accent: #f5a524;
+  --color-accent-strong: #d98b0b;
+  --theme-canvas: radial-gradient(ellipse at 60% 0%, #f5a5240f, transparent 55%), #0d0d0e;
+  --theme-panel: linear-gradient(150deg, #1e1e21f0, #161618f2);
+  --theme-panel-flat: #18181b;
+  --theme-tile: #232327e0;
+  --theme-edge: #ffffff10;
+  --theme-shadow: 0 16px 44px -28px #000, inset 0 1px 0 #ffffff06;
+  --theme-header: linear-gradient(100deg, #111113f2, #1a1a1df2 50%, #121214f2);
+  --theme-brand: linear-gradient(180deg, #ffffff 35%, #fcd9a0);
+  --theme-kicker: linear-gradient(90deg, #f5a524, #fde68a);
+  --theme-hover: #ffffff0b;
+  --theme-active: linear-gradient(115deg, #f5a5242b, #f5a52410);
+  --theme-active-edge: inset 0 0 0 1px #f5a5243d;
+  --theme-stripe: #ffffff03;
+}
+
+/* Shared surfaces for every theme other than the original dark. */
+:root:is([data-theme="light"], [data-theme="midnight"], [data-theme="pitch"], [data-theme="graphite"]) {
+  & body { background-image: none; }
+  & .app-surface, & .app-surface[data-screen="analysis"] { background: var(--theme-canvas); }
+  & .app-header { background: var(--theme-header); }
+  & .app-header::before { background: repeating-linear-gradient(90deg, var(--theme-stripe) 0 80px, transparent 80px 160px); }
+  & .brand-name { background-image: var(--theme-brand); }
+  & .brand-kicker { background-image: var(--theme-kicker); }
+  & .screen-link:hover { background: var(--theme-hover); }
+  & .screen-link.is-active, & [data-screen="analysis"] .screen-link.is-active { background: var(--theme-active); box-shadow: var(--theme-active-edge); }
+  & .panel, & .app-surface .panel { background: var(--theme-panel); border-color: var(--theme-edge); box-shadow: var(--theme-shadow); }
+  & [data-screen="analysis"] .panel { background: var(--theme-panel-flat); border-color: var(--color-line); box-shadow: none; }
+  & .tile, & .app-surface .tile, & .profile-stats .tile { background: var(--theme-tile); border-color: var(--theme-edge); }
+  & .profile-chip { background: var(--color-ink-700); border-color: var(--color-line); }
+  & .featured-hero { border-color: var(--theme-edge); background: var(--color-ink-850); }
+  & .dashboard-import { border-color: var(--color-line); }
+  & .dashboard-import:hover { background: var(--theme-hover); }
+  & .grouped-event-toggle:hover { background: var(--theme-hover); }
+  & ::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+  & .field:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+}
+
+/* Pitch and Graphite have warm accents: the app's blue call-to-action gradients would end
+   in gold, so primary buttons and active rows use the theme's own metal with dark type. */
+:root:is([data-theme="pitch"], [data-theme="graphite"]) {
+  & .from-\[\#2563eb\], & .from-\[\#1d4ed8\] { --tw-gradient-from: var(--color-accent-strong); }
+  & .to-\[\#3b82f6\], & .to-\[\#2563eb\] { --tw-gradient-to: var(--color-accent); }
+  & .bg-\[\#2563eb\] { background-color: var(--color-accent-strong); }
+  & :is(.from-\[\#2563eb\], .from-\[\#1d4ed8\], .bg-\[\#2563eb\]).text-white { color: #15120a; }
+}
+
+/* Light only: the app draws dividers, tracks and hover fills as translucent white, which
+   vanishes on a light canvas. Draw the same shapes in translucent ink instead. */
+:root[data-theme="light"] {
+  & .hero-caption { background: linear-gradient(0deg, #f8f9fbf7, #f8f9fbcc 62%, transparent); }
+  & .bg-white\/2 { background-color: #14182105; }
+  & .bg-white\/5, & .hover\:bg-white\/5:hover { background-color: #1418210b; }
+  & .bg-white\/10, & .hover\:bg-white\/10:hover { background-color: #14182114; }
+  & .bg-white\/15 { background-color: #1418211c; }
+  & .bg-white\/20 { background-color: #14182126; }
+  & .bg-white\/25 { background-color: #1418212e; }
+  & .border-white\/5 { border-color: #14182112; }
+  & .border-white\/10 { border-color: #1418211c; }
+  & .border-white\/15, & .hover\:border-white\/15:hover { border-color: #14182126; }
+  & .border-white\/30, & .hover\:border-white\/30:hover { border-color: #14182140; }
+  & .ring-white\/10 { --tw-ring-color: #1418211a; }
+  & .ring-white\/15 { --tw-ring-color: #14182124; }
+  & .ring-white\/20 { --tw-ring-color: #1418212e; }
+  & .ring-white\/30 { --tw-ring-color: #14182140; }
+  & .profile-details svg polygon[fill="none"] { stroke: #14182126; }
+  & .profile-details svg polygon:not([fill="none"]) { fill: #3346c42e; stroke: #3346c4; }
+  & .grouped-stats { background: #ffffff; }
+  /* Hard-coded pale text meant for a dark canvas. */
+  & .text-\[\#b4a3ff\], & .text-\[\#d9d0ff\] { color: var(--color-violet); }
+  & .text-slate-200, & .text-slate-300 { color: var(--color-fg-muted); }
+  & .text-slate-400 { color: var(--color-fg-subtle); }
+  & .hover\:text-white:hover { color: var(--color-fg); }
+  /* Video Lab overlay chips keep white type on a dark glass chip. */
+  & .text-white:is(.bg-ink-950\/80, .bg-ink-950\/90) { background-color: #0b0f18d9; }
+  & select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23586072' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+}
+
+/* Settings > Themes picker. */
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.theme-option { display: flex; flex-direction: column; gap: 12px; padding: 12px; text-align: left; border-radius: 16px;
+  border: 1px solid var(--color-line); background: var(--color-ink-850); cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.theme-option:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); transform: translateY(-1px); }
+.theme-option.is-selected { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent), 0 10px 30px -18px var(--color-accent); }
+.theme-preview { position: relative; display: block; height: 88px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px #8882; }
+.theme-preview[data-split] { background: linear-gradient(120deg, #151619 50%, #f4f5f8 50%) !important; }
+.theme-preview-panel { position: absolute; left: 14px; right: 14px; bottom: 12px; top: 18px; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 18px -10px #0008, inset 0 0 0 1px #8882; }
+.theme-preview-line { display: block; height: 7px; width: 55%; border-radius: 4px; }
+.theme-preview-line.is-short { width: 80%; height: 5px; }
+.theme-option-text { display: flex; flex-direction: column; gap: 3px; }
+.theme-option-label { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--color-fg); }
+.theme-option-description { font-size: 12px; line-height: 1.45; color: var(--color-fg-muted); }
+@media (prefers-reduced-motion: reduce) { .theme-option { transition: none; } .theme-option:hover { transform: none; } }

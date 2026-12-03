@@ -10,6 +10,7 @@ import { BackupSettings } from "./components/settings/BackupSettings";
 import { AdvancedSettings } from "./components/settings/AdvancedSettings";
 import { PlaybackSettings } from "./components/settings/PlaybackSettings";
 import { StorageSettings } from "./components/settings/StorageSettings";
+import { ThemeSettings } from "./components/settings/ThemeSettings";
 import { UpdateSettings } from "./components/settings/UpdateSettings";
 import { HostedUpdateSettings } from "./components/settings/HostedUpdateSettings";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
@@ -70,6 +71,7 @@ export function App() {
           <Route path="storage" element={<StorageSettings />} />
           <Route path="backups" element={<BackupSettings />} />
           <Route path="connections" element={<ConnectionsPage embedded />} />
+          <Route path="themes" element={<ThemeSettings />} />
           <Route path="update" element={HOSTED ? <HostedUpdateSettings /> : <UpdateSettings />} />
         </Route>
         <Route path="*" element={<EmptyState icon={Compass} title="Page not found" />} />

@@ -1,3 +1,18 @@
+## Colour themes in Settings: BUILT (3 December 2026)
+
+Owner asked for a Themes option between Connections and Update with dark, light and other
+themes that stay chosen until changed. Settings > Themes offers System, Dark (default,
+unchanged), Light, Midnight, Pitch and Graphite. App frontend only. Saved per browser in
+localStorage `fm.theme` and applied before first paint by `frontend/index.html`; colours in
+`frontend/src/themes.css`, notes in the interface domain README and DESIGN.md.
+- Tests first: `lib/theme.test.ts` (persistence, System, WCAG AA contrast per theme, proved
+  red on a bad colour) and `ThemeSettings.test.tsx`. `SettingsPage.hosted.test.tsx` pinned the
+  exact tab list; Themes was added to it because the owner asked for the new tab.
+- Checked in the browser on Library, Player Hub, a Veo match and Connections in every theme,
+  and the picker at 375 px. Not checked: Video Lab and Player Lab in Light (admin screens with
+  some hard-coded slate text, remapped but not viewed).
+- Per browser, not per account: a family member on another device starts on Dark.
+
 ## Ball trials: a motion ball model, zoomed panorama tiles: IN PROGRESS (3 December 2026)
 
 Full account: [spec 1000](todo/football-memories/1000-ball-trials.md). Owner asked whether outside

@@ -17,11 +17,12 @@ async function tabs(hosted: boolean) {
 }
 
 // Owner decision 013 (2026-11-20) replaces "never Update": a hosted copy has its own Update
-// section, served by the gateway (not the desktop updater).
+// section, served by the gateway (not the desktop updater). Owner request 2026-12-03 added
+// Themes between Connections and Update on both builds.
 it("a hosted build shows Connections and its own Update", async () => {
-  expect(await tabs(true)).toEqual(["Playback", "Storage", "Backups", "Connections", "Update"]);
+  expect(await tabs(true)).toEqual(["Playback", "Storage", "Backups", "Connections", "Themes", "Update"]);
 });
 
 it("keeps every tab on the owner's own install (negative control)", async () => {
-  expect(await tabs(false)).toEqual(["Playback", "Storage", "Backups", "Connections", "Update"]);
+  expect(await tabs(false)).toEqual(["Playback", "Storage", "Backups", "Connections", "Themes", "Update"]);
 });

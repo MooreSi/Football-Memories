@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @import "./screens.css";
+@import "./themes.css";
 
 /* Design tokens: docs/design/DESIGN.md. Dark navy/charcoal, electric cyan accent,
    restrained violet-to-blue gradient. Change colours here, not in components. */
-/* Dark only: native popups (the opened dropdown list, scrollbars) are drawn dark too. */
+/* Native popups (dropdown lists, scrollbars) follow the theme: lib/theme.ts sets
+   color-scheme on <html> to light for the Light theme. */
 :root {
   color-scheme: dark;
 }

@@ -1,4 +1,4 @@
-import { ArrowUpCircle, HardDrive, PlugZap, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ArrowUpCircle, HardDrive, Palette, PlugZap, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useLabAdmin } from "../api/labAdmin";
 import { NavLink, Outlet } from "react-router-dom";
 
@@ -7,6 +7,7 @@ const ALL_TABS = [
   { to: "/settings/storage", label: "Storage", icon: HardDrive, end: false },
   { to: "/settings/backups", label: "Backups", icon: ShieldCheck, end: false },
   { to: "/settings/connections", label: "Connections", icon: PlugZap, end: false },
+  { to: "/settings/themes", label: "Themes", icon: Palette, end: false },
   { to: "/settings/update", label: "Update", icon: ArrowUpCircle, end: false },
 ];
 // Owner decision 013 (2026-11-20): a hosted copy has Update too, served by the gateway

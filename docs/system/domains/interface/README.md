@@ -670,3 +670,15 @@ the catalogue (up to600s); long player labels wrap at375px.
 - The reference image rule did not apply (no screen was restyled); the editor uses the existing
   panel, button and overlay styles.
 
+
+Colour themes (owner request 2026-12-03): Settings > Themes offers System, Dark (the
+original, default), Light, Midnight, Pitch and Graphite. `lib/theme.ts` keeps the choice in
+this browser's localStorage (`fm.theme`) and sets `data-theme` on `<html>`; an inline script
+in `index.html` applies it before the first paint. `src/themes.css` holds every theme
+rule and has no rules for Dark, so the reference screens are unchanged. Gotchas:
+`.app-surface` and the analysis screen redefine the tokens, so theme tokens are declared on
+`:root[data-theme=x] .app-surface` too. Components draw dividers, tracks and hover fills as
+`bg-white/N` / `border-white/N`; the Light theme remaps those classes to translucent ink,
+so a new alpha step (e.g. `bg-white/40`) needs a line there. `lib/theme.test.ts` checks WCAG
+AA contrast for each theme's text tokens; add new themes there by adding a tokens block
+with its marker comment. The choice is per browser, not per account.

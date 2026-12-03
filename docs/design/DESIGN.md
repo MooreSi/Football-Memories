@@ -48,6 +48,23 @@ CSS imports must precede other rules; screen CSS is intentionally unlayered to
 override component utility defaults. Desktop and 375px Safari previews checked.
 Only existing match thumbnails and uploaded player photos provide imagery.
 
+## Colour themes (`frontend/src/themes.css`)
+
+Settings > Themes (owner request 2026-12-03). Dark is the reference look above and the
+default; the others recolour the same layouts through tokens only.
+
+| Theme | Canvas / panel | Accent | Notes |
+|---|---|---|---|
+| Dark | #151619 / #26272b | #a6b1ff | the references; no rules in themes.css |
+| Light | #f3f4f7 / #ffffff | #3346c4 | white-alpha dividers remapped to ink; darker ok/warn/danger/pin |
+| Midnight | #070c18 / #131d36 | #22d3ee | the original navy/cyan base tokens |
+| Pitch | #07120d / #13291f | #e8c25a | gold primary buttons with dark type |
+| Graphite | #0d0d0e / #1f1f23 | #f5a524 | amber primary buttons with dark type |
+| System | Light or Dark from the device | | follows changes live |
+
+Player cards, reel theme swatches and exported report images keep their own colours in
+every theme.
+
 ## Base tokens (`frontend/src/index.css`)
 
 | Token | Value | Use |

@@ -3,9 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Football Memories</title>
+    <script>
+      /* Settings > Themes: apply the saved theme before the first paint (lib/theme.ts). */
+      (function () {
+        var t = "dark";
+        try { t = localStorage.getItem("fm.theme") || "dark"; } catch (e) {}
+        if (t === "system") t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        if (!/^(dark|light|midnight|pitch|graphite)$/.test(t)) t = "dark";
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t === "light" ? "light" : "dark";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
