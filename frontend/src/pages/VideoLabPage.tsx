@@ -27,6 +27,7 @@ import { isDense } from "../components/videoLab/playArea";
 import { isCameraMotion, outlineAt, type Corners } from "../components/videoLab/pitch";
 import { EXTRA_POINTS, fitLandmarks, fixesPitch, inverse, project, PITCH_CORNERS, type Landmark } from "../components/videoLab/landmarks";
 import { PitchPanel } from "../components/videoLab/PitchPanel";
+import { MissedBallPanel } from "../components/videoLab/MissedBallPanel";
 import { PitchLinesPanel, usePitchLines } from "../components/videoLab/PitchLinesPanel";
 import { DEFAULT_CORNERS, landmarksToSave, markingStart } from "../components/videoLab/markingStart";
 import { PitchMap } from "../components/videoLab/PitchMap";
@@ -216,6 +217,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const ballWho = useMemo(() => labBallWho(assignments.data?.observations, timeline, offPitch, ballCamera, review, automaticBoundaries), [assignments.data, timeline, offPitch, ballCamera, review?.pitch_keyframes, review?.pitch_boundaries, review?.pitch_size, automaticBoundaries]);
   const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho), [dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho]);
   const [showBall, setShowBall] = useState(true);
+  const [missed, setMissed] = useState(false); // spec 970: the Mark missed balls panel
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
   // A whole-pitch run with a match moments model gives its moments instead (teams by the kit you taught).
   const ownKit = useMemo(() => kits.find(k => k.team === "own" && k.role === "player")?.lab, [kits]);
@@ -289,9 +291,11 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
           <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} />Play through the list</label>
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={boxes} onChange={e => setBoxes(e.target.checked)} />Show people</label>}
           {ball.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showBall} onChange={e => setShowBall(e.target.checked)} />Show ball</label>}
+          {ball.length > 0 && has("sample.mp4") && <Button aria-pressed={missed} onClick={() => setMissed(open => !open)} title="Cut frames at moments the lab found no ball, to draw the ball on them for the detector">Mark missed balls</Button>}
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm" title="Include spectators and people on other pitches"><input type="checkbox" checked={everyone} onChange={e => setEveryone(e.target.checked)} />Show everyone</label>}
           {lines.ground && review && videoView === "follow" && clip && !lines.state && <Button onClick={lines.start} title="Drag the touchlines, goal lines and halfway line onto the painted lines on the paused frame">Edit pitch on video</Button>}
         </div>
+        {missed && <MissedBallPanel jobId={job.id} ball={ball} onClose={() => setMissed(false)} />}
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
         {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? ball : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} onSize={size => update(r => ({ ...r, pitch_size: size }))} />}
         {summary && <RanPlacement summary={summary} />}

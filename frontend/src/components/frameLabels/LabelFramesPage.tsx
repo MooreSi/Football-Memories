@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { BASE, csrfToken } from "../videoLab/useLabData";
-import { boxFromDrag, labelsBody, startingBoxes, type Box, type FrameLabel, type Kind, type Labels, type LabelSet, type SetSummary } from "./frameLabels";
+import { ballsOnly, boxFromDrag, kindsOf, labelsBody, startingBoxes, type Box, type FrameLabel, type Kind, type Labels, type LabelSet, type SetSummary } from "./frameLabels";
 
 /**
  * Spec 670: frames the detector finds hard (overlapping players, unseen or tiny balls), with its
  * boxes as a starting point. Keep, remove or draw boxes, then confirm; only confirmed frames train
  * the next detector. Layout follows reference 02: a rail of rows, a big picture, an action bar.
+ * Spec 970: a set of frames at moments the Lab had no ball asks for balls only, and opens from a link.
  */
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const REASON: Record<string, string> = { "players overlap": "Players overlap", "ball unseen": "Ball unseen", "several balls": "Several balls", "small ball": "Small ball", random: "Random check" };
@@ -31,6 +32,9 @@ export default function LabelFramesPage() {
   const drag = useRef<number[] | null>(null);
   const picture = useRef<SVGSVGElement | null>(null);
 
+  const linked = useSearchParams()[0].get("set");
+  const opened = useRef<string | null>(null);
+
   useEffect(() => { getJson<SetSummary[]>(`${BASE}/label-sets`).then(setSets).catch((e: Error) => setError(e.message)); }, []);
 
   const open = async (id: string) => {
@@ -41,6 +45,8 @@ export default function LabelFramesPage() {
       setSet(s); setLabels(l); setAt(first); setBoxes(startingBoxes(s.frames[first], l.frames[String(s.frames[first].index)], s.presort?.[String(s.frames[first].index)]));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load the label set."); }
   };
+  // A set named in the link (Mark missed balls in the Video Lab links here) opens once.
+  useEffect(() => { if (linked && opened.current !== linked) { opened.current = linked; void open(linked); } });
 
   const go = useCallback((i: number) => {
     if (!set || !labels || i < 0 || i >= set.frames.length) return;
@@ -69,7 +75,7 @@ export default function LabelFramesPage() {
       if (e.key === "Enter") void decide("confirmed");
       else if (e.key === "s") void decide("skipped");
       else if (e.key === "b") setKind("ball");
-      else if (e.key === "p") setKind("person");
+      else if (e.key === "p" && kindsOf(set).includes("person")) setKind("person");
       else if (e.key === "z") setZoom(z => !z);
       else if (e.key === "ArrowRight") go(at + 1);
       else if (e.key === "ArrowLeft") go(at - 1);
@@ -83,7 +89,7 @@ export default function LabelFramesPage() {
   const end = (e: React.PointerEvent) => {
     if (!drag.current || !picture.current) return;
     const r = picture.current.getBoundingClientRect();
-    const box = boxFromDrag(drag.current, point(e), r.width, r.height, kind);
+    const box = boxFromDrag(drag.current, point(e), r.width, r.height, set && !kindsOf(set).includes(kind) ? kindsOf(set)[0] : kind);
     drag.current = null;
     if (box) setBoxes(b => [...b, box]);
   };
@@ -96,11 +102,12 @@ export default function LabelFramesPage() {
         {sets === null && !error && <p className="mt-2 text-sm text-slate-400">Loading…</p>}
         {sets?.length === 0 && <p className="mt-2 text-sm text-slate-400">No frames waiting. The worker prepares them from a match.</p>}
         <ul className="mt-2 grid gap-1">
-          {sets?.map(s => <li key={s.id}><button type="button" onClick={() => void open(s.id)} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5"><span className="block font-medium text-white">{s.match_title}</span><span className="text-xs text-slate-400">{s.confirmed} of {s.frames} confirmed</span></button></li>)}
+          {sets?.map(s => <li key={s.id}><button type="button" onClick={() => void open(s.id)} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5"><span className="block font-medium text-white">{s.match_title}</span><span className="text-xs text-slate-400">{s.confirmed} of {s.frames} confirmed{ballsOnly(s) ? " · missed balls" : ""}{s.created_at ? ` · ${new Date(s.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}</span></button></li>)}
         </ul>
       </aside>
       <section className="panel p-6 text-sm text-slate-300">
         <p>Each frame shows the detector's boxes. Keep the right ones, remove wrong ones, and drag to draw any it missed: every <b>ball</b> you can see and every <b>person</b>, including two players standing together as two boxes. Confirm when the frame is right; skip it if you cannot tell. Only frames you confirm train the next detector.</p>
+        <p className="mt-3">Sets marked <b>missed balls</b> come from Mark missed balls in the Video Lab: frames where the lab found no ball. On those, box only the balls.</p>
         {error && <p role="alert" className="mt-3 text-red-300">{error}</p>}
       </section>
     </div>
@@ -109,6 +116,7 @@ export default function LabelFramesPage() {
   const frame = set.frames[at];
   const presort = set.presort?.[String(frame.index)];
   const done = Object.values(labels.frames).filter(f => f.status === "confirmed").length;
+  const kinds = kindsOf(set);
   return (
     <div className="grid gap-4 lg:grid-cols-[250px_1fr]">
       <aside className="panel max-h-[80vh] overflow-y-auto p-3" aria-label="Frames">
@@ -125,6 +133,7 @@ export default function LabelFramesPage() {
         <div className="panel flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
           <span className="font-medium text-white">Frame {at + 1} of {set.frames.length} · {clock(frame.time_s)}</span>
           {frame.reasons.map(r => <span key={r} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-slate-300">{REASON[r] ?? r}</span>)}
+          {ballsOnly(set) && <span className="basis-full text-xs text-slate-300">Draw a box round every ball you can see, the match ball and any spare. Boxes already drawn are the lab's guesses: remove any that is not exactly one ball (Zoom helps). If no ball is in sight, confirm the frame with no box. Skip only if you cannot tell.</span>}
           {presort && <span className="text-xs text-amber-200">Assistant pre-sort: ball {presort.ball}{presort.note ? `, ${presort.note}` : ""} (check it)</span>}
         </div>
         <div className={`panel overflow-auto p-1 ${zoom ? "max-h-[75vh]" : ""}`}>
@@ -138,11 +147,11 @@ export default function LabelFramesPage() {
           </div>
         </div>
         <div className="panel flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-          <div role="group" aria-label="Box to draw" className="flex gap-1">
-            {(["ball", "person"] as Kind[]).map(k => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-md px-3 py-1.5 ${kind === k ? "bg-[#287fb4] text-white" : "border border-white/15 text-slate-300"}`}>{k === "ball" ? "Ball (B)" : "Person (P)"}</button>)}
-          </div>
+          {kinds.length > 1 && <div role="group" aria-label="Box to draw" className="flex gap-1">
+            {kinds.map(k => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-md px-3 py-1.5 ${kind === k ? "bg-[#287fb4] text-white" : "border border-white/15 text-slate-300"}`}>{k === "ball" ? "Ball (B)" : "Person (P)"}</button>)}
+          </div>}
           <button type="button" aria-pressed={zoom} onClick={() => setZoom(z => !z)} className="rounded-md border border-white/15 px-3 py-1.5 text-slate-300">Zoom (Z)</button>
-          <span className="text-xs text-slate-400">{boxes.filter(b => b.kind === "ball").length} ball, {boxes.filter(b => b.kind === "person").length} people · click a box to remove it, drag to draw one</span>
+          <span className="text-xs text-slate-400">{boxes.filter(b => b.kind === "ball").length} ball{kinds.includes("person") ? `, ${boxes.filter(b => b.kind === "person").length} people` : ""} · click a box to remove it, drag to draw one</span>
           <span className="ml-auto flex gap-2">
             <button type="button" onClick={() => go(at - 1)} disabled={at === 0} className="rounded-md border border-white/15 px-3 py-1.5 text-slate-300 disabled:opacity-40">‹ Back</button>
             <button type="button" onClick={() => void decide("skipped")} disabled={saving} className="rounded-md border border-white/15 px-3 py-1.5 text-slate-300">Skip frame</button>

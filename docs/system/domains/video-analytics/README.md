@@ -880,6 +880,36 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Not fixed: in a low sun the ball model returns nothing for a ball at a player's feet (2x zoom,
   CLAHE and gamma find nothing more). That needs labels on balls the machine did not propose.
 
+## Marking balls the detector missed (spec 970, 3 December 2026)
+
+- Two kinds of ball labelling exist and they are different stores. **Ball crops** (spec 790,
+  Training tab, `ball-sets/`): is this thing the detector called a ball the match ball. **Label
+  frames** (spec 670, `/video-lab/labels`, `label-sets/`): boxes on whole frames, the only place
+  a ball the machine never proposed can be marked. Spec 970 feeds the second from the Lab.
+- "Mark missed balls" beside "Show ball" sends moments the ball path has no ball at
+  (`missedBall.ts`: stretches of 1.5 s or more between sightings, a moment a second, ends
+  inward, shortest stretches first, 60 a batch) as a `ball-frames` training request
+  (`POST /training/ball-frames`). The worker cuts those frames of the run into
+  `label-sets/<request id>/` with `kinds: ["ball"]`; the Label frames page then offers no Person
+  tool. A finished request links to `/video-lab/labels?set=<id>`.
+- The worker cuts **searched** frames (every fourth at 30 a second), not the frame nearest the
+  time: only on a searched frame is "no ball" something the detector did, and only there do the
+  run's chain sightings line up as proposals. So 60 times can give fewer frames.
+- Chain sightings at 0.4 or more start drawn, like any proposal. They are mostly spare balls by
+  the goals and the match ball in the air, but one box sometimes covers two spares lying
+  together: the owner removes it. Confirming a frame with no box says no ball is in sight.
+- The page cannot tell whether play was live at a missed moment, and the panel does not look
+  before the first or after the last sighting.
+- A later batch is `batchOf(moments, requests already sent for this run)`. The ball path moves
+  when the pitch or teams are corrected, so a later batch can repeat a frame; a retrain should
+  drop frames of one run at the same time.
+- Labels made this way do nothing yet. The retrain is offline work in `~/Football-Ball-Model`
+  and must be taught to read confirmed frames from `label-sets/*/labels.json`.
+- Browser check without admin sign-in: the read-only harness answers the label-set and training
+  routes from a scratch worker root (a real folder for the run holding a link to its `result`,
+  because the worker refuses a run that is itself a link), and the worker's
+  `training_requests.process_one` is run on that root by hand.
+
 ## Hudl runs: pitch from placed lines, carried by frame-to-frame motion (spec 950, 3 December 2026)
 
 - A Hudl run takes the follow-cam route (atlas, one pose a frame, one painted-lines outline). It

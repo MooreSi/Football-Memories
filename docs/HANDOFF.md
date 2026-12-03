@@ -1,3 +1,41 @@
+## Mark missed balls: frames where the Lab found no ball, for the owner to box (3 December 2026)
+
+Full account: [spec 970](todo/football-memories/970-mark-missed-balls.md). Owner: "Yes, build it"
+(a way to mark balls the detector missed, so the low-sun gap left by spec 960 can be trained
+out). Worker, gateway and app.
+- Lab, Analysis tab: "Mark missed balls" beside "Show ball" opens a panel that counts the
+  moments the ball path has no ball at (`missedBall.ts`) and sends 60 at a time as a
+  `ball-frames` training request. A finished request links to its frames.
+- Gateway: `POST /training/ball-frames {job_id, times}` (the user's finished run that still has
+  its clip; 1 to 80 times); `GET /label-sets` says each set's `kinds` and when it was made.
+- Worker: cuts the first searched frame at or after each time into `label-sets/<request id>/`,
+  balls only, the run's chain sightings on that frame as proposals. No detector runs; the run is
+  only read.
+- Label frames page: opens a set from `?set=`; a balls-only set has no Person tool and says what
+  to do; the list marks missed-ball sets.
+- Checked in the browser on the reference run 5e5ebc6e through the read-only harness with a
+  scratch worker root: 95 moments, the first 60 gave 58 frames in 10 s; frame 1 shows the spares
+  boxed and the ball at the keeper's feet not. Scratch frames deleted; none committed.
+- NOT done: the retrain. Labels made this way change nothing until `~/Football-Ball-Model`
+  reads confirmed frames from `label-sets/*/labels.json` and a new ball model is trained,
+  checked and pinned on both Macs. That waits for the owner's labels.
+- Tests first, seen failing: worker 11, gateway 18, app 19. No existing test edited.
+- Checks: worker 655 passed, ruff, format, project checks; gateway 632 passed, ruff, format,
+  mypy; frontend 1,517 passed (244 files), typecheck, build; backend untouched, 948 passed on
+  SQLite, ruff, format and mypy clean. The Postgres run and alembic check were NOT run (no
+  backend change; nothing serves 55432).
+- Worker main e5214ca live on both Macs about 14:43 UTC: coordinator checkout and restart,
+  MacBook `src` backed up as `src.bde5de7` and three files copied; code digest 332dbb73... on
+  both, local and remote ready; nothing was queued or running. The first copy to the MacBook
+  failed on a quoting slip, so for about a minute the mini had the new code and the MacBook the
+  old (remote not ready in that window; no job ran). Rollback: coordinator back to bde5de7,
+  MacBook files from `src.bde5de7`.
+- Gateway main de764ad live 14:47 UTC as `fm-gateway-gateway:ball-frames-de764ad`,
+  override `~/fm-archive-gateway/images-ball-frames.yaml`, same compose files, env and mounts
+  (compared before and after); only the gateway container changed; public page answers; the new
+  route is listed and refuses anonymous callers. Rollback: `images-ball-chains.yaml`.
+- App release: see the line added below when done.
+
 ## The match ball on Hudl footage: chains through a low sun, travel in the picture's scale, spares by the goal: LIVE (3 December 2026)
 
 Full account: [spec 960](todo/football-memories/960-hudl-ball-chains.md) (owner decision 028,

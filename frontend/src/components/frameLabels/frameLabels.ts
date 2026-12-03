@@ -6,12 +6,20 @@ export type Kind = "person" | "ball";
 export type Box = { kind: Kind; box: number[] };
 export type Proposal = Box & { score: number };
 export type Frame = { index: number; time_s: number; image: string; reasons: string[]; proposals: Proposal[] };
-export type LabelSet = { id: string; match_title: string; source_sha256: string; width: number; height: number; frames: Frame[]; presort?: Record<string, Presort> };
+export type LabelSet = { id: string; match_title: string; source_sha256: string; width: number; height: number; frames: Frame[]; presort?: Record<string, Presort>; /** what the set asks to be boxed (spec 970: balls only); absent means both */ kinds?: Kind[] | null };
 /** The assistant's pre-sort of a frame: never a label; it only decides which proposals start ticked. */
 export type Presort = { ball: "visible" | "hidden" | "unsure"; note?: string; balls?: number[]; not_balls?: number[]; unsure?: number[] };
 export type FrameLabel = { status: "confirmed" | "skipped"; boxes: Box[] };
 export type Labels = { revision: number; source_sha256: string; frames: Record<string, FrameLabel> };
-export type SetSummary = { id: string; match_title: string; frames: number; confirmed: number; revision: number };
+export type SetSummary = { id: string; match_title: string; frames: number; confirmed: number; revision: number; kinds?: Kind[] | null; created_at?: string | null };
+
+const BOTH: Kind[] = ["ball", "person"];
+/** The kinds a set asks to be boxed. A set of frames at moments the Lab had no ball (spec 970) asks for balls only. */
+export function kindsOf(set: { kinds?: Kind[] | null }): Kind[] {
+  const kinds = BOTH.filter(k => set.kinds?.includes(k));
+  return kinds.length ? kinds : BOTH;
+}
+export const ballsOnly = (set: { kinds?: Kind[] | null }) => kindsOf(set).length === 1 && kindsOf(set)[0] === "ball";
 
 const START = { person: 0.4, ball: 0.4 };
 
