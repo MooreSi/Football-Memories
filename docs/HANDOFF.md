@@ -1,4 +1,4 @@
-## Mark missed balls: frames where the Lab found no ball, for the owner to box (3 December 2026)
+## Mark missed balls: frames where the Lab found no ball, for the owner to box: LIVE (3 December 2026)
 
 Full account: [spec 970](todo/football-memories/970-mark-missed-balls.md). Owner: "Yes, build it"
 (a way to mark balls the detector missed, so the low-sun gap left by spec 960 can be trained
@@ -34,7 +34,13 @@ out). Worker, gateway and app.
   override `~/fm-archive-gateway/images-ball-frames.yaml`, same compose files, env and mounts
   (compared before and after); only the gateway container changed; public page answers; the new
   route is listed and refuses anonymous callers. Rollback: `images-ball-chains.yaml`.
-- App release: see the line added below when done.
+- App release: main df41891, CI green, built as `latest` 14:51 UTC (update check requested
+  through `updates/requests/check`). Admin library moved with `_move` 14:52 UTC: web, backend
+  and capture on df41891, nothing else changed, backend health 200, the served bundle holds
+  "Mark missed balls". Capture was idle first. Families update themselves. The local 8765 build
+  was not rebuilt.
+- For the owner: Video Lab, a finished run, "Mark missed balls", "Cut 60 frames to label",
+  then "Label these frames" when it says "Frames ready".
 
 ## The match ball on Hudl footage: chains through a low sun, travel in the picture's scale, spares by the goal: LIVE (3 December 2026)
 

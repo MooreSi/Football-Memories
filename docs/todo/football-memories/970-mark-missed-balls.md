@@ -100,4 +100,4 @@ None needed: nothing here talks to Hudl.
   worker root; scratch frames deleted; no footage, frame or screenshot committed
 - [x] worker e5214ca live on both Macs (code digests equal, local and remote ready); gateway
   de764ad live as `fm-gateway-gateway:ball-frames-de764ad` (only that container changed)
-- [ ] app on main and on the admin library: see docs/HANDOFF.md
+- [x] app main df41891 live on the admin library (web, backend, capture; families self-update)
