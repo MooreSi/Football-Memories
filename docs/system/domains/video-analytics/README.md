@@ -990,3 +990,31 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Checking a pitch change on a real run without the browser: draw `outlineAt` on frames across
   the whole clip and look at them full size. A 480 px crop of the Lab page hides errors of 20 px.
 
+
+## Registered poses that rock: the pitch carried by the measured motion (spec 990, 3 December 2026)
+
+- On some Hudl runs the atlas registration (`frame_to_world`) disagrees with the measured
+  frame-to-frame motion from one sample to the next. `registrationSteady` (`panorama.ts`)
+  measures it: the share of steps between consecutive registered samples, within a shot, more
+  than 8 px of 1920 off the measured step. Veo runs and Wolves 1e923280: 0%. Stoke 5097091d:
+  31%. Sheffield Wednesday 5e5ebc6e: 55%. Over 5% (with at least 20 steps judged) is unsteady.
+- On an unsteady run `labCamera` draws the accepted atlas outline, its halfway line and the
+  automatic proposal through `motionPoses` and sets `camera.unsteady`; the page then tells the
+  owner to set the pitch on the video. Corner marks keep the registered poses (an existing test
+  holds them to it). Steady runs are untouched.
+- Gotcha: through the rocking poses `pitchSource` found no placement at all on Stoke, so the 2D
+  pitch and every pitch analytics tag were missing (0 tags; 80 carried, F1 0.29 against Hudl).
+  A run with an outline and no analytics is worth checking for this.
+- Gotcha: the Stoke atlas image is mis-stitched. Do not spend time re-registering frames in the
+  app: SIFT between frames more than about 1 s apart found 0 inliers, and ECC on line maps and
+  on grey frames diverged. An outline accepted on such an atlas cannot sit on the paint through
+  any pose; the line editor is the fix.
+- The carried motion drifts slowly: about 75 px of 1920 over 14 s and 225 px over 100 s on Stoke.
+  Registered poses are worse there. Saving lines at more moments corrects it (marks blend by time).
+- The line editor works on the full-size picture: no browser controls (its own step buttons
+  instead), no call pills, the layer edge to edge so a dot lands under the pointer, and only dots
+  inside the picture (`IN_PICTURE`; `REACH` stays 0.15 for how far off a dropped dot is kept).
+- Measuring whether an outline holds: `boundaryAt`/`halfwayAt` per sample, push the previous
+  sample's points through the measured step and compare with the next sample's (the scratch
+  check behind the numbers in spec 990). In a hidden Browser pane the page's animation frames do
+  not run; seek with `seeked` and read the SVG, or show the pane.

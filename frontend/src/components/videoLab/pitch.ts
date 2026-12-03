@@ -32,8 +32,11 @@ function apply(m: Matrix, [x, y]: [number, number]): [number, number] {
  * `atlas`: this source has registered atlas poses, so marks are only ever read through them.
  * `poses`: those registered poses (bridged across unsolved stretches), for the pitch line editor.
  * `plan` (app spec 910, a whole-pitch Veo run): Veo's own calibration as world ray -> normalised pitch
- * (near-left 0,0; far-right 1,1). It places the pitch exactly until your marks or confirmed corners do. */
-export type Camera = { panorama?:BoundPanorama; proposal?:BoundPanorama; markers?:MarkerModel; atlas?:boolean; poses?:Panorama; plan?:Matrix; times: number[]; segment: number[]; total: Matrix[]; inverse: Matrix[] };
+ * (near-left 0,0; far-right 1,1). It places the pitch exactly until your marks or confirmed corners do.
+ * `unsteady`: the registered poses rock against the camera's measured motion (registrationSteady), so the
+ * outline set on the atlas and the proposal are carried by the motion instead, and only a pitch set on
+ * the video can put them on the painted lines. */
+export type Camera = { panorama?:BoundPanorama; proposal?:BoundPanorama; markers?:MarkerModel; atlas?:boolean; poses?:Panorama; plan?:Matrix; unsteady?:boolean; times: number[]; segment: number[]; total: Matrix[]; inverse: Matrix[] };
 
 export function buildCamera(motion: CameraMotion): Camera {
   const identity = [1, 0, 0, 0, 1, 0, 0, 0, 1];

@@ -89,6 +89,39 @@ export function motionPoses(data:Panorama,camera:Camera):Panorama|null {
  return {...data,frame_to_panorama:carry(data.frame_to_panorama)!,...(data.frame_to_world?{frame_to_world:carry(data.frame_to_world)}:{})};
 }
 
+/** How far a registered step may land from the measured one, as a share of the picture's width (8 px of 1920). */
+const STEP_SLIP=8/1920;
+/** The share of registered steps that may slip that far before the registration is not trusted, and the
+ * fewest steps that can tell (a real run has 600 to 1,100; with a handful, one bad step is a large share). */
+const SLIPPING_SHARE=.05,FEWEST_STEPS=20;
+const PROBES:[number,number][]=[[.25,.4],[.75,.4],[.75,.85],[.25,.85],[.5,.6]];
+
+/**
+ * Do the registered poses move as the camera measurably moves? Each step between two registered
+ * samples of one shot is compared with the frame-to-frame motion measured from the picture: where a
+ * point of the picture lands one sample on. On Veo's follow-cam and some Hudl footage no step is off
+ * by more than 2 px of 1920. On other Hudl footage the registration rocks against the motion
+ * (261108 U11 v Stoke: 31% of steps more than 8 px off, a tenth more than 85 px; 261129 Sheffield
+ * Wednesday: 55%), and anything drawn through it jumps as the camera moves. True when it cannot tell
+ * (no motion on the registration's sample times, fewer than 20 steps between registered samples).
+ */
+export function registrationSteady(data:Panorama,camera:Camera):boolean {
+ const n=data.times.length,solved=data.projection?data.frame_to_world:data.frame_to_panorama;
+ if(!solved || solved.length!==n || camera.times.length!==n || !data.times.every((t,i)=>Math.abs(t-camera.times[i])<=1e-3)) return true;
+ const mul=(a:number[],b:number[])=>[0,1,2].flatMap(r=>[0,1,2].map(c=>a[r*3]*b[c]+a[r*3+1]*b[3+c]+a[r*3+2]*b[6+c]));
+ const at=(m:number[],[x,y]:[number,number])=>{const w=m[6]*x+m[7]*y+m[8];return [(m[0]*x+m[1]*y+m[2])/w,(m[3]*x+m[4]*y+m[5])/w];};
+ let steps=0,slips=0;
+ for(let i=0;i+1<n;i++){
+  const a=solved[i],b=solved[i+1];
+  if(!a || !b || camera.segment[i]!==camera.segment[i+1]) continue;
+  const registered=mul(inverse(b),a),measured=mul(camera.total[i+1],camera.inverse[i]);
+  const off=Math.max(...PROBES.map(p=>{const q=at(registered,p),s=at(measured,p);return Math.hypot(q[0]-s[0],(q[1]-s[1])*9/16);}));
+  steps++;
+  if(!(off<=STEP_SLIP)) slips++;
+ }
+ return steps<FEWEST_STEPS || slips/steps<=SLIPPING_SHARE;
+}
+
 /** A registered image-to-panorama pose; never interpolate through a cut or unknown view. */
 export function panoramaMatrixAt(data:Panorama,at:number):number[]|null {
  if(!data.times.length || at<data.times[0] || at>data.times[data.times.length-1]+0.25) return null;

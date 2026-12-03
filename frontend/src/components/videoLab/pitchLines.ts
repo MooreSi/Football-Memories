@@ -48,8 +48,11 @@ export type LineDot = { image: Point; plan: Plan };
 export type LineView = { line: LineName; path: Point[]; dots: LineDot[]; anchor: Plan };
 export type LineDrag = { line: LineName; index: number; dots: Plan[]; to: Plan };
 
-/** How far outside the picture a dot may sit: the editor shrinks the video to leave this margin. */
+/** How far outside the picture a dot you dropped is still kept as yours. */
 export const REACH = 0.15;
+/** What the editor shows (owner, 3 December 2026): the picture at full size and only what lies in it.
+ * A dot you dropped that the camera then carries off the picture still lays its line. */
+export const IN_PICTURE = 0;
 const SAMPLES = 160;
 const FILL = /^Pitch fit \d+$/;
 const dot3 = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

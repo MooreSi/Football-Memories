@@ -1,5 +1,5 @@
 import type { Appearance, Assignment, Assignments, Observation, Review } from "./labTypes";
-import { bindPanorama, bridgePoses, motionPoses, pitchProposal, type Panorama } from "./panorama";
+import { bindPanorama, bridgePoses, motionPoses, pitchProposal, registrationSteady, type Panorama } from "./panorama";
 import { buildCamera, insidePitch, offPitchTracks, outlineAt, stabilise, standingOnPitch, type Camera, type CameraMotion, type Corners } from "./pitch";
 import { boundaryAt, type Boundary } from "./boundary";
 import { buildMarkers } from "./pitchMarkers";
@@ -35,7 +35,12 @@ export function labCamera(motion: CameraMotion | undefined, panorama: Panorama |
   // with no line mark keep the registered poses they were placed and accepted through.
   const carried = (atlas && panorama && motionPoses(panorama, base)) || undefined, marks = review?.pitch_keyframes ?? [];
   const markers = atlas ? buildMarkers(carried && marks.some(isLineMark) ? carried : poses, marks) : null;
-  return { ...base, panorama: bindPanorama(poses, review?.pitch_panorama, sourceSha), proposal: pitchProposal(poses, sourceSha), ...(atlas ? { atlas, poses: carried ?? poses } : {}), ...(markers ? { markers } : {}) };
+  // Where the registered poses rock against the measured motion (some Hudl footage), the outline set on
+  // the atlas, its halfway line and the automatic proposal are carried by the motion too: drawn through
+  // the registered poses they jump as the camera moves (261108 U11 v Stoke: up to 364 px between samples
+  // 0.2 s apart). They are then as right as the shot's anchor pose; a pitch set on the video corrects them.
+  const unsteady = !!(carried && poses && !registrationSteady(panorama!, base)), drawn = unsteady ? carried : poses;
+  return { ...base, panorama: bindPanorama(drawn, review?.pitch_panorama, sourceSha), proposal: pitchProposal(drawn, sourceSha), ...(atlas ? { atlas, poses: carried ?? poses } : {}), ...(markers ? { markers } : {}), ...(unsteady ? { unsteady } : {}) };
 }
 
 /** The marks that place the pitch. On an atlas run they act only through the atlas; when it can use

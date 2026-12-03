@@ -52,5 +52,19 @@ export function slippedAtlas(until: number, turn = 0.06, missing: number[] = [])
   const ry = [Math.cos(turn), 0, Math.sin(turn), 0, 1, 0, -Math.sin(turn), 0, Math.cos(turn)], base = atlas(missing);
   return { ...base, frame_to_world: base.frame_to_world!.map((m, i) => (m && TIMES[i] > until ? mul(ry, m) : m)) };
 }
+/** An atlas whose registered poses rock from one sample to the next, as on some Hudl footage (261108
+ * U11 v Stoke: a third of the steps 8 to 85 pixels of 1920 off the camera's measured motion): every odd
+ * sample's pose is rolled about the line of sight, so its picture's x axis is no longer level. The even
+ * samples are right (the middle one among them when the count is odd and its middle index even). */
+export function rockingAtlas(roll = 0.08, base: Panorama = atlas()): Panorama {
+  return { ...base, frame_to_world: base.frame_to_world!.map((m, i) => {
+    if (!m || i % 2 === 0) return m;
+    const a = i % 4 === 1 ? roll : -roll, c = Math.cos(a), s = Math.sin(a);
+    // A turn about the direction the camera looks (its picture centre's ray).
+    const k = [m[2] + m[0] * 0.5 + m[1] * 0.5, m[5] + m[3] * 0.5 + m[4] * 0.5, m[8] + m[6] * 0.5 + m[7] * 0.5], n = Math.hypot(...k), [x, y, z] = k.map(v => v / n);
+    const turn = [c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s, y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s, z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)];
+    return mul(turn, m);
+  }) };
+}
 /** The true world ray -> normalised pitch map: u Y = X/6 + Y/2, v Y = Z/4 - Y/2. */
 export const M_TRUE = [1 / 6, 0.5, 0, 0, -0.5, 0.25, 0, 1, 0];

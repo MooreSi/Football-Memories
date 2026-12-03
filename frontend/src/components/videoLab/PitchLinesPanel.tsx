@@ -3,30 +3,39 @@ import { Button } from "../ui/Button";
 import type { Review } from "./labTypes";
 import { panoramaMatrixAt } from "./panorama";
 import type { Camera } from "./pitch";
-import { bringIntoView, LINE_LABEL, lineGround, lineMark, linesInView, openState, posesOf, resolveLineMarks, viewRect, type EditState, type Ground, type LineName } from "./pitchLines";
+import { bringIntoView, IN_PICTURE, LINE_LABEL, lineGround, lineMark, linesInView, openState, posesOf, resolveLineMarks, viewRect, type EditState, type Ground, type LineName } from "./pitchLines";
 
 type Change = (change: (review: Review) => Review) => void;
 export type PitchLines = {
   /** The level ground the lines live on; null when the run cannot offer the editor. */
   ground: Ground | null; state: EditState | null; setState: (next: EditState) => void; pose: number[] | null;
   missing: LineName[]; canSave: boolean; problem: string;
+  /** The playhead, and a step of the video by some seconds (kept within the clip's camera samples). */
+  at: number; step: (seconds: number) => void;
   start: () => void; save: () => void; cancel: () => void; restart: () => void; bring: (line: LineName) => void;
 };
 
 /** The pitch line editor's state for one run (pitchLines.ts): opens on the paused frame from the pitch
  * as drawn there, and saves the lines as a pitch mark at that moment. `enabled` is false on runs whose
  * pitch is not placed through atlas poses (a whole-pitch Veo run has Veo's own calibration tools). */
-export function usePitchLines({ camera, enabled, video, at, review, update, onOpen }: { camera: Camera | undefined; enabled: boolean; video: RefObject<HTMLVideoElement | null>; at: number; review: Review | null | undefined; update: Change; onOpen?: () => void }): PitchLines {
+export function usePitchLines({ camera, enabled, video, at, review, update, onOpen, onSeek }: { camera: Camera | undefined; enabled: boolean; video: RefObject<HTMLVideoElement | null>; at: number; review: Review | null | undefined; update: Change; onOpen?: () => void; onSeek?: (time: number) => void }): PitchLines {
   const data = enabled ? posesOf(camera) : undefined;
   const ground = useMemo(() => lineGround(data), [data]);
   const [state, setState] = useState<EditState | null>(null);
   const [problem, setProblem] = useState("");
   const pose = useMemo(() => (ground && state ? panoramaMatrixAt(ground.data, at) : null), [ground, state, at]);
-  const view = useMemo(() => (ground && state && pose ? linesInView(ground, pose, state) : []), [ground, state, pose]);
+  const view = useMemo(() => (ground && state && pose ? linesInView(ground, pose, state, IN_PICTURE) : []), [ground, state, pose]);
   const now = () => Math.round((video.current?.currentTime ?? at) * 1000) / 1000;
   const fresh = (rect: EditState["rect"] | null): EditState | null => (rect ? { rect, touched: [], dots: {} } : null);
   return {
-    ground, state, setState, pose, problem,
+    ground, state, setState, pose, problem, at,
+    // The playhead moves at once, not only when the video says it has seeked.
+    step: seconds => {
+      const v = video.current, end = ground?.data.times[ground.data.times.length - 1] ?? 0;
+      if (!v) return;
+      const time = Math.round(Math.min(end, Math.max(0, (v.currentTime || 0) + seconds)) * 1000) / 1000;
+      v.pause(); v.currentTime = time; onSeek?.(time);
+    },
     missing: view.filter(l => !l.dots.length).map(l => l.line),
     canSave: !!(ground && state && pose && lineMark(ground, at, state)),
     start: () => {
@@ -51,13 +60,21 @@ export function usePitchLines({ camera, enabled, video, at, review, update, onOp
   };
 }
 
-/** Under the video while the pitch lines are being edited: what to do, what is out of view, save and cancel. */
+const STEPS: [number, string][] = [[-2, "Back 2 s"], [-0.2, "Back 0.2 s"], [0.2, "Forward 0.2 s"], [2, "Forward 2 s"]];
+const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+
+/** Under the video while the pitch lines are being edited: the time, what to do, what is out of view, save and cancel. */
 export function PitchLinesPanel({ lines }: { lines: PitchLines }) {
   const { state } = lines;
   if (!state) return lines.problem ? <p role="status" className="panel p-3 text-sm text-warn">{lines.problem}</p> : null;
   return <section className="panel space-y-2 p-3" aria-label="Edit pitch on video">
     <h2 className="font-semibold">Edit pitch on video</h2>
-    <p className="text-sm text-fg-muted">Each line has two dots: drag them onto the painted line. A line you have placed stays exactly where you put it, and the lines you have not placed turn to follow. Place every line you can see: both touchlines and two of the goal lines and halfway line fix the pitch outright. The halfway line stays midway between the goal lines, so placing two of those three places the third. Play or scrub to check the lines hold as the camera moves, then save. If they drift somewhere else in the clip, open the editor there, move only what is off and save again. Arrow keys nudge a dot.</p>
+    <div role="group" aria-label="Step the video" className="flex flex-wrap items-center gap-1 text-sm">
+      {STEPS.map(([s, label]) => s < 0 && <Button key={label} aria-label={label} onClick={() => lines.step(s)}>{s} s</Button>)}
+      <span className="min-w-16 text-center tabular-nums">{clock(lines.at)}</span>
+      {STEPS.map(([s, label]) => s > 0 && <Button key={label} aria-label={label} onClick={() => lines.step(s)}>+{s} s</Button>)}
+    </div>
+    <p className="text-sm text-fg-muted">Each line has two dots: drag them onto the painted line. A line you have placed stays exactly where you put it, and the lines you have not placed turn to follow. Place every line you can see: both touchlines and two of the goal lines and halfway line fix the pitch outright. The halfway line stays midway between the goal lines, so placing two of those three places the third. Step or play the video to check the lines hold as the camera moves, then save. If they drift somewhere else in the clip, open the editor there, move only what is off and save again. Arrow keys nudge a dot.</p>
     {!lines.pose && <p role="status" className="text-sm text-warn">The camera's position is not solved at this moment, so the lines cannot be drawn here. Move a few seconds.</p>}
     {state.touched.length > 0 && <p className="text-xs text-fg-muted">Placed: {state.touched.map(l => LINE_LABEL[l]).join(", ")}. Lines you have not placed keep their place, or take it from another moment where you placed them.</p>}
     {lines.pose && lines.missing.length > 0 && <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted"><span>Not in this view:</span>

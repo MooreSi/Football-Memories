@@ -1,3 +1,32 @@
+## The pitch holds as the camera moves; the line editor at full size (3 December 2026)
+
+Full account: [spec 990](todo/football-memories/990-pitch-holds-on-hudl-runs.md). Owner, on
+261108 U11 v Stoke 5097091d: the outline jumps as the camera moves, and editing the pitch on the
+video shrinks the picture and the lines do not sit on the pitch. App only (frontend); no worker,
+gateway or backend change. Built in the worktree `.claude/worktrees/pitch-lock` (branch
+`claude/pitch-lock`).
+- Cause of the jumping: the accepted atlas outline was drawn through each sample's registered
+  pose, and on Stoke (31% of steps) and Sheffield 5e5ebc6e (55%) those poses rock against the
+  measured motion. `registrationSteady` detects it; on such a run the outline, halfway line and
+  proposal ride the motion-carried poses (`camera.unsteady`). Halfway line against the camera
+  step, p90 / max px of 1920: Stoke 63 / 364 -> 0 / 0, Sheffield 32 / 144 -> 0 / 0. Steady runs
+  byte-identical (Wolves 1e923280, Veo 21543618).
+- Stoke had no pitch placement for the pitch reader before (0 analytics tags); now 80 (F1 0.29
+  against Hudl's tags, possession agreement 0.71). Sheffield 86 -> 69 tags, not scored (its
+  Hudl tags are not cached on this Mac).
+- Editor: full-size picture, no browser controls (own step buttons), no call pills, dots only
+  inside the picture, a dot lands under the pointer. Opens on the drawn pitch on unsteady runs.
+  An unsteady run with no line mark shows a note saying to set the pitch on the video.
+- Not fixable app-side: the Stoke atlas is mis-stitched, so the owner's accepted atlas outline
+  cannot sit on the paint (the halfway line sits about a fifth of the picture left of the
+  centre circle); the owner sets the lines on the video. The carried motion drifts about 3 px
+  of 1920 a second; save lines again where it drifts. A worker camera path locked to the
+  painted lines is the follow-up.
+- Checked on Stoke through the read-only harness (nothing saved, no screenshot kept). Tests
+  first, seen failing: 19 across three new files; no existing test edited.
+- Checks: frontend 1,595 passed (253 files), typecheck, build; backend untouched, 948 passed on
+  SQLite and 948 on Postgres 17 (throwaway container), alembic no drift, ruff, format, mypy clean.
+
 ## The app's analytics on the video: a live call, the club's tag with it, broadcast graphics: LIVE (3 December 2026)
 
 Full account: [spec 980](todo/football-memories/980-live-analytics-on-the-video.md). Owner asked

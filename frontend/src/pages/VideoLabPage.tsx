@@ -30,6 +30,7 @@ import { EXTRA_POINTS, fitLandmarks, fixesPitch, inverse, project, PITCH_CORNERS
 import { PitchPanel } from "../components/videoLab/PitchPanel";
 import { MissedBallPanel } from "../components/videoLab/MissedBallPanel";
 import { PitchLinesPanel, usePitchLines } from "../components/videoLab/PitchLinesPanel";
+import { isLineMark } from "../components/videoLab/pitchLines";
 import { DEFAULT_CORNERS, landmarksToSave, markingStart } from "../components/videoLab/markingStart";
 import { PitchMap } from "../components/videoLab/PitchMap";
 import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
@@ -261,7 +262,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
     return () => window.removeEventListener("keydown", key);
   }, [visible, cursor, current, playAt, update]);
   // The pitch as five lines dragged on the paused video (pitchLines.ts); saved as a pitch mark at that moment.
-  const lines = usePitchLines({ camera, enabled: tools && !wholePitch, video, at, review, update, onOpen: () => { setMarking(null); setBoundaryEditing(null); } });
+  const lines = usePitchLines({ camera, enabled: tools && !wholePitch, video, at, review, update, onOpen: () => { setMarking(null); setBoundaryEditing(null); }, onSeek: setAt });
   const summary = job.summary;
   // Pre-analysis: does the outline in use hold the players? Judged on the level ground, never by atlas rows.
   const atlasData = atlas && pitchData?.source_sha256 === summary?.source_sha256 ? pitchData : undefined;
@@ -270,6 +271,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const play = useMemo(() => atlasData && assignments.data ? playShare(atlasData, acceptedPoints ?? atlasData.suggested_boundary, assignments.data.observations) : null, [atlasData, assignments.data, acceptedPoints]);
   // The clean sample sits under the clickable overlay; annotated.mp4 has boxes burned in.
   const clip = has("sample.mp4") ? "sample.mp4" : has("annotated.mp4") ? "annotated.mp4" : null;
+  const canEditLines = !!(lines.ground && review && videoView === "follow" && clip && !lines.state);
   // The analysed video export paints the same frame as the player, with its current toggles.
   const overlayIndex = useMemo(() => indexObservations(mergeDense(assignments.data?.observations ?? [], peopleDense)), [assignments.data, peopleDense]);
   const frameAt = (time: number) => overlayAt({ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080, index: overlayIndex, teams, teamAt: timeline.at, selected: null,
@@ -290,6 +292,11 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
           ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><LabVideo src={`${BASE}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState } : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
         <PitchLinesPanel lines={lines} />
+        {/* A run whose registered camera poses rock against its measured motion (registrationSteady): an
+            outline set on the whole-pitch picture cannot sit on the paint, so say where to set the pitch. */}
+        {camera?.unsteady && canEditLines && !(review?.pitch_keyframes ?? []).some(isLineMark) && <p role="status" className="panel flex flex-wrap items-center gap-2 p-3 text-sm">
+          <span>The camera's position in this video could not be fitted to the whole-pitch picture, so a pitch set there will not sit on the painted lines. Set the pitch on the video instead: pause where the lines are clear, drag them onto the paint and save. If it drifts later in the clip, save it again there.</span>
+          <Button onClick={lines.start}>Edit pitch on video</Button></p>}
         <div className="panel flex flex-wrap items-center gap-2 p-2" aria-label="Moment playback">
           <Button aria-label="Previous moment" disabled={!visible.length} onClick={() => playAt(Math.max(0, (cursor ?? 1) - 1))}><ChevronLeft size={16} aria-hidden />Previous</Button>
           <Button aria-label={playing ? "Pause" : "Play"} onClick={() => { if (video.current?.paused) void video.current.play()?.catch(() => undefined); else video.current?.pause(); }}>{playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}</Button>
@@ -302,7 +309,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
           {ball.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showBall} onChange={e => setShowBall(e.target.checked)} />Show ball</label>}
           {ball.length > 0 && has("sample.mp4") && <Button aria-pressed={missed} onClick={() => setMissed(open => !open)} title="Cut frames at moments the lab found no ball, to draw the ball on them for the detector">Mark missed balls</Button>}
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm" title="Include spectators and people on other pitches"><input type="checkbox" checked={everyone} onChange={e => setEveryone(e.target.checked)} />Show everyone</label>}
-          {lines.ground && review && videoView === "follow" && clip && !lines.state && <Button onClick={lines.start} title="Drag the touchlines, goal lines and halfway line onto the painted lines on the paused frame">Edit pitch on video</Button>}
+          {canEditLines && <Button onClick={lines.start} title="Drag the touchlines, goal lines and halfway line onto the painted lines on the paused frame">Edit pitch on video</Button>}
         </div>
         {missed && <MissedBallPanel jobId={job.id} ball={ball} onClose={() => setMissed(false)} />}
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
