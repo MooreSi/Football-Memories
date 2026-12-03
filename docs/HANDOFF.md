@@ -183,7 +183,8 @@ Worktree `.claude/worktrees/pitch-lock`, branch `claude/pitch-lock`. LIVE on adm
 - Stoke: right goal line at 104 s about 150 -> 35 px of 1920 off the paint; keeper tracks 333,
   349, 424 back on the pitch as our goalkeeper (the outline had hidden them). Still off in both
   old and new: far touchline 95 to 180 s and halfway at 148 s (marks far apart or off the paint);
-  the owner fixes those by opening the editor there.
+  the owner fixes those by opening the editor there. The camera is not the cause up to 148 s
+  (spec 1010): the far-touchline dots saved at 116.2 s sit 30 to 43 px of 1920 below the paint.
 - Worker spec 1010 (another session) is adding `locked_steps` to camera_motion.json for the
   chain's drift; `buildCamera` in `pitch.ts` is that session's, not touched here.
 

@@ -83,6 +83,11 @@ None needed.
 - Still off in both, because the marks there are far apart or off the paint: the far touchline
   from 95 to 180 s and the halfway line at 148 s (about 50 px of 1920); the halfway dots saved at
   87.4 s sit about 30 px left of the paint. The owner fixes these by opening the editor there.
+- Not the camera (spec 1010's numbers: the measured path from 87.4 s to 95 to 148 s is within a
+  few px). The far touchline from 87.4 s, carried to 116.2 s, lands on the painted far touchline.
+  The far-touchline dots saved at 116.2 s sit 30 to 43 px of 1920 below it, on grass, and from
+  there on the far line is that placement. Past 165 s the measured path drifts (median about
+  9 to 19 px), and the locked path removes most of it once the run's camera stage is rebuilt.
 - Keeper: tracks 333, 349 and 424 now on the pitch, our goalkeeper by kit, ring shown (and 30
   more rows of track 225). Whole run, old build against new (`export-lab-decisions`, same
   review): 16,502 rows, shown 10,684 -> 11,002; hidden -> our goalkeeper 97, -> opponent 98,
