@@ -32,8 +32,8 @@ another session was working in the main checkout.
   backend and capture on 863bd90, nothing else changed (47 containers compared before and
   after), backend health 200, the served `VideoLabPage` bundle holds "Analytics graphics".
   Capture was idle first. Families update themselves. The local 8765 build was not rebuilt.
-- The main checkout was left as it was (another session's uncommitted `.claude/launch.json`);
-  it is behind origin/main by this work until someone pulls there.
+- The main checkout was fast-forwarded to origin/main afterwards; another session's
+  uncommitted `.claude/launch.json` entry there was left untouched.
 - For the owner: Video Lab, any finished run with analytics: the pill is top right of the
   video, the Hudl or Veo pill under it, "Analytics graphics" beside "Play through the list".
 
