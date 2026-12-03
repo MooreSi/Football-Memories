@@ -30,6 +30,11 @@ option 2, "Yes, lift the pause"). Worker and app.
   run and alembic check were NOT run (no backend change; nothing serves 55432).
 - Scratch only, deleted: saved searches, frames and sheets, and the cached Hudl tag copy
   (children's names). `.claude/launch.json` still holds another session's entry: not mine.
+- Release: app main 5412907, CI green, built as `latest` 14:18 UTC (an update check was
+  requested through `updates/requests/check`; the updater otherwise looks hourly). Admin library
+  moved with `_move` about 14:21 UTC: web, backend and capture on 5412907, nothing else changed,
+  backend health 200, the served Video Lab bundle holds the zoom reading. Capture was idle
+  first. Families update themselves. The local 8765 build was not rebuilt.
 
 ## Hudl runs in the Video Lab: pitch lines on the video, Hudl's tags beside the app's: LIVE (3 December 2026, 11:56)
 
