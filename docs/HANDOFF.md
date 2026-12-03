@@ -2,6 +2,9 @@
 
 Full account: [spec 900](todo/football-memories/900-match-moments.md), "Kits: a pair in a loud
 colour". Worker only (repo Football-Video-Analytics, main 761eba0); the model is still v9.
+- PAUSED by the owner, 3 December 08:45 ("stop for the moment let me run the app and the video
+  analytics"): start no training, fold or batch job on either Mac until they say so. Nothing of
+  this work is running; the queue is idle (13 complete) and the worker is ready on both Macs.
 - Why: half the wrong teams on unseen clips sit in three matches. In one, NL v Sutton United
   Pumas, the cause was plain: through the second half two people in red-orange stayed on the
   pitch, the kit split gave them a kit of their own, and both teams fell in the other kit.
