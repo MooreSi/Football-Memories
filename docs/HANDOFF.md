@@ -1,3 +1,21 @@
+## Ball trials: a motion ball model, zoomed panorama tiles: IN PROGRESS (3 December 2026)
+
+Full account: [spec 1000](todo/football-memories/1000-ball-trials.md). Owner asked whether outside
+tools (SAHI, TrackNet, BoT-SORT, SigLIP, pitch keypoints, kloppy) would help; the two ball trials
+were ranked first and the owner said "Yes, start them". Scratch only: nothing in any repo or on
+the live worker has changed. Scripts `~/Football-Ball-Model/tools/t990_*` (named before the spec
+number moved to 1000), data and runs on the MacBook under `~/fm-eval/t990/`.
+- Trial 2 (2x zoomed tiles on the Veo panorama): NOT kept. Veo's panorama is 2048 px a lens, so
+  the detector already sees it at 0.94x; tiles raised follow-cam balls found in the panorama
+  71.3% -> 76.0% for 0.73 s more a frame. Gate was a quarter more.
+- Trial 1 (YOLO11m fine-tuned from ball-v2 on motion stacks: grey t-2, t, t+2 with the camera
+  removed by the flow homography; labels by hindsight from ball chains; a colour control on the
+  same crops): mining 26 Veo windows + Hudl Sheffield on the MacBook (`run_t1.sh` then trains
+  motion-v1 and colour-v1). Held-out frames' stacks are built (`eval/*/stack`). Baseline gate
+  82 found / 59 false on RCW + Stoke + Wolves before 118 s.
+- TO FINISH: score both models with `t990_eval.py` and `t990_t1_score.py`, label unlabelled
+  hits blind into `eval/*/labels-990.json`; wire in only if the gate passes.
+
 ## The pitch holds as the camera moves; the line editor at full size: LIVE (3 December 2026)
 
 Full account: [spec 990](todo/football-memories/990-pitch-holds-on-hudl-runs.md). Owner, on
