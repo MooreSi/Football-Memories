@@ -1044,6 +1044,11 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Gotcha (checking lines on frames): a top-hat paint mask scores lines poorly on this footage.
   Grass stripes, shirts and the next pitch's lines are all "paint", so a line 150 px off can score
   8 px. Draw old and new on full-size frames and look, as spec 990 said.
+- Gotcha (Stoke 5097091d): the match touchlines are rows of flat cone discs inside a larger
+  painted pitch; the far-left corner pole stands on the cone row. A painted line beside a cone row
+  is not the touchline. Marks that put one line on the paint and another on the cones disagree by
+  30 to 50 px of 1920, and no camera fix removes that. Ask which the match used before calling a
+  placement wrong.
 - What the model cannot fix: a gap of minutes between sightings of a line (the chain drifts
   about 225 px of 1920 over 100 s) and dots placed off the paint (Stoke's halfway at 87.4 s, about
   30 px). Both need a mark there; worker spec 1010 is on the drift.
