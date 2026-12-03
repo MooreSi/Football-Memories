@@ -910,6 +910,43 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   because the worker refuses a run that is itself a link), and the worker's
   `training_requests.process_one` is run on that root by hand.
 
+## The call on the video and its graphic (spec 980, 3 December 2026)
+
+- The per-team split already existed wherever people carry team labels: the pitch reader gives
+  a pass, chance, restart, entry and possession the team of the labelled player on the ball.
+  Measured: U11 v Sheffield Wednesday 5e5ebc6e 77 of 86 tags carry a team (the other 9 are out
+  of play and contested, which belong to neither side); NL v Boldmere 75 of 86. A run with no
+  team on anything is a run with no labels (or, for match moments, no kit taught), not a fault
+  in the tags. Match moments now also take their teams from the opponent's kit when it is the
+  only one taught (`ourKitIndex`).
+- Tags carry optional detail for drawing (`TagDetail` in `analyticsTags.ts`): receiver and
+  metres on a pass or cross, who is on the ball through a possession (`carriers`), ball speed
+  on a chance, zone and attacking direction on an entry. Ids, times, types and teams are
+  unchanged: `score-analytics-tags.mjs` gives byte-identical output before and after.
+- One call at a time (`liveCalls.ts`): tags overlap (a pass inside a possession, an entry as
+  the pass arrives), so the video shows the most telling one in force by a fixed rank. The
+  club's pill is chosen like for like: Hudl's event tags are 15 to 30 s clips with a lead-in,
+  and by rank alone one of them hides whose possession Hudl has for most of a match.
+- Gotcha: a zone drawn on the pitch must be sized and placed by what the camera sees, not in
+  metres at the zone's middle. On a touchline follow-cam the middle of a third is often off the
+  picture or a few metres from the lens, where a 6 m chevron is hundreds of pixels and
+  distorted. `zoneOf` (`analyticsGraphic.ts`) finds the visible part of the zone on a grid and
+  sizes chevrons by the on-screen length of a metre there.
+- The pitch-to-image map for drawing is recovered from `PitchSource.project` samples
+  (`pitchToImage`: a homography fitted with `fitLandmarks`, checked by reprojection, cut at the
+  camera plane). No second pitch model: the graphic uses the placement the tags were read with.
+- An arrow or ring is drawn from the boxes at the playhead, so it follows the players as the
+  camera moves; a player not in the picture gets no ring and the arrow is not drawn.
+- Gotcha: the whole-pitch view is about 3.6 wide to 1 high. Anything stacked over it in the
+  follow-cam's proportions hides half of it and sits on the video's controls. Its pills are a
+  bar above the picture and its strap is at the top (`LivePillBar`, `LiveStrap`). Seen only on
+  a real run; the unit tests had passed.
+- Checking a Hudl pill on real tags without the helper: the desktop helper caches a match's
+  detail at `data/.hudl-account/details/<sha256 of the match id>.json` (`moments`: `time_s`,
+  `duration_s`, `category`). Only matches opened on this Mac are there (3 December: Wolves
+  only). The helper's `/library` answers 403 to a request that is not the app's; leave it.
+  The copy holds children's names: read it in scratch and delete it.
+
 ## Hudl runs: pitch from placed lines, carried by frame-to-frame motion (spec 950, 3 December 2026)
 
 - A Hudl run takes the follow-cam route (atlas, one pose a frame, one painted-lines outline). It

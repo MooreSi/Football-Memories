@@ -20,7 +20,14 @@ export const ANALYTICS_TYPES = [
   "kick_off", "shot", "foul", "penalty",
 ] as const;
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
-export type AnalyticsTag = { id: string; type: AnalyticsType; team: Team | null; time_s: number; end_s: number; track_id: number | null; evidence: string };
+/** Spec 980: what a tag knows beyond its team, for drawing it on the video. All optional: a tag has
+ *  only what its kind can say (a pass its receiver and length, a possession who is on the ball as it
+ *  moves between team-mates, a chance the ball's speed, an entry its zone in pitch metres and the way
+ *  the team attacks along x). */
+export type Zone = { x0: number; x1: number; y0: number; y1: number };
+export type Carrier = { time_s: number; track_id: number };
+export type TagDetail = { to_track_id?: number; metres?: number; speed_ms?: number; carriers?: Carrier[]; zone?: Zone; attack?: 1 | -1 };
+export type AnalyticsTag = { id: string; type: AnalyticsType; team: Team | null; time_s: number; end_s: number; track_id: number | null; evidence: string } & TagDetail;
 export type TeamAt = (track: number, time: number) => Assignment | undefined;
 
 export const DEFAULT_PARAMS = {
@@ -158,8 +165,15 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [] }: 
   /** The team defending the goal at the x = 0 end. */
   const defendsLow: Team = dir > 0 ? "own" : "opponent";
   const tags: AnalyticsTag[] = [];
-  const add = (type: AnalyticsType, team: Team | null, time: number, end: number, track: number | null, evidence: string) =>
-    tags.push({ id: `analytics-${type}-${team ?? "none"}-${Math.round(time * 100)}`, type, team, time_s: round(time), end_s: round(Math.max(time, end)), track_id: track, evidence });
+  const add = (type: AnalyticsType, team: Team | null, time: number, end: number, track: number | null, evidence: string, detail?: TagDetail) =>
+    tags.push({ id: `analytics-${type}-${team ?? "none"}-${Math.round(time * 100)}`, type, team, time_s: round(time), end_s: round(Math.max(time, end)), track_id: track, evidence, ...detail });
+  /** Spec 980: where a team's thirds and the box it attacks lie on the pitch, and which way it attacks. */
+  const attacks = (team: Team): 1 | -1 => ((team === "own") === (dir > 0) ? 1 : -1);
+  const mm = (v: number) => Math.round(v * 1000) / 1000;
+  const band = (team: Team, f0: number, f1: number, y0 = 0, y1 = w): TagDetail =>
+    ({ zone: attacks(team) > 0 ? { x0: mm(f0 * l), x1: mm(f1 * l), y0: mm(y0), y1: mm(y1) } : { x0: mm((1 - f1) * l), x1: mm((1 - f0) * l), y0: mm(y0), y1: mm(y1) }, attack: attacks(team) });
+  const thirdZone = (team: Team, k: number) => band(team, k / 3, (k + 1) / 3);
+  const boxZone = (team: Team) => band(team, 1 - BOX_DEPTH, 1, w / 2 - (BOX_WIDTH * w) / 2, w / 2 + (BOX_WIDTH * w) / 2);
 
   // 1. Who has the ball at each check.
   const sorted = [...ball].sort((a, b) => a.time_s - b.time_s);
@@ -271,22 +285,25 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [] }: 
     if (s.end - s.start < p.min_possession_s) continue;
     const next = spells[n + 1];
     const end = next && next.start - s.end < p.pass_max_s ? Math.max(s.end, next.start) : s.end;
-    add("possession", s.team, s.start, end, s.touches[0]?.track ?? null, `Player within ${p.reach_m} m of the ball`);
+    // Who is on the ball as it moves between team-mates: one entry each time that changes.
+    const carriers: Carrier[] = [];
+    for (const c of s.touches) if (c.track !== null && carriers[carriers.length - 1]?.track_id !== c.track) carriers.push({ time_s: round(c.time), track_id: c.track });
+    add("possession", s.team, s.start, end, s.touches[0]?.track ?? null, `Player within ${p.reach_m} m of the ball`, carriers.length ? { carriers } : undefined);
     // Entries: the third it starts in, then each third further forward the ball holds.
     const first = ballAt.get(s.start);
     if (!first) continue;
     let reached = third(s.team, first.x), boxed = inBox(s.team, first);
-    add((["defensive_third_entry", "midfield_third_entry", "attacking_third_entry"] as const)[reached], s.team, s.start, s.start, s.touches[0]?.track ?? null, `Possession starts ${where(first)}`);
+    add((["defensive_third_entry", "midfield_third_entry", "attacking_third_entry"] as const)[reached], s.team, s.start, s.start, s.touches[0]?.track ?? null, `Possession starts ${where(first)}`, thirdZone(s.team, reached));
     let since: number | null = null, candidate = reached;
     for (let t = s.start; t <= end + 1e-9; t = round(t + p.step_s)) {
       const q = ballAt.get(round(t));
       if (!q) continue;
-      if (!boxed && inBox(s.team, q)) { boxed = true; add("penalty_area_entry", s.team, t, t, null, `Ball into the box at ${where(q)}`); }
+      if (!boxed && inBox(s.team, q)) { boxed = true; add("penalty_area_entry", s.team, t, t, null, `Ball into the box at ${where(q)}`, boxZone(s.team)); }
       const now = third(s.team, q.x);
       if (now > reached) {
         if (since === null || now !== candidate) { since = t; candidate = now; }
         if (t - since >= p.entry_hold_s) {
-          for (let k = reached + 1; k <= candidate; k++) add((["defensive_third_entry", "midfield_third_entry", "attacking_third_entry"] as const)[k], s.team, since, since, null, `Ball carried to ${where(q)}`);
+          for (let k = reached + 1; k <= candidate; k++) add((["defensive_third_entry", "midfield_third_entry", "attacking_third_entry"] as const)[k], s.team, since, since, null, `Ball carried to ${where(q)}`, thirdZone(s.team, k));
           reached = candidate; since = null;
         }
       } else since = null;
@@ -304,8 +321,9 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [] }: 
     const dist = passer && receiver ? Math.hypot(receiver.x - passer.x, receiver.y - passer.y) : Math.hypot(to.x - from.x, to.y - from.y);
     if (dist < p.pass_min_m) continue;
     const wide = Math.abs(from.y - w / 2) > WING * w && third(s.team, from.x) === 2;
-    if (wide && inBox(s.team, to)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`);
-    add("pass", s.team, a.time, b.time, a.track, `Ball from one player to a team-mate, ${Math.round(dist)} m`);
+    const detail: TagDetail = { to_track_id: b.track, metres: Math.round(dist * 10) / 10 };
+    if (wide && inBox(s.team, to)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`, detail);
+    add("pass", s.team, a.time, b.time, a.track, `Ball from one player to a team-mate, ${Math.round(dist)} m`, detail);
   }
 
   // 5. Chances: a fast ball towards the goal the team on it attacks, ending near that goal.
@@ -319,12 +337,13 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [] }: 
       const towards = (goalX > 0 ? b.x - a.x : a.x - b.x) / dt;
       if (towards < p.shot_speed_ms || Math.abs(b.x - goalX) > p.shot_reach * l) continue;
       const shooter = [...s.touches].reverse().find(c => c.time <= a.time_s + 1e-9)?.track ?? null;
-      add("chance", s.team, a.time_s, b.time_s, shooter, `Ball towards goal at ${Math.round(towards)} m/s`);
+      const speed: TagDetail = { speed_ms: Math.round(towards * 10) / 10 };
+      add("chance", s.team, a.time_s, b.time_s, shooter, `Ball towards goal at ${Math.round(towards)} m/s`, speed);
       // Where it crosses the goal line, if it does.
       const after = sorted.find(q => q.time_s > a.time_s && (goalX > 0 ? q.x >= l : q.x <= 0));
       if (after && after.time_s - a.time_s < 2.5) {
         const prev = sorted[sorted.indexOf(after) - 1] ?? a, f = (goalX - prev.x) / ((after.x - prev.x) || 1e-9), y = prev.y + (after.y - prev.y) * f;
-        if (Math.abs(y - w / 2) <= (GOAL_WIDTH * w) / 2 + 1) add("on_target", s.team, a.time_s, after.time_s, shooter, "Ball crosses the goal line between the posts");
+        if (Math.abs(y - w / 2) <= (GOAL_WIDTH * w) / 2 + 1) add("on_target", s.team, a.time_s, after.time_s, shooter, "Ball crosses the goal line between the posts", speed);
       }
       break;
     }

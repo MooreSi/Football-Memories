@@ -7,7 +7,8 @@ import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
  *
  * Teams: the worker learns the two kits of the window. When it was given the kit you taught
  * (own_ref_ab) its "own" is our team; otherwise its "own" is only its first kit (kits_ab[0]), so the
- * page maps the teams by the kit you taught here, and with none taught shows no team. */
+ * page maps the teams by the kit you taught here (ours, else the opponent's), and with none taught
+ * shows no team. */
 export type MatchMoment = { type: string; side: "own" | "opponent"; time_s: number; source_time_s: number; score: number; rule: string | null; label_origin: string; confirmed: boolean };
 export type MatchMoments = { version: number; label_origin: string; model_sha256: string | null; kits_ab: number[][] | null; own_ref_ab: number[] | null; moments: MatchMoment[] };
 
@@ -26,17 +27,19 @@ export function isMatchMoments(value: unknown): value is MatchMoments {
 }
 
 /** Which of the file's kits is ours: the file's own word when it was given a taught kit, else the
- * kit nearer (in a, b) the one you taught; null when neither is known. */
-function ourKitIndex(file: MatchMoments, ownKit?: number[]): 0 | 1 | null {
+ * kit nearer (in a, b) the one you taught as ours; else (spec 980) the kit that is not the one you
+ * taught as the opponent's; null when neither is known. */
+function ourKitIndex(file: MatchMoments, ownKit?: number[], opponentKit?: number[]): 0 | 1 | null {
   if (file.own_ref_ab) return 0;
-  if (!ownKit || ownKit.length < 3 || !file.kits_ab || file.kits_ab.length < 2) return null;
-  const [, a, b] = ownKit;
-  const d = file.kits_ab.map(([ka, kb]) => Math.hypot(a - ka, b - kb));
-  return d[0] <= d[1] ? 0 : 1;
+  if (!file.kits_ab || file.kits_ab.length < 2) return null;
+  const nearer = ([, a, b]: number[]): 0 | 1 => { const d = file.kits_ab!.map(([ka, kb]) => Math.hypot(a - ka, b - kb)); return d[0] <= d[1] ? 0 : 1; };
+  if (ownKit && ownKit.length >= 3) return nearer(ownKit);
+  if (opponentKit && opponentKit.length >= 3) return nearer(opponentKit) === 0 ? 1 : 0;
+  return null;
 }
 
-export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[]): AnalyticsTag[] {
-  const ours = ourKitIndex(file, ownKit);
+export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], opponentKit?: number[]): AnalyticsTag[] {
+  const ours = ourKitIndex(file, ownKit, opponentKit);
   const team = (side: "own" | "opponent") => ours === null ? null : (side === "own") === (ours === 0) ? "own" : "opponent";
   return file.moments.flatMap((m, i) => {
     const type = KINDS[m.type];

@@ -13,6 +13,7 @@ import { boundaryAt } from "../components/videoLab/boundary";
 import { indexObservations, LabVideo, overlayAt } from "../components/videoLab/LabVideo";
 import { AnalysedExport } from "../components/videoLab/AnalysedExport";
 import { MomentRail } from "../components/videoLab/MomentRail";
+import type { Live } from "../components/videoLab/LiveAnalytics";
 import { Inspector, decide } from "../components/videoLab/Inspector";
 import { PrepareGrouping, TeamSetup, TeamSummary } from "../components/videoLab/TeamSetup";
 import { VeoAnalysisPicker } from "../components/videoLab/VeoAnalysisPicker";
@@ -88,6 +89,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const [filter, setFilter] = useState<Filter>({ source: null, team: null, type: null });
   const [cursor, setCursor] = useState<number | null>(null);
   const [auto, setAuto] = useState(true);
+  const [graphics, setGraphics] = useState(true); // spec 980: draw the call on the video
   const [track, setTrack] = useState<number | null>(null);
   const [boxes, setBoxes] = useState(true);
   const [everyone, setEveryone] = useState(false);
@@ -221,11 +223,16 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
   // A whole-pitch run with a match moments model gives its moments instead (teams by the kit you taught).
   const ownKit = useMemo(() => kits.find(k => k.team === "own" && k.role === "player")?.lab, [kits]);
-  const analytics = useMemo(() => matchMoments.data ? momentsAsAnalytics(matchMoments.data, ownKit)
+  const opponentKit = useMemo(() => kits.find(k => k.team === "opponent" && k.role === "player")?.lab, [kits]);
+  const analytics = useMemo(() => matchMoments.data ? momentsAsAnalytics(matchMoments.data, ownKit, opponentKit)
     : labAnalytics({ rows: allRows, camera: wholePitch ? undefined : camera, marks, size: review?.pitch_size, ball, frame: { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }, timeline }),
-    [matchMoments.data, ownKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch]);
+    [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
+  // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
+  // placement the pitch reader used (none on a whole-pitch run, whose tags come from the moments model).
+  const liveSource = useMemo(() => !wholePitch && camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, camera, marks, pitchSize]);
+  const live: Live = { analytics, hudl: hudl?.tags, veo: veo.data, graphics, source: liveSource, size: pitchSize };
   const moments = useMemo(() => buildMoments({ veo: veo.data, suggestions: suggestions.data, review, teams, analytics, hudl: hudl?.tags }), [veo.data, suggestions.data, review, teams, analytics, hudl?.tags]);
   const visible = useMemo(() => filterMoments(moments, filter), [moments, filter]);
   const current = cursor !== null ? visible[cursor] ?? null : visible.find(m => Math.abs(m.time - at) <= LEAD) ?? null;
@@ -278,9 +285,9 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
           <span className="text-xs text-fg-muted">{videoView === "whole" ? "Veo's fixed whole-pitch camera, the same moment. Click a marker to select that player." : "Veo's follow-cam: label and review here."}</span></div>}
         {runView(job) === "follow-cam only" && <p className="text-xs text-fg-muted"><span className="font-semibold text-fg">Follow-cam only.</span> This window was analysed without Veo's whole pitch. To see it here, analyse the window again with Whole pitch (Veo panorama) ticked.</p>}
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><WholePitchVideo src={`${BASE}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><WholePitchVideo src={`${BASE}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} /></div>
           : clip
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><LabVideo src={`${BASE}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState } : null} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><LabVideo src={`${BASE}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState } : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
         <PitchLinesPanel lines={lines} />
         <div className="panel flex flex-wrap items-center gap-2 p-2" aria-label="Moment playback">
@@ -289,6 +296,8 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
           <Button aria-label="Next moment" disabled={!visible.length} onClick={() => playAt(Math.min(visible.length - 1, (cursor ?? -1) + 1))}>Next<ChevronRight size={16} aria-hidden /></Button>
           <span className="text-sm tabular-nums text-fg-muted">{cursor !== null ? `${cursor + 1} of ${visible.length}` : `${visible.length} moments`}</span>
           <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} />Play through the list</label>
+          {analytics.length > 0 && <button type="button" role="switch" aria-checked={graphics} onClick={() => setGraphics(on => !on)} className="flex items-center gap-2 text-sm" title="Draw the analytic being called on the video: pass arrows, the player on the ball, zones and straps">
+            <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${graphics ? "bg-accent" : "bg-white/15"}`}><span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${graphics ? "translate-x-4" : ""}`} /></span>Analytics graphics</button>}
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={boxes} onChange={e => setBoxes(e.target.checked)} />Show people</label>}
           {ball.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showBall} onChange={e => setShowBall(e.target.checked)} />Show ball</label>}
           {ball.length > 0 && has("sample.mp4") && <Button aria-pressed={missed} onClick={() => setMissed(open => !open)} title="Cut frames at moments the lab found no ball, to draw the ball on them for the detector">Mark missed balls</Button>}

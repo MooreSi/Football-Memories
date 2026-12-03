@@ -2,6 +2,8 @@ import type { RefObject } from "react";
 import { colourFor, useFrameTime } from "./LabVideo";
 import type { Assignment } from "./labTypes";
 import { viewPointsAt, type PitchPerson, type VeoGeometry } from "./veoPitch";
+import { sceneAt } from "./analyticsGraphic";
+import { LivePillBar, LiveStrap, liveAt, type Live } from "./LiveAnalytics";
 
 type Props = {
   src: string; videoRef: RefObject<HTMLVideoElement | null>; at: number; onTime: (t: number) => void;
@@ -13,16 +15,24 @@ type Props = {
   lines?: number[][][];
   /** Your accepted boundary and halfway line on the view (view pixels), when you accepted one. */
   boundary?: number[][] | null; halfway?: number[][] | null;
+  /** Spec 980: the app's call at the playhead and the club's tag under it; the strap when graphics are on. */
+  live?: Live;
 };
 
 /** Spec 880: the whole-pitch view (both panorama lenses unwrapped, the same frames as the
  * follow-cam) with Veo's pitch lines and a marker for everyone on the pitch, in the pitch map's
  * colours. A marker's team is the follow-cam decision it is linked to, else a fainter guess. */
-export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoAt, followOf, selected, onSelect, lines = view.pitch_lines, boundary, halfway }: Props) {
+export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoAt, followOf, selected, onSelect, lines = view.pitch_lines, boundary, halfway, live }: Props) {
   const now = useFrameTime(videoRef, at);
   const points = viewPointsAt(people, now).map(p => ({ ...p, ...infoAt(p.id, now), follow: followOf(p.id, now) })).filter(p => p.info?.role !== "other");
   const r = view.width / 260;
-  return <div className="relative overflow-hidden rounded-xl bg-black">
+  // Spec 980: a whole-pitch run's analytics name no player, so the graphic here is the strap.
+  const calls = live ? liveAt(live, now) : null;
+  const scene = live?.graphics && calls?.app?.tag ? sceneAt({ tag: calls.app.tag, now, w: view.width, h: view.height, people: [], ball: null }) : null;
+  // The picture is too short to carry the pills (they hid half of it), so they sit in a bar above it.
+  return <div className="@container overflow-hidden rounded-xl bg-black">
+    <LivePillBar calls={calls} />
+    <div className="relative">
     <video ref={videoRef} src={src} className="block w-full" controls playsInline preload="metadata" onTimeUpdate={e => onTime(e.currentTarget.currentTime)} />
     <svg viewBox={`0 0 ${view.width} ${view.height}`} className="pointer-events-none absolute inset-0 h-full w-full" role="img" aria-label={`Whole pitch: ${points.length} people`}>
       {lines.map((line, i) => <polyline key={i} points={line.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="white" strokeOpacity={0.55} strokeWidth={view.width / 1400} />)}
@@ -37,5 +47,7 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
         </g>;
       })}
     </svg>
+    <LiveStrap calls={calls} scene={scene} top />
+    </div>
   </div>;
 }

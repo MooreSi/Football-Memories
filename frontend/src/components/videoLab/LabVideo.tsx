@@ -12,6 +12,8 @@ import { MarkLayer, PAD } from "./MarkLayer";
 import { ballAt, type BallPoint } from "./ball";
 import { markerBoxesAt } from "./pitchMarkers";
 import type { PitchSize } from "./metres";
+import { pitchToImage, sceneAt } from "./analyticsGraphic";
+import { AnalyticsGraphic, LiveCallouts, liveAt, type Live } from "./LiveAnalytics";
 
 export const TEAM_COLOUR = { own: "#38bdf8", opponent: "#fb923c", referee: "#facc15", other: "#94a3b8", none: "#e2e8f0" };
 
@@ -141,9 +143,11 @@ type Props = {
   camera?: Camera; marks?: PitchKeyframe[]; size?: PitchSize; showOutline?: boolean; marking?: Corners | null; onMarking?: (corners: Corners) => void;
   /** The pitch line editor (pitchLines.ts): the five lines drawn over the shrunken video, at the playhead. */
   lines?: { ground: Ground; state: EditState; onChange: (next: EditState) => void } | null;
+  /** Spec 980: the app's call at the playhead (and the club's tag under it), and its graphic when switched on. */
+  live?: Live;
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
   const now = useFrameTime(videoRef, at);
@@ -152,7 +156,12 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   const glows = Object.entries(TEAM_COLOUR);
   // While any pitch editor is open the picture shrinks to leave a margin, and the saved pitch is hidden.
   const editing = !!(marking || boundaryEditing || lines);
-  return <div className="relative overflow-hidden rounded-xl bg-black">
+  // Spec 980: the call at the playhead, and (switched on, no editor open) its graphic on the players as they are now.
+  const calls = live ? liveAt(live, now) : null;
+  const called = calls?.app?.tag;
+  const scene = live?.graphics && called && !editing ? sceneAt({ tag: called, now, w, h, people: boxesAt(index, now), ball: ball?.length ? ballAt(ball, now) : null,
+    toImage: live.source && live.size ? () => pitchToImage(live.source!, now, live.size!) : undefined }) : null;
+  return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={editing ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
     <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime)} onSeeked={e => onTime(e.currentTarget.currentTime)} className="aspect-video w-full" controls preload="metadata" src={src} aria-label="Match video" />
     {((showBoxes && assignments) || ballNow) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
@@ -189,7 +198,9 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
         <circle cx={ballNow.x * w} cy={ballNow.y * h} r={Math.max(ballNow.r * w * 1.7, h / 80)} fill="#fde047" fillOpacity={0.15} stroke="#fde047" strokeWidth={h / 360} />
       </g>}
     </svg>}
+    {scene && calls?.app && <AnalyticsGraphic scene={scene} call={calls.app} w={w} h={h} now={now} />}
     </div>
+    <LiveCallouts calls={calls} scene={scene} />
     {boundaryEditing && onBoundaryEditing && <BoundaryLayer points={boundaryEditing} onChange={onBoundaryEditing} selected={boundarySelected} onSelect={onBoundarySelect ?? (()=>undefined)} />}
     {marking && onMarking && <MarkLayer corners={marking} onChange={onMarking} landmarks={markLandmarks} onLandmarks={onMarkLandmarks} />}
     {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} />}

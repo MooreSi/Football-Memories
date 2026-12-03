@@ -1,3 +1,33 @@
+## The app's analytics on the video: a live call, the club's tag with it, broadcast graphics (3 December 2026)
+
+Full account: [spec 980](todo/football-memories/980-live-analytics-on-the-video.md). Owner asked
+for the analytics split by team, a pill top right of the Lab video with the call at the
+playhead, a second pill for the Hudl or Veo tag, and a switch for a broadcast-style graphic.
+App only (frontend); no worker, gateway or backend change. Built in the worktree
+`.claude/worktrees/live-analytics-graphics` (branch `claude/live-analytics-graphics`) because
+another session was working in the main checkout.
+- Teams: the split already existed on labelled runs (77 of 86 tags on the reference run; the
+  rest are out of play and contested). Added: match moments take teams from the opponent's
+  kit when it is the only kit taught.
+- Pills (`liveCalls.ts`, `LiveAnalytics.tsx`): the most telling app tag in force, "No call"
+  otherwise; under it Hudl's tag (a Hudl run) or Veo's, like for like with the app's call.
+- "Analytics graphics" switch in the playback bar, on by default: ground arrow passer to
+  receiver with the metres, ring and pointer on the player on the ball, shaded zone with
+  chevrons for an entry, strap for restarts, shots and goals (`analyticsGraphic.ts`).
+- Checked on real runs through the read-only harness: 5e5ebc6e, 21543618, 17153ec3 (follow-cam
+  and whole-pitch views), Wolves 1e923280 (real Hudl tags). Four faults were found there and
+  fixed (label on the arrow, chevrons off the picture, thin arrow, pills hiding half of the
+  whole-pitch strip). No screenshot kept.
+- NOT checked: the reference run's own Hudl pill on real tags (not in the helper cache; the
+  helper's `/library` gave 403 and was left alone); phone widths; a cross, a ringed restart, an
+  on-target shot and a penalty area zone on footage (tests only).
+- NOT done: graphics in the analysed video export; the app's tags are no nearer Hudl's (the
+  pills show the disagreement, they do not reduce it).
+- Tests first, seen failing: 59 across six new files. No existing test edited.
+- Checks: frontend 1,576 passed (250 files), typecheck, build; backend untouched, 948 passed
+  on SQLite, ruff, format and mypy clean. The Postgres run and alembic check were NOT run (no
+  backend change; nothing serves 55432). Scores against Veo's tags byte-identical on two runs.
+
 ## Mark missed balls: frames where the Lab found no ball, for the owner to box: LIVE (3 December 2026)
 
 Full account: [spec 970](todo/football-memories/970-mark-missed-balls.md). Owner: "Yes, build it"
