@@ -1,3 +1,22 @@
+## Pitch editor: move a line whole, size the penalty boxes, snap lines to the markings: on main (3 December 2026)
+
+Full account: [spec 1040](todo/football-memories/1040-pitch-editor-snap-and-boxes.md). Owner, on
+261108 U11 v Stoke 5097091d at 5:15: the near touchline could not be pulled back to the white
+cones at the pitch edge (dragging a dot turns the line), and the penalty box could not be seen or
+changed. "computer vision should be better than a human eye". App only (frontend); built in
+`.claude/worktrees/pitch-lock` (branch `claude/pitch-lock`).
+- Drag a line itself to move it whole. Both boxes drawn dashed in the editor; drag a front corner
+  to size them; saved in the line mark as one `Left|Right box, near|far front corner` landmark.
+- "Snap lines to the markings" (`markingSnap.ts`, `lineSnap.ts`): reads the paused frame and
+  lays each line in the picture exactly on the nearest painted line or cone row; per-line report
+  with Put it back, Use the other marking, Snap it, Undo snap.
+- Stoke: 25.4 s near touchline onto the three circled cones (82 px of 1920). Real-frame results
+  for seven moments and the browser check are in the spec. Known misses: 150 s far line (two
+  cones only, went to paint 42 px away), mini-goal bars 17 px above the far line at 2.9 s.
+- Checks: frontend 1,737 passed on main 0e3d6f9, typecheck, build; backend 956 passed on SQLite
+  and on a throwaway Postgres 17, ruff, format, mypy, alembic no drift (backend unchanged).
+- Release: updater check requested after the push; admin library not yet confirmed.
+
 ## Match stats: Chances counts attempts, as On target does: LIVE, main 38c4b52 on the admin library and local 8765 (3 December 2026)
 
 Owner: "Yes, check Chances" (my question after the On target row: does Chances undercount the
