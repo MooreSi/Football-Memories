@@ -1,3 +1,29 @@
+## Keeper saves count every shot on target in a long tag: SHIPPED (3 December 2026)
+
+Full account: [spec 1030](todo/football-memories/1030-keeper-saves.md). Owner: the saves each
+keeper makes in a match "looks quite low". App only (frontend `lib/goals.ts`); no worker,
+gateway or backend change. Built in the worktree `.claude/worktrees/keeper-saves` (detached
+origin/main) because another session has uncommitted work in the main checkout.
+- Checked on the admin library's cached tags (read-only copy of the metadata, no Hudl request):
+  saves are the opposition's ON TARGET tags less their goals, and every save checked went to the
+  keeper tagged at it (286 of 286). The keeper's own tag is no save signal (tagged at a third of
+  wide shots).
+- Wrong: an ON TARGET tag more than 1 s over the usual 25 s holds a first and a last shot (68 of
+  the opposition's 901). One ending in a goal was dropped whole, losing the save at its start;
+  one with no goal counted one save for two. A separate save just before a rebound goal was
+  dropped too. Now each goal takes the nearest touching shot and the rest are saves.
+- Cache (241 matches): saves 518 -> 590, 37 matches change; goals, spells, conceded unchanged.
+- Not certain: 16 of the added saves had the goal 1 to 2.5 s after the first shot (could be one
+  shot pressed twice; the keeper tag says mostly a save then a rebound).
+- Not done: 150 of 241 matches tag no shots on target, so their saves stay "not counted" (an
+  estimate from what follows each chance is possible, a new reading); the match stats' "On
+  target" row still counts tags.
+- Tests first: three seen failing (one save short each); two duplicate-record guards seen
+  failing; two guards that pass either way. No existing test edited.
+- Checks (rebased on main f874297): frontend 1,653 passed (260 files), typecheck, build; backend
+  untouched, 948 passed on SQLite, ruff, format, mypy clean. Postgres run and alembic check NOT
+  run (no backend change).
+
 ## Broadcast graphics on Hudl and Veo match pages: BUILT, not released (3 December 2026)
 
 Owner asked for broadcast-quality graphics over a match, from the Hudl or Veo tags: the moment

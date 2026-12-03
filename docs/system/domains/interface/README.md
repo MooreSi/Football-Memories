@@ -245,9 +245,18 @@ U10 v Stoke City reads 12-9.
   picked the build-up player: it agreed with the nearest touch on about half the goals.
 - `looksLikePlayer` treats "keeper" as football vocabulary, so a player whose surname is
   Keeper would not be found; test names avoid it.
-- Hudl has no save code. Likely saves = opposition ON TARGET tags not overlapping an
-  opposition goal; null (not counted) when the match has no ON TARGET codes at all.
-  Each save and conceded goal goes to the keeper in goal at that time.
+- Hudl has no save code. Likely saves = the opposition's shots on target less one for each of
+  their goals; null (not counted) when the match has no ON TARGET codes at all (150 of 241
+  cached matches). Each save and conceded goal goes to the keeper in goal at that time.
+- Spec 1030 (2026-12-03, owner: saves looked low): an ON TARGET tag can hold more than one shot.
+  The tag is 25 s, but 72 of the opposition's 901 cached run longer by any amount (0.1 to 39 s):
+  a second shot was tagged inside the first's window. When such a tag touches a goal, the goal
+  tag sits at its tail (34 of 35, never at its start), and the keeper is tagged at its start as
+  at a save (17 of 35; save 55%, goal 25%). So a tag more than 1 s over the
+  match's usual length (outright most common, 3+ times) holds a first shot at the usual point
+  and a last at its end; each goal takes the touching shot nearest its ball going in, the rest
+  are saves. Before, every tag touching a goal was dropped whole. Saves on the cache 518 -> 590.
+  The keeper's own tag is no save signal: he is tagged at a third of wide shots too.
 - Keeper inference (spec 400, 2026-11-21) supersedes the original global votes.
   Score active player tags starting 0–30 s before our goal kicks with inverse
   distance from a four-second lead, normalized per kick. Keep all candidates:

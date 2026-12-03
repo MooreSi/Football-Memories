@@ -408,3 +408,63 @@ it("does not treat a duplicated kick record as repeated evidence", () => {
   const kick = t("kick", "ASTON VILLA GOAL KICK", 100, 20);
   expect(matchGoals({ moments: [kick, { ...kick }, t("p", "Sam Gloves", 96, 15)] }, CLUB).spells).toEqual([]);
 });
+
+// Owner report 2026-12-03: the keepers' saves looked low. Measured on the 91 cached matches
+// that tag shots on target: an ON TARGET tag is 25 s, but 68 of the opposition's 901 run more
+// than 1 s longer. Where one of those touches a goal (35), the goal tag starts at its tail
+// (34), never at its start, and the keeper is tagged at its start as at a save (17 of 35)
+// rather than as at a goal (1 in 4): a first shot was saved, then a goal followed. A long tag
+// with no goal holds two saves. Dropping every tag that touches a goal also lost a separate
+// save just before a rebound goal.
+describe("saves from the opposition's shots on target", () => {
+  const keeperKicks = [300, 900, 1500].flatMap((at, i) => [
+    t(`gk${i}`, "ASTON VILLA GOAL KICK", at, 20), t(`k${i}`, "Sam Gloves", at - 4, 15),
+  ]);
+  // Three ordinary 25 s shots on target, all saved, so the match's usual length is clear.
+  const usual = [600, 1100, 1700].map((at, i) => t(`saved${i}`, "OPPOSITION ON TARGET", at, 25));
+  const saves = (moments: HudlMoment[]) => matchGoals({ moments: [...keeperKicks, ...usual, ...moments] }, CLUB).keepers;
+
+  it("counts the save at the start of a long on-target tag that ends in a goal", () => {
+    expect(saves([
+      t("long", "OPPOSITION ON TARGET", 2000, 42), t("goal", "OPPOSITION GOAL", 2017, 25),
+    ])).toEqual([{ name: "Sam Gloves", saves: 4, conceded: 1, confirmed: false }]);
+  });
+
+  it("counts two saves in a long on-target tag with no goal", () => {
+    expect(saves([t("long", "OPPOSITION ON TARGET", 2000, 46)]))
+      .toEqual([{ name: "Sam Gloves", saves: 5, conceded: 0, confirmed: false }]);
+  });
+
+  it("keeps a separate save just before a rebound goal", () => {
+    expect(saves([
+      t("first", "OPPOSITION ON TARGET", 2000, 25), // saved
+      t("rebound", "OPPOSITION ON TARGET", 2021, 25), t("goal", "OPPOSITION GOAL", 2021, 25),
+    ])).toEqual([{ name: "Sam Gloves", saves: 4, conceded: 1, confirmed: false }]);
+  });
+
+  // Guards on the new reading, not red before it: a tag under a second longer than usual is
+  // one shot pressed twice, and with no clear usual length no tag is read as two shots.
+  it("reads a tag under a second longer than usual as one shot", () => {
+    expect(saves([t("long", "OPPOSITION ON TARGET", 2000, 25.6), t("goal", "OPPOSITION GOAL", 2000.6, 25)]))
+      .toEqual([{ name: "Sam Gloves", saves: 3, conceded: 1, confirmed: false }]);
+  });
+
+  // The same record twice (as a duplicated kick, below) must not leave a copy for a save.
+  it("does not make a save of a duplicated record of the goal's shot", () => {
+    const shot = t("shot", "OPPOSITION ON TARGET", 2000, 25);
+    expect(saves([shot, { ...shot }, t("goal", "OPPOSITION GOAL", 2000, 25)]))
+      .toEqual([{ name: "Sam Gloves", saves: 3, conceded: 1, confirmed: false }]);
+  });
+
+  it("does not let a duplicated goal record take a second shot from the saves", () => {
+    const goal = t("goal", "OPPOSITION GOAL", 2017, 25);
+    expect(saves([t("long", "OPPOSITION ON TARGET", 2000, 42), goal, { ...goal }])[0].saves).toBe(4);
+  });
+
+  it("reads no tag as two shots when no length is usual", () => {
+    const { keepers } = matchGoals({ moments: [...keeperKicks,
+      t("a", "OPPOSITION ON TARGET", 600, 25), t("b", "OPPOSITION ON TARGET", 1100, 46),
+    ] }, CLUB);
+    expect(keepers).toEqual([{ name: "Sam Gloves", saves: 2, conceded: 0, confirmed: false }]);
+  });
+});

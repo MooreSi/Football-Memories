@@ -1,3 +1,13 @@
+## Keeper saves: every shot on target in a long tag (spec 1030); SHIPPED (3 December 2026)
+
+| Task | Status |
+|---|---|
+| How saves are counted, checked on the admin library's cached tags | done; ON TARGET less goals, every checked save on the right keeper (286 of 286) |
+| Why they read low | done; long ON TARGET tags hold two shots (68 of 901), dropped or counted once; 4 saves before rebound goals dropped |
+| Fix in `lib/goals.ts`, tests seen failing first | done; three red then green, duplicate guard red without de-duplication |
+| Effect on the cache | done; saves 518 -> 590 in 37 of 241 matches, goals, spells and conceded unchanged |
+| Matches that tag no shots on target (150 of 241) | not done; saves stay "not counted" |
+
 ## Moments play on from a click; rotate to full screen; BUILT (3 December 2026)
 
 | Task | Status |

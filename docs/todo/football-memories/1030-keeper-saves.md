@@ -1,0 +1,72 @@
+# 1030: Keeper saves count every shot on target in a long tag
+
+**Status:** Shipped 3 December 2026 (app only)
+**Sensitive:** no (frontend reading of cached tags. No Hudl request, no credential, session or
+library change; no worker, gateway or backend change.)
+
+## Owner request (3 December 2026)
+"using the hudl tags for goalkeepers i'm not convinced it is correctly calculating the number of
+saves each goalkeeper has made during a match as the number looks quite low - investigate this
+and resolve as needed"
+
+## How saves were counted
+`frontend/src/lib/goals.ts`: likely saves = the opposition's ON TARGET tags that do not touch one
+of their GOAL tags, each given to the keeper in goal at its shot (tag start + 20 s). Null ("Saves
+not counted") when the match tags no shots on target at all. Hudl has no save code.
+
+## What was measured
+On the admin library's cached tags (241 matches with tags, read-only copy of the metadata; no
+Hudl request) and the same reading run through the app's own `matchGoals`:
+- Only 91 matches tag ON TARGET; in those, 364 of the opposition's 365 goals carry one ON TARGET
+  tag starting with the goal tag, so a goal's own shot is tagged consistently.
+- Each save went to the right keeper: of 518 saves, 286 have a keeper tagged at the save
+  moment (11-14 s into the tag), and all 286 went to that keeper. None disagreed.
+- The keeper's tag is not a save on its own: he is tagged at the shot on 34% of the
+  opposition's chances that were neither on target nor a goal (59% of saves, 26% of goals), and
+  on wide shots followed by our goal kick at a third of them.
+
+## What was wrong
+1. **A long ON TARGET tag holds more than one shot, and was counted as one.** The tag is 25 s
+   (1,838 of 1,989 on both sides exactly), but 72 of the opposition's 901 run longer, by any
+   amount from 0.1 s to 39 s, and 68 by more than a second. Of those 68, 35 touch a goal: in 34
+   the goal tag starts at their tail (length - 25 s in), in none at their start, and the keeper
+   is tagged at their start 17 of 35 times, as at a save (55%), not as at a goal (25%): a first
+   shot on target, then a goal. Every such tag was dropped whole, so the save went. The other 33
+   (no goal) held two saves each, counted once.
+2. **A separate save just before a rebound goal was dropped** because its tag touched the goal
+   tag (4 in the cache).
+
+## The change
+- The match's usual ON TARGET length (whole seconds, both sides; it must lead outright and be
+  seen 3 or more times, else nothing is split). A tag more than 1 s longer holds a first shot at
+  the usual point and a last at its end. Under a second over is one shot pressed twice.
+- Each opposition goal takes the one shot nearest its ball going in from the on-target tags it
+  touches; every other shot is a save. A repeated record of the same tag counts once.
+- Keeper spells, conceded goals and the goals list are unchanged.
+
+## Effect on the cache (admin library, 241 matches)
+Saves 518 -> 590 (named keepers 480 -> 549), 37 matches change, no goal, spell or conceded count
+changes, no match gains or loses "not counted". By cause: 33 second saves in long tags with no
+goal, 19 first-shot saves where the goal came 2.5 s or more later, 16 where it came 1 to 2.5 s
+later, 4 separate saves before a rebound goal. Per keeper, for example, the U11 keepers 94 -> 104
+and 75 -> 85, the U12 keepers 61 -> 74 and 41 -> 46.
+
+## Not certain
+- The 16 tags whose goal came 1 to 2.5 s after the first shot could be one shot whose ON TARGET
+  was pressed a beat before the goal. The keeper is tagged at their start 9 of 16 times (a plain
+  goal: 1 in 4), so most read as a save then a rebound; at worst 16 saves too many in 241 matches.
+- A tag over 50 s may hold three shots; it is counted as two (one tag in the cache, 64 s).
+
+## Not done
+- 150 of 241 matches tag no shots on target at all (79 of them in 2026). Their saves stay "not
+  counted"; an estimate from what follows each chance (our goal kick: 18% were saved, a corner:
+  54%, neither: 64%, measured on the matches that tag them) would be a new reading, not a fix.
+- The match stats' "On target" row still counts tags, so a long tag is one shot there; shots
+  faced (saves + conceded) can now be one or two above it in a match.
+
+## Tests
+Seven new in `goals.test.ts`. Three seen failing first (each one save short: 3 for 4, 4 for 5,
+3 for 4). Two duplicate-record guards: a repeated ON TARGET record (seen failing with the
+de-duplication taken out) and a repeated goal record (seen failing, 3 for 4, before goals were
+de-duplicated). A guard each for under a second and for no usual length (pass before and after).
+No existing test edited.

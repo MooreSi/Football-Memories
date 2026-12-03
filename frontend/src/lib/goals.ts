@@ -72,7 +72,48 @@ const SAVE_TO = 14;
 const BEATEN_FROM = 11;
 const BEATEN_TO = 15.5;
 
+// Owner report 2026-12-03 (saves looked low). Measured on the 91 cached matches that tag
+// shots on target: the tag is 25 s, the shot 20 s in, but 68 of the opposition's 901 run more
+// than 1 s longer (up to 39 s). In 34 of the 35 of those touching a goal the goal tag starts at
+// their tail (length - 25 s in), never at their start, and the keeper is tagged at their start
+// as at a save (17 of 35; a save 55%, a goal 25%): such a tag holds a first shot at its usual
+// point and a last at its end. Lengths over the usual run on from 0.1 s; under a second over
+// is one shot pressed twice.
+const SECOND_SHOT_S = 1;
+// The usual length must be the outright most common, seen at least this often in the match.
+const USUAL_MIN = 3;
+
 const inSpell = (s: Spell, t: number) => t >= s.from_s && (s.to_s === null || t < s.to_s);
+
+/** The match's usual ON TARGET length in whole seconds, or null when none clearly leads. */
+function usualLength(tags: HudlMoment[]): number | null {
+  const counts = new Map<number, number>();
+  for (const m of tags) counts.set(Math.round(m.duration_s), (counts.get(Math.round(m.duration_s)) ?? 0) + 1);
+  const [first, second] = [...counts].sort((a, b) => b[1] - a[1]);
+  return first && first[1] >= USUAL_MIN && first[1] !== second?.[1] ? first[0] : null;
+}
+
+/** When each shot in an ON TARGET tag was struck: one, or a first and a last in a long tag. */
+function shotsIn(m: HudlMoment, usual: number | null): number[] {
+  if (usual === null || m.duration_s <= usual + SECOND_SHOT_S) return [ballInAt(m)];
+  return [m.time_s + Math.max(0, usual - GOAL_LAG_S), ballInAt(m)];
+}
+
+/** Saves: the opposition's shots on target less one for each of their goals, which takes the
+ *  shot nearest its ball going in from the on-target tags it touches. Null when the match tags
+ *  no shots on target at all. */
+function savesFrom(onTarget: { m: HudlMoment; p: { side: string } }[], theirGoals: HudlMoment[]): number[] | null {
+  if (!onTarget.length) return null;
+  const usual = usualLength(onTarget.map(({ m }) => m));
+  const shots = onTarget.filter(({ p }) => p.side === "theirs").flatMap(({ m }) => shotsIn(m, usual).map(at => ({ m, at })));
+  const scored = new Set<(typeof shots)[number]>();
+  for (const g of [...new Map(theirGoals.map(g => [g.id, g])).values()].sort((a, b) => a.time_s - b.time_s)) {
+    const nearest = shots.filter(s => !scored.has(s) && touches(g, s.m))
+      .sort((a, b) => Math.abs(a.at - ballInAt(g)) - Math.abs(b.at - ballInAt(g)))[0];
+    if (nearest) scored.add(nearest);
+  }
+  return shots.filter(s => !scored.has(s)).map(s => s.at);
+}
 
 function distinct(names: string[]): string[] {
   const seen = new Map<string, string>();
@@ -131,12 +172,10 @@ function fromHudl(moments: HudlMoment[], club: string | null): Base {
   const breaks = moments.filter(m => /^END HALF$/i.test(m.category.trim())
     && m.time_s + m.duration_s < recordingEnd - 0.001).map(m => m.time_s);
   votes.push(...contextVotes(sided, players, breaks, recordingEnd));
-  // Likely saves: their shots on target that did not overlap one of their goals.
-  const onTarget = sided.filter(({ p }) => p.stem === "ON TARGET");
+  // Likely saves: their shots on target that were not one of their goals.
+  const onTarget = [...new Map(sided.filter(({ p }) => p.stem === "ON TARGET").map(s => [s.m.id, s])).values()];
   const theirGoals = goalTags.filter(({ p }) => p.side === "theirs").map(({ m }) => m);
-  const saveTimes = onTarget.length
-    ? onTarget.filter(({ m, p }) => p.side === "theirs" && !theirGoals.some((g) => touches(g, m))).map(({ m }) => ballInAt(m))
-    : null;
+  const saveTimes = savesFrom(onTarget, theirGoals);
   return { goals, spells: keeperSpells(votes, breaks), saveTimes, players: distinct(players.map((p) => p.category)).sort((a, b) => a.localeCompare(b)) };
 }
 
