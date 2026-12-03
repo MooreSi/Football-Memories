@@ -189,6 +189,41 @@ the box drawn matches no paint, and at 201.2 s the halfway line is about 40 px o
 on open grass, with either camera. That is the line-mark pitch fit (spec 1020) or the saved dots.
 Not looked into here.
 
+## From a line mark to the spots spec 1020 found off (Stoke, 3 December 2026)
+The spec 1020 session saw lines off the paint on the far touchline from 95 to 180 s and on the
+halfway line at 148 s, even with exact marks. This measures carrying lines from the nearest mark
+to those spots, with the measured motion and with the stage's locked path (from the real-stage
+rerun), using the same round-trip-checked reference as above. Where the mark and the spot share
+too little paint, the reference goes through one in-between second that shares lines with both
+(two hops, each round-trip-checked). Across-line error, px of 1920, median / p90, over the lines
+both views see (scratch `spots.py`, `spots2.py`):
+
+| from mark | to | measured motion | locked path |
+|---|---|---|---|
+| 87.4 s | 95, 100, 105, 110, 115 s | 1.6 to 3.2 / 6.3 to 13.7 | 0.3 to 1.3 / 1.4 to 2.0 |
+| 87.4 s | 116.2 s (mark) | 1.9 / 9.0 | 0.7 / 1.6 |
+| 116.2 s | 115 to 140 s | 0.0 to 0.2 / 0.1 to 0.5 | 0.2 to 0.6 / 0.6 to 1.0 |
+| 116.2 s | 145, 148 s | 0.5, 1.1 / 2.4, 3.8 | 0.7, 0.8 / 1.3, 2.1 |
+| 116.2 s | 165, 170, 175 s | 8.7 to 8.9 / 32.8 to 45.1 | 0.3 to 0.4 / 1.1 to 1.6 |
+| 116.2 s | 180 s | 1.7 / 8.9 | 1.2 / 3.0 |
+| 116.2 s | 190, 210 s | 18.8, 16.0 / 42.4, 40.1 | 0.9, 3.6 / 2.3, 4.8 |
+| 235.9 s | 180 s (139 points only) | 19.3 / 45.4 | 3.9 / 13.9 |
+| 22.7 s | 26.2 s (mark) | 0.7 / 1.3 | 0.5 / 1.1 |
+| 21.9 s | 26.2 s (mark) | 0.7 / 1.7 | 1.3 / 3.4 |
+
+- From 165 s on, the measured motion is 9 to 19 px off at the median (p90 33 to 45) from the
+  116.2 s and 235.9 s marks, 180 s from 116.2 s aside (1.7 / 8.9). The locked path stays at 0.3
+  to 3.9. So on the far-touchline stretch from 165 s the camera is the cause, and a rebuild with
+  the locked path should fix it.
+- At 148 s and between 116.2 and 145 s, the measured motion is already within about 1 to 4 px on
+  the lines both views see. A halfway line about 50 px off there is not the camera.
+- No reference exists, direct or two-hop, from any mark to 150 to 160 s, 200 s, or from 235.9 s to
+  anything before 180 s: those views share too little paint.
+- The measure sees only lines in both views. A scale error shows most far from the shared lines.
+  So an error that spec 1020 saw away from them, such as the centre circle between 87.4 and
+  116.2 s, can be larger than this table says.
+- The live Stoke run has no `locked_steps` until its camera stage is rebuilt.
+
 ## Not done
 - Existing runs keep their files: the owner gets the locked path on a run with "Rebuild complete
   pitch" (a new camera-tracking child run). No run was rebuilt here.
