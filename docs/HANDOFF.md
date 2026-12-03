@@ -25,10 +25,12 @@ colour". Worker only (repo Football-Video-Analytics, main 761eba0); the model is
   only two of their fold's training windows differ. So one fold run and the next differ by
   about 0.015 pooled, more than this fix can show; fold differences under that are not
   findings. No v10; v9 stays.
-- The other two weak matches are not fixable from the kit split (spec 900 has the detail):
-  Bolehall (1) (both kits read yellow in the sun), Kidderminster RMC (half the players read
-  white, most likely over-exposed shirts). They need a better colour reading in the whole-pitch
-  run itself. Not started.
+- The other two weak matches are not fixable from shirt colour at all (spec 900 has the
+  detail; stills looked at and deleted): Bolehall (1) is a true clash, both teams in yellow
+  shirts; in Kidderminster RMC low sun burns out orange and yellow shirts alike on the
+  panorama (70 to 90% of a sunlit shirt's pixels at a channel's limit).
+- Also tried and not kept: a decode in which a weaker moment stands when its partner in the
+  game is there; no gain even tuned on the test clips (0.735 / 0.653 -> 0.733 / 0.652).
 - Also checked: the windows cover all the playing time of all 18 matches (906 of 909 minutes),
   so there is no unread footage to train on. More training data means more Veo matches, which
   is the owner's call (decision 025).

@@ -708,8 +708,10 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   averages under three (Wolves in purple). (18) Two fold runs of one recipe differ by about 0.015
   pooled and up to 0.04 on one match: judge a small change with one saved model on the same
   unseen clips before and after, not by a second fold run. (19) Bolehall (1) and Kidderminster
-  RMC read badly for the team because of the colours themselves (both kits yellow in the sun;
-  shirts over-exposed to white): the fix belongs in the whole-pitch run's colour reading.
+  RMC read badly for the team because of the pictures themselves: Bolehall (1) is a shirt
+  clash (both in yellow shirts, the shorts differ); in Kidderminster RMC low sun burns orange
+  and yellow shirts out to near white on the panorama. Look at a still before working on a
+  match's kits: it took one frame each to see this.
 - Gotcha, live for three days (2 December): the Split merge (`distributed.REVIEW_FILES`) lists
   the files the review step may add. Spec 930 made the review write `identities.json` and did
   not add it there, so every new analysis in Split mode failed with "Review changed unrelated

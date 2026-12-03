@@ -601,8 +601,22 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
     it worse (0.463 -> 0.297 with team). My reading, not proved: pink and purple are the two
     teams and the white is both teams' shirts over-exposed. Everyone white counts as the other
     side, so the team inputs are wrong for many players.
-  - Both need a better colour reading in the whole-pitch run itself (which pixels of a player
-    give the colour, and the exposure), not a change here. Not started.
+  - Looked at the footage (3 December, stills cut from the stored renders and deleted after):
+    Bolehall (1) is a true shirt clash, both teams in yellow shirts (one with green shorts, one
+    with blue sleeves and shorts), and some players in orange bibs. Kidderminster RMC is orange
+    against RCW's yellow and black in hard low sun: on the panorama 70 to 90% of the pixels of a
+    sunlit shirt have a channel at its limit, so an orange shirt's median reads (218, 138, 140)
+    and a yellow one (212 to 252, 127 to 131, 129 to 138), both nearly white; the most colourful
+    40% of the pixels are only about 12 apart. The colour is not in the picture, so a better
+    statistic in the whole-pitch run would not recover it. The shirts cannot tell these two
+    matches' teams apart; shorts colour (Bolehall) would be a new input, not started.
+- A decode that lets a weaker moment stand when its partner in the game is there (a shot with
+  the ball going out or a goal kick or corner after it, an out-of-play with its restart, a
+  restart with its out-of-play) was tried on the saved unseen predictions and adds nothing, even
+  with its bars tuned on the test clips themselves (0.735 / 0.653 -> 0.733 / 0.652; 33 more
+  shots found for 98 more logged). Veo logs an out-of-play within 3 s of 275 of its 662 shots,
+  so most "shot read as out of play" cases are a shot the model scored under its threshold
+  beside an out-of-play it found, not a confusion. The scores limit this, not the decoder.
 - No unread footage: the analysed windows cover 906 of the 909 minutes of play in the 18
   matches (scratch `coverage.py`). More training data means more Veo matches (decision 025).
 

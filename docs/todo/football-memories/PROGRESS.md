@@ -8,7 +8,8 @@
 | Checked on unseen matches with one model before and after | done; Sutton Pumas 0.766 / 0.657 -> 0.801 / 0.772, five others unchanged |
 | Deployed on both Macs (code only; v9 unchanged) | done 00:17; digests equal, local and remote ready; owner's clip the same 18 moments |
 | Folds with the fix in training too | done; 0.716 / 0.646 against 0.732 / 0.650: run-to-run spread, no v10 |
-| Bolehall (1) and Kidderminster RMC team reading | not done: needs a better colour reading in the whole-pitch run |
+| Bolehall (1) and Kidderminster RMC team reading | looked at the footage: a shirt clash and burnt-out shirts in low sun; shirt colour cannot fix either |
+| Decode with partner support (shot with out of play, restart with out of play) | done, NOT kept: no gain even in-sample |
 
 ## Match moments: the end a team defends, chosen with the model; LIVE (2 December 2026, 21:10)
 
