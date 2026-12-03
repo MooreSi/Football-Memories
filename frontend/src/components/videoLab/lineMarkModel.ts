@@ -1,6 +1,7 @@
 import { applyRay } from "./atlasGeometry";
 import { inverse, type Point } from "./landmarks";
 import { panoramaMatrixAt, type Panorama } from "./panorama";
+import { marksBox } from "./penaltyBox";
 import type { PitchKeyframe } from "./pitch";
 import { markerMatrixAt, type MarkerModel } from "./pitchMarkers";
 import { isLineMark, LINE_LABEL, LINES, lineGround, rectOfMatrix, toImage, type EditState, type Ground, type LineName, type Plan } from "./pitchLines";
@@ -194,6 +195,6 @@ export function drawnState(g: Ground, model: MarkerModel, marks: PitchKeyframe[]
     if (ends[0] && ends[1]) dots[line] = [ends[0], ends[1]];
   }
   const since = (line: LineName) => Math.min(...marks.filter(k => seenLines(k).includes(line)).map(k => Math.abs(k.time_s - time)));
-  const touched = LINES.filter(line => dots[line]).sort((a, b) => since(b) - since(a));
-  return { rect, touched, dots };
+  const touched = LINES.filter(line => dots[line]).sort((a, b) => since(b) - since(a)), box = marksBox(marks);
+  return { rect, touched, dots, ...(box ? { box } : {}) };
 }

@@ -2,6 +2,7 @@ import type { BallPoint } from "./ball";
 import type { Assignment, Observation, Team } from "./labTypes";
 import { pointAt, type PitchPoint } from "./livePitch";
 import type { PitchSize } from "./metres";
+import type { BoxShare } from "./penaltyBox";
 
 /* Pitch analytics tags: Hudl-style match tags read from the live 2D pitch (the ball's and every
  * placed player's ground position over time). They sit beside Hudl's, Veo's and your tags and are
@@ -90,7 +91,7 @@ export const DEFAULT_PARAMS = {
 };
 export type AnalyticsParams = typeof DEFAULT_PARAMS;
 
-const BOX_DEPTH = 0.157, BOX_WIDTH = 0.593, GOAL_WIDTH = 0.11, WING = 0.3;
+const DEFAULT_BOX_DEPTH = 0.157, DEFAULT_BOX_WIDTH = 0.593, GOAL_WIDTH = 0.11, WING = 0.3;
 type Control = { time: number; team: Team | null; track: number | null; contested: boolean };
 const playing = (a: Assignment | undefined): a is Assignment & { team: Team } => !!a?.team && (a.role === "player" || a.role === "goalkeeper");
 const other = (team: Team): Team => team === "own" ? "opponent" : "own";
@@ -151,9 +152,11 @@ export function attackDirection(paths: Map<number, PitchPoint[]>, teamAt: TeamAt
   return votes > 0 ? 1 : votes < 0 ? -1 : null;
 }
 
-type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: PitchSize; teamAt: TeamAt; params?: Partial<AnalyticsParams>; held?: Held[] };
+/** `box`: the penalty boxes you set in the line editor, as shares of the pitch (spec 1040). */
+type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: PitchSize; teamAt: TeamAt; params?: Partial<AnalyticsParams>; held?: Held[]; box?: BoxShare | null };
 
-export function analyticsTags({ paths, ball, size, teamAt, params, held = [] }: Input): AnalyticsTag[] {
+export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box }: Input): AnalyticsTag[] {
+  const BOX_DEPTH = box?.depth ?? DEFAULT_BOX_DEPTH, BOX_WIDTH = box?.width ?? DEFAULT_BOX_WIDTH;
   const p = { ...DEFAULT_PARAMS, ...params };
   if (!ball.length) return [];
   const { length_m: l, width_m: w } = size;

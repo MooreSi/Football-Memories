@@ -3,6 +3,7 @@ import { fitLandmarks, fixesPitch, inverse, PITCH_CORNERS, project, type Landmar
 import { levelGround, type Level } from "./levelGround";
 import { levelPitch } from "./livePitch";
 import { panoramaMatrixAt, type Panorama } from "./panorama";
+import { BOX_FAR, BOX_NEAR, boxCorner, boxFromCorner, markBox, marksBox, type BoxShare } from "./penaltyBox";
 import type { Camera, Corners, PitchKeyframe } from "./pitch";
 import { markerImageToPitch } from "./pitchMarkers";
 
@@ -42,8 +43,9 @@ export type Plan = [number, number];
 export type Rect = { angle: number; left: number; right: number; near: number; far: number };
 export type Ground = { data: Panorama; level: Level };
 /** rect: where the lines you have not placed go. touched: the lines you have placed, oldest first.
- * dots: where you left each placed line's dots; a line with two is laid exactly through them. */
-export type EditState = { rect: Rect; touched: LineName[]; dots: Partial<Record<LineName, Plan[]>> };
+ * dots: where you left each placed line's dots; a line with two is laid exactly through them.
+ * box: the penalty boxes' size, once you have set one (spec 1040); else they are drawn at the FA size. */
+export type EditState = { rect: Rect; touched: LineName[]; dots: Partial<Record<LineName, Plan[]>>; box?: BoxShare };
 export type LineDot = { image: Point; plan: Plan };
 export type LineView = { line: LineName; path: Point[]; dots: LineDot[]; anchor: Plan };
 export type LineDrag = { line: LineName; index: number; dots: Plan[]; to: Plan };
@@ -282,6 +284,36 @@ export function linesInView(g: Ground, pose: number[], s: EditState, reach = REA
   });
 }
 
+export type BoxHandle = { end: "near" | "far"; image: Point };
+export type BoxView = { side: "Left" | "Right"; runs: Point[][]; path: Point[]; handles: BoxHandle[] };
+
+/** The two penalty boxes at a moment, on the pitch a state describes: the stretches of their three
+ * sides in (or just beside) the picture, and the front corners in it, which are dragged to size them. */
+export function boxesInView(g: Ground, pose: number[], s: EditState, box: BoxShare, reach = REACH): BoxView[] {
+  const map = planMap(s), back = map && inverse(map);
+  if (!back) return [];
+  const inReach = (p: Point | null): p is Point => !!p && p.every(v => v >= -reach && v <= 1 + reach);
+  const at = (pitch: Point) => toImage(g, pose, project(back, pitch) as Plan);
+  return (["Left", "Right"] as const).map(side => {
+    const goal = side === "Left" ? 0 : 1, corners: Point[] = [[goal, boxCorner(side, box, "near")[1]], boxCorner(side, box, "near"), boxCorner(side, box, "far"), [goal, boxCorner(side, box, "far")[1]]];
+    const runs: Point[][] = [];
+    let run: Point[] = [];
+    for (let k = 0; k < 3; k++) for (let i = k ? 1 : 0; i <= SAMPLES / 4; i++) {
+      const t = i / (SAMPLES / 4), [a, b] = [corners[k], corners[k + 1]], p = at([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      if (inReach(p)) run.push(p); else if (run.length) { if (run.length > 1) runs.push(run); run = []; }
+    }
+    if (run.length > 1) runs.push(run);
+    const handles = (["near", "far"] as const).flatMap(end => { const image = at(boxCorner(side, box, end)); return image && inReach(image) ? [{ end, image }] : []; });
+    return { side, runs, path: runs.flat(), handles };
+  });
+}
+
+/** The box size after dragging a box's front corner to a ground point; the state as it was when that is no box. */
+export function dragBox(s: EditState, side: "Left" | "Right", to: Plan): EditState {
+  const map = planMap(s), box = map && boxFromCorner(side, project(map, to));
+  return box ? { ...s, box } : s;
+}
+
 /** Keep the halfway line midway between the goal lines by giving up whichever was placed longest ago
  * (rank: higher is more recent, -1 never). Ties: the halfway line follows the goal lines; two goal
  * lines that were never placed move together, keeping the pitch's length. */
@@ -299,8 +331,21 @@ function midline(v: { left: number; right: number; halfway: number }, rank: (lin
  * pointer and the other dot can be laid next. A line with one dot slides. A drag that would fold the
  * pitch either way (a line past its opposite) changes nothing. */
 export function dragLine(from: EditState, drag: LineDrag, anchors: Record<LineName, Plan>): EditState {
-  return (drag.dots.length === 2 ? moved(from, drag, anchors, true) : null) ?? moved(from, drag, anchors, false) ?? from;
+  return withBox((drag.dots.length === 2 ? moved(from, drag, anchors, true) : null) ?? moved(from, drag, anchors, false), from) ?? from;
 }
+
+/** The pitch after moving a whole line by a step on the ground, keeping its direction (owner, 3
+ * December 2026: "i cannot pull the near touchline backwards to the white cones ... moving the green
+ * dots rotates the green line"). `dots` are the line's dots as the editor shows them; both move by the
+ * step, so the line is laid through them where it now lies. The other placed lines stay where they are.
+ * A slide that would fold the pitch (the line past its opposite) changes nothing. */
+export function slideLine(from: EditState, line: LineName, dots: Plan[], by: Plan, anchors: Record<LineName, Plan>): EditState {
+  if (!dots.length || !by.every(Number.isFinite)) return from;
+  return withBox(moved(from, { line, index: 0, dots, to: [dots[0][0] + by[0], dots[0][1] + by[1]] }, anchors, false), from) ?? from;
+}
+
+/** A new state keeps the box size of the state it came from. */
+const withBox = (next: EditState | null, from: EditState): EditState | null => next && from.box && !next.box ? { ...next, box: from.box } : next;
 
 function moved(from: EditState, drag: LineDrag, anchors: Record<LineName, Plan>, turn: boolean): EditState | null {
   const { rect } = from, { line, to } = drag, was = axes(rect.angle);
@@ -358,7 +403,7 @@ export function bringIntoView(g: Ground, pose: number[], s: EditState, line: Lin
   const next = dragLine(s, { line, index: 0, dots: [to], to }, anchors);
   if (next === s) return null;
   const { [line]: _dropped, ...dots } = next.dots;
-  return s.touched.includes(line) ? next : { rect: next.rect, touched: next.touched.filter(l => l !== line), dots };
+  return s.touched.includes(line) ? next : { rect: next.rect, touched: next.touched.filter(l => l !== line), dots, ...(next.box ? { box: next.box } : {}) };
 }
 
 /** Is this a mark the line editor saved (rather than a corner mark)? */
@@ -379,8 +424,8 @@ export function markState(g: Ground, k: PitchKeyframe): EditState | null {
   if (!pose || !matrix || !base) return null;
   const dots: EditState["dots"] = {}, touched = markLines(k);
   for (const line of touched) dots[line] = (k.landmarks ?? []).filter(l => l.name?.startsWith(`${LINE_LABEL[line]},`)).flatMap(l => { const p = toPlan(g, pose, l.image); return p ? [p] : []; });
-  const rect = rectOfMap(multiply(matrix, inverse(levelRows(g))), { touched, dots }, base) ?? base;
-  return { rect, touched, dots };
+  const rect = rectOfMap(multiply(matrix, inverse(levelRows(g))), { touched, dots }, base) ?? base, box = markBox(k);
+  return { rect, touched, dots, ...(box ? { box } : {}) };
 }
 
 /** The editor's state on opening at a moment. A line mark saved at this moment reopens as saved. Else
@@ -390,9 +435,11 @@ export function markState(g: Ground, k: PitchKeyframe): EditState | null {
  * camera has no pose or is not looking at the ground. */
 export function openState(g: Ground, camera: Camera | undefined, marks: PitchKeyframe[], time: number): EditState | null {
   const lines = marks.filter(isLineMark).sort((a, b) => Math.abs(a.time_s - time) - Math.abs(b.time_s - time));
-  for (const k of lines) { const state = markState(g, k); if (state && planMap(state)) return state; }
+  // The run has one box size, whichever mark holds it (a mark whose moment shows no box cannot).
+  const box = marksBox(lines), sized = (s: EditState): EditState => box ? { ...s, box } : s;
+  for (const k of lines) { const state = markState(g, k); if (state && planMap(state)) return sized(state); }
   const rect = startRect(g, camera, time);
-  return rect ? { rect, touched: [], dots: {} } : null;
+  return rect ? sized({ rect, touched: [], dots: {} }) : null;
 }
 
 const OFF_SCREEN: Corners = [[-0.6, 1.8], [1.6, 1.8], [1.6, -0.6], [-0.6, -0.6]];
@@ -444,6 +491,15 @@ export function lineMark(g: Ground, time_s: number, s: EditState): PitchKeyframe
     }
     points.forEach((q, i) => { if (safe(q.image)) landmarks.push({ name: `${LINE_LABEL[line]}, point ${i + 1}`, pitch: q.pitch, image: q.image }); });
   }
+  if (s.box) {
+    // The box size, as one front corner where the camera sees it (in the picture if one is, else
+    // the nearest the picture a review can hold); a moment that sees no box cannot hold it.
+    const corners = (["Left", "Right"] as const).flatMap(side => (["near", "far"] as const).map(end => { const pitch = boxCorner(side, s.box!, end); return { name: end === "near" ? BOX_NEAR(side) : BOX_FAR(side), pitch, image: image(pitch) }; }))
+      .filter((c): c is { name: string; pitch: Point; image: Point } => safe(c.image));
+    const off = (p: Point) => Math.max(0, -p[0], p[0] - 1, -p[1], p[1] - 1);
+    const best = corners.sort((a, b) => off(a.image) - off(b.image))[0];
+    if (best) landmarks.push(best);
+  }
   const corners = PITCH_CORNERS.map((p, i) => { const at = image(p); return at ? clamp(at) : OFF_SCREEN[i]; });
   return { time_s, corners, landmarks, fit_corner_indices: [] };
 }
@@ -478,7 +534,7 @@ function resolved(entry: Entry, others: Entry[]): EditState {
   if (!finite(next)) return entry.state;
   // Nothing borrowed: the mark stays exactly as it was saved.
   if ((["angle", "left", "right", "near", "far"] as const).every(k => Math.abs(next[k] - rect[k]) < 1e-9)) return entry.state;
-  let out: EditState = { rect: next, touched, dots: Object.fromEntries(touched.flatMap(l => dots[l] ? [[l, dots[l]!.length === 2 ? dots[l]! : dots[l]!.map(p => onLine(next, l, p))]] : [])) };
+  let out: EditState = { rect: next, touched, dots: Object.fromEntries(touched.flatMap(l => dots[l] ? [[l, dots[l]!.length === 2 ? dots[l]! : dots[l]!.map(p => onLine(next, l, p))]] : [])), ...(entry.state.box ? { box: entry.state.box } : {}) };
   // Beside a line laid through two dots, an unplaced line runs alongside it, not along the rectangle:
   // slide it until the line that was lent passes through the ground point it was lent.
   const aim = ([a, b]: [LineName, LineName], third?: LineName) => {
@@ -504,14 +560,19 @@ function aimed(s: EditState, slide: "left" | "right" | "near" | "far", line: Lin
 }
 
 /** The run's pitch marks after saving the lines at one moment: that mark, with every other line mark
- * brought up to date with what it placed (and it with them). Corner marks are left as they are. Null
- * when the new mark cannot be saved at its moment. */
+ * brought up to date with what it placed (and it with them), and with the box size it was saved with.
+ * Corner marks are left as they are. Null when the new mark cannot be saved at its moment. */
 export function resolveLineMarks(g: Ground, marks: PitchKeyframe[], edited: Entry): PitchKeyframe[] | null {
-  const rest = marks.filter(k => Math.abs(k.time_s - edited.time_s) >= 0.001);
+  const rest = marks.filter(k => Math.abs(k.time_s - edited.time_s) >= 0.001), box = edited.state.box;
   const parsed = rest.flatMap(k => { const state = isLineMark(k) ? markState(g, k) : null; return state ? [{ mark: k, entry: { time_s: k.time_s, state } }] : []; });
   const entries = [...parsed.map(p => p.entry), edited];
   const saved = lineMark(g, edited.time_s, resolved(edited, entries.filter(o => o !== edited)));
   if (!saved) return null;
-  const updated = new Map(parsed.map(p => { const state = resolved(p.entry, entries.filter(o => o !== p.entry)); return [p.mark, state === p.entry.state ? p.mark : lineMark(g, p.entry.time_s, state) ?? p.mark]; }));
+  const sameBox = (a: BoxShare | undefined | null) => !box || (!!a && Math.abs(a.depth - box.depth) < 1e-9 && Math.abs(a.width - box.width) < 1e-9);
+  const updated = new Map(parsed.map(p => {
+    const state = resolved(p.entry, entries.filter(o => o !== p.entry));
+    if (state === p.entry.state && sameBox(markBox(p.mark))) return [p.mark, p.mark];
+    return [p.mark, lineMark(g, p.entry.time_s, box ? { ...state, box } : state) ?? p.mark];
+  }));
   return [...rest.map(k => updated.get(k) ?? k), saved].sort((a, b) => a.time_s - b.time_s);
 }

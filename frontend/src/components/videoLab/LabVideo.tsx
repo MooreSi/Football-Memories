@@ -10,6 +10,7 @@ import { boundaryAt, halfwayAt, type Boundary } from "./boundary";
 import { BoundaryLayer } from "./BoundaryEditor";
 import { MarkLayer, PAD } from "./MarkLayer";
 import { ballAt, type BallPoint } from "./ball";
+import { marksBox, type BoxShare } from "./penaltyBox";
 import { markerBoxesAt } from "./pitchMarkers";
 import type { PitchSize } from "./metres";
 import { pitchToImage, sceneAt } from "./analyticsGraphic";
@@ -99,7 +100,7 @@ export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, eve
   const outline = camera ? boundaryAt(camera, boundaries, automaticBoundaries, now) ?? outlineAt(camera, marks, now) : null;
   const halfway = camera ? halfwayAt(camera, now) : null;
   // Penalty boxes only where your marks place the pitch exactly.
-  const boxes = camera?.markers && size ? markerBoxesAt(camera.markers, now, size) : [];
+  const boxes = camera?.markers && size ? markerBoxesAt(camera.markers, now, size, marksBox(marks)) : [];
   const visible = everyone ? here : outline
     ? here.filter(o => o.track_id === selected || insidePitch(feet(o), outline, footMargin(o)))
     : inPlay(here, frameTeams, selected);
@@ -142,7 +143,7 @@ type Props = {
   boundaries?: Boundary[]; automaticBoundaries?: Boundary[]; boundaryEditing?:Corners|null; onBoundaryEditing?:(p:Corners)=>void; boundarySelected?:number; onBoundarySelect?:(n:number)=>void;
   camera?: Camera; marks?: PitchKeyframe[]; size?: PitchSize; showOutline?: boolean; marking?: Corners | null; onMarking?: (corners: Corners) => void;
   /** The pitch line editor (pitchLines.ts): the five lines drawn over the full-size picture, at the playhead. */
-  lines?: { ground: Ground; state: EditState; onChange: (next: EditState) => void } | null;
+  lines?: { ground: Ground; state: EditState; onChange: (next: EditState) => void; box?: BoxShare } | null;
   /** Spec 980: the app's call at the playhead (and the club's tag under it), and its graphic when switched on. */
   live?: Live;
 };
@@ -206,6 +207,6 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
     {!lines && <LiveCallouts calls={calls} scene={scene} />}
     {boundaryEditing && onBoundaryEditing && <BoundaryLayer points={boundaryEditing} onChange={onBoundaryEditing} selected={boundarySelected} onSelect={onBoundarySelect ?? (()=>undefined)} />}
     {marking && onMarking && <MarkLayer corners={marking} onChange={onMarking} landmarks={markLandmarks} onLandmarks={onMarkLandmarks} />}
-    {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} />}
+    {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} box={lines.box} />}
   </div>;
 }

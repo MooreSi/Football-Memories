@@ -10,6 +10,7 @@ import type { Camera, PitchKeyframe } from "./pitch";
 import type { AnalyticsTag } from "./analyticsTags";
 import type { HudlRun } from "./hudlTags";
 import { AnalyticsSummary } from "./AnalyticsSummary";
+import { marksBox, type BoxShare } from "./penaltyBox";
 
 /** Spec 880: a whole-pitch Veo run. Veo's homography places the follow-cam (the ball) exactly, and the
  * panorama's pitch tracks (metres) are everyone on the pitch; `infoAt` gives a track's team at a moment
@@ -54,9 +55,10 @@ function who(info?: Assignment) {
   return `${teamName(info.team)} ${info.role === "goalkeeper" ? "goalkeeper" : "player"}`;
 }
 
-/** Pitch lines scaled from the full-size proportions (youth pitches shrink every marking). */
-function Markings({ l, w, line }: { l: number; w: number; line: number }) {
-  const box = { d: l * 0.157, h: w * 0.593 }, six = { d: l * 0.052, h: w * 0.269 }, spot = l * 0.105, r = Math.min(9.15, w * 0.15), goal = w * 0.11;
+/** Pitch lines scaled from the full-size proportions (youth pitches shrink every marking); the
+ * penalty boxes at the size you set in the pitch line editor, when you have set one (spec 1040). */
+export function Markings({ l, w, line, size }: { l: number; w: number; line: number; size?: BoxShare | null }) {
+  const box = { d: l * (size?.depth ?? 0.157), h: w * (size?.width ?? 0.593) }, six = { d: l * 0.052, h: w * 0.269 }, spot = l * 0.105, r = Math.min(9.15, w * 0.15), goal = w * 0.11;
   const reach = r > box.d - spot ? Math.sqrt(r * r - (box.d - spot) ** 2) : 0;
   return <g fill="none" stroke="white" strokeOpacity={0.85} strokeWidth={line}>
     <rect x={0} y={0} width={l} height={w} />
@@ -152,7 +154,7 @@ export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSiz
         {Array.from({ length: 10 }, (_, i) => i % 2 ? <rect key={i} x={(i * l) / 10} y={0} width={l / 10} height={w} fill="#15803d" fillOpacity={0.55} /> : null)}
         {heat && (() => { const grid = heat, max = Math.max(1, ...grid.flat()), total = Math.max(1, grid.flat().reduce((a, b) => a + b, 0));
           return grid.flatMap((row, rr) => row.map((n, c) => n ? <rect key={`${rr}-${c}`} x={(c * l) / COLS} y={w - ((rr + 1) * w) / ROWS} width={l / COLS} height={w / ROWS} fill={TEAM_COLOUR[view as "own" | "opponent"]} fillOpacity={0.15 + 0.7 * (n / max)} aria-label={`${teamName(view as "own" | "opponent")} spent ${Math.round((100 * n) / total)}% of tracked time here`} /> : null)); })()}
-        <Markings l={l} w={w} line={line} />
+        <Markings l={l} w={w} line={line} size={marksBox(marks)} />
         {trail.length > 1 && <polyline points={trail.map(p => `${p.x},${w - p.y}`).join(" ")} fill="none" stroke="white" strokeOpacity={0.7} strokeWidth={line * 1.6} strokeLinecap="round" strokeLinejoin="round" />}
         {live.map(({ track_id, x, y, info, basis }) => {
           const person = veo ? veo.followOf(track_id, now) : track_id;

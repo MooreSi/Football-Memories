@@ -2,6 +2,7 @@ import {applyRay,multiply,rayPanorama} from "./atlasGeometry";
 import {DEFAULT_CORNERS,fitLandmarks,fixesPitch,inverse,PITCH_CORNERS,project,type Point} from "./landmarks";
 import {panoramaBoundaryAt,panoramaLineAt,panoramaMatrixAt,type Panorama} from "./panorama";
 import type {PitchSize} from "./metres";
+import type {BoxShare} from "./penaltyBox";
 import type {Corners,PitchKeyframe} from "./pitch";
 
 /* Spec 800: your pitch markers, placed on the paused video at several moments, as reference points
@@ -124,17 +125,18 @@ export type PenaltyBox={side:"Left"|"Right";points:{name:string;pitch:Point}[]};
 export const isBoxPoint=(name:string|undefined)=>/^(Left|Right) box, /.test(name??"");
 const BOX_POINTS=["near goal-line end","near front corner","far front corner","far goal-line end"];
 
-/** Both penalty boxes in normalised pitch points, each from the near goal-line end round to the far one. */
-export function penaltyBoxes({length_m:l,width_m:w}:PitchSize):PenaltyBox[]{
+/** Both penalty boxes in normalised pitch points, each from the near goal-line end round to the far one:
+ * the size you set in the line editor (`box`, shares of the pitch; spec 1040), else the FA box for the format. */
+export function penaltyBoxes({length_m:l,width_m:w}:PitchSize,box?:BoxShare|null):PenaltyBox[]{
  const f=BOXES.reduce((a,b)=>Math.abs(b.length-l)<Math.abs(a.length-l)?b:a);
- const d=Math.min(.5,f.depth/l),y0=Math.max(0,(w-f.width)/2/w),y1=Math.min(1,(w+f.width)/2/w);
- const box=(side:"Left"|"Right",goal:number,front:number):PenaltyBox=>({side,points:([[goal,y0],[front,y0],[front,y1],[goal,y1]] as Point[]).map((pitch,i)=>({name:`${side} box, ${BOX_POINTS[i]}`,pitch}))});
- return [box("Left",0,d),box("Right",1,1-d)];
+ const d=box?box.depth:Math.min(.5,f.depth/l),y0=box?(1-box.width)/2:Math.max(0,(w-f.width)/2/w),y1=box?(1+box.width)/2:Math.min(1,(w+f.width)/2/w);
+ const make=(side:"Left"|"Right",goal:number,front:number):PenaltyBox=>({side,points:([[goal,y0],[front,y0],[front,y1],[goal,y1]] as Point[]).map((pitch,i)=>({name:`${side} box, ${BOX_POINTS[i]}`,pitch}))});
+ return [make("Left",0,d),make("Right",1,1-d)];
 }
 
 /** The penalty boxes' three marked sides in the frame, each a straight ground line. */
-export function markerBoxesAt(m:MarkerModel,at:number,size:PitchSize):Corners[]{
- return penaltyBoxes(size).flatMap(b=>{
+export function markerBoxesAt(m:MarkerModel,at:number,size:PitchSize,box?:BoxShare|null):Corners[]{
+ return penaltyBoxes(size,box).flatMap(b=>{
   const atlas=atlasPoints(m,at,b.points.map(p=>p.pitch));
   return [0,1,2].flatMap(k=>{const line=panoramaLineAt(m.data,[atlas[k],atlas[k+1]],at);return line?[line]:[];});
  });

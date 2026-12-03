@@ -5,6 +5,7 @@ import { boundaryAt, type Boundary } from "./boundary";
 import { buildMarkers } from "./pitchMarkers";
 import { isLineMark } from "./pitchLines";
 import { lineMarkers } from "./lineMarkModel";
+import { marksBox } from "./penaltyBox";
 import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
@@ -254,7 +255,7 @@ export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline,
   const sideline = sidelineTracks(all, drawn, id => timeline.tracks.get(id)?.source === "you");
   const paths = new Map([...all].filter(([id]) => !sideline.has(id)));
   const teamAt = (track: number, time: number) => timeline.at(track, time) ?? timeline.tracks.get(track);
-  return analyticsTags({ paths, ball: ballPath(ball, source, frame.w, frame.h), size: drawn, teamAt, params, held: ballsHeld(rows, ball) });
+  return analyticsTags({ paths, ball: ballPath(ball, source, frame.w, frame.h), size: drawn, teamAt, params, held: ballsHeld(rows, ball), box: marksBox(marks) });
 }
 
 export type RunFiles = {

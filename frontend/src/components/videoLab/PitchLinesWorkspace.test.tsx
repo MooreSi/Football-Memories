@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import VideoLabPage from "../../pages/VideoLabPage";
-import { atlas, HASH, motion } from "./syntheticCamera.testdata";
+import { grass, segment } from "./markingSnap.testdata";
+import { panoramaMatrixAt } from "./panorama";
+import { lineGround, lineMark, rectOfMatrix, toPlan, type EditState } from "./pitchLines";
+import { atlas, HASH, M_TRUE, motion, truth } from "./syntheticCamera.testdata";
 
 // Editing the pitch lines on the video player and saving them as a pitch mark. Synthetic camera; no network.
 const JOB = "a".repeat(32);
@@ -106,4 +109,111 @@ it("is not offered on a run with no solved camera positions", async () => {
   renderWithProviders(<VideoLabPage />);
   await screen.findByLabelText("Moment playback");
   expect(screen.queryByRole("button", { name: "Edit pitch on video" })).toBeNull();
+});
+
+it("sizes the penalty boxes on the video and saves them with the pitch, to reopen as set", async () => {
+  serve(); renderWithProviders(<VideoLabPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Edit pitch on video" }));
+  const panel = screen.getByRole("region", { name: "Edit pitch on video" });
+  // Until you size them the boxes are the FA box for the pitch.
+  expect(within(panel).getByText(/the FA size for this pitch/)).toBeInTheDocument();
+  const corners = screen.getAllByRole("button", { name: /^Resize the penalty boxes from the (Left|Right) box, (near|far) front corner$/ });
+  expect(corners.length).toBeGreaterThan(0);
+  // Pull a front corner a little towards the middle of the pitch: both boxes grow deeper.
+  const corner = corners[0], left = /Left box/.test(corner.getAttribute("aria-label")!);
+  fireEvent.keyDown(corner, { key: left ? "ArrowRight" : "ArrowLeft", shiftKey: true });
+  expect(within(panel).getByText(/as you set them/)).toBeInTheDocument();
+  await userEvent.click(within(panel).getByRole("button", { name: "Save pitch here" }));
+  await waitFor(() => expect(puts).toHaveLength(1), { timeout: 3000 });
+  const [mark] = puts[0].pitch_keyframes as Mark[];
+  const saved = mark.landmarks!.filter(l => /^(Left|Right) box, (near|far) front corner$/.test(l.name));
+  expect(saved).toHaveLength(1);
+  expect(mark.landmarks!.length).toBeLessThanOrEqual(28);
+  // Reopened, the editor shows the boxes as you set them.
+  stored = { pitch_keyframes: puts[0].pitch_keyframes };
+  await userEvent.click(await screen.findByRole("button", { name: "Edit pitch on video" }));
+  expect(within(screen.getByRole("region", { name: "Edit pitch on video" })).getByText(/as you set them/)).toBeInTheDocument();
+  // And can go back to the FA size.
+  await userEvent.click(screen.getByRole("button", { name: "Use the FA size" }));
+  expect(within(screen.getByRole("region", { name: "Edit pitch on video" })).queryByRole("button", { name: "Use the FA size" })).toBeNull();
+});
+
+/* Spec 1040, "Snap lines to the markings": the paused frame is read from the video (a canvas, stubbed
+ * here with a synthetic frame: the true pitch painted white on grass where the camera sees it at 0 s). */
+const PIC_W = 1920, PIC_H = 1080;
+function paintedFrame() {
+  const f = grass(PIC_W, PIC_H), seen = (p: [number, number]) => { const [x, y] = truth(0, p); return [x * PIC_W, y * PIC_H] as [number, number]; };
+  for (const [a, b] of [[[0, 1], [1, 1]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0.5, 0], [0.5, 1]]] as [number, number][][]) segment(f, seen(a), seen(b), 5);
+  return f;
+}
+/** A pitch saved at 0 s with every line a little off its paint. */
+function savedOff() {
+  const D = atlas(), G = lineGround(D)!, pose = panoramaMatrixAt(D, 0)!, at = (u: number, v: number) => toPlan(G, pose, truth(0, [u, v]))!;
+  const s: EditState = { rect: rectOfMatrix(G, M_TRUE)!, touched: ["far", "near", "left", "right"], dots: { far: [at(0.3, 1.04), at(0.7, 1.04)], near: [at(0.3, -0.04), at(0.7, -0.04)], left: [at(0.03, 0.3), at(0.03, 0.7)], right: [at(0.98, 0.3), at(0.98, 0.7)] } };
+  return lineMark(G, 0, s)!;
+}
+function readableVideo(read: () => ImageData | never) {
+  vi.spyOn(HTMLVideoElement.prototype, "videoWidth", "get").mockReturnValue(PIC_W);
+  vi.spyOn(HTMLVideoElement.prototype, "videoHeight", "get").mockReturnValue(PIC_H);
+  vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
+  const context = { drawImage: vi.fn(), getImageData: vi.fn(read) };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  return context;
+}
+const dot = (name: string) => screen.getByRole("slider", { name }).getAttribute("aria-valuetext");
+
+it("snaps every line in the picture onto its painted line, and saves them there", async () => {
+  const f = paintedFrame();
+  readableVideo(() => ({ data: f.data, width: f.width, height: f.height }) as unknown as ImageData);
+  stored = { pitch_keyframes: [savedOff()] };
+  serve(); renderWithProviders(<VideoLabPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Edit pitch on video" }));
+  const panel = screen.getByRole("region", { name: "Edit pitch on video" });
+  await userEvent.click(within(panel).getByRole("button", { name: "Snap lines to the markings" }));
+  const report = within(panel).getByRole("list", { name: "Lines snapped" });
+  for (const name of ["Far touchline", "Near touchline", "Left goal line", "Right goal line"]) expect(within(report).getByText(new RegExp(`^${name}: onto the painted line, moved \\d+ px`))).toBeInTheDocument();
+  await userEvent.click(within(panel).getByRole("button", { name: "Save pitch here" }));
+  await waitFor(() => expect(puts).toHaveLength(1), { timeout: 3000 });
+  const [mark] = puts[0].pitch_keyframes as Mark[];
+  // The saved touchlines lie on their paint: level lines across the picture at 0 s.
+  const yOf = (u: number, v: number) => truth(0, [u, v])[1];
+  for (const [line, v] of [["Far touchline", 1], ["Near touchline", 0]] as [string, number][]) {
+    const points = mark.landmarks!.filter(l => l.name.startsWith(`${line}, point`));
+    expect(points.length).toBe(2);
+    for (const l of points) expect(Math.abs(l.image[1] - yOf(0.5, v)) * PIC_H, line).toBeLessThan(1.5);
+  }
+});
+
+it("puts one snapped line back, or undoes the snap", async () => {
+  const f = paintedFrame();
+  readableVideo(() => ({ data: f.data, width: f.width, height: f.height }) as unknown as ImageData);
+  stored = { pitch_keyframes: [savedOff()] };
+  serve(); renderWithProviders(<VideoLabPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Edit pitch on video" }));
+  const panel = screen.getByRole("region", { name: "Edit pitch on video" });
+  const before = { near: dot("Near touchline, dot 1"), far: dot("Far touchline, dot 1") };
+  await userEvent.click(within(panel).getByRole("button", { name: "Snap lines to the markings" }));
+  const snapped = { near: dot("Near touchline, dot 1"), far: dot("Far touchline, dot 1") };
+  expect(snapped.near).not.toBe(before.near);
+  expect(snapped.far).not.toBe(before.far);
+  await userEvent.click(within(panel).getByRole("button", { name: "Put the near touchline back" }));
+  expect(dot("Near touchline, dot 1")).toBe(before.near);
+  expect(dot("Far touchline, dot 1")).toBe(snapped.far);
+  expect(within(panel).getByText(/^Near touchline: kept where it was/)).toBeInTheDocument();
+  await userEvent.click(within(panel).getByRole("button", { name: "Undo snap" }));
+  expect(dot("Near touchline, dot 1")).toBe(before.near);
+  expect(dot("Far touchline, dot 1")).toBe(before.far);
+  expect(within(panel).queryByRole("list", { name: "Lines snapped" })).toBeNull();
+});
+
+it("says so, and changes nothing, when the video's picture cannot be read", async () => {
+  readableVideo(() => { throw new DOMException("The canvas has been tainted by cross-origin data.", "SecurityError"); });
+  stored = { pitch_keyframes: [savedOff()] };
+  serve(); renderWithProviders(<VideoLabPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Edit pitch on video" }));
+  const panel = screen.getByRole("region", { name: "Edit pitch on video" });
+  const before = dot("Near touchline, dot 1");
+  await userEvent.click(within(panel).getByRole("button", { name: "Snap lines to the markings" }));
+  expect(within(panel).getByRole("status")).toHaveTextContent(/cannot read the video's picture here/i);
+  expect(dot("Near touchline, dot 1")).toBe(before);
 });

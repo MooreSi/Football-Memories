@@ -1093,3 +1093,35 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   `People on screen` SVG's `Pitch outline` polygon and labelled polylines (1920 x 1080), and
   score them against `line_mask` of that sample. The overlay is stable 250 ms after `seeked`
   (checked against 2.75 s).
+
+## Snap lines to the markings; boxes and whole-line moves (spec 1040, 3 December 2026)
+
+[Spec 1040](../../../todo/football-memories/1040-pitch-editor-snap-and-boxes.md). The pitch line
+editor can move a line whole (drag the line, not a dot), size both penalty boxes from a front
+corner, and snap every line in the picture onto the painted line or cone row nearest it in the
+paused frame (`markingSnap.ts`, `lineSnap.ts`).
+- The box size lives in the line mark as one landmark, `Left|Right box, near|far front corner`
+  (pitch point = the corner). Only line marks set it: corner marks name box corners too, at the
+  FA size. Every line mark is rewritten to carry the latest size when one is saved.
+- Gotcha (cones on 3G): Stoke's pitch has flat marker discs scattered all over it, as white and
+  flat as the touchline cones. Three discs line up by chance often enough to fake a row; a row
+  must hold three times the cones chance would put on a line that long, given the disc density
+  round it.
+- Gotcha (white boots): a boot at a player's feet is small, flat and has grass in a ring round
+  it, like a cone. What tells them apart is open turf above (a leg above a boot).
+- Gotcha (haze): far turf at Stoke goes neutral grey (120,120,114 beyond the far touchline at
+  87 s), and hazy grass (97,103,93) passes a colourless "white" test. Turf tests need two levels:
+  green, and turf-coloured.
+- Gotcha (goal frames and fences): crossbars, mini-goal bars and board edges are thin, long and
+  white. A painted line has green turf on one side and turf-coloured ground on the other; a bar
+  against trees or a fence has neither. The mini goals along Stoke's far fence still make a weak
+  line 17 px above the far touchline (their bottom bars sit on the turf).
+- Gotcha (cone tolerance): hand-placed cones sit up to a third of a cone's width off the line.
+  Allowing a whole width lets many slightly turned rows through the same cones, and the one
+  nearest the drawn line wins (2 px off in a test); gather within a width, refit with half.
+- Gotcha (marked both ways): Stoke's touchlines are cone rows inside a bigger pitch's paint. The
+  snap takes whichever is nearer the line as drawn and names the other ("A painted line lies
+  50 px from it") with a button to take it instead.
+- Checking the snap on real frames: sweep each drawn line across its band (150 px either side,
+  turned up to 5 degrees) and list every distinct marking it lands on, then draw them. A single
+  snap per frame hides how wide each marking's catchment is.
