@@ -16,7 +16,7 @@ motion, so the owner re-saves them every few seconds. Built in worktrees: app
   SQLite and 948 on Postgres 17 (throwaway container), alembic no drift, ruff, format, mypy
   clean. Worker suite 661 passed, ruff, format and project checks clean.
 
-## Keeper saves count every shot on target in a long tag: SHIPPED (3 December 2026)
+## Keeper saves count every shot on target in a long tag: LIVE (3 December 2026)
 
 Full account: [spec 1030](todo/football-memories/1030-keeper-saves.md). Owner: the saves each
 keeper makes in a match "looks quite low". App only (frontend `lib/goals.ts`); no worker,
@@ -41,6 +41,16 @@ origin/main) because another session has uncommitted work in the main checkout.
 - Checks (rebased on main f874297): frontend 1,653 passed (260 files), typecheck, build; backend
   untouched, 948 passed on SQLite, ruff, format, mypy clean. Postgres run and alembic check NOT
   run (no backend change).
+- App release: main 8b895a8, built as `latest` (check requested 20:44 UTC). Admin library moved
+  with `_move` about 20:47 UTC: web, backend and capture on 8b895a8, nothing else changed (one
+  `fm-test-pg` container from another session appeared), backend health ok, the served bundle
+  holds the new shot split. Capture was idle first. Families update themselves. The owner's
+  8765 frontend rebuilt from the clean main worktree at 8b895a8 (spec 1010's 7a05e17 came after).
+- NOT checked in the browser on a real match page (no UI change; opening one could start a Hudl
+  stream). The numbers come from the same `matchGoals` run over all 241 cached matches.
+- For the owner: any Hudl match that tags shots on target, Goals and keepers: saves now count
+  both shots when one ON TARGET tag holds two (for example U11 v Cardiff (5v5): 9 and 16, were
+  6 and 15). Matches with no ON TARGET tags still say "Saves not counted".
 
 ## Broadcast graphics on Hudl and Veo match pages: LIVE (3 December 2026)
 

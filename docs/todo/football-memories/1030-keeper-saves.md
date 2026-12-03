@@ -1,6 +1,6 @@
 # 1030: Keeper saves count every shot on target in a long tag
 
-**Status:** Shipped 3 December 2026 (app only)
+**Status:** Shipped 3 December 2026 (app only); LIVE on the admin library as main 8b895a8
 **Sensitive:** no (frontend reading of cached tags. No Hudl request, no credential, session or
 library change; no worker, gateway or backend change.)
 

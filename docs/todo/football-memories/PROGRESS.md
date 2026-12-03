@@ -9,7 +9,7 @@
 | Worker deployed to both Macs | next |
 | App main released, admin library moved | next |
 
-## Keeper saves: every shot on target in a long tag (spec 1030); SHIPPED (3 December 2026)
+## Keeper saves: every shot on target in a long tag (spec 1030); LIVE (3 December 2026, 20:47)
 
 | Task | Status |
 |---|---|
@@ -17,6 +17,7 @@
 | Why they read low | done; long ON TARGET tags hold two shots (68 of 901), dropped or counted once; 4 saves before rebound goals dropped |
 | Fix in `lib/goals.ts`, tests seen failing first | done; three red then green, duplicate guard red without de-duplication |
 | Effect on the cache | done; saves 518 -> 590 in 37 of 241 matches, goals, spells and conceded unchanged |
+| Released: main 8b895a8 built as `latest`, admin moved, 8765 rebuilt | done 20:47; admin web, backend, capture on 8b895a8 |
 | Matches that tag no shots on target (150 of 241) | not done; saves stay "not counted" |
 
 ## Moments play on from a click; rotate to full screen; BUILT (3 December 2026)
