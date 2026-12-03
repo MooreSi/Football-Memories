@@ -1,4 +1,4 @@
-## Broadcast graphics, round 2: crests, top right, Screenshot, full screen, Hudl timing: LIVE (3 December 2026)
+## Broadcast graphics, round 2: crests, top right, Screenshot, full screen, Hudl timing: LIVE, main 327f110 on the admin library and local 8765 (3 December 2026)
 
 Owner asked: graphics in Screenshot and full screen (phones too); Hudl moments from when they
 happen, not the clip's lead-in; the score top right (Hudl burns its own score top left); the
