@@ -24,7 +24,7 @@ origin/main) because another session has uncommitted work in the main checkout.
   untouched, 948 passed on SQLite, ruff, format, mypy clean. Postgres run and alembic check NOT
   run (no backend change).
 
-## Broadcast graphics on Hudl and Veo match pages: BUILT, not released (3 December 2026)
+## Broadcast graphics on Hudl and Veo match pages: LIVE (3 December 2026)
 
 Owner asked for broadcast-quality graphics over a match, from the Hudl or Veo tags: the moment
 at the playhead on a strap like Video Lab's, toggled by a button beside Screenshot, and the
@@ -37,9 +37,12 @@ score at that point always on screen. App frontend only.
   `Strap`, now exported with `name`/`label`), "Match graphics" button in `MatchDrawing`.
 - Tests first, seen failing: `lib/broadcast.test.ts` (8), `pages/MatchBroadcast.test.tsx` (4).
   No existing test edited.
-- Checked in the browser on a scratch page with fixed states (Dark and Light): not on a real
-  match, because port 5173 (the only port the local helper accepts besides 8765) was another
-  session's dev server running that session's unfinished edits to the same two pages.
+- Checked in the browser on a scratch page with fixed states (Dark and Light), then on a real
+  Veo match on the rebuilt 8765 page (a stream the helper already had; no new Veo or Hudl read):
+  score bug 7-0 at 1H 15:00 against a 28-1 final, "Shot on goal" strap, toggle off and on. NOT
+  checked on a real Hudl match: opening one starts a Hudl stream, and none was open.
+- Release: main f874297 built as `latest` by the updater; admin moved with `_move` (capture idle);
+  local 8765 frontend rebuilt from a clean worktree of f874297.
 - NOT done: graphics in Screenshot and in browser full-screen (HTML over the player); a strap
   for a Hudl tag shows for the tag's whole clip, lead-in included (only goals are moved).
 - Checks on a clean worktree of main 462dbb6 plus only this change: frontend 1,646 passed,
