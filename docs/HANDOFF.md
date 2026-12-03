@@ -1,3 +1,21 @@
+## The camera path holds the painted lines (spec 1010): BUILT, deploying (3 December 2026)
+
+Full account: [spec 1010](todo/football-memories/1010-camera-holds-the-paint.md). Asked for by
+the spec 990 session: on Hudl runs the pitch lines drift off the paint with the measured camera
+motion, so the owner re-saves them every few seconds. Built in worktrees: app
+`.claude/worktrees/line-lock` (branch `claude/line-locked-camera`), worker `~/fm-worker-line-lock`
+(branch `codex/line-locked-camera`).
+- Worker: `track_camera` writes `locked_steps` (the camera motion kept on the painted lines) beside
+  the unchanged `steps`. App: `buildCamera` follows `locked_steps` when the file has a full set.
+- Stoke 5097091d over 60 s: 8.4 px of 1920 at the median and 38 px in a pair's worst tenth before,
+  0.9 and 1.9 after; Sheffield Wednesday 5e5ebc6e over 100 s 3.4 / 5.7 before, 1.3 / 2.4 after;
+  Wolves and Veo no worse. Checked by eye at full size on Stoke.
+- Existing runs need "Rebuild complete pitch" (a camera-tracking child) to get the locked path.
+  The camera stage takes about twice as long (Stoke 55.6 s -> 119.6 s in a scratch rerun).
+- Checks: frontend 1,656 passed (261 files, on main 8b895a8), typecheck, build; backend untouched, 948 passed on
+  SQLite and 948 on Postgres 17 (throwaway container), alembic no drift, ruff, format, mypy
+  clean. Worker suite 661 passed, ruff, format and project checks clean.
+
 ## Keeper saves count every shot on target in a long tag: SHIPPED (3 December 2026)
 
 Full account: [spec 1030](todo/football-memories/1030-keeper-saves.md). Owner: the saves each

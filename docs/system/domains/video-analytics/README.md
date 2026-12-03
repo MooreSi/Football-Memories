@@ -1047,3 +1047,29 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - What the model cannot fix: a gap of minutes between sightings of a line (the chain drifts
   about 225 px of 1920 over 100 s) and dots placed off the paint (Stoke's halfway at 87.4 s, about
   30 px). Both need a mark there; worker spec 1010 is on the drift.
+
+
+## The camera path holds the painted lines (spec 1010, 3 December 2026)
+
+- Worker `camera_lock.py` (worker branch `codex/line-locked-camera`): `track_camera` keeps every
+  sample's painted-line mask and writes `locked_steps` beside `steps` in `camera_motion.json`
+  (same shape and meaning, identity at cuts) and `locking` {method, keyframes, links}. `steps`
+  and the rest of the file are unchanged, so the panorama, atlas and anything else reading
+  `steps` are unchanged. Only runs (and "Rebuild complete pitch" children) made after the worker
+  deploy have it; `buildCamera` uses it when present, else `steps`.
+- Measured with lines, not a grid: carry i's line pixels to j through the path and compare with
+  an alignment of i's lines onto j's, across the line only, in px of 1920; the reference must
+  survive a round trip (j onto i from its inverse) or it is dropped. A grid over the picture
+  counts places with no paint, where nothing says which path is right.
+- Gotcha: the camera's samples have holes (Stoke 59.8 -> 64.0 s, Sheffield Wednesday 179.8 ->
+  184.0 s). Pick partner samples by time, never by count.
+- Gotcha: optical flow goes wrong in single steps (Stoke 178.0 s), not as a slow drift. A fix
+  that spreads a correction evenly between keyframes moves that error onto the seconds around
+  it (lines beside the paint 178.4 to 179.4 s). Each sample is placed by its own lines, with
+  each measured step robust.
+- Known limits: in the worst 1% of neighbouring samples a line moves up to about 2.5 px of 1920
+  where the measured motion moved it about 1.3; where no paint is in view the picture corners
+  can tilt away from the measured motion for a few seconds (Stoke 19 to 22 s, up to about 20 px
+  at a corner over 1 s). Neither seen in the Lab yet.
+- `registrationSteady` gives the same verdict with `locked_steps` as with `steps` on Stoke,
+  Sheffield Wednesday, Wolves and Veo, so spec 990's unsteady handling is unchanged.

@@ -1,3 +1,14 @@
+## The camera path holds the painted lines (spec 1010); BUILT (3 December 2026)
+
+| Task | Status |
+|---|---|
+| Drift of the measured motion measured on Stoke and Sheffield Wednesday | done; Stoke 60 s 8.4 / 38 px of 1920 (median / worst tenth) |
+| Worker lock: keyframes linked by painted lines, each second fitted to its own lines | done; Stoke 60 s 0.9 / 1.9 px, Wolves and Veo no worse |
+| Tests first, seen failing (worker 6, app 3) | done; no existing test edited |
+| Real camera stage on a scratch copy of Stoke | done; `steps` byte-identical, locked path on the paint, stage 55.6 -> 119.6 s |
+| Worker deployed to both Macs | next |
+| App main released, admin library moved | next |
+
 ## Keeper saves: every shot on target in a long tag (spec 1030); SHIPPED (3 December 2026)
 
 | Task | Status |

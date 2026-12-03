@@ -4,8 +4,9 @@ import { fittedCorners, PITCH_CORNERS, type Landmark } from "./landmarks";
 import { markerPointsAt, type MarkerModel } from "./pitchMarkers";
 export { fitLandmarks } from "./landmarks";
 
-/** Worker `camera_motion.json` (spec 600): step i maps normalised points at times[i] to times[i+1]. */
-export type CameraMotion = { times: number[]; steps: number[][]; cuts: boolean[]; source_sha256?:string; pitch_boundaries?: {time_s:number;points:Corners}[] };
+/** Worker `camera_motion.json` (spec 600): step i maps normalised points at times[i] to times[i+1].
+ * `locked_steps` (app spec 1010): the same motion kept on the painted pitch lines, one per step. */
+export type CameraMotion = { times: number[]; steps: number[][]; cuts: boolean[]; locked_steps?: number[][]; source_sha256?:string; pitch_boundaries?: {time_s:number;points:Corners}[] };
 export type Corners = [number, number][];
 export type PitchKeyframe = { time_s: number; corners: Corners; landmarks?: Landmark[]; fit_corner_indices?: number[] };
 type Matrix = number[];
@@ -38,13 +39,22 @@ function apply(m: Matrix, [x, y]: [number, number]): [number, number] {
  * the video can put them on the painted lines. */
 export type Camera = { panorama?:BoundPanorama; proposal?:BoundPanorama; markers?:MarkerModel; atlas?:boolean; poses?:Panorama; plan?:Matrix; unsteady?:boolean; times: number[]; segment: number[]; total: Matrix[]; inverse: Matrix[] };
 
+/** The steps the camera follows: the locked ones when the run has a full set (app spec 1010), else
+ * the measured motion, as every run analysed before it. */
+function cameraSteps(motion: CameraMotion): number[][] {
+  const locked = motion.locked_steps;
+  const whole = Array.isArray(locked) && locked.length === motion.steps.length
+    && locked.every(s => Array.isArray(s) && s.length === 9 && s.every(Number.isFinite));
+  return whole ? locked : motion.steps;
+}
+
 export function buildCamera(motion: CameraMotion): Camera {
   const identity = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  const segment = [0], total = [identity];
-  for (let i = 0; i < motion.steps.length; i++) {
+  const segment = [0], total = [identity], steps = cameraSteps(motion);
+  for (let i = 0; i < steps.length; i++) {
     const cut = motion.cuts[i];
     segment.push(segment[i] + (cut ? 1 : 0));
-    total.push(cut ? identity : multiply(motion.steps[i], total[i]));
+    total.push(cut ? identity : multiply(steps[i], total[i]));
   }
   return { times: motion.times, segment, total, inverse: total.map(invert) };
 }
