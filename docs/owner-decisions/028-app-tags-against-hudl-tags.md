@@ -1,6 +1,6 @@
 # 028: The app's tags do not match Hudl's on a Hudl match, even with the pitch right. What next?
 
-**Status:** open
+**Status:** answered 2026-12-03 (option 2)
 **Raised by:** spec 950 (Hudl runs in the Video Lab), 2026-12-03
 
 ## The question
@@ -42,4 +42,6 @@ was run.
   the frame-to-frame motion between. The Lab already shows that the motion holds a pitch for
   minutes (spec 950), so the worker would need the lines found once or twice a clip, not per frame.
 
-ANSWER:
+ANSWER: Option 2. Asked "Do you want me to work on ball finding for Hudl footage in the
+worker (decision 028), which means lifting this morning's pause?", the owner answered "Yes, lift
+the pause" (3 December 2026, about 12:20). Option 3 was not asked for and is not started.

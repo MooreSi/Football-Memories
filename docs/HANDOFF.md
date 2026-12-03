@@ -28,6 +28,9 @@ Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md
   (SQLite) and 948 passed (throwaway Postgres 17), ruff, format and mypy clean, alembic no drift.
 - The worker's samples skip 179.8 s to 184.0 s on this run: no pitch is drawn there. Not new.
 - `.claude/launch.json` still holds another session's uncommitted `labels-harness` entry: not mine.
+- NEXT, in progress (same session): owner decision 028 answered option 2 on 3 December, "Yes,
+  lift the pause": ball finding on Hudl footage in the worker, scored against Hudl's tags on the
+  reference run. Nothing deployed for it yet.
 - Release: main 6264278, CI green, built as `latest` 11:53 UTC. Admin library moved with `_move`
   11:56 UTC (web, backend and capture on 6264278, nothing else changed; backend health 200; the
   served Video Lab bundle holds the editor and the Hudl tags). Capture was idle first (no traffic
@@ -37,8 +40,9 @@ Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md
 
 Full account: [spec 900](todo/football-memories/900-match-moments.md), "Kits: a pair in a loud
 colour". Worker only (repo Football-Video-Analytics, main 761eba0); the model is still v9.
-- PAUSED by the owner, 3 December 08:45 ("stop for the moment let me run the app and the video
-  analytics"): start no training, fold or batch job on either Mac until they say so. Nothing of
+- Pause LIFTED by the owner, 3 December about 12:20 ("Yes, lift the pause", for ball finding on
+  Hudl footage, decision 028). It had been: PAUSED 3 December 08:45 ("stop for the moment let me
+  run the app and the video analytics"): start no training, fold or batch job on either Mac. Nothing of
   this work is running; the queue is idle (13 complete) and the worker is ready on both Macs.
 - Why: half the wrong teams on unseen clips sit in three matches. In one, NL v Sutton United
   Pumas, the cause was plain: through the second half two people in red-orange stayed on the
