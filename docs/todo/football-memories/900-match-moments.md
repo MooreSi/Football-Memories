@@ -618,7 +618,8 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   so most "shot read as out of play" cases are a shot the model scored under its threshold
   beside an out-of-play it found, not a confusion. The scores limit this, not the decoder.
 - No unread footage: the analysed windows cover 906 of the 909 minutes of play in the 18
-  matches (scratch `coverage.py`). More training data means more Veo matches (decision 025).
+  matches (scratch `coverage.py`). More training data means more Veo matches: owner decision
+  027, open; no further Veo reads until it is answered.
 
 ## Limits (say these with any number)
 - v9 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are

@@ -33,7 +33,9 @@ colour". Worker only (repo Football-Video-Analytics, main 761eba0); the model is
   game is there; no gain even tuned on the test clips (0.735 / 0.653 -> 0.733 / 0.652).
 - Also checked: the windows cover all the playing time of all 18 matches (906 of 909 minutes),
   so there is no unread footage to train on. More training data means more Veo matches, which
-  is the owner's call (decision 025).
+  is the owner's call: [decision 027](owner-decisions/027-more-veo-matches-beyond-the-cache.md),
+  OPEN (decision 025's yes was used for the 14 matches then cached and Boldmere; default now:
+  no further Veo reads). This is the only thing left that showed a gain.
 - Scratch left on the MacBook (`~/fm-eval/align`): `kits_new.py` (the scratch copy of the fix;
   `eval_matches.py` imports it and it only acts with `KITS=1`), `kits_diag*.py`, `kits_stats.py`,
   `kits_cmp.py`, `kits_eval.py`, `coverage.py`, `kinds_match.py`; `~/fm-eval/src-kits`.
