@@ -693,3 +693,18 @@ with its marker comment. The choice is per browser, not per account.
   would need a tap; listen on `screen.orientation` (`orientationchange` on older iPhone Safari).
   iPhone Safari cannot put an element full screen: only `video.webkitEnterFullscreen()`.
   Unverified on a real device as of 2026-12-03.
+
+Broadcast graphics on a match (owner request 2026-12-03): a Hudl or Veo match page shows a
+score bug top left with the score at the playhead, always, and the tagged moment at the
+playhead on a lower-third strap, switched by "Match graphics" beside Screenshot (on by default,
+remembered in localStorage `fm.matchGraphics`). Logic in `lib/broadcast.ts`, drawing in
+`components/match/BroadcastOverlay.tsx`; the strap is Video Lab's `Strap` (spec 980) with the
+club names in place of "Our team" / "Opponent". Gotchas: a Hudl goal tag is a 25 s clip that
+starts 20 s before the ball goes in, so the running score and the goal strap both use
+`ball_in_s` from `goals.ts`, or the graphic gives the goal away during the build-up. Hudl's
+possession, contested and out-of-play spans are left off the strap: they cover most of a match
+and would hide the moments. Goals the owner added without a time are left out of the running
+score; when the timed goals do not add up to the match score, the bug shows an amber dot and
+says so in its title and accessible name. Overlay colours are fixed hex, not ink tokens: the
+Light theme turns `ink-950` pale. The graphics are HTML over the player, so the browser's own
+full-screen video and Screenshot do not include them.

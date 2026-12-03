@@ -19,6 +19,8 @@ export type GoalsEntry = {
 };
 export type Goal = {
   id: string; side: "ours" | "theirs"; time_s: number | null; added: boolean;
+  /** Hudl goals: when the ball went in (the tag is a clip that starts before it). */
+  ball_in_s?: number;
   /** Hudl players tagged at the goal, most overlap first. */
   candidates: string[];
   /** Ours only: the owner's scorer, else the likely one. */

@@ -1,6 +1,6 @@
 import { Overlay } from '../components/ui/Overlay';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Activity, Clapperboard, Download, Film, FolderArchive, ListVideo, Play, Route, Share2, SkipBack, SkipForward, Square, StickyNote } from 'lucide-react';
 import { type HudlMatch, type HudlMoment, hudlAgeGroups, hudlBlocked, hudlRequest, useHudlLibrary, useHudlStatus } from '../api/hudl';
@@ -16,7 +16,10 @@ import { advanceTagged, arrived, needsSeek, nextMoment, playFrom, taggedPlaylist
 import { showPlayer } from '../lib/showPlayer';
 import { markHudlMomentWatched } from '../lib/hudlWatched';
 import { HeadToHeadRecord, hudlHeadToHead } from '../components/match/MatchInsights';
-import { useScoreCorrections } from '../lib/matchScore';
+import { matchScore, useScoreCorrections } from '../lib/matchScore';
+import { matchGoals, useGoalEntries } from '../lib/goals';
+import { broadcastCallAt, hudlBroadcastTags, matchClock, scoreAt } from '../lib/broadcast';
+import { BroadcastOverlay, useMatchGraphics } from '../components/match/BroadcastOverlay';
 import { TeamStatsTable } from '../components/match/TeamStatsTable';
 import { GoalsPanel } from '../components/match/GoalsPanel';
 import { QuickReels } from '../components/match/QuickReels';
@@ -96,6 +99,8 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const record = useRecordWatching(id, match?.duration_s);
   const club = useHomeClub();
   const corrections = useScoreCorrections();
+  const goalEntries = useGoalEntries();
+  const [graphics, toggleGraphics] = useMatchGraphics();
   const own = status.data?.match_id === id;
   const blocked = hudlBlocked(status.data);
   useEffect(() => {
@@ -107,6 +112,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   useEffect(() => { if (own && !blocked) void qc.invalidateQueries({ queryKey: ['hudl-library'] }); }, [status.data?.state, blocked, own, qc]);
 
   const moments = match?.moments || [];
+  const strapTags = useMemo(() => hudlBroadcastTags(moments, club), [moments, club]);
   useEffect(() => {
     const target = moments.find(m => m.id === initialMoment);
     if (target && !linked.current) {
@@ -217,6 +223,10 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const theirs = fixtureParts(match.title, club)?.opponent ?? 'Opposition';
   const h2h = hudlHeadToHead(library.data, corrections.data, match, club);
   const teamRows = hudlTeamStats(moments, club);
+  // Owner request 3 December 2026: broadcast graphics; the score at the playhead from the goals.
+  const goals = matchGoals(match, club, goalEntries.data?.[id]).goals;
+  const overlay = <BroadcastOverlay ours={club || 'Us'} theirs={theirs} score={scoreAt(goals, now)} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
+    final={matchScore(match, club, corrections.data)} clock={matchClock(now)} call={broadcastCallAt({ hudl: strapTags }, now)} graphics={graphics} />;
   const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Hudl tagged moments">
         <div className="flex flex-wrap items-end gap-3">
           <h2 className="mr-auto text-xl font-semibold">Tagged moments & players</h2>
@@ -254,6 +264,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
       <div ref={player}>{streamUrl ? <MatchDrawing matchId={id} title={match.title} notes={notes.data} target={noteTarget} now={now} saving={saveNote.isPending}
         error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
         onGoTo={time => { setQueue(undefined); setSeek({ time, nonce: Date.now() }); }} onEditing={setDrawing}
+        overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }}
         controls={filtered.length > 0 && <span className="flex items-center gap-1">
           <Button variant="ghost" aria-label="Previous tagged moment (B)" title="Previous tagged moment (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
           <Button aria-label="Next tagged moment (N)" title="Next tagged moment (N, or the media next key)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>

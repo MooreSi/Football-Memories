@@ -1,4 +1,4 @@
-import { Camera, CircleDot, Move, Eraser, Footprints, Hash, MoveUpRight, PenLine, PenTool, Pencil, Redo2, Slash, Spline, SquareDashed, Trash, Type, Undo2, X } from "lucide-react";
+import { Camera, CircleDot, Tv, Move, Eraser, Footprints, Hash, MoveUpRight, PenLine, PenTool, Pencil, Redo2, Slash, Spline, SquareDashed, Trash, Type, Undo2, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { HudlMoment } from "../../api/hudl";
 import { COLOURS, DEFAULT_COLOUR, H, W, curveThrough, moveShape, drawingFileName, finish, frameNoteId, isFrameNote } from "../../lib/drawing";
@@ -37,9 +37,11 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (["INPUT
 const toolClass = "grid size-9 shrink-0 place-items-center rounded-xl text-fg-muted transition hover:bg-white/10 hover:text-fg aria-pressed:bg-gradient-to-br aria-pressed:from-accent-strong aria-pressed:to-[#3b82f6] aria-pressed:text-ink-950 aria-pressed:shadow-[0_0_18px_-4px_rgb(34_211_238/0.85)] disabled:opacity-30";
 const Divider = () => <span aria-hidden className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />;
 
-export function MatchDrawing({ matchId, title, notes, target, now, saving, error, onSave, onGoTo, onEditing, controls, children }: {
+export function MatchDrawing({ matchId, title, notes, target, now, saving, error, onSave, onGoTo, onEditing, controls, overlay, graphics, children }: {
   matchId: string; title: string; notes: MomentNote[] | undefined; target?: HudlMoment; now: number;
-  saving: boolean; error?: string; onSave: (note: MomentNote, done: () => void) => void; onGoTo: (time: number) => void; onEditing?: (on: boolean) => void; controls?: ReactNode; children: ReactNode;
+  saving: boolean; error?: string; onSave: (note: MomentNote, done: () => void) => void; onGoTo: (time: number) => void; onEditing?: (on: boolean) => void; controls?: ReactNode;
+  /** Owner request 3 December 2026: broadcast graphics over the video, and their switch beside Screenshot. */
+  overlay?: ReactNode; graphics?: { on: boolean; onToggle: () => void }; children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -108,6 +110,7 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
   return <>
     <div ref={stage} className="relative">
       {children}
+      {overlay}
       {session
         ? <Surface shapes={session.shapes} tool={tool} colour={colour} width={width} onAdd={(s) => commit([...session.shapes, s])} onErase={(i) => commit(session.shapes.filter((_, j) => j !== i))}
           onMove={(i, s) => commit(session.shapes.map((x, j) => (j === i ? s : x)))} />
@@ -161,6 +164,8 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
         <Button onClick={drawHere}><PenTool size={15} className="text-accent" /> Draw on video</Button>
         {target && <Button onClick={() => noteMoment(target)}><PenLine size={14} /> {notes?.some((n) => n.moment_id === target.id) ? "Edit note" : "Note / draw"} on {formatClock(target.time_s)} {target.category}</Button>}
         <Button variant="ghost" aria-label="Download screenshot" title="Download a PNG of this frame with any drawing on it" disabled={shot.busy} onClick={screenshot}><Camera size={15} /> Screenshot</Button>
+        {graphics && <Button variant={graphics.on ? "subtle" : "ghost"} aria-label="Match graphics" aria-pressed={graphics.on} title={graphics.on ? "Hide the tagged moment graphics (the score stays)" : "Show the tagged moments as broadcast graphics"} onClick={graphics.onToggle}>
+          <Tv size={15} className={graphics.on ? "text-accent" : undefined} /> Match graphics</Button>}
         {drawings.length > 0 && <span className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-muted">
           Drawings
           {drawings.slice(0, 8).map((n) => (

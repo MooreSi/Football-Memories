@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Activity, Clapperboard, Download, ListVideo, Play, SkipBack, SkipForward, Sparkles, Square } from "lucide-react";
 import { type VeoHighlight, type VeoMatch, useVeoLibrary, useVeoStatus, veoExpiry, veoRequest } from "../api/veo";
@@ -25,6 +25,9 @@ import { recordAgainst } from "../lib/headToHead";
 import { fixtureParts } from "../lib/hudlFixture";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useNotes, useSaveNote } from "../lib/viewerState";
+import { matchGoals, useGoalEntries } from "../lib/goals";
+import { broadcastCallAt, matchClock, scoreAt, veoBroadcastTags } from "../lib/broadcast";
+import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 
 const HALF = ["1st half", "2nd half", "Extra time 1", "Extra time 2"];
 
@@ -94,6 +97,8 @@ export function VeoMatchFull({ id }: { id: string }) {
   const clubOf = useVeoClubOf();
   const notes = useNotes(id);
   const saveNote = useSaveNote();
+  const goalEntries = useGoalEntries();
+  const [graphics, toggleGraphics] = useMatchGraphics();
   // Owner request 2026-11-15: several types at once (highlights and team events).
   const [picked, setPicked] = useState<string[]>([]);
   const type = picked.length === 1 ? picked[0] : "";
@@ -118,6 +123,7 @@ export function VeoMatchFull({ id }: { id: string }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["veo-account"] }),
   });
   const match = library.data?.find(m => m.id === id);
+  const strapTags = useMemo(() => (match ? veoBroadcastTags(match) : undefined), [match]);
   const own = status.data?.match_id === id;
   const busy = Boolean(status.data?.busy) || action.isPending;
   const stream = own && !status.data?.busy ? status.data?.stream_url ?? undefined : undefined;
@@ -221,6 +227,10 @@ export function VeoMatchFull({ id }: { id: string }) {
   const where = match.home_or_away === "home" ? "Home" : match.home_or_away === "away" ? "Away" : null;
   const seekTo = (time: number) => { setFocus(undefined); setSeek({ time, nonce: Date.now() }); };
   const teamRows = teamSplit(match.team_data);
+  // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
+  const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
+  const overlay = <BroadcastOverlay ours={team || "Us"} theirs={opponent ?? "Opponent"} score={scoreAt(goals, now)} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
+    final={match.score} clock={matchClock(now, match.halves)} call={broadcastCallAt({ veo: strapTags }, now)} graphics={graphics} />;
   const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Veo highlight moments">
         <div className="flex flex-wrap items-center gap-3"><h2 className="mr-auto text-xl font-semibold">Veo highlights</h2>
           {chosen.length > 0 && <Button variant="primary" disabled={!stream} title={stream ? undefined : "Available once the video is ready"} onClick={playTagged}><Play size={16} /> Play Tagged ({chosen.length})</Button>}
@@ -282,6 +292,7 @@ export function VeoMatchFull({ id }: { id: string }) {
         : stream ? <MatchDrawing matchId={id} title={label ?? match.title} notes={notes.data} target={focus} now={now} saving={saveNote.isPending}
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => setSeek({ time, nonce: Date.now() })} onEditing={setDrawing}
+            overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }}
             controls={shown.length > 0 && <span className="flex items-center gap-1">
               <Button variant="ghost" aria-label="Previous highlight (B)" title="Previous highlight (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
               <Button aria-label="Next highlight (N)" title="Next highlight (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
