@@ -93,23 +93,24 @@ Wednesday (H), pitch 1, run 5e5ebc6e (4 minutes from 3:00).
   lines are no longer shown as players); with no team, 4,073 down to 1,831.
 
 ## What it did not fix: the app's tags against Hudl's
-`scripts/score-analytics-tags.mjs` (4 s tolerance; it reads the ball without ball chains, so it
-counts fewer tags than the page):
+`scripts/score-analytics-tags.mjs`, 4 s tolerance. **Corrected 3 December:** the figures first
+written here (F1 0.21 and 0.20, "the ball is seen in 282 of 656 sampled frames") came from the
+script reading the ball without ball chains, which the page uses. With chains, as the page reads:
 
 | | no marks | marked pitch |
 |---|---|---|
-| precision / recall / F1 | 0.29 / 0.16 / 0.21 | 0.28 / 0.16 / 0.20 |
-| possession agreement | 0.78 over 135 ticks (coverage 0.75) | 0.60 over 172 ticks (coverage 0.96) |
+| F1 | 0.34 (precision 0.31, recall 0.38) | 0.34 |
+| possession agreement | 0.70 over 167 ticks (coverage 0.93) | 0.65 over 148 ticks (coverage 0.82) |
 
 On the page (Hudl / app): possession 70 / 82 % ours, 30 / 18 % theirs; throw-ins 7 / 5; ball out of play 8 / 8; third and penalty-area entries 14 / 17 in all but
 mostly at different times; passes 0 / 20 (the club does not tag passes). The counts are closer
-where they depend on the lines; the moments still do not line up. The pitch is no longer the
-limit: the ball is seen in 282 of 656 sampled frames, and who has it is read from that. Whether
-to work on that is owner decision 028.
+where they depend on the lines; the moments still do not line up. The app has a ball on 212 of
+the 271 half seconds Hudl has in play. What was done about the ball is
+[spec 960](960-hudl-ball-chains.md) (owner decision 028).
 
 ## Open questions (and the provisional default in use)
 - Decision 028: what to do about the gap between the app's tags and Hudl's on Hudl matches.
-  Default: show both; Hudl's tags are the record; no worker change (worker jobs are paused).
+  Answered 3 December (work on ball finding): [spec 960](960-hudl-ball-chains.md).
 - Veo follow-cam runs with line marks also ride the frame-to-frame motion. Measured only on this
   Hudl run. Default: as built; the editor shows the same lines while scrubbing that it will save.
 

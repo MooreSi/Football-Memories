@@ -1,3 +1,36 @@
+## The match ball on Hudl footage: chains through a low sun, travel in the picture's scale, spares by the goal: LIVE (3 December 2026)
+
+Full account: [spec 960](todo/football-memories/960-hudl-ball-chains.md) (owner decision 028,
+option 2, "Yes, lift the pause"). Worker and app.
+- Worker main bde5de7, live on both Macs (digest 9dee7377..., both ready): ball chains take the
+  camera step from optical flow (no false cuts: 15 of 1,966 searched frames lost on the
+  reference run before, 0 now), and each chain lists `zoom`, one number a point.
+- App `ballChains.ts`: distances between steady places are multiplied by the zoom (a chain's
+  steady places are in its shot's first-frame scale, and one shot now lasts the clip); a rest
+  counts only where a player is by the ball then; a ball that never moves while another ball is
+  played by players is a spare for as long as it lies there.
+- Measured (scratch, one saved search a clip, variants linked offline): reference run 5e5ebc6e
+  half seconds with a ball shown, in play 212 -> 211 of 271, out of play 111 -> 84 of 209 (the
+  spares by the goal); Wolves labelled frames 14 right / 1 wrong -> 15 / 1; NL v Boldmere 916
+  sightings -> 946 (898 the same, 46 new, 16 lost of which 7 were wrong).
+- NOT achieved: the tags are no nearer Hudl's. F1 0.34 -> 0.30 on new chains (0.31 on the
+  run's existing chains); possession agreement 0.70 unchanged; out-of-play overlap 0.50 -> 0.33.
+  Two out-of-play spans had matched Hudl's only because the path sat on something off the pitch.
+- Finished runs keep their chains (no `zoom`): they get the two Lab rules at once, and the
+  camera-step and zoom gains need a new analysis run. The reference run was not re-analysed.
+- Still open: the ball model finds nothing for a ball at a player's feet in the low sun
+  (137.5-142 s, 150.5-156 s of the reference run); it needs labels on balls the machine did not
+  propose, which the Training tab does not offer. Spares a keeper kicks about still read as
+  play. Team colours read own-heavy in back-light. RCW v CG and Stoke labelled frames can no
+  longer be scored (their runs went with the archive on 28 November); Wolves is the one left.
+- Tests seen failing first: worker four on zoom; app five on zoom, one on a chain that hops onto
+  a spare, one on a ball lying still while another is played. No existing test edited.
+- Checks: worker 644 passed, ruff, format, project checks; frontend 1,498 passed (242 files),
+  typecheck, build; backend untouched, 948 passed on SQLite, ruff and mypy clean. The Postgres
+  run and alembic check were NOT run (no backend change; nothing serves 55432).
+- Scratch only, deleted: saved searches, frames and sheets, and the cached Hudl tag copy
+  (children's names). `.claude/launch.json` still holds another session's entry: not mine.
+
 ## Hudl runs in the Video Lab: pitch lines on the video, Hudl's tags beside the app's: LIVE (3 December 2026, 11:56)
 
 Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md). App only
@@ -28,22 +61,12 @@ Full account: [spec 950](todo/football-memories/950-hudl-pitch-lines-and-tags.md
   (SQLite) and 948 passed (throwaway Postgres 17), ruff, format and mypy clean, alembic no drift.
 - The worker's samples skip 179.8 s to 184.0 s on this run: no pitch is drawn there. Not new.
 - `.claude/launch.json` still holds another session's uncommitted `labels-harness` entry: not mine.
-- Decision 028 answered option 2 (3 December, "Yes, lift the pause"). Work stopped part-way when
-  the session's usage limit was reached; NOTHING of it is deployed and no job is running.
-  - CORRECTION to the figures above: F1 0.21 / 0.20 came from `score-analytics-tags.mjs` reading
-    the ball without ball chains. The page uses chains. With chains (script now does too; use
-    `--no-chains` for the old reading): no marks F1 0.34, possession agreement 0.70; marked pitch
-    F1 0.34, agreement 0.65. The app has a ball on 209 of 271 in-play half seconds (77%).
-  - Worker branch `codex/hudl-ball` (ed61846, pushed, NOT merged): ball chains take the camera
-    step from optical flow. It removes 15 false cuts on the reference run (in play 209 -> 215 of
-    271, F1 0.35) but on NL v Boldmere it loses three correct stretches because the new step
-    reads less travel than the Lab's 40 px "moved" bar expects. Do not deploy before that is
-    settled. Full note: worker docs/HANDOFF.md.
-  - Found, not fixed: in the low sun (136-147 s) the ball model returns nothing for the ball at a
-    player's feet (zoom, CLAHE, gamma: no gain), which needs labelled examples; the chooser sits
-    on spare balls by the goal that a keeper moves about (86-95 s, 184-214 s); team colours in
-    the back-light read own-heavy (own 4,062, opponent 2,435 of shown people).
-  - Scratch frames and the cached tag copy are deleted again.
+- Decision 028 answered option 2 (3 December, "Yes, lift the pause"): done as spec 960, the
+  section above.
+  - CORRECTION to the figures in this section: F1 0.21 / 0.20 and "282 of 656 frames" came from
+    `score-analytics-tags.mjs` reading the ball without ball chains. The page uses chains. With
+    chains (the script now does too; `--no-chains` for the old reading): no marks F1 0.34,
+    possession agreement 0.70; marked pitch F1 0.34, agreement 0.65. Spec 950 is corrected.
 - Release: main 6264278, CI green, built as `latest` 11:53 UTC. Admin library moved with `_move`
   11:56 UTC (web, backend and capture on 6264278, nothing else changed; backend health 200; the
   served Video Lab bundle holds the editor and the Hudl tags). Capture was idle first (no traffic

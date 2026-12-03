@@ -15,8 +15,11 @@
 import type { BallPoint } from "./ball";
 
 /** A point is [time_s, centre x, centre y, width, height, score, steady x, steady y]: fractions of
- * the picture; the steady place has the camera's movement since the start of the shot taken out. */
-export type BallChain = { id: number; shot: number; points: number[][] };
+ * the picture; the steady place has the camera's movement since the start of the shot taken out,
+ * so it is in the scale of the shot's first frame. `zoom` (one number a point; older files have
+ * none) is how many times larger the picture was at that sighting than when the shot began: a
+ * distance between steady places times the zoom is that distance in the picture then. */
+export type BallChain = { id: number; shot: number; points: number[][]; zoom?: number[] };
 export type BallChains = { version: 1; step_s: number; chains: BallChain[] };
 /** Someone in the picture at a sampled moment: feet (fractions of the picture), height (fraction
  * of its height), and whether the lab has them as a sideline person. */
@@ -36,7 +39,14 @@ export type ChainContext = {
 export function isBallChains(value: unknown): value is BallChains {
   const doc = value as BallChains | null;
   return !!doc && doc.version === 1 && typeof doc.step_s === "number" && Array.isArray(doc.chains) && doc.chains.every(c =>
-    typeof c?.id === "number" && typeof c.shot === "number" && Array.isArray(c.points) && c.points.every(p => Array.isArray(p) && p.length === 8 && p.every(Number.isFinite)));
+    typeof c?.id === "number" && typeof c.shot === "number" && Array.isArray(c.points) && c.points.every(p => Array.isArray(p) && p.length === 8 && p.every(Number.isFinite))
+    && (c.zoom === undefined || (Array.isArray(c.zoom) && c.zoom.length === c.points.length && c.zoom.every(z => Number.isFinite(z) && z > 0))));
+}
+/** How far apart two sightings are in the picture (a fraction of its width) with the camera's movement
+ * taken out: the distance between their steady places, at the picture's scale around those moments. */
+function apart(a: BallChain, i: number, b: BallChain, k: number, aspect: number): number {
+  const p = a.points[i], q = b.points[k];
+  return Math.hypot(p[6] - q[6], (p[7] - q[7]) * aspect) * ((a.zoom?.[i] ?? 1) + (b.zoom?.[k] ?? 1)) / 2;
 }
 
 const MIN_POINTS = 3;
@@ -64,19 +74,19 @@ const HEAD = 3;          // sightings at the start of a chain that a path may jo
 const LINK = 0.3;        // cost of carrying on along the next chain of the same ball
 const SHAPE = [0.55, 1.7], SIZE_W = [4 / 1920, 70 / 1920];
 
-type Node = { chain: BallChain; p: number[]; i: number; gain: number; prev: number; best: number; back: number };
+type Node = { chain: BallChain; p: number[]; k: number; i: number; gain: number; prev: number; best: number; back: number };
 /** Why a chain is or is not the match ball (for scoring runs and for tests). */
 export type ChainReading = { id: number; start_s: number; end_s: number; points: number; moved: number; players: number; sideline: number; beyond: number; placed: number; onBody: number; outside: number; outlined: number; value: number | null; chosen: boolean };
 
 const middle = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
 
-type Read = { reading: Omit<ChainReading, "chosen">; gains: number[] };
+type Read = { reading: Omit<ChainReading, "chosen">; gains: number[]; /** When the ball is on the move with a player's chain: see `choose`. */ played: number[] };
 
 /** One chain's reading, and what each of its sightings is worth on a path (0: not the match ball there). */
 function read(chain: BallChain, ctx: ChainContext): Read {
   const pts = chain.points, aspect = ctx.height / ctx.width, n = pts.length;
   const out = { id: chain.id, start_s: pts[0]?.[0] ?? 0, end_s: pts[n - 1]?.[0] ?? 0, points: n, moved: 0, players: 0, sideline: 0, beyond: 0, placed: 0, onBody: 0, outside: 0, outlined: 0, value: null as number | null };
-  const none: Read = { reading: out, gains: pts.map(() => 0) };
+  const none: Read = { reading: out, gains: pts.map(() => 0), played: [] };
   if (n < MIN_POINTS || Math.max(...pts.map(p => p[5])) < SURE) return none;
   const w = middle(pts.map(p => p[3])), h = middle(pts.map(p => p[4])) * aspect;
   if (w < SIZE_W[0] || w > SIZE_W[1] || w / Math.max(h, 1e-9) < SHAPE[0] || w / Math.max(h, 1e-9) > SHAPE[1]) return none;
@@ -84,21 +94,22 @@ function read(chain: BallChain, ctx: ChainContext): Read {
   // two sightings less the largest single step between them, so one jump (a chain that hops from one
   // resting ball to another, a mislinked sighting) is not travel.
   const local = pts.map(() => 0);
-  const step = pts.map((p, i) => i ? Math.hypot(p[6] - pts[i - 1][6], (p[7] - pts[i - 1][7]) * aspect) : 0);
+  const step = pts.map((_, i) => i ? apart(chain, i, chain, i - 1, aspect) : 0);
   for (let i = 0, j = 0; i < n; i++) {
     while (pts[i][0] - pts[j][0] > MOVE_S) j++;
     let largest = 0;
     for (let k = i - 1; k >= j; k--) {
       largest = Math.max(largest, step[k + 1]);
       if (i - k < 2) continue; // one step alone cannot tell travel from a jump
-      const d = Math.hypot(pts[i][6] - pts[k][6], (pts[i][7] - pts[k][7]) * aspect) - largest;
+      const d = apart(chain, i, chain, k, aspect) - largest;
       if (d > local[i]) local[i] = d;
       if (d > local[k]) local[k] = d;
     }
   }
   const moved = Math.max(...local);
   let players = 0, sideline = 0, beyond = 0, placed = 0, onBody = 0, outside = 0, outlined = 0, sampled = 0;
-  for (const p of pts) {
+  const byPlayer = pts.map(() => false);
+  for (const [at, p] of pts.entries()) {
     const people = ctx.peopleAt?.(p[0]);
     if (people) {
       sampled++;
@@ -109,7 +120,7 @@ function read(chain: BallChain, ctx: ChainContext): Read {
         const d = Math.hypot((p[1] - person.x) / aspect, p[2] - person.y) / Math.max(person.h, 1e-9);
         if (!best || d < best.d) best = { d, sideline: person.sideline };
       }
-      if (best && best.d <= REACH) { if (best.sideline) sideline++; else players++; }
+      if (best && best.d <= REACH) { if (best.sideline) sideline++; else { players++; byPlayer[at] = true; } }
     }
     if (ctx.ground && ctx.size) {
       const g = ctx.ground(p[0], p[1], p[2] + p[4] / 2);
@@ -147,14 +158,18 @@ function read(chain: BallChain, ctx: ChainContext): Read {
     // The camera follows play, so the match ball is rarely at the side of the picture for long.
     const off = Math.min(1, Math.abs(middle(pts.slice(i, j).map(p => p[1])) - 0.5) / 0.5), central = 1 - EDGE * off;
     const lasted = pts[j - 1][0] - pts[i][0];
+    // A rest counts where a player is by the ball during it, or at the sighting either side: a
+    // chain can carry on from the played ball onto a spare lying still (the sightings hop while
+    // the ball is hidden), and nobody is by that.
+    const attended = byPlayer.slice(Math.max(0, i - 1), j + 1).some(Boolean);
     const rate = moving[i] ? central * near * travel
-      : players && round && (lasted <= REST_S || off < MIDDLE) && !(off > SIDE && lasted > SIDE_S) ? REST * central : 0;
+      : attended && round && (lasted <= REST_S || off < MIDDLE) && !(off > SIDE && lasted > SIDE_S) ? REST * central : 0;
     for (let k = i; k < j; k++) gains[k] = rate * (0.3 + pts[k][5]);
     i = j;
   }
   const total = gains.reduce((a, b) => a + b, 0);
   out.value = total > 0 ? total : -0.5 * n;
-  return { reading: out, gains };
+  return { reading: out, gains, played: players ? pts.filter((_, k) => moving[k] && gains[k] > 0).map(p => p[0]) : [] };
 }
 
 /** The best run of sightings, one ball at a time. Each sighting is worth its chain's value shared
@@ -164,13 +179,19 @@ function read(chain: BallChain, ctx: ChainContext): Read {
 function choose(doc: BallChains, ctx: ChainContext): Node[] {
   const aspect = ctx.height / ctx.width;
   const nodes: Node[] = [];
-  for (const chain of doc.chains) {
-    const { gains } = read(chain, ctx);
+  const reads = doc.chains.map(chain => read(chain, ctx));
+  const played = reads.map(r => r.played).filter(times => times.length >= MIN_POINTS);
+  for (const [c, chain] of doc.chains.entries()) {
+    const { gains, reading } = reads[c];
+    // One ball is in play at a time. A ball that never moves while another is being played by
+    // players is a spare, for as long as it lies there: spare balls beside a goal with the keeper
+    // by them read like a ball waiting for a goal kick (U11 v Sheffield Wednesday 1:14 to 1:30).
+    if (reading.moved < MOVE_W && played.some(times => times.filter(t => t >= reading.start_s && t <= reading.end_s).length >= MIN_POINTS)) continue;
     // A stretch that is not the match ball (gain 0) breaks the chain: the next stretch starts afresh.
     let prev = -1, head = 0;
     chain.points.forEach((p, k) => {
       if (gains[k] <= 0) { prev = -1; head = 0; return; }
-      nodes.push({ chain, p, i: head++, gain: gains[k], prev, best: 0, back: -1 });
+      nodes.push({ chain, p, k, i: head++, gain: gains[k], prev, best: 0, back: -1 });
       prev = nodes.length - 1;
     });
   }
@@ -192,7 +213,7 @@ function choose(doc: BallChains, ctx: ChainContext): Node[] {
     if (node.i < HEAD) for (let q = from; q < o; q++) {
       const other = nodes[order[q]], gap = t - other.p[0];
       if (gap <= 0 || order[q] === node.prev || other.chain.shot !== node.chain.shot) continue;
-      const d = Math.hypot(node.p[6] - other.p[6], (node.p[7] - other.p[7]) * aspect);
+      const d = apart(node.chain, node.k, other.chain, other.k, aspect);
       if (d > MOVE_W * 1.5 && d / gap > LINK_SPEED_W) continue;
       const total = other.best - (LINK + d) + node.gain;
       if (total > node.best) { node.best = total; node.back = order[q]; }

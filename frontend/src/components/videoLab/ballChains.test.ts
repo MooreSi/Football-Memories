@@ -9,7 +9,10 @@ function chain(id: number, t0: number, n: number, at: (i: number) => [number, nu
     return [t0 + i * STEP, x / W, y / H, 30 / W, 30 / H, score(i), x / W, y / H];
   }) };
 }
-const doc = (...chains: ReturnType<typeof chain>[]): BallChains => ({ version: 1, step_s: STEP, chains });
+const doc = (...chains: BallChains["chains"]): BallChains => ({ version: 1, step_s: STEP, chains });
+/** The same sightings where the picture is `zoom` times larger than when the shot began: the
+ * steady places are in the first frame's scale, so they lie 1/zoom as far apart. */
+const zoomed = (c: ReturnType<typeof chain>, zoom: number) => ({ ...c, zoom: c.points.map(() => zoom), points: c.points.map(p => [...p.slice(0, 6), p[6] / zoom, p[7] / zoom]) });
 const player = (x: number, y: number): BallPerson => ({ x: x / W, y: y / H, h: 150 / H, sideline: false });
 const spectator = (x: number, y: number): BallPerson => ({ x: x / W, y: y / H, h: 150 / H, sideline: true });
 const frame = { width: W, height: H };
@@ -20,6 +23,37 @@ describe("isBallChains", () => {
     expect(isBallChains({ version: 2, chains: [] })).toBe(false);
     expect(isBallChains({ version: 1, step_s: STEP, chains: [{ id: 1, shot: 0, points: [[0, 1]] }] })).toBe(false);
     expect(isBallChains(null)).toBe(false);
+  });
+  it("accepts a chain's zoom, one number a point, and refuses one that is not", () => {
+    const c = chain(1, 0, 3, i => [100 + i, 100]);
+    expect(isBallChains(doc({ ...c, zoom: [1, 1.02, 1.04] }))).toBe(true);
+    expect(isBallChains(doc({ ...c, zoom: [1, 1.02] }))).toBe(false);
+    expect(isBallChains(doc({ ...c, zoom: [1, 0, 1.04] }))).toBe(false);
+    expect(isBallChains(doc({ ...c, zoom: "1" as unknown as number[] }))).toBe(false);
+  });
+});
+
+describe("chainBall: the camera has zoomed since the shot began", () => {
+  // 5 px a step in the picture: 55 px inside 0.8 s, more than the 40 px that makes a ball one that moved.
+  const rolling = () => chain(1, 0, 45, i => [600 + i * 5, 600]);
+  it("a ball that moves in the picture has moved, however far the camera has zoomed in (NL vs Boldmere 3:55)", () => {
+    expect(chainBall(doc(zoomed(rolling(), 2)), frame)).toHaveLength(45);
+  });
+  it("the same steady places with no zoom are a ball that barely moves", () => {
+    const { points } = zoomed(rolling(), 2);
+    expect(chainBall(doc({ id: 1, shot: 0, points }), frame)).toEqual([]);
+  });
+  it("a ball that barely moves in the picture has not moved because the camera zoomed out", () => {
+    const spare = chain(1, 0, 45, i => [600 + i * 3, 600]);  // 33 px inside 0.8 s
+    expect(chainBall(doc(zoomed(spare, 0.5)), frame)).toEqual([]);
+  });
+  it("the same ball again is judged by how far it went in the picture", () => {
+    // 250 px in a quarter of a second: half a picture width a second, the same ball. In the first
+    // frame's scale (four times larger) that reads two widths a second, too fast to be the same
+    // ball, and the path gave up the end of the first stretch to reach the second.
+    const first = chain(1, 0, 20, i => [600 + i * 10, 900]);
+    const again = chain(2, 20 * STEP + 0.2, 20, i => [1040 + i * 10, 900]);
+    expect(chainBall(doc(zoomed(first, 0.25), zoomed(again, 0.25)), frame)).toHaveLength(40);
   });
 });
 
@@ -182,6 +216,56 @@ describe("chainBall: a hop is not movement", () => {
   it("a chain that jumps once between two resting balls has not moved (spares by the bags, NL vs Boldmere 3:13)", () => {
     const hop = chain(1, 0, 60, i => (i < 30 ? [800, 400] : [900, 410]), () => 0.8);
     expect(chainBall(doc(hop), { ...frame, peopleAt: () => [player(300, 900)] })).toEqual([]);
+  });
+});
+
+describe("chainBall: a chain that hops onto a spare", () => {
+  // One chain: the match ball played beside a player, then (the ball hidden for a moment) the
+  // sightings carry on at a spare that lies still with nobody by it (NL vs Boldmere 3:37).
+  const hopped = () => chain(1, 0, 60, i => (i < 35 ? [600 + i * 10, 600] : [1100, 420]));
+  const people = (t: number) => [player(Math.min(600 + t * 150, 940) + 10, 610)];
+  it("is followed while the ball is played and not on at the spare", () => {
+    // The first sightings after the hop still read as moving: the travel just before it is inside
+    // their 0.8 s. After that the spare is at rest with nobody by it.
+    const path = chainBall(doc(hopped()), { ...frame, peopleAt: people });
+    expect(path.length).toBeGreaterThanOrEqual(35);
+    expect(path.every(p => p.time_s < 35 * STEP + 0.8)).toBe(true);
+  });
+  it("is followed to where the ball comes to rest when a player is by it there", () => {
+    const beside = (t: number) => [...people(t), player(1110, 430)];
+    expect(chainBall(doc(hopped()), { ...frame, peopleAt: beside })).toHaveLength(60);
+  });
+});
+
+describe("chainBall: a ball lying still while another is played", () => {
+  // Spare balls beside a goal, with the keeper by them: in view for seven seconds as the camera
+  // passes, never moving, while the match ball is played in front (U11 v Sheffield Wednesday 1:14).
+  const spare = () => chain(1, 0, 105, () => [1100, 300], () => 0.9);
+  const keeper = player(1110, 310);
+  it("is a spare for as long as it lies there", () => {
+    const match = chain(2, 3, 30, i => [500 + i * 10, 700]);
+    const people = (t: number) => [keeper, player(510 + Math.max(0, t - 3) * 150, 710)];
+    const path = chainBall(doc(spare(), match), { ...frame, peopleAt: people });
+    expect(path).toHaveLength(30);
+    expect(path.every(p => p.y > 0.5)).toBe(true);
+  });
+  it("is kept when it is the only ball there (a goal kick waiting to be taken)", () => {
+    expect(chainBall(doc(spare()), { ...frame, peopleAt: () => [keeper] })).toHaveLength(105);
+  });
+  it("is kept while a ball is kicked about among sideline people", () => {
+    const kickabout = chain(2, 3, 30, i => [500 + i * 10, 150]);
+    const people = (t: number) => [keeper, spectator(510 + Math.max(0, t - 3) * 150, 160), spectator(700, 170)];
+    const path = chainBall(doc(spare(), kickabout), { ...frame, peopleAt: people });
+    expect(path).toHaveLength(105);
+    expect(path.every(p => Math.abs(p.y - 300 / H) < 1e-9)).toBe(true);
+  });
+  it("a ball that waits and is then played is not a spare, whatever else moves meanwhile", () => {
+    const waits = chain(1, 0, 90, i => (i < 45 ? [1100, 600] : [1100 + (i - 45) * 10, 600]));
+    const other = chain(2, 1, 20, i => [400 + i * 10, 250]);
+    const people = (t: number) => [player(1110 + Math.max(0, t - 3) * 150, 610), player(410 + Math.max(0, t - 1) * 150, 260)];
+    // The path is on the other ball while that one moves (1 to 2.3 s); after it, the wait and the play.
+    const path = chainBall(doc(waits, other), { ...frame, peopleAt: people });
+    expect(path.filter(p => p.y > 0.5 && p.time_s > 2.35)).toHaveLength(54);
   });
 });
 

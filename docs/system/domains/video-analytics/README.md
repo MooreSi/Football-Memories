@@ -849,6 +849,37 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Scoring a ball change: `~/Football-Ball-Model/eval/{rcw,stoke,wolves}` labelled frames; the
   research files and by-eye lists are scratch only (footage of children is never committed).
 
+## Ball chains on Hudl footage: camera step, zoom, spares (spec 960, 3 December 2026)
+
+- Chains take the camera step from optical flow (`flow_between`, then `step_between`), reduced to
+  a turn, zoom and shift. Matched detail (`CameraMotion`) loses the step where players and long
+  shadows hold most of the strong detail (inlier share 0.38 to 0.5 in a low sun): 15 of 1,966
+  searched frames on U11 v Sheffield Wednesday, 15 of 1,797 on NL v Boldmere, 7 of 1,349 on
+  Wolves. Each loss ended every chain and the Lab never joins a ball across shots.
+- Gotcha: steady places are in the scale of the shot's first frame. In one long shot the camera's
+  zoom since then is anything from 0.39 to 2.7 (measured), so a distance between steady places is
+  not a distance in the picture. Each chain lists `zoom` (one number a point) and `ballChains.ts`
+  multiplies by it (`apart`). No single set of coordinates can do this: a place that stays put
+  while the scale changes cannot also be in the scale of the moment. Older files have no `zoom`
+  and read as before; frequent false cuts used to hide the problem by resetting the scale.
+- Gotcha: a ball resting beside a player reads like a ball waiting for a restart. Spare balls
+  beside a goal with the keeper near them were followed for seconds. Two rules: a rest counts only
+  where a player is by the ball during it or at the sighting either side (a chain can hop onto a
+  spare while the ball is hidden), and a ball that never moves while another ball is played by
+  players is a spare for as long as it lies there. Spares a keeper kicks about still read as play.
+- Gotcha: agreement with Hudl's tags can fall when the ball gets more correct. Two of the app's
+  out-of-play spans on the reference run matched Hudl's only because the path sat on something
+  off the pitch. Judge a ball change on the ball (labelled frames, sightings looked at), and read
+  the tag score beside it.
+- Scoring several linking or choosing variants: search the clip once, keep the detector's balls
+  and the camera steps for every searched frame, and link offline. The detector is not exactly
+  repeatable run to run (boxes differ in the fourth decimal), so two separate searches are not a
+  paired comparison. `score_path.py` scores only labelled frames that fall on a searched frame
+  (half of them at 7.5 searches a second). The RCW v CG and Stoke labelled sets have no clip any
+  more (their runs went with the archive on 28 November); Wolves is the one left.
+- Not fixed: in a low sun the ball model returns nothing for a ball at a player's feet (2x zoom,
+  CLAHE and gamma find nothing more). That needs labels on balls the machine did not propose.
+
 ## Hudl runs: pitch from placed lines, carried by frame-to-frame motion (spec 950, 3 December 2026)
 
 - A Hudl run takes the follow-cam route (atlas, one pose a frame, one painted-lines outline). It

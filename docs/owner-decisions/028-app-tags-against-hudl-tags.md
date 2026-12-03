@@ -45,3 +45,11 @@ was run.
 ANSWER: Option 2. Asked "Do you want me to work on ball finding for Hudl footage in the
 worker (decision 028), which means lifting this morning's pause?", the owner answered "Yes, lift
 the pause" (3 December 2026, about 12:20). Option 3 was not asked for and is not started.
+
+DONE (3 December 2026): [spec 960](../todo/football-memories/960-hudl-ball-chains.md). The ball
+path on the reference run is more correct (spare balls by the goal no longer followed, chains no
+longer cut in the low sun), and the tag score against Hudl did not rise: F1 0.34 before, 0.30 to
+0.31 after, because two out-of-play spans had matched only through a wrong ball. What still
+separates the two is not in this work: the ball model finds nothing for a ball at a player's
+feet in a low sun (needs your labels on balls the machine did not propose, then a retrain), and
+Hudl's own conventions (the wait for a goal kick is out of play; contested possession).
