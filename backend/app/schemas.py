@@ -279,6 +279,19 @@ class AppSettingsPatch(BaseModel):
     clip_post_s: float | None = Field(default=None, ge=0, le=60)
 
 
+ThemeName = Literal["system", "dark", "light", "midnight", "pitch", "graphite"]
+
+
+class ThemeOut(BaseModel):
+    """Owner request 2026-12-03: None until a theme has been chosen on any device."""
+
+    theme: ThemeName | None
+
+
+class ThemeIn(BaseModel):
+    theme: ThemeName
+
+
 class HomeTeamsOut(BaseModel):
     hudl: str | None
     veo: str | None

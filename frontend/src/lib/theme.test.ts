@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import indexHtml from "../../index.html?raw";
-import { THEMES, THEME_KEY, applyTheme, readTheme, resolveTheme, saveTheme } from "./theme";
+import { THEMES, THEME_KEY, applyTheme, readTheme, resolveTheme, saveTheme, syncThemeFromAccount } from "./theme";
 
 const themesCss = readFileSync("src/themes.css", "utf8"); // Vitest runs from frontend/ and hands CSS imports back empty.
 
@@ -100,5 +100,66 @@ describe.each(THEMES.filter((t) => t.id !== "system" && t.id !== "dark").map((t)
   });
   it("box borders are visible against the canvas", () => {
     expect(contrast(t.line, t["ink-950"])).toBeGreaterThanOrEqual(1.3);
+  });
+});
+
+describe("theme saved to the account", () => {
+  function account(saved: string | null, ok = true) {
+    const calls: { method: string; body?: unknown }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe("/api/settings/theme");
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, body });
+      if (!ok) return new Response("{}", { status: 503 });
+      if (method === "PUT") saved = body.theme;
+      return Response.json({ theme: saved });
+    }));
+    return calls;
+  }
+
+  it("takes the account's theme on a new device", async () => {
+    account("pitch");
+    await syncThemeFromAccount();
+    expect(readTheme()).toBe("pitch");
+    expect(document.documentElement.dataset.theme).toBe("pitch");
+  });
+
+  it("saves a choice to the account as well as this browser", async () => {
+    const calls = account("dark");
+    expect(await saveTheme("graphite")).toBe(true);
+    expect(calls).toContainEqual({ method: "PUT", body: { theme: "graphite" } });
+    expect(readTheme()).toBe("graphite");
+  });
+
+  it("uploads a choice made before accounts kept themes", async () => {
+    localStorage.setItem(THEME_KEY, "midnight");
+    const calls = account(null);
+    await syncThemeFromAccount();
+    expect(calls).toContainEqual({ method: "PUT", body: { theme: "midnight" } });
+    expect(readTheme()).toBe("midnight");
+  });
+
+  it("does not upload the default when nothing was ever chosen", async () => {
+    const calls = account(null);
+    await syncThemeFromAccount();
+    expect(calls.filter((c) => c.method === "PUT")).toEqual([]);
+    expect(readTheme()).toBe("dark");
+  });
+
+  it("keeps working on this device when the account cannot be reached", async () => {
+    account("light", false);
+    localStorage.setItem(THEME_KEY, "pitch");
+    await syncThemeFromAccount();
+    expect(readTheme()).toBe("pitch");
+    expect(await saveTheme("light")).toBe(false);
+    expect(readTheme()).toBe("light");
+  });
+
+  it("ignores a theme name this build does not know", async () => {
+    account("neon");
+    localStorage.setItem(THEME_KEY, "graphite");
+    await syncThemeFromAccount();
+    expect(readTheme()).toBe("graphite");
   });
 });

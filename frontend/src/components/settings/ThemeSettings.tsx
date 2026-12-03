@@ -1,14 +1,23 @@
 import { Check } from "lucide-react";
-import { THEMES, useTheme } from "../../lib/theme";
+import { useEffect, useRef, useState } from "react";
+import { THEMES, syncThemeFromAccount, useTheme, type ThemeId } from "../../lib/theme";
 
-/** Settings > Themes: pick the app's colours. Remembered in this browser until changed. */
+/** Settings > Themes: pick the app's colours. Saved to the account, so every device follows. */
 export function ThemeSettings() {
   const [theme, setTheme] = useTheme();
+  const [saved, setSaved] = useState<"account" | "device" | null>(null);
+  const latest = useRef(0);
+  useEffect(() => { void syncThemeFromAccount(); }, []);
+  const choose = (id: ThemeId) => {
+    const mine = ++latest.current;
+    setSaved(null);
+    void setTheme(id).then((ok) => { if (mine === latest.current) setSaved(ok ? "account" : "device"); });
+  };
   return (
     <section aria-label="Themes" className="panel max-w-4xl space-y-6 p-6">
       <div>
         <h2 className="text-lg font-semibold">Themes</h2>
-        <p className="text-sm text-fg-muted">Choose how the app looks. Your choice stays on this device until you change it.</p>
+        <p className="text-sm text-fg-muted">Choose how the app looks. Your choice is saved to your account and follows you to every device until you change it.</p>
       </div>
       <div role="radiogroup" aria-label="Theme" className="theme-grid">
         {THEMES.map(({ id, label, description, swatch: [canvas, panel, accent] }) => {
@@ -21,7 +30,7 @@ export function ThemeSettings() {
               aria-checked={selected}
               aria-label={label}
               aria-describedby={`theme-${id}-description`}
-              onClick={() => setTheme(id)}
+              onClick={() => choose(id)}
               className={`theme-option ${selected ? "is-selected" : ""}`}
             >
               <span aria-hidden className="theme-preview" style={{ background: canvas }} data-split={id === "system" ? "" : undefined}>
@@ -40,6 +49,10 @@ export function ThemeSettings() {
             </button>
           );
         })}
+      </div>
+      <div aria-live="polite" className="min-h-5 text-sm">
+        {saved === "account" && <span className="inline-flex items-center gap-1 text-ok"><Check size={15} aria-hidden /> Saved to your account. Your other devices will use it too.</span>}
+        {saved === "device" && <span role="alert" className="text-warn">Saved on this device only. Your account could not be reached; try again later.</span>}
       </div>
     </section>
   );

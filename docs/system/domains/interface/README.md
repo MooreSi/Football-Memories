@@ -681,16 +681,20 @@ the catalogue (up to600s); long player labels wrap at375px.
 
 
 Colour themes (owner request 2026-12-03): Settings > Themes offers System, Dark (the
-original, default), Light, Midnight, Pitch and Graphite. `lib/theme.ts` keeps the choice in
-this browser's localStorage (`fm.theme`) and sets `data-theme` on `<html>`; an inline script
-in `index.html` applies it before the first paint. `src/themes.css` holds every theme
+original, default), Light, Midnight, Pitch and Graphite. The choice is saved to the account
+(`/api/settings/theme`, preference key `theme`, one per library) so it follows every device;
+`lib/theme.ts` caches it in localStorage (`fm.theme`) and sets `data-theme` on `<html>`, and an
+inline script in `index.html` applies the cached one before the first paint. On load and when
+a tab becomes visible the app syncs from the account, which wins; a device that chose a theme
+before the account kept one uploads it. The theme list is duplicated in
+`backend/app/services/app_settings.py` THEMES: add a theme in both. `src/themes.css` holds every theme
 rule and has no rules for Dark, so the reference screens are unchanged. Gotchas:
 `.app-surface` and the analysis screen redefine the tokens, so theme tokens are declared on
 `:root[data-theme=x] .app-surface` too. Components draw dividers, tracks and hover fills as
 `bg-white/N` / `border-white/N`; the Light theme remaps those classes to translucent ink,
 so a new alpha step (e.g. `bg-white/40`) needs a line there. `lib/theme.test.ts` checks WCAG
 AA contrast for each theme's text tokens; add new themes there by adding a tokens block
-with its marker comment. The choice is per browser, not per account.
+with its marker comment.
 
 ## Moments play on; rotate to full screen (owner request 2026-12-03)
 

@@ -79,3 +79,26 @@ def update_home_teams(db: Session, names: dict[str, str | None]) -> dict[str, st
             pref.value = cleaned
     db.commit()
     return home_teams(db)
+
+
+# Owner request 2026-12-03: the colour theme belongs to the account (this library), so it
+# follows every device. Must match THEMES in frontend/src/lib/theme.ts.
+THEME_KEY = "theme"
+THEMES = ("system", "dark", "light", "midnight", "pitch", "graphite")
+
+
+def theme(db: Session) -> str | None:
+    pref = db.get(Preference, THEME_KEY)
+    return pref.value if pref is not None and pref.value in THEMES else None
+
+
+def update_theme(db: Session, value: str) -> str | None:
+    if value not in THEMES:
+        raise ValueError(f"unknown theme {value!r}")
+    pref = db.get(Preference, THEME_KEY)
+    if pref is None:
+        db.add(Preference(key=THEME_KEY, value=value))
+    else:
+        pref.value = value
+    db.commit()
+    return theme(db)

@@ -1,3 +1,14 @@
+## Theme saved to the account: BUILT (3 December 2026)
+
+Owner: "save the theme to the account so it follows across devices". `GET/PUT
+/api/settings/theme` stores it as preference `theme` in the library's database (one account =
+one library; hosted libraries reach it through the generic /api/ route). The browser copy is a
+cache for the first paint; the account wins on load and when a tab becomes visible again. A
+device that chose a theme before this change uploads it once. If the account cannot be reached
+the choice still applies on that device and Settings says "Saved on this device only".
+Tests first: `backend/tests/api/test_theme_setting.py`, account cases in `lib/theme.test.ts`
+and `ThemeSettings.test.tsx`. No migration (preferences is key-value).
+
 ## The camera path holds the painted lines (spec 1010): LIVE (3 December 2026)
 
 Full account: [spec 1010](todo/football-memories/1010-camera-holds-the-paint.md). Asked for by

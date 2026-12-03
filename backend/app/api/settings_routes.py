@@ -21,6 +21,8 @@ from app.schemas import (
     MissingFileOut,
     ScoreCorrectionIn,
     StorageHealthOut,
+    ThemeIn,
+    ThemeOut,
 )
 from app.services import app_settings, goals, scores, storage
 
@@ -41,6 +43,16 @@ def get_app_settings(db: Db) -> AppSettingsOut:
 @router.put("/settings", response_model=AppSettingsOut)
 def put_app_settings(body: AppSettingsPatch, db: Db) -> AppSettingsOut:
     return _out(app_settings.update_clip_timing(db, body.clip_pre_s, body.clip_post_s))
+
+
+@router.get("/settings/theme", response_model=ThemeOut)
+def get_theme(db: Db) -> ThemeOut:
+    return ThemeOut(theme=app_settings.theme(db))
+
+
+@router.put("/settings/theme", response_model=ThemeOut)
+def put_theme(body: ThemeIn, db: Db) -> ThemeOut:
+    return ThemeOut(theme=app_settings.update_theme(db, body.theme))
 
 
 @router.get("/settings/home-teams", response_model=HomeTeamsOut)

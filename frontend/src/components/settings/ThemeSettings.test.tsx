@@ -34,3 +34,32 @@ it("shows the saved theme after the page is opened again", () => {
   renderWithProviders(<ThemeSettings />);
   expect(screen.getByRole("radio", { name: /Pitch/ })).toBeChecked();
 });
+
+function account(saved: string | null, ok = true) {
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    if (!ok) return new Response("{}", { status: 503 });
+    if (init?.method === "PUT") saved = JSON.parse(String(init.body)).theme;
+    return Response.json({ theme: saved });
+  }));
+}
+
+it("says the choice is saved to the account, so other devices get it", async () => {
+  account("dark");
+  renderWithProviders(<ThemeSettings />);
+  await userEvent.click(screen.getByRole("radio", { name: "Midnight" }));
+  expect(await screen.findByText("Saved to your account. Your other devices will use it too.")).toBeInTheDocument();
+});
+
+it("says so when the account could not be reached", async () => {
+  account(null, false);
+  renderWithProviders(<ThemeSettings />);
+  await userEvent.click(screen.getByRole("radio", { name: "Light" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Saved on this device only");
+  expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+});
+
+it("shows the account's theme when opened on another device", async () => {
+  account("graphite");
+  renderWithProviders(<ThemeSettings />);
+  expect(await screen.findByRole("radio", { name: "Graphite", checked: true })).toBeInTheDocument();
+});

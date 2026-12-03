@@ -40,6 +40,7 @@
 | Settings > Themes tab between Connections and Update | done |
 | Every theme checked in the browser (Library, Player Hub, match, Settings, 375 px) | done; Video/Player Lab in Light not viewed |
 | Released: main 3f47453 on admin, 8765 rebuilt | done |
+| Theme saved to the account, follows every device | done; tests seen failing first |
 
 ## Ball trials: motion model and panorama tiles (spec 1000); IN PROGRESS (3 December 2026)
 
