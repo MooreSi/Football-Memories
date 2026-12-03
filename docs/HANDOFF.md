@@ -21,12 +21,13 @@ number moved to 1000), data and runs on the MacBook under `~/fm-eval/t990/`.
   Wolves ef10dd16 (scratch copy, `t990_path.py`, export-lab-decisions, `score_path.py`), then
   deploy to both Macs (mlpackage in `models/`, `ball_motion` in mini's detector.json).
 
-## Line marks count where they were seen; the editor opens on the pitch as drawn (3 December 2026)
+## Line marks count where they were seen; the editor opens on the pitch as drawn: LIVE (3 December 2026)
 
 Full account: [spec 1020](todo/football-memories/1020-line-marks-where-seen.md). Owner, on
 261108 U11 v Stoke 5097091d: editing the pitch on the video, the lines do not follow the pan, and
 the keeper in yellow lost his ring. App only (frontend); no worker, gateway or backend change.
-Worktree `.claude/worktrees/pitch-lock`, branch `claude/pitch-lock`.
+Worktree `.claude/worktrees/pitch-lock`, branch `claude/pitch-lock`. LIVE on admin as main e1936d1
+(the updater moved it itself at about 20:25, while the admin capture was downloading).
 - Cause: line marks saved lines that were off the picture (stale copies carried through the
   camera chain; six of Stoke's seven marks), each mark was fitted as a whole pitch and the marks
   blended by time, and the editor opened on the nearest mark's lines, not what the Lab drew.

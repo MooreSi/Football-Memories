@@ -1,6 +1,6 @@
 # 1020: Line marks count where they were seen, and the editor opens on the pitch as drawn
 
-**Status:** Shipped 3 December 2026 (app only)
+**Status:** Shipped 3 December 2026 (app only); LIVE on the admin library as main e1936d1
 **Sensitive:** no (Video Lab frontend only. No Hudl request, no credential, session or library
 change; no worker, gateway or backend change.)
 
