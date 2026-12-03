@@ -21,6 +21,7 @@
 | Effect on the cache | done; saves 518 -> 590 in 37 of 241 matches, goals, spells and conceded unchanged |
 | Released: main 8b895a8 built as `latest`, admin moved, 8765 rebuilt | done 20:47; admin web, backend, capture on 8b895a8 |
 | Match stats On target row counts shots too (`lib/shotsOnTarget.ts`) | done; opposition 901 -> 969, equals saves + conceded in 95 of 97 matches |
+| On target row released: main bfd9435, admin moved | done 21:07; 8765 left to the session testing broadcast edits there |
 | Matches that tag no shots on target (150 of 241) | not done; saves stay "not counted" | (owner: not now)
 
 ## Moments play on from a click; rotate to full screen; LIVE (3 December 2026)

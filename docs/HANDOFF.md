@@ -1,4 +1,4 @@
-## Match stats: On target counts shots, as the saves do: SHIPPED (3 December 2026)
+## Match stats: On target counts shots, as the saves do: LIVE (3 December 2026)
 
 Owner, after spec 1030: "fix the on target row in match stats too". Account in
 [spec 1030](todo/football-memories/1030-keeper-saves.md), follow-up section. App only (frontend);
@@ -14,6 +14,14 @@ built in the worktree `.claude/worktrees/on-target` (detached origin/main).
   run, the first having one timeout in
   `LibraryHosted.test.tsx` (load average 28; passes alone twice and in the full re-run).
   Typecheck, build; backend untouched, 948 passed on SQLite, ruff, mypy clean.
+- App release: main bfd9435 built as `latest` (check requested 21:04 UTC); admin library moved
+  with `_move` about 21:07 UTC: web, backend and capture on bfd9435, health ok; the served
+  bundle changed from c22a6bd's and holds the new count (my files are the only frontend change
+  between them). A Veo video was streaming through the admin capture at the time, so playback
+  stalled for the restart (no download was running; it resumed).
+- The owner's 8765 was NOT rebuilt by me: another session rebuilt it at 21:05 from 8788b7e plus
+  its uncommitted broadcast edits (scratchpad worktree `bcast3`), so 8765 has the saves fix
+  (8b895a8) but not this row until it is next built from main.
 
 ## Theme saved to the account: LIVE (3 December 2026)
 
