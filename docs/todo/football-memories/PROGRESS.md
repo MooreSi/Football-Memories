@@ -1,4 +1,4 @@
-## The camera path holds the painted lines (spec 1010); BUILT (3 December 2026)
+## The camera path holds the painted lines (spec 1010); LIVE (3 December 2026, 20:50)
 
 | Task | Status |
 |---|---|
@@ -6,8 +6,10 @@
 | Worker lock: keyframes linked by painted lines, each second fitted to its own lines | done; Stoke 60 s 0.9 / 1.9 px, Wolves and Veo no worse |
 | Tests first, seen failing (worker 6, app 3) | done; no existing test edited |
 | Real camera stage on a scratch copy of Stoke | done; `steps` byte-identical, locked path on the paint, stage 55.6 -> 119.6 s |
-| Worker deployed to both Macs | next |
-| App main released, admin library moved | next |
+| Worker deployed to both Macs | done ~20:44; main 5258be2, digests equal, local and remote ready |
+| App main released, admin library moved | done; 7a05e17 on admin, families update themselves |
+| Seen in the Lab (read-only harness, Stoke) | Lab draws with `locked_steps`; Stoke's drawn pitch is off the paint even at a mark, with either camera (line-mark fit, spec 1020) |
+| Existing runs get the locked path | owner: "Rebuild complete pitch" on a run |
 
 ## Keeper saves: every shot on target in a long tag (spec 1030); LIVE (3 December 2026, 20:47)
 

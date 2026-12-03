@@ -1073,3 +1073,10 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   at a corner over 1 s). Neither seen in the Lab yet.
 - `registrationSteady` gives the same verdict with `locked_steps` as with `steps` on Stoke,
   Sheffield Wednesday, Wolves and Veo, so spec 990's unsteady handling is unchanged.
+- Seen in the Lab on Stoke: the drawn pitch is off the paint even at a saved mark, with either
+  camera (spec 1010, "Seen in the Lab"). Before blaming the camera for lines off the paint,
+  check the drawing at a mark's own time, where the camera plays no part.
+- Checking the drawn pitch without eyes: in the harness, seek, wait for `seeked`, read the
+  `People on screen` SVG's `Pitch outline` polygon and labelled polylines (1920 x 1080), and
+  score them against `line_mask` of that sample. The overlay is stable 250 ms after `seeked`
+  (checked against 2.75 s).

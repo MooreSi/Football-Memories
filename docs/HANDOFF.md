@@ -1,4 +1,4 @@
-## The camera path holds the painted lines (spec 1010): BUILT, deploying (3 December 2026)
+## The camera path holds the painted lines (spec 1010): LIVE (3 December 2026)
 
 Full account: [spec 1010](todo/football-memories/1010-camera-holds-the-paint.md). Asked for by
 the spec 990 session: on Hudl runs the pitch lines drift off the paint with the measured camera
@@ -12,6 +12,20 @@ motion, so the owner re-saves them every few seconds. Built in worktrees: app
   Wolves and Veo no worse. Checked by eye at full size on Stoke.
 - Existing runs need "Rebuild complete pitch" (a camera-tracking child) to get the locked path.
   The camera stage takes about twice as long (Stoke 55.6 s -> 119.6 s in a scratch rerun).
+- Live: worker main 5258be2 on both Macs about 20:44 UTC (code digest ff730453...; it also took
+  c743a9b's inert motion-ball wiring live; MacBook backup `src.e5214ca`). App main 7a05e17 built
+  as `latest` by the updater; admin library moved with `_move` (capture idle): web, backend and
+  capture on 7a05e17, the other 45 containers unchanged, backend health 200, the served bundle
+  reads `locked_steps`. Families update themselves.
+- Seen in the Lab through the read-only harness (Stoke served with the scratch rerun's
+  `camera_motion.json`, the owner's current review, nothing saved): the Lab loads
+  `locked_steps` and draws with them. NOT fixed by this: on Stoke the drawn pitch is far from the
+  paint even at a saved mark (236.0 s, 0.1 s from the 235.9 s mark: the box drawn matches no
+  paint; 201.2 s: the halfway line about 40 px of 1920 off, the box on open grass), with either
+  camera. Drawn lines against the paint at 41 times: median 24 -> 20 px within 10 s of a mark,
+  29 -> 29 px further away. So on Stoke the line-mark pitch fit (spec 1020) or the saved dots,
+  not the camera, now set how far the lines sit from the paint. Worth a look by the spec 1020
+  session before telling the owner the drift is fixed there.
 - Checks: frontend 1,656 passed (261 files, on main 8b895a8), typecheck, build; backend untouched, 948 passed on
   SQLite and 948 on Postgres 17 (throwaway container), alembic no drift, ruff, format, mypy
   clean. Worker suite 661 passed, ruff, format and project checks clean.

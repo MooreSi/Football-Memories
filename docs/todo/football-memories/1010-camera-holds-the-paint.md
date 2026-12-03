@@ -1,6 +1,6 @@
 # 1010: The camera path holds the painted lines
 
-**Status:** Built; deploying
+**Status:** LIVE (3 December 2026): worker main 5258be2 on both Macs, app main 7a05e17 on the admin library
 **Sensitive:** no (worker camera stage and the Video Lab's camera; no Hudl request, no credential,
 session or library change; no gateway or backend change.)
 
@@ -172,3 +172,25 @@ robust (6.3 px). Two existing worker tests (`test_parallel_stages.py`) caught a 
 
 ## Real-account check
 None needed. No Hudl request.
+
+## Seen in the Lab (3 December 2026)
+Through the read-only harness: Stoke served with the scratch rerun's `camera_motion.json` and the
+owner's current review (revision 20, seven line marks), nothing saved. The Lab loads
+`locked_steps` and draws with them. The pitch it draws, scored against each sample's paint at 41
+times (median distance of the drawn lines' pixels to the nearest painted line, px of 1920):
+
+| | measured motion | locked path |
+|---|---|---|
+| within 10 s of a saved mark (17 times) | 24.0 | 20.0 |
+| further from a mark (24 times) | 29.2 | 28.8 |
+
+The camera is no longer what keeps Stoke's lines off the paint: even 0.1 s from the 235.9 s mark
+the box drawn matches no paint, and at 201.2 s the halfway line is about 40 px off with the box
+on open grass, with either camera. That is the line-mark pitch fit (spec 1020) or the saved dots.
+Not looked into here.
+
+## Not done
+- Existing runs keep their files: the owner gets the locked path on a run with "Rebuild complete
+  pitch" (a new camera-tracking child run). No run was rebuilt here.
+- The short-gap wobble and the corner tilt (above) are not seen by eye in the Lab.
+
