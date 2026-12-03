@@ -1,3 +1,41 @@
+## Match moments: two people in one loud colour are no longer a kit: LIVE (3 December 2026, 00:17)
+
+Full account: [spec 900](todo/football-memories/900-match-moments.md), "Kits: a pair in a loud
+colour". Worker only (repo Football-Video-Analytics, main 761eba0); the model is still v9.
+- Why: half the wrong teams on unseen clips sit in three matches. In one, NL v Sutton United
+  Pumas, the cause was plain: through the second half two people in red-orange stayed on the
+  pitch, the kit split gave them a kit of their own, and both teams fell in the other kit.
+- What changed (`match_moments.learn_kits`): a colour group that never has three people on the
+  pitch at once is no kit; small groups are left out one after another, not once; when one kit
+  is left, the other centre is the largest group left out. Three tests seen failing first;
+  worker suite 635 passed; CI green.
+- Measured: kits change in 5 of 309 whole windows and 4-minute clips of the 18 matches, all
+  Sutton Pumas second half, all to yellow against the dark kit. A model that never saw that
+  match, same clips before and after: 0.766 / 0.657 -> 0.801 / 0.772. Five other unseen matches
+  (Bolehall (1), AFC Birmingham, Kidderminster RMC, Wolves, SBITC): the same to three decimals.
+- LIVE 00:17: mini coordinator detached at 761eba0 and kickstarted; MacBook `match_moments.py`
+  copied (backup `src.e02ac2d`); code digest 6590cf93... on both; local and remote ready; plist
+  and its `match-moments-v9` flag untouched. Queue idle and no node task before. Rollback:
+  coordinator e02ac2d and MacBook `src.e02ac2d` together.
+- The owner's RCW v Leamington run (d07249e2) re-spotted in memory with the deployed code and
+  v9: the same 18 moments as its file (13 of Veo's 16 found, every team right, 5 extra).
+- NOT a new model. The folds with the fix in training as well came out 0.716 / 0.646 against
+  0.732 / 0.650: Sutton Pumas up as expected (0.776 / 0.609 -> 0.785 / 0.751), but matches
+  whose inputs did not change moved by up to 0.04 (Tamworth 0.757 -> 0.715 by kind) although
+  only two of their fold's training windows differ. So one fold run and the next differ by
+  about 0.015 pooled, more than this fix can show; fold differences under that are not
+  findings. No v10; v9 stays.
+- The other two weak matches are not fixable from the kit split (spec 900 has the detail):
+  Bolehall (1) (both kits read yellow in the sun), Kidderminster RMC (half the players read
+  white, most likely over-exposed shirts). They need a better colour reading in the whole-pitch
+  run itself. Not started.
+- Also checked: the windows cover all the playing time of all 18 matches (906 of 909 minutes),
+  so there is no unread footage to train on. More training data means more Veo matches, which
+  is the owner's call (decision 025).
+- Scratch left on the MacBook (`~/fm-eval/align`): `kits_new.py` (the scratch copy of the fix;
+  `eval_matches.py` imports it and it only acts with `KITS=1`), `kits_diag*.py`, `kits_stats.py`,
+  `kits_cmp.py`, `kits_eval.py`, `coverage.py`, `kinds_match.py`; `~/fm-eval/src-kits`.
+
 ## Match moments: the model helps choose the end a team defends: LIVE (2 December 2026, 21:10)
 
 Full account: [spec 900](todo/football-memories/900-match-moments.md), "The end a team defends".

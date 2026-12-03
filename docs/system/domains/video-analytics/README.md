@@ -701,6 +701,15 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   result until the folds say so. The change is kept on a worker branch, unmerged. Leaving
   those windows out of training is no better (0.721 / 0.649; the seven unreliable-kit windows
   only, 0.723 / 0.647): fewer windows cost the kind score and the team score stays put.
+  (17) Kits (worker 761eba0, 3 December): two people in one loud colour who stay on the pitch
+  all match (officials, NL v Sutton United Pumas) carry enough samples to take a kit in the
+  2-means, and both teams then share the other kit. A kit needs three people on the pitch at
+  once (90th centile of tracks present together); a mean does not work, a real kit read thinly
+  averages under three (Wolves in purple). (18) Two fold runs of one recipe differ by about 0.015
+  pooled and up to 0.04 on one match: judge a small change with one saved model on the same
+  unseen clips before and after, not by a second fold run. (19) Bolehall (1) and Kidderminster
+  RMC read badly for the team because of the colours themselves (both kits yellow in the sun;
+  shirts over-exposed to white): the fix belongs in the whole-pitch run's colour reading.
 - Gotcha, live for three days (2 December): the Split merge (`distributed.REVIEW_FILES`) lists
   the files the review step may add. Spec 930 made the review write `identities.json` and did
   not add it there, so every new analysis in Split mode failed with "Review changed unrelated

@@ -556,6 +556,56 @@ Tamworth, Blaby and Melton) and three more were partly complete for testing.
   costs about 0.01 by kind and the team score does not move. No v10 was trained: v9 with the
   end choice stays the live model.
 
+## Kits: a pair in a loud colour: DEPLOYED (3 December 2026, 00:17)
+
+- Where the deployed set-up goes wrong on unseen 4-minute clips (the 4,000-step folds with the
+  end choice, 13 matches v5 never saw; scratch `errs_clips.py`, `kinds_match.py`):
+  - Timing is right (median 0.0 to 0.1 s from Veo for every kind).
+  - Shots: 163 of Veo's 454 missed; 48 of them are an app out-of-play at that moment, and 66 of
+    the app's 118 extra shots sit on a Veo event of another kind. That is Veo's own judgement
+    call between a shot and the ball going out.
+  - Plain misses with nothing near: out of play 156, shots 98, throw-ins 85, goal kicks 37,
+    corners 26, kick-offs 9. Extras with no Veo event within 5 s: out of play 97, throw-ins 74,
+    shots 37, goal kicks 32, corners 23.
+  - Team: 164 of 1,453 kind-matched moments have the wrong team (11%), and 105 of those are in
+    three matches: Bolehall (1) 49 (42% wrong), Sutton Pumas 29 (21%), Kidderminster RMC 27 (34%).
+- Sutton Pumas, found and fixed. Through the second half two people in red-orange are on the
+  pitch all the time (three or four long tracks, 13% of all samples, never three at once). The
+  2-means over colourful tracks gave them a kit, and yellow and the dark kit fell together in the
+  other. `learn_kits` (worker 761eba0) now treats a group that never has three people on the
+  pitch at once (90th centile of tracks present together) as no kit, like a keeper's colour;
+  leaves such groups out one after another (one pass had left a keeper's pink as the second kit
+  once a pair was out); and when one kit is left takes the largest group left out as the other
+  centre. Over the 18 matches the kits change in 5 of 309 whole windows and 4-minute clips, all
+  Sutton Pumas second half. A ten-match model that never saw the match, same clips, as deployed:
+  0.766 / 0.657 before, 0.801 / 0.772 after. Bolehall (1), AFC Birmingham, Kidderminster RMC,
+  Wolves and SBITC with unseen models: unchanged to three decimals. A first version of the rule
+  (a mean of under three people at once) was wrong: it dropped real kits read thinly (Wolves in
+  purple, SBITC, Sutton's dark kit in the first half); the 90th centile separates them (a pair 2,
+  the thinnest real kit 3 to 4).
+- Folds with the fix in training and spotting (scratch `KITS=1`, tag s4000kt): 0.716 / 0.646
+  against 0.732 / 0.650. Sutton Pumas 0.776 / 0.609 -> 0.785 / 0.751. But Tamworth fell from
+  0.757 to 0.715 by kind, Blaby 0.743 to 0.710, Melton 0.748 to 0.713, with the same inputs,
+  the same spotting code and at most two changed windows among their fold's training windows.
+  So two fold runs of one recipe differ by about 0.015 pooled and up to 0.04 on a match. The
+  same holds for the runs judged "not kept" on 2 December (0.712 to 0.725 against 0.732): none
+  beat the recipe, and none is shown to be worse by a margin that means much. A change this
+  size is judged with one model before and after on the same clips, as above. No v10.
+- Not fixable from the kit split:
+  - Bolehall (1): both kits read yellow. In the first half 84% of the colourful samples are one
+    yellow family (a 114 to 125, b 177 to 210) and the colour follows the place on the pitch
+    (bright at one end, dark amber at the other), not the team; in the second half the two kits
+    are 25 apart and split.
+  - Kidderminster RMC: half the on-pitch samples read white (L 242, no chroma, nine to twelve
+    people at once), a third pink and a tenth purple. Counting purple with pink as one team made
+    it worse (0.463 -> 0.297 with team). My reading, not proved: pink and purple are the two
+    teams and the white is both teams' shirts over-exposed. Everyone white counts as the other
+    side, so the team inputs are wrong for many players.
+  - Both need a better colour reading in the whole-pitch run itself (which pixels of a player
+    give the colour, and the exposure), not a change here. Not started.
+- No unread footage: the analysed windows cover 906 of the 909 minutes of play in the 18
+  matches (scratch `coverage.py`). More training data means more Veo matches (decision 025).
+
 ## Limits (say these with any number)
 - v9 (2 December): 18 matches, 10 RCW in yellow and 8 NL, all Veo cameras; its unseen numbers are
   grouped folds of the same recipe, since v9 itself trained on every match. The text below is from
