@@ -542,8 +542,8 @@ CSRF data, and is explicitly separate from authoritative app edits/server backup
 Import merges stable records; notebook/PNG export is user-triggered. Percentages
 need paired outcomes. No external AI service, tracker or fabricated rating is used.
 
-Lower is better for goals conceded and fouls conceded (`lowerIsBetter` in
-`playerLabTrends.ts`, 2026-12-04): their personal best and the chart's Best are the
+Lower is better for goals conceded, fouls conceded, possession lost and offsides
+(`lowerIsBetter` in `playerLabTrends.ts`, 2026-12-04; the last two at the owner's request): their personal best and the chart's Best are the
 fewest recorded (a recorded zero counts), and the last-five trend is green only when
 the number falls. Before this a keeper's "best" was their heaviest defeat.
 

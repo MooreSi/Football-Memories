@@ -26,8 +26,8 @@ export function recentSummary(rows: LabRow[], metric: string, percent: boolean):
   return { latest: values[0], average, best: lowerIsBetter(metric) ? Math.min(...values) : Math.max(...values), matches: known.length };
 }
 
-/** Owner request 2026-12-04: goals and fouls conceded are better when lower. */
-const LOWER = new Set(["conceded", "foulsConceded"]);
+/** Owner requests 2026-12-04: goals and fouls conceded, possession lost and offsides are better when lower. */
+const LOWER = new Set(["conceded", "foulsConceded", "possessionLost", "offsides"]);
 export const lowerIsBetter = (metric: string) => LOWER.has(metric);
 
 /** A rise is good unless the metric is better when lower. No change counts as good. */

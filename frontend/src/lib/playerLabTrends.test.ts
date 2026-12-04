@@ -80,8 +80,11 @@ it("offers outfield players no keeper metrics, and keepers their own first", () 
 const conceding = (goals: number[]) => labRows(goals.map((_, i) => match(`k${i}`, i + 1, "U11", [tag("s", sam, 10)])), sam, null, null,
   { ...EMPTY_BOOK, records: goals.map((conceded, i) => ({ match: `k${i}`, player: sam, position: "Goalkeeper", minutes: null, counts: { saves: 2, conceded }, note: "" })) });
 
-it("marks goals and fouls conceded as better when lower, and nothing else", () => {
-  expect(LAB_METRICS.filter(m => lowerIsBetter(m.key)).map(m => m.key).sort()).toEqual(["conceded", "foulsConceded"]);
+// Owner, 2026-12-04: "make possession lost and offsides lower is better too".
+it("marks goals conceded, fouls conceded, possession lost and offsides as better when lower, and nothing else", () => {
+  expect(LAB_METRICS.filter(m => lowerIsBetter(m.key)).map(m => m.key).sort()).toEqual(["conceded", "foulsConceded", "offsides", "possessionLost"]);
+  expect(trendGood("offsides", 1)).toBe(false);
+  expect(trendGood("possessionLost", -1)).toBe(true);
 });
 
 it("takes the fewest goals conceded as the best, a clean sheet included", () => {

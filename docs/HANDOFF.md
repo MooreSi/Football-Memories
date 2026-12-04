@@ -12,9 +12,10 @@ lab which is only viewable by admin so i can view the new layout before decided 
   launch entries removed. No screenshots kept.
 - Checks: frontend 1,820 passed, typecheck, build. No backend change (pytest/ruff/mypy and the
   Postgres run not needed).
+- Owner: possession lost and offsides are lower-is-better too (the test listing exactly which
+  metrics are lower-is-better was updated to that request).
 - Open, for the owner: which layout goes live; whether the notebook moves to the server before
-  any merge with My Player (it is browser-only today); whether possession lost and offsides
-  should also count as lower-is-better.
+  any merge with My Player (it is browser-only today).
 - Release: 0446be7 built as `latest`; admin moved with `_move` from 507002f (capture quiet);
   its bundle has the new page. Families take it on their own.
 - 8765 not rebuilt: Player Lab is hosted-only, so the local app cannot show either change.

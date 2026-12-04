@@ -225,7 +225,7 @@ export default function PlayerLabNextPage({ account }: { account: string }) {
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
         <li>Every value names its source: individual action, saved or likely assignment, estimated keeper assignment, team-tag involvement or your own lab record. A dash means unrecorded; 0 means a recorded zero.</li>
         <li>Totals describe the records available. Coaching styles and tagging coverage change between matches.</li>
-        <li>Recent form compares the last five dated matches with the five before, only when all ten are recorded the same way. Goals and fouls conceded are better when lower.</li>
+        <li>Recent form compares the last five dated matches with the five before, only when all ten are recorded the same way. Goals conceded, fouls conceded, possession lost and offsides are better when lower.</li>
         <li>In goal means a keeper position or a keeper record for that match. Keeper numbers come from games in goal, outfield numbers from the rest.</li>
         <li>Teammate comparisons use shared fixtures recorded the same way, per 30 confirmed minutes where both have them. They compare recorded activity, not ability.</li>
         <li>Not available from tags: heatmaps and shot maps (need pitch positions), distance and speed (need tracking), xG (needs shot context). No skill rating is inferred and nothing is sent to an external AI service.</li>
