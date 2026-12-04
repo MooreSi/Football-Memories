@@ -1,4 +1,4 @@
-## One player under several spellings (spec 1100, 4 December 2026)
+## One player under several spellings: LIVE, main 44bfd35 on the admin library and 8765 (spec 1100, 4 December 2026)
 
 Owner: Player Lab lists players twice under misspellings; merge them (and their stats) into the
 spelling with the most matches/moments, everywhere; My Player picker: merged names, players only.
