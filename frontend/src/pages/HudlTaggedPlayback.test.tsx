@@ -175,6 +175,26 @@ it('plays a code or player chosen in the dropdown at once',async()=>{
  await user.selectOptions(screen.getByLabelText('Tagged code / player'),'Goal');
  expect(bar()).toHaveTextContent('Playing tagged moment 1 of 1');
  expect(video.currentTime).toBe(20);
+ // Later the same day (owner): "All tagged moments" plays them all rather than stopping.
  await user.selectOptions(screen.getByLabelText('Tagged code / player'),'All tagged moments');
- expect(screen.queryByRole('status',{name:'Tagged playback'})).toBeNull();
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 3');
+ expect(video.currentTime).toBe(10);
+});
+
+// Owner request 4 December 2026: ALL MOMENTS in the rail plays every tagged moment at once.
+it('plays every tagged moment from ALL MOMENTS in the rail',async()=>{
+ open();const user=userEvent.setup();
+ const rail=await screen.findByRole('group',{name:'Moments'});
+ const video=document.querySelector('video')!;
+ vi.spyOn(video,'play').mockResolvedValue(undefined);
+ Object.defineProperty(video,'readyState',{configurable:true,value:4});
+ const bar=()=>screen.getByRole('status',{name:'Tagged playback'});
+ await user.click(within(rail).getByRole('button',{name:/^Goal/}));
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 1');
+ const all=screen.getByRole('button',{name:/^ALL MOMENTS/});
+ await user.click(all);
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 3');
+ expect(bar()).toHaveTextContent('0:10');
+ expect(video.currentTime).toBe(10);
+ expect(all).toHaveAttribute('aria-pressed','true');
 });

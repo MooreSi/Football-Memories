@@ -74,7 +74,6 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   // Owner request 2026-11-15: several codes at once; `code` is the one when only one is picked.
   const [picked, setPicked] = useState<string[]>(initialCode ? [initialCode] : []);
   const code = picked.length === 1 ? picked[0] : '';
-  const setCode = (c: string) => setPicked(c ? [c] : []);
   const [selected, setSelected] = useState<string[]>([]);
   // Spec 230: "Continue watching" links carry ?t= (seconds) to resume where the owner stopped.
   const [seek, setSeek] = useState<{ time: number; nonce: number } | undefined>(initialTime && !initialMoment ? { time: initialTime, nonce: 1 } : undefined);
@@ -170,11 +169,14 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   // Owner request 4 December 2026: a code or player picked in the rail or the dropdown plays
   // its moments at once, from the first (with several picked, all of theirs); none picked stops.
   const pick = (c: string) => play(picked.some(x => sameCode(x, c)) ? picked.filter(x => !sameCode(x, c)) : [...picked, c]);
-  const play = (next: string[]) => {
+  // ALL MOMENTS (rail) and "All tagged moments" (dropdown) play every tagged moment from the first.
+  const playAll = () => run([], moments);
+  const play = (next: string[]) => run(next, moments.filter(m => next.some(x => sameCode(m.category, x))));
+  const run = (next: string[], from: HudlMoment[]) => {
     setPicked(next);
     setSelected([]);
     if (!streamUrl) return;
-    const list = taggedPlaylist(moments.filter(m => next.some(x => sameCode(m.category, x))));
+    const list = taggedPlaylist(from);
     if (!list.length) { setQueue(undefined); return; }
     setQueue({ list, index: 0 });
     setFocus(list[0]);
@@ -249,7 +251,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Hudl tagged moments">
         <div className="flex flex-wrap items-end gap-3">
           <h2 className="mr-auto text-xl font-semibold">Tagged moments & players</h2>
-          <label className="text-xs text-fg-muted lg:hidden">Tagged code / player<select className="field mt-1" aria-label="Tagged code / player" value={codes.find(c => sameCode(c, code)) ?? code} onChange={e => play(e.target.value ? [e.target.value] : [])}><option value="">All tagged moments</option>{codes.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label className="text-xs text-fg-muted lg:hidden">Tagged code / player<select className="field mt-1" aria-label="Tagged code / player" value={codes.find(c => sameCode(c, code)) ?? code} onChange={e => (e.target.value ? play([e.target.value]) : playAll())}><option value="">All tagged moments</option>{codes.map(c => <option key={c}>{c}</option>)}</select></label>
           {phaseList.length > 0 && <Button aria-pressed={phasesOnly} variant={phasesOnly ? 'primary' : 'subtle'} onClick={() => { setPhasesOnly(v => !v); setSelected([]); }}><Route size={16} /> Attacks ending in a chance ({phaseList.length})</Button>}
           {chosen.length > 0 && <Button variant="primary" disabled={!streamUrl} title={streamUrl ? undefined : 'Available once the stream is ready'} onClick={playTagged}><Play size={16} /> Play Tagged ({chosen.length})</Button>}
           <Button disabled={busy || !chosen.length} onClick={() => setAsking(true)}><Download size={16} /> Download {selected.length ? 'selected moments' : picked.length ? 'player / code moments' : 'all moments'}</Button>
@@ -266,7 +268,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
     <aside className="analysis-rail moments-rail panel flex flex-col overflow-hidden">
       <div className="space-y-2 border-b border-line p-4">{!embedded && <Link to="/" className="text-sm text-fg-muted">← LIBRARY</Link>}<h2 className="text-sm font-semibold">{match.title}</h2><p className="text-xs text-fg-subtle">{match.age_group} · {moments.length} moments</p></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <button className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : 'text-fg-muted hover:bg-white/5'}`} aria-pressed={!picked.length} onClick={() => { setCode(''); setSelected([]); }}>ALL MOMENTS <span>{moments.length}</span></button>
+        <button className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : 'text-fg-muted hover:bg-white/5'}`} aria-pressed={!picked.length} onClick={playAll}>ALL MOMENTS <span>{moments.length}</span></button>
         {([['Players', grouped.players], ['Moments', grouped.moments]] as const).filter(([, list]) => list.length).map(([heading, list]) => <div key={heading} role="group" aria-label={heading}>
           <p className="border-t border-line px-4 pt-3 pb-1 text-[10px] font-semibold tracking-[0.18em] text-fg-subtle uppercase">{heading}</p>
           {list.map(c => <button key={c} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs ${picked.some(x => sameCode(x, c)) ? ACTIVE_ROW : 'text-fg-muted hover:bg-white/5'}`} aria-pressed={picked.some(x => sameCode(x, c))} onClick={() => pick(c)}><span className="truncate">{c}</span><span>{moments.filter(m => m.category === c).length}</span></button>)}

@@ -16,7 +16,9 @@ identify when the actual kick-off is for a veo match".
   moments at once, from the first; several picked play together; unpicking the last stops. Follow-up the same day (owner): Hudl's narrow-screen dropdown and the
   chips inside the Veo panel (types, events, All events) play the same way; choosing "All tagged
   moments" stops. 2 page tests, seen red. Then "All highlights" (Veo chip and rail row) plays all of Veo's own
-  highlights from the first (1 page test, seen red); Hudl's "ALL MOMENTS" still only clears the filter.
+  highlights from the first (1 page test, seen red); then Hudl's "ALL MOMENTS" and the
+  dropdown's "All tagged moments" play every tagged moment from the first (1 new page test, seen
+  red; the dropdown test's last step changed with the requirement, from "stops" to "plays all").
 - Clock: `hudlPeriods` / `veoPeriods` in `lib/broadcast.ts`, used by the screen and by Download
   with graphics. Rules and measurements in the interface domain README.
 
