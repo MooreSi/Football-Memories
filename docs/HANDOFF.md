@@ -95,6 +95,15 @@ implement yolo26 using the best version". Account in
   for saving a switch (written this spec) now uses the YOLO26 switch instead. Details, files and
   next ideas in the spec. SAM labels need a goal-wheel check (red share): SAM and ball-v2 both
   take portable-goal wheels for balls.
+- TO FINISH (owner, 4 Dec evening: "try yolo26l for the ball and train longer"; mini run "Yes,
+  background"): two runs on the same data. MacBook: YOLO26-L, 20 epochs, patience 6
+  (`~/fm-eval/t990/runs/v4-l`, log `out1080/train-v4-l.log`, done when `out1080/train-l.exit`
+  exists; about 55 min an epoch). Mini, background priority (nice 20, taskpolicy -b): ball-v4
+  trained 12 more epochs from its best weights, lr0 0.002 (`~/Football-Ball-Model/t990m/runs/v4-m-more`,
+  done at `runs/train-more.exit`; about 95 min an epoch). Then export each at 1920x1088
+  (`tools/export.py`, BALL_H=1088 BALL_W=1920), score with `tools/t1080_ball_score.py` against
+  ball-v2 (82 found / 47 false beside YOLO26-L); only a winner goes into `detector.json`'s `ball`
+  (keep `classic_ball` = ball-v2) and re-enables the Advanced tab's New ball model switch.
 
 ## Download analysed video from Video Lab, with its graphics: LIVE, main 9af9df7 on the admin library and local 8765 (spec 1070, 4 December 2026)
 
