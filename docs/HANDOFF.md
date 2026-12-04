@@ -1,4 +1,4 @@
-## The outline from the goals uses your marked goal posts (4 December 2026)
+## The outline from the goals uses your marked goal posts: LIVE, main d4db62b on the admin library and local 8765 (4 December 2026)
 
 Full account: [spec 1060](todo/football-memories/1060-outline-from-marked-goals.md). Owner: "make
 the pitch-from-goals step use my marked posts". App only (frontend); built in
@@ -11,7 +11,7 @@ the pitch-from-goals step use my marked posts". App only (frontend); built in
   hand-accepted outline to within a metre or two; Wolves 1e923280/ef10dd16 refused (their checked
   contacts are the worker's mid-court pair, unmoved). The owner may want to re-mark those.
 - Checks: frontend 1,746 passed, typecheck, build. Backend unchanged, not run.
-- Release: see the follow-up line below once done.
+- Release: main d4db62b built as `latest` 08:13:59 UTC (check requested 08:13:38); admin library moved with `_move` about 08:17 UTC from 5ddf0ff (an ancestor) after its capture-to-web transfer went quiet (no Hudl traffic in): web, backend and capture on d4db62b, only those three containers changed, health ok, served Video Lab bundle holds the Build button. Families update on their own. Owner's 8765 rebuilt from the clean d4db62b worktree; bundle checked, health ok.
 
 ## Pitch editor: move a line whole, size the penalty boxes, snap lines to the markings: LIVE, main 13140d6 on the admin library (3 December 2026)
 
