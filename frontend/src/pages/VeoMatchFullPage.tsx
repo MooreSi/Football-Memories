@@ -131,10 +131,13 @@ export function VeoMatchFull({ id }: { id: string }) {
   const pick = (t: string) => play(picked.includes(t) ? picked.filter(x => x !== t) : [...picked, t]);
   const notEvent = (t: string) => !teamTypes.some(([x]) => x === t);
   const pickAllEvents = () => play(allEvents ? picked.filter(notEvent) : [...picked.filter(notEvent), ...teamTypes.map(([t]) => t)]);
-  const play = (next: string[]) => {
+  // All highlights (chip or rail row) plays Veo's own highlights from the first.
+  const playAll = () => run([], highlights);
+  const play = (next: string[]) => run(next, everything.filter(h => next.includes(h.category)));
+  const run = (next: string[], from: VeoHighlight[]) => {
     setPicked(next);
     if (!stream) return;
-    const list = taggedPlaylist(everything.filter(h => next.includes(h.category)));
+    const list = taggedPlaylist(from);
     if (!list.length) { setQueue(undefined); return; }
     setQueue({ list, index: 0 });
     setFocus(list[0]);
@@ -226,7 +229,7 @@ export function VeoMatchFull({ id }: { id: string }) {
         <div className="space-y-2">
           <div role="group" aria-label="Highlight types" className="flex flex-wrap items-center gap-2">
             <span className="w-24 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Highlights</span>
-            <button type="button" className={chip(!picked.length)} aria-pressed={!picked.length} onClick={() => setPicked([])}>All highlights <span className="opacity-70">{highlights.length}</span></button>
+            <button type="button" className={chip(!picked.length)} aria-pressed={!picked.length} onClick={playAll}>All highlights <span className="opacity-70">{highlights.length}</span></button>
             {types.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t} <span className="opacity-70">{n}</span></button>)}
           </div>
           {teamTypes.length > 0 && <div role="group" aria-label="Veo events" className="flex flex-wrap items-center gap-2">
@@ -254,7 +257,7 @@ export function VeoMatchFull({ id }: { id: string }) {
       <div className="space-y-2 border-b border-line p-4"><Link to="/" className="text-sm text-fg-muted">← LIBRARY</Link>
         <h2 className="text-sm font-semibold">{label ?? match.title}</h2><p className="text-xs text-fg-subtle">{[age || null, `${highlights.length} highlights`].filter(Boolean).join(" · ")}</p></div>
       <nav aria-label="Highlight types" className="min-h-0 flex-1 overflow-y-auto">
-        <button type="button" className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={!picked.length} onClick={() => setPicked([])}>ALL HIGHLIGHTS <span>{highlights.length}</span></button>
+        <button type="button" className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={!picked.length} onClick={playAll}>ALL HIGHLIGHTS <span>{highlights.length}</span></button>
         {types.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
         {teamTypes.length > 0 && <h3 className="border-t border-line px-4 pt-4 pb-2 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Team events</h3>}
         {teamTypes.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}

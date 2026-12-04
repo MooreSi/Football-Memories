@@ -15,7 +15,8 @@ identify when the actual kick-off is for a veo match".
 - Rail: picking a player or code (Hudl) or a highlight / team event type (Veo) filters and plays its
   moments at once, from the first; several picked play together; unpicking the last stops. Follow-up the same day (owner): Hudl's narrow-screen dropdown and the
   chips inside the Veo panel (types, events, All events) play the same way; choosing "All tagged
-  moments" stops. "All highlights" / "ALL MOMENTS" still only clear the filter. 2 page tests, seen red.
+  moments" stops. 2 page tests, seen red. Then "All highlights" (Veo chip and rail row) plays all of Veo's own
+  highlights from the first (1 page test, seen red); Hudl's "ALL MOMENTS" still only clears the filter.
 - Clock: `hudlPeriods` / `veoPeriods` in `lib/broadcast.ts`, used by the screen and by Download
   with graphics. Rules and measurements in the interface domain README.
 
