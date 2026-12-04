@@ -16,7 +16,7 @@
 | Rail pick plays its moments at once (Hudl and Veo) | done; 2 page tests, seen red; live 0c435b1 on admin and 8765, 19:03 UTC |
 | Clock from each period's kick-off (Hudl tags, Veo kick-off events), screen and export | done; 8 unit tests, seen red; real tags checked |
 | Release (`latest` build, `_move` admin, rebuild 8765) | done 14:03 UTC |
-| Follow-up: Veo All highlights (chip and rail) plays at once | done; 1 page test, seen red |
+| Follow-up: Veo All highlights (chip and rail) plays at once | done; 1 page test, seen red; live b0a195f on admin and 8765, 20:02 UTC |
 | Follow-up: Hudl dropdown and Veo panel chips play at once too | done; 2 page tests, seen red |
 
 ## Ball stays with its player, Advanced tab, YOLO26 (spec 1080); PARTLY LIVE (4 December 2026)
