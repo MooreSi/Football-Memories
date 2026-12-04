@@ -37,11 +37,12 @@ function serve({ labels = {}, models = [], requests = [] as unknown[] }: { label
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("Video Lab has Analysis and Training tabs, and the Training tab can be linked to", async () => {
+// Spec 1080: the owner asked for a third tab, Advanced, next to Training (4 December 2026).
+it("Video Lab has Analysis, Training and Advanced tabs, and the Training tab can be linked to", async () => {
   serve();
   renderWithProviders(<VideoLabPage />);
   const tabs = await screen.findByRole("tablist", { name: "Video Lab" });
-  expect(within(tabs).getAllByRole("tab").map(t => t.textContent)).toEqual(["Analysis", "Training"]);
+  expect(within(tabs).getAllByRole("tab").map(t => t.textContent)).toEqual(["Analysis", "Training", "Advanced"]);
   expect(within(tabs).getByRole("tab", { name: "Analysis" })).toHaveAttribute("aria-selected", "true");
   await userEvent.click(within(tabs).getByRole("tab", { name: "Training" }));
   expect(await screen.findByRole("heading", { name: "Ball crops" })).toBeInTheDocument();

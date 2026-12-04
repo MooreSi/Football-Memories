@@ -10,6 +10,7 @@ import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
 import { denseBalls, parseBalls, trackBall, type BallPoint } from "./ball";
+import { carryBall } from "./ballCarrier";
 import { chainBall, readChains, type BallChains, type BallPerson, type ChainReading } from "./ballChains";
 import { goalPitch } from "./goalPitch";
 import { playShare } from "./playShare";
@@ -224,7 +225,20 @@ export function labBallWho(rows: Observation[] | undefined, timeline: TeamTimeli
 const BALL_ON_LINE = 0.02;  // a ball this close to the outline (fraction of the picture) is on the line
 const SAMPLE_NEAR_S = 0.06; // a chain sighting meets the people sampled this close in time
 
-export function labBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[]): BallPoint[] {
+/** Spec 1080 (Advanced tab): carry an unseen ball with the player who has it. On unless turned off. */
+export type BallOptions = { carry?: boolean };
+
+export function labBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[], options: BallOptions = {}): BallPoint[] {
+  const path = seenBall(dense, detections, assignments, camera, chains, who, readings);
+  if (options.carry === false) return path;
+  const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
+  // Carriers are players and keepers: never a sideline person or someone standing off the pitch.
+  const rows = (who?.rows ?? assignments?.observations ?? []).filter(o => !who || (!who.offPitch.has(o.track_id)
+    && (who.timeline.at(o.track_id, o.time_s) ?? who.timeline.tracks.get(o.track_id))?.role !== "other"));
+  return carryBall(path, rows, w / h);
+}
+
+function seenBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[]): BallPoint[] {
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   if (chains?.chains.length) {
     // Spec 940: the worker's ball chains, judged by who is beside the ball and where the pitch is.

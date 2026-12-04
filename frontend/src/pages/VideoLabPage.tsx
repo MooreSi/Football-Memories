@@ -7,6 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Film, FlaskConical, Pause, Play } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { TrainingTab } from "../components/videoLab/training/TrainingTab";
+import { AdvancedTab } from "../components/videoLab/advanced/AdvancedTab";
+import { useDetection } from "../components/videoLab/advanced/detection";
 import { Button } from "../components/ui/Button";
 import { BoundaryPanel } from "../components/videoLab/BoundaryEditor";
 import { boundaryAt } from "../components/videoLab/boundary";
@@ -220,7 +222,9 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   // A whole-pitch run's ball keeps its spec 880 path (no camera-steadied tracking was asked for there).
   const ballCamera = wholePitch ? undefined : camera;
   const ballWho = useMemo(() => labBallWho(assignments.data?.observations, timeline, offPitch, ballCamera, review, automaticBoundaries), [assignments.data, timeline, offPitch, ballCamera, review?.pitch_keyframes, review?.pitch_boundaries, review?.pitch_size, automaticBoundaries]);
-  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho), [dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho]);
+  // Spec 1080 (Advanced tab): an unseen ball stays with the player who has it, unless turned off.
+  const carry = useDetection().settings.ball_follows_player;
+  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho, undefined, { carry }), [dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho, carry]);
   const [showBall, setShowBall] = useState(true);
   const [missed, setMissed] = useState(false); // spec 970: the Mark missed balls panel
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
@@ -358,12 +362,19 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   </>;
 }
 
-const TABS = [["analysis", "Analysis"], ["training", "Training"]] as const;
+const TABS = [["analysis", "Analysis"], ["training", "Training"], ["advanced", "Advanced"]] as const;
+type Tab = typeof TABS[number][0];
+const tabOf = (value: string | null): Tab => TABS.find(([id]) => id === value)?.[0] ?? "analysis";
 
-/** Spec 790: Analysis (runs and their review) and Training (ball crops and the ball model). */
+/** Spec 790: Analysis (runs and their review) and Training (ball crops and the ball model);
+ * spec 1080: Advanced (the detection options). */
 function LabTabs({ tab, onTab }: { tab: string; onTab: (tab: string) => void }) {
   return <div role="tablist" aria-label="Video Lab" className="flex flex-wrap border-b border-line"
-    onKeyDown={e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); onTab(tab === "analysis" ? "training" : "analysis"); } }}>
+    onKeyDown={e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const i = TABS.findIndex(([id]) => id === tab), step = e.key === "ArrowRight" ? 1 : TABS.length - 1;
+      onTab(TABS[(i + step) % TABS.length][0]);
+    } }}>
     {TABS.map(([id, label]) => <button key={id} type="button" role="tab" id={`video-lab-tab-${id}`} aria-selected={tab === id} aria-controls="video-lab-panel" tabIndex={tab === id ? 0 : -1}
       onClick={() => onTab(id)} className={`-mb-px min-h-11 border-b-2 px-4 text-sm font-semibold ${tab === id ? "border-accent text-fg" : "border-transparent text-fg-muted hover:text-fg"}`}>{label}</button>)}
   </div>;
@@ -371,8 +382,8 @@ function LabTabs({ tab, onTab }: { tab: string; onTab: (tab: string) => void }) 
 
 export default function VideoLabPage() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "training" ? "training" : "analysis";
-  const pickTab = (next: string) => setParams(p => { const out = new URLSearchParams(p); if (next === "training") out.set("tab", "training"); else out.delete("tab"); return out; }, { replace: true });
+  const tab = tabOf(params.get("tab"));
+  const pickTab = (next: string) => setParams(p => { const out = new URLSearchParams(p); if (next !== "analysis") out.set("tab", next); else out.delete("tab"); return out; }, { replace: true });
   // Spec 890: both tabs share the run you are on, so Set up teams opens on the run you were watching.
   // A link can name it (`?run=`); it is never written back to the link, because two quick search-param
   // updates (a tab click and a run choice) are each built from the same render and the second undoes the first.
@@ -382,12 +393,12 @@ export default function VideoLabPage() {
   return <div className="mx-auto w-full max-w-[1800px] space-y-4 pb-10">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="mb-1 flex items-center gap-2 text-xs uppercase tracking-widest text-accent"><FlaskConical size={16} aria-hidden />Private preview · local processing</p><h1 className="text-2xl font-semibold">Video analysis lab</h1>
-        <p className="mt-1 text-sm text-fg-muted">{tab === "training" ? "Teach the lab who people are and what the match ball looks like." : "Watch tagged moments, approve or correct them, and tell the lab which team each player is on."}</p></div>
+        <p className="mt-1 text-sm text-fg-muted">{tab === "training" ? "Teach the lab who people are and what the match ball looks like." : tab === "advanced" ? "Choose which detectors and ball rules the lab uses." : "Watch tagged moments, approve or correct them, and tell the lab which team each player is on."}</p></div>
       <div className="flex flex-wrap items-center gap-2 self-start"><MacStatusLight /><Link to="/video-lab/labels" className="rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-200 hover:bg-white/5">Label frames for the detector</Link></div>
     </header>
     <LabTabs tab={tab} onTab={pickTab} />
     <div role="tabpanel" id="video-lab-panel" aria-labelledby={`video-lab-tab-${tab}`} className="space-y-4">
-      {tab === "training" ? <TrainingTab selectedRun={run} onSelectRun={setRun} /> : <AnalysisTab run={run} onRun={setRun} />}
+      {tab === "training" ? <TrainingTab selectedRun={run} onSelectRun={setRun} /> : tab === "advanced" ? <AdvancedTab /> : <AnalysisTab run={run} onRun={setRun} />}
     </div>
   </div>;
 }

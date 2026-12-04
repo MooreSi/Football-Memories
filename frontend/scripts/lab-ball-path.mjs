@@ -1,7 +1,9 @@
 // Spec 940: the lab's match ball for one completed run, at every sighting (not only the sampled
 // moments), with each ball chain's reading. Read-only: it reads the job folder and writes one new file.
 //
-//   node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels]
+//   node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels] [--no-carry]
+//
+// --no-carry: the ball only where it was seen (spec 1080's "Ball stays with its player" off).
 //
 // Output: { ball: [{time_s, x, y}] in picture pixels, chains: [reading...] }.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,7 +11,7 @@ import { join, resolve } from "node:path";
 import { createServer } from "vite";
 
 const [jobArg, outArg, ...flags] = process.argv.slice(2);
-if (!jobArg || !outArg) { console.error("usage: node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels]"); process.exit(2); }
+if (!jobArg || !outArg) { console.error("usage: node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels] [--no-carry]"); process.exit(2); }
 const job = resolve(jobArg), result = join(job, "result"), out = resolve(outArg);
 if (existsSync(out)) { console.error(`${out} already exists; write a new file`); process.exit(1); }
 const json = name => (existsSync(join(result, name)) ? JSON.parse(readFileSync(join(result, name), "utf8")) : undefined);
@@ -32,8 +34,8 @@ try {
   const w = f.assignments.image_width, h = f.assignments.image_height;
   const readings = [];
   const who = labBallWho(f.assignments.observations, timeline, offPitch, camera, review, automaticBoundaries);
-  const ball = labBall(f.dense, f.detections, f.assignments, camera, f.ballChains, who, readings);
-  writeFileSync(out, JSON.stringify({ ball: ball.map(b => ({ time_s: b.time_s, x: b.x * w, y: b.y * h, r: b.r * w })), chains: readings }), { flag: "wx" });
+  const ball = labBall(f.dense, f.detections, f.assignments, camera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry") });
+  writeFileSync(out, JSON.stringify({ ball: ball.map(b => ({ time_s: b.time_s, x: b.x * w, y: b.y * h, r: b.r * w, ...(b.carried ? { carried: true } : {}), ...(b.held ? { held: true } : {}) })), chains: readings }), { flag: "wx" });
   console.log(JSON.stringify({ ball: ball.length, chains: readings.length, chosen: readings.filter(r => r.chosen).length }));
 } finally {
   await server.close();

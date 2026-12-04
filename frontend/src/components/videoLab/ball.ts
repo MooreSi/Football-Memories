@@ -5,7 +5,8 @@
  * movement, and nearer the middle of the picture, because Veo's camera follows the play.
  */
 export type BallSample = { time_s: number; balls: { box: number[]; score: number }[] };
-export type BallPoint = { time_s: number; x: number; y: number; r: number; /** reached across a few unseen seconds in the same spot */ held?: boolean };
+export type BallPoint = { time_s: number; x: number; y: number; r: number; /** reached across a few unseen seconds in the same spot */ held?: boolean;
+  /** spec 1080: unseen, placed at the feet of the player who has it */ carried?: boolean };
 
 export function parseBalls(text: string): BallSample[] {
   const out: BallSample[] = [];
