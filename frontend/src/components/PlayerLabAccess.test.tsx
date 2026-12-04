@@ -28,3 +28,13 @@ it("local installations cannot acquire lab access even with an admin-shaped iden
  expect(allowedLabIdentity({role:"admin",stage:"full",email:"admin@example.test"},false)).toBeNull();
  expect(allowedLabIdentity({role:"admin",stage:"full",email:"admin@example.test"},true)).toBe("admin@example.test");
 });
+// Owner request 2026-12-04: the new layout preview is for the admin alone, not users granted the lab.
+it("opens the new layout preview only for the admin, never a user granted the lab",async()=>{
+ const {allowedLabIdentity}=await import("./PlayerLabAccess");
+ const granted={role:"user",stage:"full",email:"friend@example.test",labs:{player_lab:true,player_lab_next:true}};
+ expect(allowedLabIdentity(granted,true,"player_lab")).toBe("friend@example.test");
+ expect(allowedLabIdentity(granted,true,"player_lab_next")).toBeNull();
+ expect(allowedLabIdentity({role:"admin",stage:"full",email:"Admin@example.test",labs:{player_lab:false}},true,"player_lab_next")).toBe("admin@example.test");
+ expect(allowedLabIdentity({role:"admin",stage:"mfa",email:"admin@example.test"},true,"player_lab_next")).toBeNull();
+ expect(allowedLabIdentity({role:"admin",stage:"full",email:"admin@example.test"},false,"player_lab_next")).toBeNull();
+});

@@ -1,3 +1,22 @@
+## Player Lab: conceded fixed; admin-only new layout at /player-lab/next (4 December 2026)
+
+Owner asked how to tidy Player Lab for keepers and outfield players (thinking of merging it
+with My Player later), then: "fix them" (the two lower-is-better bugs) and "create a new player
+lab which is only viewable by admin so i can view the new layout before decided what goes live".
+- Fix (main 66748de): goals and fouls conceded are better when lower: personal best and the
+  chart's Best take the fewest, recent form is green only when they fall.
+- New page `/player-lab/next` (admin role only, not users granted the lab), linked from the
+  current lab. Details in the interface domain README ("New layout preview").
+- Checked in the browser pane at 1024 and 375 px through a read-only harness (portal admin
+  check faked; GETs only to 8765 and the helper's cached library; writes refused); harness and
+  launch entries removed. No screenshots kept.
+- Checks: frontend 1,820 passed, typecheck, build. No backend change (pytest/ruff/mypy and the
+  Postgres run not needed).
+- Open, for the owner: which layout goes live; whether the notebook moves to the server before
+  any merge with My Player (it is browser-only today); whether possession lost and offsides
+  should also count as lower-is-better.
+- 8765 not rebuilt: Player Lab is hosted-only, so the local app cannot show either change.
+
 ## Clock from the kick-off, rail picks play, no Team stats tab: LIVE, main 0973c1c on the admin library and 8765 (spec 1090, 4 December 2026)
 
 Owner, on the 261129 U11 v Sheffield Wednesday page: remove Team stats (duplicated in Match

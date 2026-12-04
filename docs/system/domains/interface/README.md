@@ -547,6 +547,25 @@ Lower is better for goals conceded and fouls conceded (`lowerIsBetter` in
 fewest recorded (a recorded zero counts), and the last-five trend is green only when
 the number falls. Before this a keeper's "best" was their heaviest defeat.
 
+### New layout preview: `/player-lab/next` (owner request, 4 December 2026)
+
+An admin-only second Player Lab so the owner can compare layouts before choosing what goes
+live. `allowedLabIdentity(me, hosted, "player_lab_next")` needs role admin and stage full; a
+user granted `labs.player_lab` (or any `labs` entry) does NOT get it. The current lab shows a
+"Try the new layout" link only to the admin; the new page links back with "Current layout".
+The main-nav Player Lab tab dropped `end`, so it stays active on both.
+Same data, notebook (localStorage key) and components as `/player-lab`; only the layout differs:
+compact header (career milestone: clean sheets, else saves, for keepers; goals for outfield),
+four filters, tabs Overview | Matches | Development | Season, one "About this data" note.
+`playerLabLayout.ts`: metric groups (outfield Attacking / Possession / Defending covering every
+outfield metric once; keepers Goalkeeping / On the ball, no attacking or dribbling numbers);
+the opening group follows the position wording, falling back to the first group with records.
+Per-match role: `inGoal` = keeper position or a keeper record for that match; `roleRows` gives
+keeper numbers from games in goal and outfield numbers from the rest (all games if none).
+Headline tiles say "includes team-tag involvement" / "includes estimates" when the total does.
+Code duplication with `PlayerLabPage.tsx` (selection, import, film picks) is deliberate while
+both exist; whichever layout the owner keeps absorbs the other.
+
 
 ## Tournament groups (spec 490, 2026-11-23)
 

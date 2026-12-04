@@ -88,7 +88,7 @@ export function AppShell() {
     : (pathname.startsWith("/matches/") || pathname.startsWith("/hudl/")) || pathname.startsWith("/clips") ? "analysis"
     : pathname === "/" ? "dashboard" : "settings";
   return (
-    <div className={`app-surface min-h-screen ${pathname === "/player-lab" ? "player-lab-surface" : ""}`} data-screen={screen}>
+    <div className={`app-surface min-h-screen ${pathname.startsWith("/player-lab") ? "player-lab-surface" : ""}`} data-screen={screen}>
       <header className="app-header sticky top-0 z-30">
         <div className="header-inner">
           <Brand />

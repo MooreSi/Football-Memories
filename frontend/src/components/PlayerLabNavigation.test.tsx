@@ -51,3 +51,18 @@ it("My Player restores the original saved player card and hub after visiting pre
  expect(screen.getByRole("region",{name:"Memories timeline"})).toBeInTheDocument();
  expect(screen.queryByRole("heading",{name:"Every number has a story."})).toBeNull();
 });
+// Owner request 2026-12-04: a new admin-only layout beside the current lab.
+it("links the admin from the current lab to the new layout and back, keeping the Player Lab tab active",async()=>{
+ setup();renderWithProviders(<App/>,"/player-lab");
+ await userEvent.click(await screen.findByRole("link",{name:"Try the new layout"}));
+ expect(await screen.findByRole("tablist",{name:"Player Lab sections"})).toBeInTheDocument();
+ const nav=screen.getByRole("navigation",{name:"Main"});
+ expect(within(nav).getByRole("link",{name:/Player lab/i})).toHaveAttribute("aria-current","page");
+ await userEvent.click(screen.getByRole("link",{name:"Current layout"}));
+ expect(await screen.findByRole("heading",{name:"Every number has a story."})).toBeInTheDocument();
+});
+it("does not offer the new layout to a user granted the lab",async()=>{
+ stubFetch({"/_portal/api/me":{role:"user",stage:"full",email:"friend@example.test",labs:{player_lab:true}},"/_portal/api/connections":{hudl:{confirmed_at:"2026-11-23"},veo:{confirmed_at:null}},"/_portal/api/update":{},"/api/alerts/seen":{},"/api/preferences":{primary_player_id:null},"/api/players":[],[`${window.location.origin}/helper/library`]:[]});
+ renderWithProviders(<App/>,"/player-lab/next");
+ expect(await screen.findByText(/Only the signed-in admin/)).toBeInTheDocument();
+});

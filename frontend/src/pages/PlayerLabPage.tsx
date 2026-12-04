@@ -20,6 +20,7 @@ import { PlayerAvatar } from "../components/player/PlayerAvatar";
 import { LabGoals, LabMatchEditor } from "../components/player/PlayerLabNotebook";
 import { Button } from "../components/ui/Button";
 import { Spinner } from "../components/ui/Spinner";
+import { PlayerLabNextLink } from "../components/PlayerLabAccess";
 const matchesAge=(row:LabRow,age:string)=>(row.match.age_groups?.length?row.match.age_groups:[row.match.age_group]).includes(age);
 function Evidence({row,metric,name}:{row:LabRow;metric:string;name:string}){
  const stat=row.stats[metric];
@@ -83,7 +84,7 @@ export default function PlayerLabPage({account}:{account:string}){
    <div className="relative flex flex-wrap items-start justify-between gap-5"><div><p className="mb-3 flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-accent uppercase"><FlaskConical size={15} aria-hidden/>Admin testing · Player lab</p>
     <h1 className="bg-gradient-to-r from-white via-[#c7d2fe] to-[#67e8f9] bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-5xl">Every number has a story.</h1>
     <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-muted">Review performances, follow the footage and build a picture of your player’s development.</p></div>
-    <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3 py-2 text-xs text-accent backdrop-blur"><ShieldCheck size={14} aria-hidden/>Private admin preview</span></div>
+    <div className="flex flex-wrap items-center gap-2"><PlayerLabNextLink/><span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3 py-2 text-xs text-accent backdrop-blur"><ShieldCheck size={14} aria-hidden/>Private admin preview</span></div></div>
    <div className="relative mt-7 flex flex-wrap items-center gap-5">
     <div className="rounded-full p-[3px] shadow-[0_0_30px_-6px_rgb(34_211_238/0.7)]" style={{background:"linear-gradient(135deg, #7c5cff, #22d3ee)"}}><div className="rounded-full bg-ink-900 p-0.5"><PlayerAvatar name={name||"Player"} photoUrl={isPrimary?profile.data?.photo_url??null:null} size="md"/></div></div>
     <div className="min-w-0 flex-1"><p className="truncate text-2xl font-semibold">{name||"Choose your player"}</p><p className="mt-1 text-xs text-fg-muted">{position||"Position not set"} · {club||"Club not set"} · {rows.length} recorded appearances</p></div>

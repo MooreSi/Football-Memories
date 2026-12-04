@@ -29,6 +29,7 @@ names or text, and never show invented data (no fake scores, odds or ratings).
 | Memories Timeline | 03 styling | done (season > month > match > moment; all / favourites / unwatched / by type) |
 | Library "Your player" card | 01 (MVP card slot) | done |
 | Match page: Match stats tab | 04-07 | done 2026-11-26: checked at 1440 and 375 px against a real Veo match |
+| Player Lab new layout (`/player-lab/next`, admin only) | 04-07 | preview 2026-12-04: section tabs, headline tiles with recent form; checked at 1024 and 375 px on the admin's cached library |
 
 ## Screen themes (`frontend/src/screens.css`)
 

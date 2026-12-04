@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import { PlayerLabRoute } from "./components/PlayerLabAccess";
+import { PlayerLabNextRoute, PlayerLabRoute } from "./components/PlayerLabAccess";
 import { LabelFramesRoute, VideoLabRoute } from "./components/VideoLabAccess";
 import { AppShell } from "./components/AppShell";
 import { EmptyState } from "./components/ui/EmptyState";
@@ -59,6 +59,7 @@ export function App() {
         <Route path="clips/reels/:id" element={<ReelBuilderPage />} />
         <Route path="player" element={<PlayerPage />} />
         <Route path="player-lab" element={<PlayerLabRoute />} />
+        <Route path="player-lab/next" element={<PlayerLabNextRoute />} />
         <Route path="video-lab" element={<VideoLabRoute />} />
         <Route path="video-lab/labels" element={<LabelFramesRoute />} />
         <Route path="player/lab" element={<Navigate to="/player-lab" replace />} />
