@@ -1,11 +1,11 @@
-## Clock from the kick-off, rail picks play, no Team stats tab (spec 1090); DONE in main, NOT RELEASED (4 December 2026)
+## Clock from the kick-off, rail picks play, no Team stats tab (spec 1090); LIVE (4 December 2026, 14:03)
 
 | Task | Status |
 |---|---|
 | Team stats tab removed, "Moments" with no count | done; tab tests updated to the new requirement |
 | Rail pick plays its moments at once (Hudl and Veo) | done; 2 page tests, seen red |
 | Clock from each period's kick-off (Hudl tags, Veo kick-off events), screen and export | done; 8 unit tests, seen red; real tags checked |
-| Release (`latest` build, `_move` admin, rebuild 8765) | open |
+| Release (`latest` build, `_move` admin, rebuild 8765) | done 14:03 UTC |
 
 ## Ball stays with its player, Advanced tab, YOLO26 (spec 1080); PARTLY LIVE (4 December 2026)
 

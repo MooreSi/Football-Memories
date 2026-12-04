@@ -1,4 +1,4 @@
-## Clock from the kick-off, rail picks play, no Team stats tab: in main (spec 1090, 4 December 2026)
+## Clock from the kick-off, rail picks play, no Team stats tab: LIVE, main 0973c1c on the admin library and 8765 (spec 1090, 4 December 2026)
 
 Owner, on the 261129 U11 v Sheffield Wednesday page: remove Team stats (duplicated in Match
 stats); "Moments" with no count; a rail pick should load its moments and play at once; the
@@ -13,7 +13,11 @@ graphics' clock should match the video's own clock, from the kick-off tags, Veo 
 - Real check: the app's TS over the admin library's 312 cached tag sets (copied read-only,
   deleted after): Sheffield Wednesday reads Q1 0:34 at 65.5 s where Hudl's own clock read 00:33
   at 1:05. NOT checked in the browser before release (a match page starts a stream).
-- Checks: frontend 1,801 passed, typecheck, build.
+- Checks: frontend 1,801 passed, typecheck, build; backend pytest (SQLite), ruff, mypy passed;
+  Postgres run skipped (no backend change).
+- Release: 0973c1c built as `latest` 14:02 UTC (first check at 13:51 raced the push); admin
+  moved with `_move` 14:03 UTC from 8869663, capture quiet; its bundle has the change. Owner's
+  8765 rebuilt from a clean 0973c1c worktree (bundle checked, /api/health ok).
 
 ## Ball stays with its player, Advanced tab, YOLO26-L detector: LIVE; new ball model TRAINING (spec 1080, 4 December 2026)
 
