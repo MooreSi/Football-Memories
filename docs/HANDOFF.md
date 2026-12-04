@@ -1,3 +1,27 @@
+## Download with graphics; NL on the score bug; gap under the video: LIVE, main bbef427 on the admin library, local 8765 and helper (4 December 2026)
+
+Owner, on a Hudl match page: "add the ability to download an analysed match with all the graphics
+on top"; a consistent gap between the video and its buttons; the score bug said "US" where the
+home team is NL. Account in [spec 1050](todo/football-memories/1050-download-with-graphics.md).
+- Download with graphics (beside Match graphics, once the full match is downloaded): the page
+  draws each distinct graphic once (`lib/graphicsExport.ts`, `broadcastPieces`), the helper
+  overlays them with ffmpeg on the downloaded file (`connectors/graphics_export.py`,
+  `POST/GET /graphics/export`, `/cancel`) and indexes the result as a reel in `reels/`.
+- `fixtureHome`: title's home side when no club is set, so "NL v ..." shows Norton Lindsey.
+- `mt-3` on the row under the video and on the drawing toolbar.
+- Real check: the NL v Boldmere Veo match's graphics drawn in Chrome by the page's own modules
+  (3,217 images, 13.3 MB, 21.5 s), rendered with the new helper code onto a 66 min 1080p test
+  pattern; frames at 10:15 (1-0, 1H 4:08, Kick off strap, NL crest) and 33:20 (4-1, HT) correct.
+  About 14x real time on the M4. NOT checked: a real downloaded match end to end (none on this
+  Mac; admin has 3, not run by me), the button on a live stream page (helper was busy listing Veo).
+- Tests first for the name and gap (seen red); export page tests seen red by removing the button.
+  Checks: frontend 1,761 passed after rebase on e40784a, typecheck, build; backend 960 passed on
+  SQLite and Postgres 17, ruff, format, mypy.
+- Release: bbef427 built as `latest` (check requested 08:21:44 UTC); admin moved with `_move`
+  08:22:56 UTC from d4db62b (an ancestor), capture idle; admin capture answers /graphics/export.
+  Owner's 8765 rebuilt from a clean bbef427 worktree (bundle checked); local helper restarted
+  with `launchctl kickstart` (it was idle) and serves the route.
+
 ## The outline from the goals uses your marked goal posts: LIVE, main d4db62b on the admin library and local 8765 (4 December 2026)
 
 Full account: [spec 1060](todo/football-memories/1060-outline-from-marked-goals.md). Owner: "make

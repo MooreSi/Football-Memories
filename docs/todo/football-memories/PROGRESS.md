@@ -1,3 +1,14 @@
+## Download with graphics; NL on the score bug; gap under the video (spec 1050); LIVE (4 December 2026, 08:23)
+
+| Task | Status |
+|---|---|
+| Gap between the video and its buttons, both toolbars | done; page test seen red |
+| Score bug names the title's home side when no club is set (NL = Norton Lindsey) | done; unit and page tests seen red |
+| Download with graphics: page draws layers, helper renders with ffmpeg, indexed reel | done; 4 backend tests (real ffmpeg pixels), 7 plan tests, 2 page tests |
+| Real graphics from the NL v Boldmere match rendered on a 1080p test video | done; frames checked by eye |
+| Released: bbef427 latest, admin moved, 8765 rebuilt, local helper restarted | done 08:23 UTC |
+| End to end on a real downloaded match | open: owner to try (admin has 3 downloaded) |
+
 ## The outline from the goals uses your marked goal posts (spec 1060); LIVE (4 December 2026, 08:17)
 
 | Task | Status |
