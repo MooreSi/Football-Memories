@@ -1,11 +1,11 @@
-## Download analysed video from Video Lab, with its graphics (spec 1070) (4 December 2026)
+## Download analysed video from Video Lab, with its graphics (spec 1070); LIVE (4 December 2026, 10:21)
 
 | Task | Status |
 |---|---|
 | Button in the playback bar, old control under Download results removed | done; 2 page tests moved there, seen red |
 | Pills, strap and analytics graphic in the recording (`analysedCallLayer.ts`, `callSceneAt`) | done; 14 unit tests, seen red |
 | Real recording on 5e5ebc6e checked frame by frame against the player | done after one fix (stale fallback) |
-| Released | see HANDOFF |
+| Released: 9af9df7 latest, admin moved, 8765 rebuilt | done 10:21 UTC |
 
 ## Download with graphics; NL on the score bug; gap under the video (spec 1050); LIVE (4 December 2026, 08:23)
 

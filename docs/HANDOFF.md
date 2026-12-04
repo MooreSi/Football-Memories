@@ -1,4 +1,4 @@
-## Download analysed video from Video Lab, with its graphics (spec 1070, 4 December 2026)
+## Download analysed video from Video Lab, with its graphics: LIVE, main 9af9df7 on the admin library and local 8765 (spec 1070, 4 December 2026)
 
 Owner: "on the video lab page i want a button to download the analysed video with graphical
 overlays". Account in [spec 1070](todo/football-memories/1070-download-analysed-video.md).
@@ -17,6 +17,9 @@ overlays". Account in [spec 1070](todo/football-memories/1070-download-analysed-
 - NOT checked: Safari or Edge (Chrome in the browser pane only); a visible, unloaded tab (the
   pane was in the background, and the first run had the test suite running beside it); Hudl
   pills on real Hudl tags (this run has none on this Mac).
+- Release: 9af9df7 built as `latest` (check requested 10:20:16 UTC); admin moved with `_move`
+  10:21:04 UTC from 02f8055 (an ancestor), capture quiet; its VideoLabPage bundle has the button.
+  Owner's 8765 rebuilt from a clean 9af9df7 worktree (bundle checked).
 
 ## Download with graphics; NL on the score bug; gap under the video: LIVE, main bbef427 on the admin library, local 8765 and helper (4 December 2026)
 
