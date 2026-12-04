@@ -14,6 +14,7 @@ lab which is only viewable by admin so i can view the new layout before decided 
   Postgres run not needed).
 - Owner: possession lost and offsides are lower-is-better too (the test listing exactly which
   metrics are lower-is-better was updated to that request).
+  Live as main 8cccf29 on the admin library (`_move` from 0446be7, capture idle).
 - Open, for the owner: which layout goes live; whether the notebook moves to the server before
   any merge with My Player (it is browser-only today).
 - Release: 0446be7 built as `latest`; admin moved with `_move` from 507002f (capture quiet);
