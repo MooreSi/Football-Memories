@@ -20,7 +20,7 @@
 | Follow-up: Veo All highlights (chip and rail) plays at once | done; 1 page test, seen red; live b0a195f on admin and 8765, 20:02 UTC |
 | Follow-up: Hudl dropdown and Veo panel chips play at once too | done; 2 page tests, seen red |
 
-## Ball stays with its player, Advanced tab, YOLO26 (spec 1080); PARTLY LIVE (4 December 2026)
+## Ball stays with its player, Advanced tab, YOLO26 (spec 1080); DONE, ball model not live (4 December 2026)
 
 | Task | Status |
 |---|---|
@@ -28,9 +28,9 @@
 | Advanced tab, three switches on by default, saved by the gateway | done; 6 page tests + 8 gateway tests; live |
 | Worker detector choice (classic person / ball per request, Split too) | done; 17 tests; live 098ae1a |
 | YOLO26 size chosen by measurement (L) and made the default detector | done; live |
-| SAM 2.1 gap labels on the training windows | running (MacBook) |
+| SAM 2.1 gap labels on the training windows | done (1,178 crops after cone and wheel checks) |
 | box2boxcam crops in the training mix | done (1,739 crops) |
-| YOLO26 ball model trained, scored against ball-v2, live if better | open |
+| YOLO26 ball model trained, scored against ball-v2, live if better | done: 77/48 against 82/47, not live; switch shown unavailable |
 
 ## Download analysed video from Video Lab, with its graphics (spec 1070); LIVE (4 December 2026, 10:21)
 

@@ -1192,3 +1192,7 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
   V high, 15% or more).
 - The Lab's ball carrier is a display rule (Advanced switch, applies at once); it never changes a
   run's files.
+- SAM also slides onto portable-goal wheels (dark red): reject boxes 12% or more saturated red.
+  ball-v2 scores those wheels as balls too. White disc cones still pass every colour/shape check.
+- First YOLO26 ball model (ball-v4, M, 8 epochs, with SAM and box2boxcam crops) did not beat
+  ball-v2 on the held-out frames (77/48 against 82/47 beside YOLO26-L); ball-v2 stays.

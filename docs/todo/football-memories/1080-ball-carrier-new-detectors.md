@@ -1,6 +1,7 @@
 # 1080: The ball stays with its player, new detectors (YOLO26), and an Advanced tab
 
-**Status:** In progress (4 December 2026)
+**Status:** Done (4 December 2026). Live: ball carrier, Advanced tab, YOLO26-L detector. Not live: the
+new ball model (did not beat ball-v2; its switch shows as not available yet).
 **Sensitive:** no (Video Lab display, a gateway admin setting, worker detector choice, offline
 training on footage already on the two Macs. No Hudl or Veo request, no credential, session or
 library change. Models, frames and datasets stay outside Git.)
@@ -91,6 +92,37 @@ models also boxed 6-7 balls each that the held-out labels lack (not counted as f
 - First window: 5 of 40 labels were yellow disc cones; an aspect (0.6-1.3) and cone-colour check
   removed them (143 labels on the smoke window to 48 crops, all footballs by eye).
 - box2boxcam: train 1,673 / val 292 / test 396 full frames, cut to 1,739 640-px crops.
+- All 26 training windows (the 2 TFA windows are validation and were left out of the crops):
+  2,776 gaps, 1,682 followed onto the next sighting, 2,903 labels.
+- A contact sheet of 48 random crops from every window had 6 not-balls: 4 portable-goal wheels
+  and 2 white disc cones. A goal-wheel check (12% or more saturated red; wheels 7-18%, every ball
+  9% or less) removed 110 labels; the white cones pass every check and a few stay in.
+  Crops: 2,822 labels in, 655 shape, 202 cone, 110 wheel, 608 near an unsure place out; 1,178 crops.
+- ball-v2 itself scores those goal wheels as balls (one at 0.48): a likely source of its false
+  balls near goals.
 
-### Ball model
-(training after the SAM labels finish)
+### Ball model (ball-v4: YOLO26-M, 8 epochs, not live)
+- YOLO26-M from COCO weights on colour (7,808) + box2boxcam (1,739) + v1 (4,174) + ours (954) +
+  SAM (1,178) crops, imgsz 640, 8 epochs on the MacBook (about 41 min each). M, not L or X, for
+  time and to match ball-v2's size and speed; larger sizes were not tried.
+- Validation (TFA windows): mAP50 0.76 after epoch 1, 0.93 after epoch 8, still rising.
+- Held out (130 frames, the live scoring), beside YOLO26-L's balls:
+
+| Ball model | Found | False | Unlabelled |
+|---|---|---|---|
+| ball-v2 @0.40 (live) | 82 | 47 | 6 |
+| ball-v4 @0.35 | 77 | 48 | 18 |
+| ball-v4 @0.40 | 77 | 48 | 16 |
+| ball-v4 @0.50 | 75 | 46 | 11 |
+
+  Per set at 0.40: RCW 42 found against 43, Stoke 18 against 18, Wolves before 118 s 17 against 21
+  (ball-v2 trained on Wolves after 120 s). Of ball-v4's extra unlabelled hits, by eye (assistant,
+  not owner): about 4 look like the ball at a player's feet, 2 are clearly not balls, 2 are balls
+  in or beside the net. Even counting every plausible one it stays under ball-v2's 82.
+- Not live. `detector.json` keeps ball-v2 as `ball`; the Advanced tab shows "New ball model" as not
+  available yet, with the numbers, until a model beats ball-v2. Model and export kept outside Git:
+  `~/Football-Ball-Model/runs1080/ball-v4-m-best.pt`, `export1080/ball-v4-1920.mlpackage`
+  (sha 273863dc...), scores `eval/t1080-ball-v4.log`.
+- Not measured separately: what the SAM labels or box2boxcam add on their own (one combined run).
+- Next things worth trying, not done: YOLO26-L for the ball, longer training (validation was still
+  rising), tile-based inference for small far balls.

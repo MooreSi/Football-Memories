@@ -50,7 +50,7 @@ graphics' clock should match the video's own clock, from the kick-off tags, Veo 
   moved with `_move` 14:03 UTC from 8869663, capture quiet; its bundle has the change. Owner's
   8765 rebuilt from a clean 0973c1c worktree (bundle checked, /api/health ok).
 
-## Ball stays with its player, Advanced tab, YOLO26-L detector: LIVE; new ball model TRAINING (spec 1080, 4 December 2026)
+## Ball stays with its player, Advanced tab, YOLO26-L detector: LIVE; new ball model NOT LIVE (spec 1080, 4 December 2026)
 
 Owner, after the ball tracking research: "do 1, 2, and 3 and also make these detections options a
 toggle in video lab in a new tab next to training called Advanced ... turn them on by default, also
@@ -70,11 +70,12 @@ implement yolo26 using the best version". Account in
   ball model is scored. Rollback: `models/detector.json.before-1080` + kickstart.
 - YOLO26 size: L (all 51 confirmed players, most COCO balls, 47 false balls beside ball-v2 against
   59, same speed as YOLO11-L). Table in the spec.
-- TO FINISH (this session): SAM 2.1 gap labels running on the MacBook (`~/fm-eval/t990/out1080`,
-  3 CPU lanes, nice 20); then crops (`t1080_build.py`, train windows only: the TFA windows are the
-  validation set), YOLO26 ball training on colour+b2b+v1+ours+sam, export 1920x1088, score on the
-  held-out frames against ball-v2 (82 found / 59 false beside COCO). Only a model that beats it
-  goes into `detector.json`'s root `ball`.
+- Ball model ball-v4 (YOLO26-M on colour + box2boxcam + v1 + ours + 1,178 SAM gap crops, 8 epochs):
+  77 found / 48 false on the held-out frames beside YOLO26-L, against ball-v2's 82 / 47. NOT live;
+  the Advanced tab shows "New ball model" as not available yet, with those numbers. The page test
+  for saving a switch (written this spec) now uses the YOLO26 switch instead. Details, files and
+  next ideas in the spec. SAM labels need a goal-wheel check (red share): SAM and ball-v2 both
+  take portable-goal wheels for balls.
 
 ## Download analysed video from Video Lab, with its graphics: LIVE, main 9af9df7 on the admin library and local 8765 (spec 1070, 4 December 2026)
 
