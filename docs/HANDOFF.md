@@ -56,7 +56,7 @@ Owner, after the ball tracking research: "do 1, 2, and 3 and also make these det
 toggle in video lab in a new tab next to training called Advanced ... turn them on by default, also
 implement yolo26 using the best version". Account in
 [spec 1080](todo/football-memories/1080-ball-carrier-new-detectors.md).
-- LIVE (app main 5d38dc5 on the admin library and 8765, `_move` 11:5x UTC, capture idle):
+- LIVE (app main 5d38dc5 on the admin library and 8765 at about 11:52 UTC; 45051b0 at 20:5x UTC marks the ball model switch unavailable):
   `ballCarrier.ts` keeps an unseen ball at the feet of the player beside it (up to 8 s); Video Lab
   tab **Advanced** with three switches, all on (ball stays with its player, new ball model, new
   YOLO26 detector). `TrainingTab.test.tsx` pinned two tabs; it now expects the third the owner
