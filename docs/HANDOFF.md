@@ -236,28 +236,26 @@ localStorage `fm.theme` and applied before first paint by `frontend/index.html`;
   their own); owner's 8765 frontend rebuilt from a clean main worktree, because an untracked
   `frontend/src/lib/broadcast.test.ts` from another session breaks `tsc` in the working copy.
 
-## Ball trials: a motion ball model, zoomed panorama tiles: IN PROGRESS (3 December 2026)
+## Ball trials: a motion ball model, zoomed panorama tiles: DONE, neither kept (4 December 2026)
 
 Full account: [spec 1000](todo/football-memories/1000-ball-trials.md). Owner asked whether outside
 tools (SAHI, TrackNet, BoT-SORT, SigLIP, pitch keypoints, kloppy) would help; the two ball trials
 were ranked first and the owner said "Yes, start them", then "keep going, deploy it if it passes
-the gate". Nothing live has changed. Scripts `~/Football-Ball-Model/tools/t990_*` (named before the spec
+the gate". Nothing live has changed in what the app finds. Scripts `~/Football-Ball-Model/tools/t990_*` (named before the spec
 number moved to 1000), data and runs on the MacBook under `~/fm-eval/t990/`.
 - Trial 2 (2x zoomed tiles on the Veo panorama): NOT kept. Veo's panorama is 2048 px a lens, so
   the detector already sees it at 0.94x; tiles raised follow-cam balls found in the panorama
   71.3% -> 76.0% for 0.73 s more a frame. Gate was a quarter more.
-- Trial 1 (YOLO11m fine-tuned from ball-v2 on motion stacks: grey t-2, t, t+2 with the camera
-  removed by the flow homography; labels by hindsight from ball chains; a colour control on the
-  same crops): mining 26 Veo windows + Hudl Sheffield on the MacBook (`run_t1.sh` then trains
-  motion-v1 and colour-v1). Held-out frames' stacks are built (`eval/*/stack`). Baseline gate
-  82 found / 59 false on RCW + Stoke + Wolves before 118 s.
-- Worker wiring written tests first, on worker main c743a9b (owner: "keep everything to main";
-  not deployed, inert until configured): a `"ball_motion"` entry in detector.json makes the ball chains' search hand the
-  detector a motion stack (`motion_stack.py`); sampled detections unchanged.
-- TO FINISH: export both models (1920x1088), score with `t990_eval.py` and `t990_t1_score.py`,
-  label unlabelled hits blind into `eval/*/labels-990.json`; if the gate passes, path check on
-  Wolves ef10dd16 (scratch copy, `t990_path.py`, export-lab-decisions, `score_path.py`), then
-  deploy to both Macs (mlpackage in `models/`, `ball_motion` in mini's detector.json).
+- Trial 1 (YOLO11m fine-tuned from ball-v2 on motion stacks, hindsight labels from ball chains):
+  NOT kept. In-play ball found / false hits on the held-out frames beside COCO >= 0.50, ball-v2
+  at 0.40 against motion at 0.40: RCW 42/26 vs 42/30, Stoke 19/24 vs 20/42, Wolves before 118 s
+  21/9 vs 8/14. It misses the big ball on indoor futsal (no indoor training clip) and fires on
+  resting spares (the label builder never showed it a resting ball as a negative). Colour control
+  stopped early: it could not change the verdict.
+- Worker wiring c743a9b is live on both Macs inside the spec 1010 deploy (worker 5258be2) and
+  inert: no detector.json names `ball_motion`. Worker HANDOFF 79ecafa says how to remove it.
+- Splitting training across the Macs failed: the mini ran 5.2 s a batch against 1.1 on the
+  MacBook and swapped hard beside the Docker VM, so it was stopped (memory updated).
 
 ## Line marks count where they were seen; the editor opens on the pitch as drawn: LIVE (3 December 2026)
 

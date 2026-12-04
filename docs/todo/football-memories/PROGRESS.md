@@ -57,16 +57,18 @@
 | Released: main 3f47453 on admin, 8765 rebuilt | done |
 | Theme saved to the account, follows every device | done; tests seen failing first |
 
-## Ball trials: motion model and panorama tiles (spec 1000); IN PROGRESS (3 December 2026)
+## Ball trials: motion model and panorama tiles (spec 1000); DONE, neither kept (4 December 2026)
 
 | Task | Status |
 |---|---|
 | Held-out frames re-found in their clips, motion stacks built | done; worst difference 7 grey levels (JPEG) |
 | Baseline recomputed with the new scorer | done; reproduces 89 / 151 found, 60 false |
 | Trial 2: 2x zoomed panorama tiles on two whole-pitch runs | done, NOT kept: 71.3% -> 76.0% of follow-cam balls, +0.73 s a frame |
-| Trial 1: hindsight labels mined from 26 Veo windows and Hudl Sheffield | running on the MacBook |
-| Trial 1: motion model and colour control trained | waiting |
-| Trial 1: scored on held-out frames, unlabelled hits labelled blind | waiting |
+| Trial 1: hindsight labels mined from 26 Veo windows and Hudl Sheffield | done |
+| Trial 1: motion model and colour control trained | motion done (16 epochs, MacBook); colour stopped a third of the way through epoch 1, it could not change the verdict |
+| Trial 1: scored on held-out frames, unlabelled hits labelled blind | done, NOT kept: 70 found / 86 false against ball-v2 82 / 59; Wolves 8 vs 21 |
+| Training split across both Macs | tried and stopped: mini 5.2 s a batch vs 1.1, heavy swap |
+| Worker wiring (c743a9b) | live but inert inside worker 5258be2; no detector.json names a motion model |
 
 ## Match moments: a pair in a loud colour is no longer a kit; LIVE (3 December 2026, 00:17)
 

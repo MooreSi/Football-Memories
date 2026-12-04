@@ -1,6 +1,7 @@
 # 1000: Ball trials: a model that sees motion, and zoomed panorama tiles
 
-**Status:** Building (trials in scratch; nothing wired in yet)
+**Status:** Done, neither trial kept (4 December 2026). The motion wiring is on both Macs but
+inert (no detector config names a motion model).
 **Sensitive:** no (scratch work on footage already on the two Macs. No Hudl or Veo request, no
 credential, session or library change. Models and frames stay outside Git.)
 
@@ -58,14 +59,17 @@ might help.
 
 ## Open questions (and the provisional default in use)
 - Whether hindsight labels teach more than v3's self-mined ones. Default: the colour control
-  answers it.
+  answers it. Not answered: the control was stopped once the motion model lost to ball-v2 on its
+  own (see Results).
 
 ## Test plan
 Scratch trials are judged by the gates above. If a trial is wired in, its worker tests are listed
 here first and seen failing.
 
 Trial 1 wiring, worker main c743a9b (first on a branch; owner: "keep everything to main").
-Inert until detector.json names `ball_motion`; not deployed. Tests written before the code:
+Inert until detector.json names `ball_motion`. It reached both Macs inside another session's
+spec 1010 deploy (worker 5258be2, 3 December about 20:44); neither detector.json names a motion
+model. Tests written before the code:
 - `tests/test_motion_stack.py`: neighbours about 1/15 s either side (30, 29.97, 60, 24.5, 10 and
   5 frames a second); channel order before, now, after with a kicked ball in three places and the
   camera's pan taken out; a resting ball and the grass in one place in every channel; a missing
@@ -117,10 +121,52 @@ Baseline on the held-out frames, recomputed with this spec's scorer (it reproduc
 28 November record: 89 of 151 frames, 60 false): live ball-v2 at 0.40 plus COCO at 0.50 finds
 the in-play ball in RCW 42 (26 false), Stoke 19 (24), Wolves before 118 s 21 (9); gate total
 82 found, 59 false.
-(training and scores to follow)
 
-## Verification (filled in when shipped)
-- [ ] suites green
-- [ ] no credential, cookie or token written to the repo, a log or a fixture
-- [ ] nothing on Hudl modified; no existing library file deleted or overwritten
-- [ ] real-account check: not needed
+**NOT kept (4 December 2026).** Training: YOLO11m from ball-v2's weights on 640 px crops from
+26 Veo windows and Hudl Sheffield (TFA's two windows for validation), batch 8, 16 epochs on the
+MacBook (about 18 min an epoch). Validation on its own kind of labels reached mAP50 0.92 (best.pt
+sha256 f0f5598a...), which says nothing about unseen matches. Exported at 1920x1088
+(`export/motion-b8-1920.mlpackage`, tree sha256 120f3fd8...). The 32 places it proposed that no
+labeller had seen (score 0.40 or more) were labelled by eye in `eval/*/labels-990.json`
+(assistant labels; ball-v2 proposed no unlabelled place, so in practice every new place was the
+motion model's): 1 in-play ball, 3 unsure, 28 false (13 spare balls, 15 signs, line marks, a hand,
+a badge).
+
+| In-play ball found / false hits, beside COCO >= 0.50 | RCW (60) | Stoke (31) | Wolves before 118 s (39) | Total |
+|---|---|---|---|---|
+| ball-v2 at 0.40 (live) | 42 / 26 | 19 / 24 | 21 / 9 | 82 / 59 |
+| motion at 0.40 | 42 / 30 | 20 / 42 | 8 / 14 | 70 / 86 |
+| motion at 0.50 | 42 / 25 | 19 / 34 | 8 / 13 | 69 / 72 |
+
+- Gate missed on every count: no more found on RCW, one more on Stoke, 13 fewer on Wolves, and
+  more false hits.
+- Wolves Game 4 is indoor futsal: a large ball near the camera on a blue court. Beyond COCO's
+  balls the motion model finds none of the 13 that ball-v2 finds and scores 0 on clear balls,
+  moving or not. The stacks there are right: lines and resting things sit together in all three
+  channels, as on the outdoor sets. The motion training has no indoor clip, while ball-v2 learned
+  from this match's later minutes, so part of this loss may be the data, not the motion input.
+- Outdoors it fires on resting spares (balls in the goal net, by the fence, at spectators' feet):
+  Stoke's false hits went from 24 to 42. The cause is in the label builder (`t990_build.py`):
+  still chains seen surely were "unsure" and kept out of every crop, so the model never saw a
+  resting ball marked "not this ball". Fine-tuned from ball-v2, it kept firing on any ball. The
+  premise, that motion would push spares down, was never trained in.
+- The colour control (same crops in colour) was stopped about 7 minutes in (a third of epoch 1 of 16): it
+  could not change the verdict, and with the same builder it would have no resting balls as
+  negatives either.
+- A retry, if wanted: resting balls (still sure chains) as negatives, indoor clips in training,
+  then the colour control. The worker wiring is ready for it.
+- Splitting training across the two Macs did not work. One training run cannot share both Macs'
+  GPUs, so the plan was the colour control on the mini at the same time. There it ran at 5.2 s a
+  batch against the MacBook's 1.1 (about 21 h a run), held 11 GB beside the 16 GB Docker VM and
+  another session's evaluations, pushed swap from 14.8 to 19.3 GB and the load average to 30. It
+  was stopped and queued on the MacBook after the motion run.
+- The extra time a searched frame takes with the motion model (the stack's two warps and a
+  second model in place of ball-v2) was not measured, because the gate failed first.
+
+## Verification
+Nothing shipped: neither model is used. The inert worker wiring went out with worker 5258be2,
+whose deploy is recorded in the worker HANDOFF.
+- [x] no credential, cookie or token written to the repo, a log or a fixture
+- [x] nothing on Hudl modified; no existing library file deleted or overwritten (held-out labels
+  untouched; new labels in their own files)
+- [x] real-account check: not needed

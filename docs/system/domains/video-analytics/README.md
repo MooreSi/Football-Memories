@@ -1125,3 +1125,22 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
 - Checking the snap on real frames: sweep each drawn line across its band (150 px either side,
   turned up to 5 degrees) and list every distinct marking it lands on, then draw them. A single
   snap per frame hides how wide each marking's catchment is.
+
+## Ball trials: a motion ball model and zoomed panorama tiles, neither kept (spec 1000, 4 December 2026)
+
+- Veo's panorama is 2048 px a lens, so the detector already sees it at 0.94x. Zoomed 2x tiles
+  found 7% more follow-cam balls for 0.73 s more a frame; the live pass's own faint sightings
+  (down to 0.15) already find more than the tiles add.
+- A motion model (grey t-1/15 s, t, t+1/15 s, neighbours warped onto t) fine-tuned from ball-v2
+  lost to ball-v2 on the held-out frames (70 found / 86 false against 82 / 59). Two lessons for any
+  retry:
+  - Labels by hindsight left resting balls out of the training crops entirely ("unsure"), so the
+    model never learned that a still ball is not the one in play; fine-tuned from ball-v2 it kept
+    firing on spares in the goal net and by the fence. Resting balls must be negatives.
+  - Indoor futsal (Wolves Game 4) is its own kind of footage: a big ball near the camera on a blue
+    court. A model trained on outdoor Veo and one Hudl clip scored 0 on clear balls there. ball-v2
+    learned from that match after 120 s, which is why the held-out Wolves frames stop at 118 s.
+- The worker can feed a motion stack to a `"ball_motion"` detector entry (worker c743a9b, inert on
+  both Macs while no detector.json names one).
+- One YOLO training run cannot share both Macs' GPUs, and the mini cannot train beside the Docker
+  VM (5.2 s a batch against the MacBook's 1.1, swap 14.8 -> 19.3 GB). Train on the MacBook.
