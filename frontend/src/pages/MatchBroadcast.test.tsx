@@ -1,8 +1,9 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as frameCapture from "../lib/frameCapture";
+import * as graphicsExport from "../lib/graphicsExport";
 import { renderWithProviders, stubFetch } from "../test/render";
 import { App } from "../App";
 import { HudlMatchPage } from "./HudlMatchPage";
@@ -50,6 +51,28 @@ it("keeps the score at this point of a Hudl match on screen, changing when the b
   expect(screen.getByRole("group", { name: /^Score: Aston Villa 1, Derby County 0/ })).toBeInTheDocument();
   playTo(hudlVideo(), 430);
   expect(screen.getByRole("group", { name: /^Score: Aston Villa 1, Derby County 1/ })).toBeInTheDocument();
+});
+
+// Owner report 4 December 2026: "US" on the score bug of an NL match; no Hudl club was set.
+it("names the home side from the title when no club is set, NL as Norton Lindsey", async () => {
+  stubFetch({
+    [`${H}/library`]: [{ id: "a", title: "261108 NL v Stoke City", age_group: "U11", tag_status: "synced", moments: [] }],
+    [`${H}/account`]: { configured: true, state: "ready", busy: false, match_id: "a", stream_url: `${H}/stream/x/playlist.m3u8` },
+    "/api/settings/home-teams": { hudl: null, veo: null },
+    "/api/notes": [], "/api/scores": {}, "/api/goals": {}, "/api/watching": { ok: true }, "/api/players": [],
+  });
+  renderWithProviders(<Routes><Route path="/hudl/:id" element={<HudlMatchPage />} /></Routes>, "/hudl/a");
+  expect(await screen.findByRole("group", { name: /^Score: Norton Lindsey 0, Stoke City 0/ })).toBeInTheDocument();
+});
+
+// Owner report 4 December 2026: the same gap between the video and its buttons on every match.
+it("keeps a gap between the video and the row of buttons under it", async () => {
+  openHudl();
+  const row = (await screen.findByRole("button", { name: "Download screenshot" })).parentElement!;
+  expect(row.previousElementSibling?.contains(hudlVideo())).toBe(true);
+  expect(row.className).toMatch(/\bmt-3\b/);
+  await userEvent.setup().click(screen.getByRole("button", { name: "Draw on video" }));
+  expect(screen.getByRole("toolbar", { name: "Drawing tools" }).className).toMatch(/\bmt-3\b/);
 });
 
 // Owner change 3 December 2026: the crests, not the club names, to take less of the picture.
@@ -173,4 +196,58 @@ it("fills the window with the player when the browser never answers the full scr
   } finally {
     delete (HTMLElement.prototype as { requestFullscreen?: unknown }).requestFullscreen;
   }
+});
+
+// Spec 1050 (owner request 4 December 2026): download the match with the graphics burned in.
+describe("Download with graphics", () => {
+  function openWith(downloaded: boolean) {
+    const posts: { url: string; body: unknown }[] = [];
+    let state: Record<string, unknown> = { state: "idle" };
+    const routes: Record<string, unknown> = {
+      [`${H}/library`]: [{ id: "a", title: "261108 NL v Stoke City", age_group: "U11", tag_status: "synced", duration_s: 600,
+        moments: [{ id: "g1", category: "NL GOAL", time_s: 100, duration_s: 25 }] }],
+      [`${H}/account`]: { configured: true, state: "ready", busy: false, match_id: "a", stream_url: `${H}/stream/x/playlist.m3u8` },
+      [`${H}/downloads/index`]: downloaded ? [{ kind: "match", match_id: "a", matches: ["a"], title: "261108 NL v Stoke City", file: "hudl-a-highest.mp4",
+        url: `${H}/files/s/hudl-a-highest.mp4`, moment_count: 0, codes: [], combined: false, created: 1, size: 1, modified: 1 }] : [],
+      "/api/settings/home-teams": { hudl: null, veo: null },
+      "/api/notes": [], "/api/scores": {}, "/api/goals": {}, "/api/watching": { ok: true }, "/api/players": [],
+    };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input).split("?")[0];
+      if (url === `${H}/graphics/export`) {
+        if (init?.method === "POST") { posts.push({ url, body: JSON.parse(String(init.body)) }); state = { state: "running", match_id: "a", progress: 0.25 }; }
+        return new Response(JSON.stringify(state), { status: init?.method === "POST" ? 202 : 200 });
+      }
+      if (!(url in routes)) return new Response(JSON.stringify({ detail: "unstubbed" }), { status: 599 });
+      return new Response(JSON.stringify(routes[url]), { status: 200 });
+    }));
+    renderWithProviders(<Routes><Route path="/hudl/:id" element={<HudlMatchPage />} /></Routes>, "/hudl/a");
+    return posts;
+  }
+
+  it("asks for the full match to be downloaded first", async () => {
+    openWith(false);
+    const button = await screen.findByRole("button", { name: "Download with graphics" });
+    expect(button).toBeDisabled();
+    expect(await screen.findByText(/Download the full match to make a copy with graphics/)).toBeInTheDocument();
+  });
+
+  it("sends the drawn score, clock and strap layers for the downloaded match and shows the progress", async () => {
+    const raster = vi.spyOn(graphicsExport, "svgToPng").mockResolvedValue("UE5H");
+    const posts = openWith(true);
+    const button = await screen.findByRole("button", { name: "Download with graphics" });
+    await vi.waitFor(() => expect(button).toBeEnabled());
+    await userEvent.setup().click(button);
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    const body = posts[0].body as { match_id: string; title: string; images: string[]; layers: { spans: number[][] }[] };
+    expect(body.match_id).toBe("a");
+    expect(body.title).toBe("261108 NL v Stoke City");
+    expect(body.layers).toHaveLength(3);
+    expect(body.images.every((i) => i === "UE5H")).toBe(true);
+    for (const layer of body.layers) expect(layer.spans.at(-1)![1]).toBe(600);
+    // The score bug was drawn for Norton Lindsey's goal (initials: no crest in the test).
+    expect(raster.mock.calls.some(([svg]) => svg.includes(">NL<"))).toBe(true);
+    expect(await screen.findByText(/Making the video with graphics 25%/)).toBeInTheDocument();
+    raster.mockRestore();
+  });
 });

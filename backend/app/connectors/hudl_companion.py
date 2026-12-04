@@ -82,6 +82,23 @@ class CardUpload(BaseModel):
     data: str = Field(min_length=8, max_length=34_000_000)
 
 
+class GraphicsLayerBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    x: int = Field(ge=0, le=1920)
+    y: int = Field(ge=0, le=1080)
+    spans: list[tuple[float, float, int]] = Field(min_length=1, max_length=40_000)
+
+
+class GraphicsExportBody(BaseModel):
+    """Spec 1050: the match graphics as PNG images (base64) and where each shows."""
+
+    model_config = ConfigDict(extra="forbid")
+    match_id: str = Field(min_length=1, max_length=200)
+    title: str | None = Field(default=None, max_length=300)
+    images: list[str] = Field(min_length=1, max_length=20_000)
+    layers: list[GraphicsLayerBody] = Field(min_length=1, max_length=6)
+
+
 class BatchItem(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     match_id: str = Field(max_length=300)
@@ -203,7 +220,7 @@ class CaptureManager:
 # Hosted library (phase 2, task 020): desktop-only routes do not exist there, and no
 # download starts once the library is at its storage limit.
 HOSTED_ABSENT = ("/update/", "/network", "/downloads/folder", "/capture")
-DOWNLOADS = {"/account/action", "/account/batch", "/veo/action"}
+DOWNLOADS = {"/account/action", "/account/batch", "/veo/action", "/graphics/export"}
 
 
 def _folder_bytes(folder: Path) -> int:
@@ -314,6 +331,7 @@ def create_companion(output: Path) -> FastAPI:
                 "/account/action": 262144,
                 "/account/batch": 1_048_576,
                 "/reel/cards": 34_000_000,
+                "/graphics/export": 40_000_000,
             }.get(request.url.path, 8192)
         ):
             return JSONResponse({"detail": "Invalid capture request."}, status_code=400)
@@ -694,6 +712,38 @@ def create_companion(output: Path) -> FastAPI:
         except (binascii.Error, ValueError) as error:
             raise CaptureError("The title card upload was damaged. Try again.") from error
         return {"card_id": request.app.state.account.cards.save(data)}
+
+    from app.connectors.graphics_export import GraphicsExports, Layer
+
+    app.state.graphics = GraphicsExports(
+        app.state.account.index,
+        lambda: app.state.downloads.folder,
+        lambda: app.state.account.index.entries(
+            app.state.downloads.folder, catalogue=app.state.catalogue.items()
+        ),
+    )
+
+    @app.post("/graphics/export", status_code=202)
+    def graphics_export(body: GraphicsExportBody, request: Request) -> dict[str, object]:
+        """Spec 1050: the downloaded match again, with the player's graphics burned in."""
+        import base64
+        import binascii
+
+        try:
+            images = [base64.b64decode(image, validate=True) for image in body.images]
+        except (binascii.Error, ValueError) as error:
+            raise CaptureError("The match graphics upload was damaged. Try again.") from error
+        layers = [Layer(x=layer.x, y=layer.y, spans=list(layer.spans)) for layer in body.layers]
+        request.app.state.graphics.start(body.match_id, body.title, images, layers)
+        return dict(request.app.state.graphics.status())
+
+    @app.get("/graphics/export")
+    def graphics_export_status(request: Request) -> dict[str, object]:
+        return dict(request.app.state.graphics.status())
+
+    @app.post("/graphics/export/cancel")
+    def graphics_export_cancel(request: Request) -> dict[str, bool]:
+        return {"cancelled": request.app.state.graphics.cancel()}
 
     @app.post("/account/batch", status_code=202)
     def account_batch(body: BatchRequest, request: Request) -> dict[str, bool]:

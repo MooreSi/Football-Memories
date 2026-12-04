@@ -5,6 +5,7 @@ import { Activity, Clapperboard, Download, ListVideo, Play, SkipBack, SkipForwar
 import { type VeoHighlight, type VeoMatch, useVeoLibrary, useVeoStatus, veoExpiry, veoRequest } from "../api/veo";
 import { Button } from "../components/ui/Button";
 import { MatchDrawing } from "../components/match/MatchDrawing";
+import { GraphicsDownload } from "../components/match/GraphicsDownload";
 import { formatClock } from "../lib/format";
 import { fixtureLabel } from "../lib/hudlFixture";
 import { advanceTagged, arrived, needsSeek, nextMoment, playFrom, taggedPlaylist } from "../lib/taggedPlayback";
@@ -21,7 +22,7 @@ import { MatchStatsPanel } from "../components/match/MatchStatsPanel";
 import { ACTIVE_ROW, FILL_CLASS } from "../components/match/statsUi";
 import { earlier, veoStatEvents } from "../lib/matchStats";
 import { recordAgainst } from "../lib/headToHead";
-import { fixtureParts } from "../lib/hudlFixture";
+import { fixtureHome, fixtureParts } from "../lib/hudlFixture";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useNotes, useSaveNote } from "../lib/viewerState";
 import { matchGoals, useGoalEntries } from "../lib/goals";
@@ -228,7 +229,8 @@ export function VeoMatchFull({ id }: { id: string }) {
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
   const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
   const call = broadcastCallAt({ veo: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now, match.halves);
-  const ours = team || "Us", theirs = opponent ?? "Opponent";
+  // Owner report 4 December 2026: with no Veo team set, the title's home side ("NL"), not "Us".
+  const ours = team || fixtureHome(match.title, null) || "Us", theirs = opponent ?? "Opponent";
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
     final={match.score} clock={clock} call={call} graphics={graphics} />;
   const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;
@@ -294,6 +296,7 @@ export function VeoMatchFull({ id }: { id: string }) {
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => setSeek({ time, nonce: Date.now() })} onEditing={setDrawing}
             overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
+            download={<GraphicsDownload matchId={id} title={match.title} input={() => ({ duration: match.duration_s ?? 0, ours, theirs, goals, tags: { veo: strapTags }, halves: match.halves, notes: notes.data })} />}
             controls={shown.length > 0 && <span className="flex items-center gap-1">
               <Button variant="ghost" aria-label="Previous highlight (B)" title="Previous highlight (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
               <Button aria-label="Next highlight (N)" title="Next highlight (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>

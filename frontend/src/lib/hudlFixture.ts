@@ -33,6 +33,20 @@ export function fixtureParts(title: string, home?: string | null): { opponent: s
   return { opponent: resolveClub(opponent), venue };
 }
 
+/** Our side of a fixture title (owner report 4 December 2026: the score bug said "US" on
+ *  "NL v Stoke City" with no club set). The club setting when the title names it on either
+ *  side; otherwise the title's first side, when it is a club and not only an age group ("NL"
+ *  reads as Norton Lindsey); otherwise the setting, or null. */
+export function fixtureHome(title: string, club?: string | null): string | null {
+  const body = title.trim().replace(/^(?:\d{6}|20\d{2}[.-]\d{2}[.-]\d{2})\s+/, "");
+  const split = /^(.*?)\s*(?:\b(?:vs?)\.?\s+|\s\d+\s*[-\u2013]\s*\d+\s+)(.+)$/i.exec(body);
+  if (!split) return club || null;
+  const left = side(split[1]), right = side(split[2]);
+  if (club && (sameClub(left, club) || sameClub(right, club))) return club;
+  if (left && !OUR_SIDE.test(left)) return resolveClub(left);
+  return club || null;
+}
+
 /** "Aston Villa vs. Stoke City U11"; titles that are not fixtures are kept as written. */
 export function fixtureLabel(title: string, club: string | null, age: string): string {
   const parts = fixtureParts(title, club);

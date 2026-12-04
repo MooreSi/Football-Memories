@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveClub } from "./clubs";
-import { fixtureDate, fixtureParts, ordinalDate } from "./hudlFixture";
+import { fixtureDate, fixtureHome, fixtureParts, ordinalDate } from "./hudlFixture";
 
 // Titles copied from the owner's Hudl library (2026-11-13), with the opponent the
 // owner sees on the pitch. Several showed initials instead of a crest.
@@ -72,5 +72,26 @@ describe("ordinalDate", () => {
     [21, "21st"], [22, "22nd"], [23, "23rd"], [30, "30th"], [31, "31st"],
   ])("day %i reads %s", (day, text) => {
     expect(ordinalDate(new Date(2026, 9, day))).toBe(`${text} October 2026`);
+  });
+});
+
+// Owner report 4 December 2026: the score bug said "US" on a match titled "NL v ..." because no
+// club was set for that library. The title's first side is the home team; NL is Norton Lindsey.
+describe("fixtureHome", () => {
+  it("reads the home side from the title when no club is set", () => {
+    expect(fixtureHome("261108 NL v Stoke City", null)).toBe("Norton Lindsey");
+    expect(fixtureHome("261108 Norton Lindsay vs Coventry (H)", null)).toBe("Norton Lindsey");
+  });
+  it("keeps the club setting when the title names it on either side", () => {
+    expect(fixtureHome("261101 U11 Aston Villa v Derby County", "Aston Villa")).toBe("Aston Villa");
+    expect(fixtureHome("261101 U11 Derby County v Aston Villa", "Aston Villa")).toBe("Aston Villa");
+  });
+  it("names the title's home side over a club setting the title does not mention", () => {
+    expect(fixtureHome("261108 NL v Stoke City", "Aston Villa")).toBe("Norton Lindsey");
+  });
+  it("falls back to the setting, or null, when the first side is only an age group or there is no fixture", () => {
+    expect(fixtureHome("260329 U10 vs The Hammers", "Aston Villa")).toBe("Aston Villa");
+    expect(fixtureHome("260329 U10 vs The Hammers", null)).toBeNull();
+    expect(fixtureHome("Training session", null)).toBeNull();
   });
 });

@@ -733,3 +733,15 @@ out-of-play spans stay off the strap. Goals the owner added without a time are l
 running score, with an amber dot when the timed goals do not add up. Overlay colours are fixed
 hex, not ink tokens (the Light theme turns `ink-950` pale). The strap clears the controls at
 4.5 rem from the bottom: Chrome's time and timeline rows reach about that.
+
+Download with graphics (spec 1050, owner 2026-12-04): beside Match graphics, once the full match
+is downloaded. `lib/graphicsExport.ts` samples the graphics every 0.25 s and draws each distinct
+one once (`broadcastPieces`, the same code as the screen): score bug without its clock, the clock
+(its slab held at the widest label so the bug never moves; one small image per second), the strap,
+saved drawings. The helper (`connectors/graphics_export.py`, `POST /graphics/export`) overlays the
+layers with ffmpeg on the downloaded file, audio copied, and indexes the result as a `reel`.
+Measured on the real NL v Boldmere Veo match: 3,217 images, 13.3 MB, drawn in 21.5 s in Chrome;
+rendering ran about 14x real time on the M4 (1080p25 test pattern). The proxies cap helper
+uploads at 40 MB (`client_max_body_size` in both nginx configs); the page refuses above 38 MB.
+Score bug names: `fixtureHome` uses the title's first side when no club is set (or the setting
+is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".

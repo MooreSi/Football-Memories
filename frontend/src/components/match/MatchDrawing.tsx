@@ -39,13 +39,15 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (["INPUT
 const toolClass = "grid size-9 shrink-0 place-items-center rounded-xl text-fg-muted transition hover:bg-white/10 hover:text-fg aria-pressed:bg-gradient-to-br aria-pressed:from-accent-strong aria-pressed:to-[#3b82f6] aria-pressed:text-ink-950 aria-pressed:shadow-[0_0_18px_-4px_rgb(34_211_238/0.85)] disabled:opacity-30";
 const Divider = () => <span aria-hidden className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />;
 
-export function MatchDrawing({ matchId, title, notes, target, now, saving, error, onSave, onGoTo, onEditing, controls, overlay, graphics, graphic, children }: {
+export function MatchDrawing({ matchId, title, notes, target, now, saving, error, onSave, onGoTo, onEditing, controls, overlay, graphics, graphic, download, children }: {
   matchId: string; title: string; notes: MomentNote[] | undefined; target?: HudlMoment; now: number;
   saving: boolean; error?: string; onSave: (note: MomentNote, done: () => void) => void; onGoTo: (time: number) => void; onEditing?: (on: boolean) => void; controls?: ReactNode;
   /** Owner request 3 December 2026: broadcast graphics over the video, and their switch beside Screenshot. */
   overlay?: ReactNode; graphics?: { on: boolean; onToggle: () => void };
   /** What the overlay shows now, drawn into the screenshot too (the strap only while it is on). */
-  graphic?: BroadcastGraphic; children: ReactNode;
+  graphic?: BroadcastGraphic;
+  /** Spec 1050: Download with graphics, beside the Match graphics switch. */
+  download?: ReactNode; children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   // Owner request 3 December 2026: full screen takes the player with its graphics, not the
@@ -164,7 +166,7 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
         className="absolute right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] grid size-10 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/80"><Minimize2 size={18} aria-hidden /></button>}
     </div>
     {session ? (
-      <div role="toolbar" aria-label="Drawing tools" className="space-y-2 rounded-2xl border border-white/10 bg-gradient-to-b from-ink-800/95 to-ink-900/95 p-2 shadow-[0_14px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-accent/20">
+      <div role="toolbar" aria-label="Drawing tools" className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-gradient-to-b from-ink-800/95 to-ink-900/95 p-2 shadow-[0_14px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-accent/20">
         <div className="flex flex-wrap items-center gap-1">
           <div className="flex flex-wrap items-center gap-0.5 rounded-xl bg-black/25 p-0.5">
             {TOOLS.map(({ tool: t, key, label, icon: Icon }) => (
@@ -206,13 +208,14 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
         </div>
       </div>
     ) : (
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         {controls}
         <Button onClick={drawHere}><PenTool size={15} className="text-accent" /> Draw on video</Button>
         {target && <Button onClick={() => noteMoment(target)}><PenLine size={14} /> {notes?.some((n) => n.moment_id === target.id) ? "Edit note" : "Note / draw"} on {formatClock(target.time_s)} {target.category}</Button>}
         <Button variant="ghost" aria-label="Download screenshot" title="Download a PNG of this frame with any drawing on it" disabled={shot.busy} onClick={screenshot}><Camera size={15} /> Screenshot</Button>
         {graphics && <Button variant={graphics.on ? "subtle" : "ghost"} aria-label="Match graphics" aria-pressed={graphics.on} title={graphics.on ? "Hide the score and the tagged moment graphics" : "Show the score and the tagged moments as broadcast graphics"} onClick={graphics.onToggle}>
           <Tv size={15} className={graphics.on ? "text-accent" : undefined} /> Match graphics</Button>}
+        {download}
         <Button variant="ghost" aria-label="Full screen" title="Full screen, with the graphics (F)" onClick={enterFull}><Maximize2 size={15} /> <span className="hidden md:inline">Full screen</span></Button>
         {drawings.length > 0 && <span className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-muted">
           Drawings

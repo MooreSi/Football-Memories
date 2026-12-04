@@ -25,9 +25,10 @@ import { GoalsPanel } from '../components/match/GoalsPanel';
 import { QuickReels } from '../components/match/QuickReels';
 import { hudlTeamStats } from '../lib/hudlTeamStats';
 import { MatchDrawing } from '../components/match/MatchDrawing';
+import { GraphicsDownload } from '../components/match/GraphicsDownload';
 import { looksLikePlayer } from '../lib/hudlPlayer';
 import { momentum, phases } from '../lib/insights';
-import { fixtureParts } from '../lib/hudlFixture';
+import { fixtureHome, fixtureParts } from '../lib/hudlFixture';
 import { MatchSections } from '../components/match/MatchSections';
 import { sameCode } from '../lib/codes';
 import { playersFirst } from '../lib/codeOrder';
@@ -221,11 +222,13 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   if (!match) return <div className="panel p-6"><Link to="/">← Library</Link><p className="mt-4">{library.isPending ? 'Loading cached match…' : 'This match is not cached. Refresh Hudl from Library.'}</p></div>;
   const seekTo = (time: number) => { setQueue(undefined); setFocus(undefined); setSeek({ time, nonce: Date.now() }); };
   const theirs = fixtureParts(match.title, club)?.opponent ?? 'Opposition';
+  // Owner report 4 December 2026: with no club set, the title's home side ("NL"), not "Us".
+  const ours = fixtureHome(match.title, club) || 'Us';
   const h2h = hudlHeadToHead(library.data, corrections.data, match, club);
   const teamRows = hudlTeamStats(moments, club);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from the goals.
   const goals = matchGoals(match, club, goalEntries.data?.[id]).goals;
-  const call = broadcastCallAt({ hudl: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now), ours = club || 'Us';
+  const call = broadcastCallAt({ hudl: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now);
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
     final={matchScore(match, club, corrections.data)} clock={clock} call={call} graphics={graphics} />;
   const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;
@@ -267,6 +270,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
         onGoTo={time => { setQueue(undefined); setSeek({ time, nonce: Date.now() }); }} onEditing={setDrawing}
         overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
+        download={<GraphicsDownload matchId={id} title={match.title} input={() => ({ duration: match.duration_s ?? 0, ours, theirs, goals, tags: { hudl: strapTags }, notes: notes.data })} />}
         controls={filtered.length > 0 && <span className="flex items-center gap-1">
           <Button variant="ghost" aria-label="Previous tagged moment (B)" title="Previous tagged moment (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
           <Button aria-label="Next tagged moment (N)" title="Next tagged moment (N, or the media next key)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
@@ -288,11 +292,11 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
       {action.isError && <p role="alert" className="text-danger">{action.error.message}</p>}
       {own && status.data?.download_url && <div className="panel flex flex-wrap items-center gap-4 p-4"><a className="font-semibold text-accent underline" href={status.data.download_url}>{downloadLabel(status.data.filename,status.data.download_kind)}</a>{status.data.download_kind!=='moments' && !status.data.filename?.startsWith('hudl-moments-') && !status.data.filename?.endsWith('.zip') && <Link to="/import" className="text-sm text-fg-muted underline">{match.tag_status === 'unsynced' ? 'Import offline match' : 'Import offline match and tags'}</Link>}<Button onClick={() => action.mutate({ action: 'stream', match_id: id })} disabled={busy}>Resume stream</Button></div>}
       {embedded ? momentsPanel : <MatchSections match={match} club={club} rows={teamRows} flow={momentum(moments, club, match.duration_s)}
-        ours={club || 'Us'} theirs={theirs} now={now} onSeek={seekTo}
+        ours={ours} theirs={theirs} now={now} onSeek={seekTo}
         moments={<><QuickReels match={match} club={club} />{momentsPanel}</>} momentsCount={moments.length}
         stats={teamRows.length ? <HudlTeamStats moments={moments} club={club} /> : null}
         matchStats={teamRows.length ? <MatchStatsPanel rows={teamRows} events={hudlStatEvents(moments, club)} duration={match.duration_s ?? 0}
-          ours={club || 'Us'} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl" /> : null}
+          ours={ours} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl" /> : null}
         goals={<GoalsPanel match={match} club={club} onSeek={seekTo} />}
         record={h2h && <div className="panel p-5"><HeadToHeadRecord record={h2h.record} current={match.id} allLink={h2h.allLink} /></div>} />}
     </div>

@@ -104,59 +104,96 @@ const TEAM = { own: "#38bdf8", opponent: "#fb923c", none: "#e2e8f0" };
 const estimate: Measure = (text, px) => text.length * px * 0.68;
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The graphics as an SVG over a 1920x1080 frame, for the screenshot: the same score bug and
- *  strap as on screen (BroadcastOverlay.tsx), at the places and sizes they take there. */
-export function broadcastSvg(g: BroadcastGraphic, measure: Measure = estimate): string {
-  const W = 1920, H = 1080, parts: string[] = [];
+/** A box over the 1920x1080 frame, in whole pixels. */
+export type Box = { x: number; y: number; w: number; h: number };
+/** The graphics in three pieces, each with the box it is drawn in: the score bug without its
+ *  clock, the clock, the strap. Spec 1050 draws each as its own image for the video export. */
+export type BroadcastPieces = { bug: string; bugBox: Box; clock: string; clockBox: Box; strap: string; strapBox: Box };
+const box = (x: number, y: number, right: number, bottom: number): Box => {
+  const bx = Math.floor(x), by = Math.floor(y);
+  return { x: bx, y: by, w: Math.ceil(right) - bx, h: Math.ceil(bottom) - by };
+};
+const BW = 1920, BH = 1080;
+
+/** The pieces of the graphics. `clockWidth` holds the clock's slab at one width (the export,
+ *  so the bug stays still as the clock runs); by default it fits the clock's text. */
+export function broadcastPieces(g: BroadcastGraphic, measure: Measure = estimate, clockWidth?: number): BroadcastPieces {
+  const W = BW, H = BH;
   const text = (x: number, y: number, value: string, px: number, fill: string, anchor = "start") =>
     `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${fill}" font-family="${FONT}" font-size="${px}" font-weight="800" letter-spacing="${(px * 0.04).toFixed(1)}" dominant-baseline="central" text-anchor="${anchor}">${esc(value)}</text>`;
   // Score bug, top right: 2.5% in, 4% down, text 1.45% of the width (as on screen); a crest, the
   // score, the other crest, the clock.
+  const bug: string[] = [], clock: string[] = [], strap: string[] = [];
+  let bugBox: Box, clockBox: Box;
   {
     const px = Math.round(W * 0.0145), h = Math.round(px * 2.1), y = Math.round(H * 0.04), cy = y + h / 2;
-    const scorePx = px * 1.12, scoreW = scorePx * 1.4 * 2 + px * 1.2, clockW = measure(g.clock, px) + px * 1.2, slab = h * 1.05;
+    const scorePx = px * 1.12, scoreW = scorePx * 1.4 * 2 + px * 1.2, clockW = clockWidth ?? measure(g.clock, px) + px * 1.2, slab = h * 1.05;
     const total = slab + scoreW + slab + clockW;
     let x = Math.round(W * 0.975 - total);
     const crest = (team: "own" | "opponent", name: string, url: string | null | undefined) => {
       const r = h * 0.4, cx = x + slab / 2, clip = `crest-${team}`;
-      parts.push(`<rect x="${x.toFixed(1)}" y="${y}" width="${slab.toFixed(1)}" height="${h}" fill="${INK}" fill-opacity="0.9"/>`);
-      parts.push(`<rect x="${(x + slab * 0.15).toFixed(1)}" y="${(y + h - px * 0.16).toFixed(1)}" width="${(slab * 0.7).toFixed(1)}" height="${(px * 0.16).toFixed(1)}" fill="${TEAM[team]}"/>`);
+      bug.push(`<rect x="${x.toFixed(1)}" y="${y}" width="${slab.toFixed(1)}" height="${h}" fill="${INK}" fill-opacity="0.9"/>`);
+      bug.push(`<rect x="${(x + slab * 0.15).toFixed(1)}" y="${(y + h - px * 0.16).toFixed(1)}" width="${(slab * 0.7).toFixed(1)}" height="${(px * 0.16).toFixed(1)}" fill="${TEAM[team]}"/>`);
       if (url) {
-        parts.push(`<clipPath id="${clip}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/></clipPath>`);
-        parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#f1f3f7"/>`);
-        parts.push(`<image href="${esc(url)}" x="${(cx - r * 0.8).toFixed(1)}" y="${(cy - r * 0.8).toFixed(1)}" width="${(r * 1.6).toFixed(1)}" height="${(r * 1.6).toFixed(1)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${clip})"/>`);
+        bug.push(`<clipPath id="${clip}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/></clipPath>`);
+        bug.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#f1f3f7"/>`);
+        bug.push(`<image href="${esc(url)}" x="${(cx - r * 0.8).toFixed(1)}" y="${(cy - r * 0.8).toFixed(1)}" width="${(r * 1.6).toFixed(1)}" height="${(r * 1.6).toFixed(1)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${clip})"/>`);
       } else {
-        parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${team === "own" ? TEAM.own : "#c3ccdc"}"/>`);
-        parts.push(text(cx, cy, initials(name), px * 0.7, INK, "middle"));
+        bug.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${team === "own" ? TEAM.own : "#c3ccdc"}"/>`);
+        bug.push(text(cx, cy, initials(name), px * 0.7, INK, "middle"));
       }
       x += slab;
     };
-    parts.push(`<rect x="${x.toFixed(1)}" y="${y + px * 0.25}" width="${total.toFixed(1)}" height="${h}" rx="${px * 0.3}" fill="#000" fill-opacity="0.35"/>`);
+    bugBox = box(x, y, x + total, y + px * 0.25 + h);
+    bug.push(`<rect x="${x.toFixed(1)}" y="${y + px * 0.25}" width="${total.toFixed(1)}" height="${h}" rx="${px * 0.3}" fill="#000" fill-opacity="0.35"/>`);
     crest("own", g.ours, g.crests?.ours);
-    parts.push(`<rect x="${x.toFixed(1)}" y="${y}" width="${scoreW.toFixed(1)}" height="${h}" fill="#fff" fill-opacity="0.95"/>`);
-    parts.push(text(x + scoreW * 0.25, cy, String(g.score.ours), scorePx, INK, "middle"));
-    parts.push(text(x + scoreW / 2, cy, "–", scorePx, `${INK}66`, "middle"));
-    parts.push(text(x + scoreW * 0.75, cy, String(g.score.theirs), scorePx, INK, "middle"));
+    bug.push(`<rect x="${x.toFixed(1)}" y="${y}" width="${scoreW.toFixed(1)}" height="${h}" fill="#fff" fill-opacity="0.95"/>`);
+    bug.push(text(x + scoreW * 0.25, cy, String(g.score.ours), scorePx, INK, "middle"));
+    bug.push(text(x + scoreW / 2, cy, "–", scorePx, `${INK}66`, "middle"));
+    bug.push(text(x + scoreW * 0.75, cy, String(g.score.theirs), scorePx, INK, "middle"));
     x += scoreW;
     crest("opponent", g.theirs, g.crests?.theirs);
-    parts.push(`<rect x="${x.toFixed(1)}" y="${y}" width="${clockW.toFixed(1)}" height="${h}" fill="#000" fill-opacity="0.75"/>`);
-    parts.push(text(x + px * 0.6, cy, g.clock, px, "#ffffffd9"));
+    clockBox = box(x, y, x + clockW, y + h);
+    clock.push(`<rect x="${x.toFixed(1)}" y="${y}" width="${clockW.toFixed(1)}" height="${h}" fill="#000" fill-opacity="0.75"/>`);
+    clock.push(text(x + px * 0.6, cy, g.clock, px, "#ffffffd9"));
   }
   // Strap, low on the left: 2.5% in, its foot 4% up (a still has no video controls to clear).
+  const spx = Math.round(W * 0.0155), sh = Math.round(spx * 2.25), sx0 = Math.round(W * 0.025), sy = Math.round(H * 0.96) - sh;
+  const strapBox = box(sx0, sy, W, sy + sh + spx * 0.3);
   if (g.call) {
-    const px = Math.round(W * 0.0155), h = Math.round(px * 2.25), x0 = Math.round(W * 0.025), y = Math.round(H * 0.96) - h, cy = y + h / 2, slant = px * 0.55;
+    const px = spx, h = sh, x0 = sx0, y = sy, cy = y + h / 2, slant = px * 0.55;
     const name = g.call.team ? (g.call.name ?? (g.call.team === "own" ? "Our team" : "Opponent")).toUpperCase() : "";
     const title = g.call.label.toUpperCase();
     const teamW = name ? px * 0.9 + measure(name, px) + px * 1.4 : px * 1.1;
     const titleW = px * 1.25 + measure(title, px) + px * 1.1;
     const colour = g.call.team ? TEAM[g.call.team] : TEAM.none;
-    parts.push(`<polygon points="${x0},${y + px * 0.3} ${x0 + teamW + titleW - slant},${y + px * 0.3} ${x0 + teamW + titleW - slant},${y + h + px * 0.3} ${x0},${y + h + px * 0.3}" fill="#000" fill-opacity="0.3"/>`);
-    parts.push(`<polygon points="${x0},${y} ${x0 + teamW},${y} ${x0 + teamW - slant},${y + h} ${x0},${y + h}" fill="${colour}"/>`);
-    parts.push(`<polygon points="${x0 + teamW},${y} ${x0 + teamW + titleW - slant},${y} ${x0 + teamW + titleW - slant},${y + h} ${x0 + teamW - slant},${y + h}" fill="${INK}" fill-opacity="0.9"/>`);
-    if (name) parts.push(text(x0 + px * 0.9, cy, name, px, INK));
-    parts.push(text(x0 + teamW - slant + px * 1.25, cy, title, px, "#fff"));
+    strap.push(`<polygon points="${x0},${y + px * 0.3} ${x0 + teamW + titleW - slant},${y + px * 0.3} ${x0 + teamW + titleW - slant},${y + h + px * 0.3} ${x0},${y + h + px * 0.3}" fill="#000" fill-opacity="0.3"/>`);
+    strap.push(`<polygon points="${x0},${y} ${x0 + teamW},${y} ${x0 + teamW - slant},${y + h} ${x0},${y + h}" fill="${colour}"/>`);
+    strap.push(`<polygon points="${x0 + teamW},${y} ${x0 + teamW + titleW - slant},${y} ${x0 + teamW + titleW - slant},${y + h} ${x0 + teamW - slant},${y + h}" fill="${INK}" fill-opacity="0.9"/>`);
+    if (name) strap.push(text(x0 + px * 0.9, cy, name, px, INK));
+    strap.push(text(x0 + teamW - slant + px * 1.25, cy, title, px, "#fff"));
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${parts.join("")}</svg>`;
+  return { bug: bug.join(""), bugBox, clock: clock.join(""), clockBox, strap: strap.join(""), strapBox };
+}
+
+/** One piece as its own SVG, cut to its box (the export's images). */
+export function pieceSvg(body: string, b: Box): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${b.w}" height="${b.h}">${body}</svg>`;
+}
+
+/** The clock's slab width for a set of clock labels: the widest, so it never moves. */
+export function clockSlabWidth(labels: Iterable<string>, measure: Measure = estimate): number {
+  const px = Math.round(BW * 0.0145);
+  let widest = 0;
+  for (const label of labels) widest = Math.max(widest, measure(label, px));
+  return widest + px * 1.2;
+}
+
+/** The graphics as an SVG over a 1920x1080 frame, for the screenshot: the same score bug and
+ *  strap as on screen (BroadcastOverlay.tsx), at the places and sizes they take there. */
+export function broadcastSvg(g: BroadcastGraphic, measure: Measure = estimate): string {
+  const p = broadcastPieces(g, measure);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">${p.bug}${p.clock}${p.strap}</svg>`;
 }
 
 /** The graphic as the screenshot draws it, from what the overlay shows. */
