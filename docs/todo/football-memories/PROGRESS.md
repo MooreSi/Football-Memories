@@ -6,7 +6,7 @@
 | Admin-only gate `player_lab_next`, link both ways | done; 3 tests, seen red |
 | `/player-lab/next` layout: tabs, grouped metrics, per-match role, involvement note | done; 9 tests (fallback and involvement seen red; the rest written alongside the page) |
 | Browser check 1024 / 375 px on cached real data | done, read-only harness |
-| Release to admin | see HANDOFF |
+| Release (`latest` build, `_move` admin) | done, 0446be7 |
 
 ## Clock from the kick-off, rail picks play, no Team stats tab (spec 1090); LIVE (4 December 2026, 14:03)
 

@@ -15,6 +15,8 @@ lab which is only viewable by admin so i can view the new layout before decided 
 - Open, for the owner: which layout goes live; whether the notebook moves to the server before
   any merge with My Player (it is browser-only today); whether possession lost and offsides
   should also count as lower-is-better.
+- Release: 0446be7 built as `latest`; admin moved with `_move` from 507002f (capture quiet);
+  its bundle has the new page. Families take it on their own.
 - 8765 not rebuilt: Player Lab is hosted-only, so the local app cannot show either change.
 
 ## Clock from the kick-off, rail picks play, no Team stats tab: LIVE, main 0973c1c on the admin library and 8765 (spec 1090, 4 December 2026)
