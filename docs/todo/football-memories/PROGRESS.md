@@ -3,7 +3,7 @@
 | Task | Status |
 |---|---|
 | Team stats tab removed, "Moments" with no count | done; tab tests updated to the new requirement |
-| Rail pick plays its moments at once (Hudl and Veo) | done; 2 page tests, seen red |
+| Rail pick plays its moments at once (Hudl and Veo) | done; 2 page tests, seen red; live 0c435b1 on admin and 8765, 19:03 UTC |
 | Clock from each period's kick-off (Hudl tags, Veo kick-off events), screen and export | done; 8 unit tests, seen red; real tags checked |
 | Release (`latest` build, `_move` admin, rebuild 8765) | done 14:03 UTC |
 | Follow-up: Hudl dropdown and Veo panel chips play at once too | done; 2 page tests, seen red |

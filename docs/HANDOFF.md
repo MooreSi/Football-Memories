@@ -7,7 +7,8 @@ graphics' clock should match the video's own clock, from the kick-off tags, Veo 
 - Tabs: Moments, Match stats, Goals & Keepers, Player stats. `TeamStatsTable` deleted (no other
   user). Team stats page tests moved to Match stats with the requirement.
 - Rail (Hudl players/codes, Veo types and team events) plays the picked moments from the first.
-  Follow-up: the Hudl narrow-screen dropdown and the Veo panel chips (incl. All events) do too.
+  Follow-up: the Hudl narrow-screen dropdown and the Veo panel chips (incl. All events) do too;
+  live as main 0c435b1 on the admin library and 8765 (19:03 UTC).
 - `hudlPeriods`: first kick-off, then first kick-off after each END HALF; end 5 s into END HALF.
   `veoPeriods`: Veo's half starts snapped to its KICK OFF events. "Q1".."Q4", "1H"/"2H", HT, FT;
   the export uses the same periods. Measurements in the interface domain README.
