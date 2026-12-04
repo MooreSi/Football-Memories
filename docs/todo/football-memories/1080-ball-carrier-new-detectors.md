@@ -60,6 +60,7 @@ pitches; YOLO26-pose would need the same labels. Not changed here.
 
 ## Open questions (and the provisional default in use)
 - SAM 3 needs Meta's licence accepted on Hugging Face by the owner. Default: SAM 2.1 (Apache-2.0).
+  ANSWERED 4 December 2026: owner accepted it; SAM 3.1 trial is spec 1110.
 - Families' runs follow the worker default (the new set), as every family runs the same build.
 
 ## Results

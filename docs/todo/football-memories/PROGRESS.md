@@ -1,3 +1,10 @@
+## SAM 3.1 ball labels trial (spec 1110, 4 December 2026)
+
+| Task | Status |
+|---|---|
+| Spec written, licence accepted by owner | done |
+| Trial (setup, CPU/MPS check, labels, ball-v5, kit masks) | waiting: another training session is running |
+
 ## One player under several spellings (spec 1100, 4 December 2026)
 
 | Task | Status |
