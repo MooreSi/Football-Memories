@@ -9,6 +9,8 @@ graphics' clock should match the video's own clock, from the kick-off tags, Veo 
 - Rail (Hudl players/codes, Veo types and team events) plays the picked moments from the first.
   Follow-up: the Hudl narrow-screen dropdown and the Veo panel chips (incl. All events) do too;
   live as main 0c435b1 on the admin library and 8765 (19:03 UTC).
+- Match strap (owner, 4 Dec): low in the bottom-left corner, `bottom` = `left` = 2.5cqw so the
+  two gaps match at any size (was 4.5rem + 1% up). Live as main 507002f on admin and 8765.
 - `hudlPeriods`: first kick-off, then first kick-off after each END HALF; end 5 s into END HALF.
   `veoPeriods`: Veo's half starts snapped to its KICK OFF events. "Q1".."Q4", "1H"/"2H", HT, FT;
   the export uses the same periods. Measurements in the interface domain README.
