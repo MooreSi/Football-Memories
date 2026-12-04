@@ -109,3 +109,48 @@ chose the combined detector, live on both Macs since 28 November 2026 (worker a0
   nothing there until the refinement is rerun.
 - Tools: `~/Football-Ball-Model/tools/{run_all,variants,score_path,union,sweep}.py` (model on every
   sampled time; job copies with only the ball rows swapped; path scored at labelled frames).
+
+## Ball tracking: what else is out there, against today's faults (4 December 2026)
+
+Owner: "investigate how you can improve ball tracking, look on roboflow, github, any other web
+source ... this needs to address the current issues and work for grassroots football". Read
+4 December 2026; re-check licences before downloading anything. Nothing was downloaded or run.
+
+Today's faults (specs 940, 960, 970, 1000): the ball is hidden among players or in a keeper's
+hands and nothing is shown; low sun hides a ball at a player's feet; the marker glides in a
+straight line across empty grass between sightings up to 1.5 s apart, and shows nothing past
+that; spare balls beside kit-wearing players; the motion trial fired on resting spares and
+missed the big indoor futsal ball. Pixels are not the limit (spec 1000 trial 2).
+
+Findings, most useful first:
+- **Video-memory labelling.** A Hugging Face project (`build-small-hackathon/futheros-ball-rfdetr`,
+  Apache-2.0, amateur phone and venue footage) labelled its ball with SAM 3 video tracking, kept
+  frames where SAM 3 and an independent detector agreed (within 35 px), then added SAM 3-only
+  frames on fast balls, where its memory holds the ball through blur. On their 3 videos (8 goals):
+  zero-shot COCO 3/8, broadcast-trained 1/8 ("worse than zero-shot"), agreement labels 7/8, plus
+  blur labels and slicing 8/8. Tiny sample, but it is the same lesson as ball v3: in-domain labels
+  matter more than more data, and labels a detector found itself teach it nothing new. SAM 2/3
+  seeded from our sure chain sightings and the owner's Mark-missed-balls boxes could label the
+  frames between sightings (the low-sun and blur frames) on our own footage, locally.
+- **Ball follows the player who has it.** Several papers infer the ball from players when it is
+  hidden (EPFL "Take your eyes off the ball"; Kim et al. 2023, player trajectories to ball path;
+  Peral et al. Dec 2025, ball and possessor from players and crops). Our path does the reverse:
+  possession is read from the ball (`analyticsTags.ts`), and `ballAt` (`ball.ts`) draws a straight
+  line or nothing. Carrying the ball with the nearest player between a sighting at their feet and
+  the next one (and with a keeper who caught it) needs no model and targets the commonest miss.
+- **Temporal heatmap detectors.** WASB (`nttcom/WASB-SBDT`, MIT, BMVC 2023): HRNet heatmap on
+  3 stacked frames, constant-acceleration gating, no Kalman. On its soccer set (fixed cameras)
+  F1 88.2 vs TrackNetV2 86.6. TrackNetV4/V5 and TOTNet (occlusion-aware) are tested on racket
+  sports only; a Chalmers thesis found TrackNet weak on still or dribbled balls. Our motion trial
+  was the same idea and lost; worth retrying only after in-domain labels with resting balls as
+  negatives exist.
+- **Datasets.** box2boxcam (`Thibault-GILLARD/box2boxcam-football-vision`; annotations CC BY 4.0
+  on Hugging Face `Totorotibo84/box2boxcam-football-ball-detection-dataset`, code and weights
+  AGPL-3.0): amateur iPhone footage, faces blurred, YOLO26s at 960 px raised recall 23% to 45% on
+  their test match (149 small balls). Fits our far, small balls; the author asks that raw frames
+  are not republished. SoccerTrack v2 (CC BY 4.0, gated, 10 university matches, panoramic 4K) has
+  no per-frame ball: its `ball/` folder is interpolated between event anchors, so it cannot train
+  or score a detector. Generic Roboflow Universe ball sets are broadcast or unlabelled as to camera.
+- **Small-object heads and RF-DETR.** A P2 head helps balls of 6 to 16 px; RF-DETR's own guide
+  raises input size for tiny balls. Not our limit (spec 1000 trial 2); a basketball study found
+  YOLOv8n beat RF-DETR Nano.
