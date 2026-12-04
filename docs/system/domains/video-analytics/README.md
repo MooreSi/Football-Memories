@@ -1174,3 +1174,21 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
   moved; the outline from it runs from the same near line to within a metre or two of the outline
   accepted by hand. Its "holds N% of play (painted-line outline 100%)" compares against the
   worker's painted outline, which there spans the whole complex, not against your accepted one.
+
+## Ball stays with its player; YOLO26-L; two detector sets (spec 1080, 4 December 2026)
+
+- `detector.json` holds two sets: the root (new, YOLO26-L + `ball`) and `classic_person` /
+  `classic_ball`. A request's `detector` {"person"|"ball": "classic"} picks the old part for that job
+  (`CoreMLDetector.variant`, cached); the Split node applies the same choice before its identity
+  check. The model keeper syncs nested entries, so both sets reach the MacBook. A choice against a
+  config without the `classic_*` entry fails the job loudly ("no previous person/ball model").
+- YOLO26 exported with `nms=True` drops end2end and gives the same Core ML outputs as YOLO11
+  (coordinates/confidence, threshold inputs): no code change for the new detector.
+- YOLO26-L vs YOLO11-L on the held-out frames: 51/51 confirmed people (50), COCO balls 68 found /
+  31 false (60 / 38), same time a frame. M missed 2 people; X is 1.7x slower for nothing.
+- SAM 2.1 for gap labels: run on CPU. On MPS it was about 3x faster but kept about half the gaps
+  (track lost before the next sighting). SAM slides onto yellow disc cones as the ball rolls past:
+  keep only boxes of aspect 0.6-1.3 without a bright saturated yellow/orange share (hue 8-43, S and
+  V high, 15% or more).
+- The Lab's ball carrier is a display rule (Advanced switch, applies at once); it never changes a
+  run's files.

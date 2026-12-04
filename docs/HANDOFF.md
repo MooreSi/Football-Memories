@@ -1,3 +1,29 @@
+## Ball stays with its player, Advanced tab, YOLO26-L detector: LIVE; new ball model TRAINING (spec 1080, 4 December 2026)
+
+Owner, after the ball tracking research: "do 1, 2, and 3 and also make these detections options a
+toggle in video lab in a new tab next to training called Advanced ... turn them on by default, also
+implement yolo26 using the best version". Account in
+[spec 1080](todo/football-memories/1080-ball-carrier-new-detectors.md).
+- LIVE (app main 5d38dc5 on the admin library and 8765, `_move` 11:5x UTC, capture idle):
+  `ballCarrier.ts` keeps an unseen ball at the feet of the player beside it (up to 8 s); Video Lab
+  tab **Advanced** with three switches, all on (ball stays with its player, new ball model, new
+  YOLO26 detector). `TrainingTab.test.tsx` pinned two tabs; it now expects the third the owner
+  asked for (nothing else in it changed).
+- LIVE gateway `detection-8aecdd6` (override `~/fm-archive-gateway/images-detection.yaml`, env and
+  mounts compared before/after): `GET/PUT {lab}/detection`, `runtime/detection.json`; a switched-off
+  detector part writes `detector: {"person"|"ball": "classic"}` into new admin requests.
+- LIVE worker 098ae1a on both Macs (code digest 0123bb9a..., MacBook backup `src.5258be2`,
+  remote_ready true, keeper synced the new set). `models/detector.json` root = **YOLO26-L**
+  (sha 8914e8a1...), `classic_person` = YOLO11-L, `ball` and `classic_ball` = ball-v2 until the new
+  ball model is scored. Rollback: `models/detector.json.before-1080` + kickstart.
+- YOLO26 size: L (all 51 confirmed players, most COCO balls, 47 false balls beside ball-v2 against
+  59, same speed as YOLO11-L). Table in the spec.
+- TO FINISH (this session): SAM 2.1 gap labels running on the MacBook (`~/fm-eval/t990/out1080`,
+  3 CPU lanes, nice 20); then crops (`t1080_build.py`, train windows only: the TFA windows are the
+  validation set), YOLO26 ball training on colour+b2b+v1+ours+sam, export 1920x1088, score on the
+  held-out frames against ball-v2 (82 found / 59 false beside COCO). Only a model that beats it
+  goes into `detector.json`'s root `ball`.
+
 ## Download analysed video from Video Lab, with its graphics: LIVE, main 9af9df7 on the admin library and local 8765 (spec 1070, 4 December 2026)
 
 Owner: "on the video lab page i want a button to download the analysed video with graphical

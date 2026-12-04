@@ -1,3 +1,15 @@
+## Ball stays with its player, Advanced tab, YOLO26 (spec 1080); PARTLY LIVE (4 December 2026)
+
+| Task | Status |
+|---|---|
+| Ball carrier in the Lab (`ballCarrier.ts`, `labBall` option) | done; 10 tests, seen red; live |
+| Advanced tab, three switches on by default, saved by the gateway | done; 6 page tests + 8 gateway tests; live |
+| Worker detector choice (classic person / ball per request, Split too) | done; 17 tests; live 098ae1a |
+| YOLO26 size chosen by measurement (L) and made the default detector | done; live |
+| SAM 2.1 gap labels on the training windows | running (MacBook) |
+| box2boxcam crops in the training mix | done (1,739 crops) |
+| YOLO26 ball model trained, scored against ball-v2, live if better | open |
+
 ## Download analysed video from Video Lab, with its graphics (spec 1070); LIVE (4 December 2026, 10:21)
 
 | Task | Status |
