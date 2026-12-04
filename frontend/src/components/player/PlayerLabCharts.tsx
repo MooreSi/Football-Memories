@@ -2,7 +2,7 @@ import { Activity, LineChart, Scale } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fixtureParts } from "../../lib/hudlFixture";
 import { aggregateCells, clipHref, compareWindows, LAB_METRICS, SOURCE_LABELS, teammateComparison, type LabRow } from "../../lib/playerLab";
-import { recentSummary, sharedComparison } from "../../lib/playerLabTrends";
+import { lowerIsBetter, recentSummary, sharedComparison, trendGood } from "../../lib/playerLabTrends";
 import { OURS, THEIRS } from "../../lib/teamColours";
 import { Card, Figure, GradientBar, OURS_FILL, Ring, THEIRS_FILL, useSvgId, VersusBars } from "../match/statsUi";
 
@@ -71,9 +71,9 @@ export function LabChart({ rows, metric, name, percent }: { rows: LabRow[]; metr
     <div aria-label="Last five comparison" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <Figure name="Latest match" value={labNumber(summary?.latest ?? null, percent)} note={summary ? `${summary.matches} recorded matches in this selection` : "Not recorded"} />
       <Figure name="Selection average" value={labNumber(summary?.average ?? null, percent)} note={percent ? "Weighted by recorded attempts" : "Per recorded match"} />
-      <Figure name="Best" value={labNumber(summary?.best ?? null, percent)} note="Highest single match" glow="#7c5cff" />
+      <Figure name="Best" value={labNumber(summary?.best ?? null, percent)} note={lowerIsBetter(metric) ? "Fewest in a single match" : "Highest single match"} glow="#7c5cff" />
       <Figure name="Last five vs previous five" value={windows?.change === null || !windows ? "—" : `${windows.change > 0 ? "+" : ""}${labNumber(windows.change)}`} unit={windows && windows.change !== null ? (percent ? " pts" : "%") : ""}
-        glow={windows && (windows.change ?? 0) < 0 ? THEIRS : OURS}
+        glow={windows && !trendGood(metric, windows.change ?? 0) ? THEIRS : OURS}
         note={windows ? `${labNumber(windows.recent, percent)} vs ${labNumber(windows.previous, percent)} · ${SOURCE_LABELS[windows.source]}` : "Needs 10 dated matches, one source"} />
     </div>
   </section>;

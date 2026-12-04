@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { HudlMatch } from "../api/hudl";
 import { EMPTY_BOOK, labRows } from "./playerLab";
 import { LAB_METRICS } from "./playerLab";
-import { labRole, mainSquad, recentSummary, roleMetrics, sharedComparison, teammatesBySharedMatches } from "./playerLabTrends";
+import { bestRow, labRole, lowerIsBetter, mainSquad, recentSummary, roleMetrics, sharedComparison, teammatesBySharedMatches, trendGood } from "./playerLabTrends";
 
 // Owner request 2026-11-27: "fix Performance Over Time, Recent Five Matches, Compare on
 // fair terms". Made-up names.
@@ -73,4 +73,34 @@ it("offers outfield players no keeper metrics, and keepers their own first", () 
   expect(outfield).toContain("goals");
   expect(roleMetrics("keeper").slice(0, 4).map(m => m.key)).toEqual(["saves", "conceded", "faced", "savePercentage"]);
   expect(roleMetrics("keeper")).toHaveLength(LAB_METRICS.length);
+});
+
+// Owner request 2026-12-04: goals conceded is better when lower. The personal best showed a
+// keeper's heaviest defeat and the last-five trend went green when they conceded more.
+const conceding = (goals: number[]) => labRows(goals.map((_, i) => match(`k${i}`, i + 1, "U11", [tag("s", sam, 10)])), sam, null, null,
+  { ...EMPTY_BOOK, records: goals.map((conceded, i) => ({ match: `k${i}`, player: sam, position: "Goalkeeper", minutes: null, counts: { saves: 2, conceded }, note: "" })) });
+
+it("marks goals and fouls conceded as better when lower, and nothing else", () => {
+  expect(LAB_METRICS.filter(m => lowerIsBetter(m.key)).map(m => m.key).sort()).toEqual(["conceded", "foulsConceded"]);
+});
+
+it("takes the fewest goals conceded as the best, a clean sheet included", () => {
+  const rows = conceding([3, 0, 1]);
+  expect(recentSummary(rows, "conceded", false)?.best).toBe(0);
+  expect(bestRow(rows, "conceded")?.match.id).toBe("k1");
+  expect(recentSummary(rows, "saves", false)?.best).toBe(2);
+});
+
+it("still takes the highest positive count as the best for other metrics", () => {
+  const rows = labRows([1, 3, 2].map(d => match(`m${d}`, d, "U11", Array.from({ length: d }, (_, i) => tag(`p${i}`, sam, 10 + i * 20, ["passes"])))), sam, null, null, EMPTY_BOOK);
+  expect(bestRow(rows, "passes")?.match.id).toBe("m3");
+  expect(bestRow(rows, "assists")).toBeNull();
+  expect(bestRow(conceding([0, 0]), "goals")).toBeNull();
+});
+
+it("calls a trend good only when it moves the right way for the metric", () => {
+  expect(trendGood("conceded", 1)).toBe(false);
+  expect(trendGood("conceded", -1)).toBe(true);
+  expect(trendGood("passes", 1)).toBe(true);
+  expect(trendGood("passes", -1)).toBe(false);
 });

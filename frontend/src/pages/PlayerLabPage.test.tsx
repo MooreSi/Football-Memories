@@ -91,3 +91,17 @@ it("shows an outfield player outfield numbers even with one keeper record, and l
   await userEvent.selectOptions(screen.getByLabelText("Role"),"keeper");
   expect(within(screen.getByRole("region",{name:"Player headlines"})).getByText("Saves")).toBeInTheDocument();
 });
+
+// Owner request 2026-12-04: a keeper's best goals-conceded match is the fewest, not their heaviest defeat.
+it("shows a keeper's fewest goals conceded as the best, a clean sheet included", async () => {
+  const lib=[1,2,3].map(d=>({id:`k${d}`,title:`2611${String(d).padStart(2,"0")} U11 v Town`,age_group:"U11",capture_key:`k${d}`,moments:[{id:`s${d}`,category:"Sam Example",time_s:10,duration_s:10}]}));
+  localStorage.setItem("fm.playerLab.v1:admin%40example.test",JSON.stringify({version:1,records:[3,0,1].map((conceded,i)=>({match:`k${i+1}`,player:"Sam Example",position:"Goalkeeper",minutes:null,counts:{saves:2,conceded},note:""})),goals:[],picks:[]}));
+  stubFetch({[`${H}/library`]:lib,"/api/goals":{},"/api/scores":{},"/api/preferences":{primary_player_id:9},"/api/players/9":{id:9,display_name:"Sam Example",position:"Goalkeeper",club_name:"Aston Villa"}});
+  renderWithProviders(<PlayerLabPage account="admin@example.test"/>);
+  await screen.findByRole("region",{name:"Recent five matches"});
+  await userEvent.selectOptions(screen.getByLabelText("Metric"),"conceded");
+  const bests=screen.getByRole("region",{name:"Personal bests and milestones"});
+  expect(within(bests).getByRole("link",{name:"261102 U11 v Town"})).toBeInTheDocument();
+  expect(within(bests).getByText("Fewest recorded goals conceded in this selection")).toBeInTheDocument();
+  expect(within(screen.getByRole("region",{name:"Performance over time"})).getByRole("figure",{name:"Best headline"})).toHaveTextContent("0");
+});

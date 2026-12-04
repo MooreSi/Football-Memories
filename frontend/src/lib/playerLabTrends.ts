@@ -23,7 +23,23 @@ export function recentSummary(rows: LabRow[], metric: string, percent: boolean):
   if (!known.length) return null;
   const values = known.map(r => r.stats[metric].value!);
   const average = percent ? aggregateCells(known.map(r => r.stats[metric]), true)! : values.reduce((s, v) => s + v, 0) / values.length;
-  return { latest: values[0], average, best: Math.max(...values), matches: known.length };
+  return { latest: values[0], average, best: lowerIsBetter(metric) ? Math.min(...values) : Math.max(...values), matches: known.length };
+}
+
+/** Owner request 2026-12-04: goals and fouls conceded are better when lower. */
+const LOWER = new Set(["conceded", "foulsConceded"]);
+export const lowerIsBetter = (metric: string) => LOWER.has(metric);
+
+/** A rise is good unless the metric is better when lower. No change counts as good. */
+export const trendGood = (metric: string, change: number) => lowerIsBetter(metric) ? change <= 0 : change >= 0;
+
+/** The single best recorded match for a count metric: fewest for a lower-is-better metric
+ *  (a recorded zero included), otherwise the highest positive count. Percentages have none. */
+export function bestRow(rows: LabRow[], metric: string): LabRow | null {
+  if (LAB_METRICS.find(m => m.key === metric)?.percent) return null;
+  const known = rows.filter(r => r.stats[metric] && r.stats[metric].value !== null);
+  if (lowerIsBetter(metric)) return [...known].sort((a, b) => a.stats[metric].value! - b.stats[metric].value!)[0] ?? null;
+  return [...known].filter(r => r.stats[metric].value! > 0).sort((a, b) => b.stats[metric].value! - a.stats[metric].value!)[0] ?? null;
 }
 
 const DIRECT = new Set(["action", "confirmed", "likely", "estimated", "manual"]);
