@@ -46,3 +46,15 @@ it("teaches sameCode the merged spellings", () => {
   expect(sameCode("Sammy Exampel", "SAMMY EXAMPLE")).toBe(true);
   expect(sameCode("Sammy Exampel", "Sammy Other")).toBe(false);
 });
+
+// Owner decision 4 December 2026: a tag of the first name alone ("SAMMY", "SAMMY (T)") is the
+// one player with that first name, when exactly one has it and they are never in one match.
+it("merges a first name tagged alone into the one player with that first name", () => {
+  const library = [match("SAMMY EXAMPLE"), match("SAMMY EXAMPLE"), match("SAMMY"), match("SAMMY (T)"), match("OLLIE (T)"), match("OLIVER DEMO"), match("OLIVER DEMO"), match("OLLIE DEMO")];
+  expect(merged(library)).toEqual({ "SAMMY": "SAMMY EXAMPLE", "SAMMY (T)": "SAMMY EXAMPLE", "OLLIE DEMO": "OLIVER DEMO", "OLLIE (T)": "OLIVER DEMO" });
+});
+
+it("leaves a first name alone when two players share it, or it is tagged beside the player", () => {
+  const library = [match("JO SAMPLE"), match("JO OTHER"), match("JO (T)"), match("KIT TESTER", "KIT"), match("KIT TESTER"), match("ANALYST"), match("ANALYST CLIP")];
+  expect(merged(library)).toEqual({});
+});

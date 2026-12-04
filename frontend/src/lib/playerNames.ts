@@ -8,18 +8,30 @@ import { looksLikePlayer } from "./hudlPlayer";
  *  most matches (then the most moments). Two spellings tagged in the same match are two
  *  players and never merge. Returns other spelling -> chosen spelling, both as `plainKey`. */
 export function playerSpellings(library: HudlMatch[]): Map<string, string> {
-  const matches = new Map<string, Set<string>>(), moments = new Map<string, number>();
+  const matches = new Map<string, Set<string>>(), moments = new Map<string, number>(), alone = new Map<string, Set<string>>();
+  // A library holds some 300,000 moments but a few hundred codes: read each code once.
+  const kinds = new Map<string, { code: string; first: boolean; player: boolean }>();
   for (const m of library) for (const t of m.moments ?? []) {
-    const code = plainKey(t.category);
-    if (!looksLikePlayer(code)) continue;
+    let kind = kinds.get(t.category);
+    if (!kind) {
+      const code = plainKey(t.category);
+      kind = { code, first: FIRST_ALONE.test(code), player: looksLikePlayer(code) };
+      kinds.set(t.category, kind);
+    }
+    const { code } = kind;
+    if (kind.first) {
+      if (!alone.has(code)) alone.set(code, new Set());
+      alone.get(code)!.add(m.id);
+    }
+    if (!kind.player) continue;
     if (!matches.has(code)) matches.set(code, new Set());
     matches.get(code)!.add(m.id);
     moments.set(code, (moments.get(code) ?? 0) + 1);
   }
-  const names = [...matches.keys()].sort();
+  const names = [...matches.keys()].sort(), split = names.map(parts);
   const pairs: [number, string, string][] = [];
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
-    const s = likeness(names[i], names[j]);
+    const s = likeness(split[i], split[j]);
     if (s !== null) pairs.push([s, names[i], names[j]]);
   }
   pairs.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
@@ -32,22 +44,32 @@ export function playerSpellings(library: HudlMatch[]): Map<string, string> {
     const joined = [...a, ...b];
     for (const n of joined) group.set(n, joined);
   }
-  const out = new Map<string, string>();
+  const out = new Map<string, string>(), named = new Map<string[], string>();
   for (const members of new Set(group.values())) {
-    if (members.length < 2) continue;
     const best = [...members].sort((a, b) => matches.get(b)!.size - matches.get(a)!.size || moments.get(b)! - moments.get(a)! || a.localeCompare(b))[0];
+    named.set(members, best);
     for (const n of members) if (n !== best) out.set(n, best);
+  }
+  // Owner decision 4 December 2026: a first name tagged alone, maybe with a short bracket
+  // ("SAMMY", "SAMMY (T)"), is the one player whose spellings have that first name; not when
+  // two players share it, nor when it is tagged in a match beside that player.
+  for (const [code, ids] of alone) {
+    const first = parts(code.replace(/\s*\(.*\)$/, ""))[0];
+    const owners = [...named.keys()].filter(members => members.some(n => parts(n)[0] === first));
+    if (owners.length !== 1 || owners[0].some(n => [...ids].some(id => matches.get(n)!.has(id)))) continue;
+    out.set(code, named.get(owners[0])!);
   }
   return out;
 }
+
+const FIRST_ALONE = /^[A-Z'-]+(?: ?\([A-Z0-9 ]{1,3}\))?$/;
 
 // Familiar forms that are not simply the start of the full name (Ben/Benjamin is).
 const FAMILIAR: Record<string, string> = { OLLIE: "OLIVER", ALFIE: "ALFRED", FREDDIE: "FREDERICK", CHARLIE: "CHARLES", ZAK: "ZACHARY", ZACH: "ZACHARY", JAKE: "JACOB", JOE: "JOSEPH", BILLY: "WILLIAM", HARRY: "HENRY" };
 const parts = (code: string) => code.replace(/'/g, "").split(/[\s-]+/).filter(Boolean);
 
 /** How far apart two names are (0 = the same letters), or null when they are not one player. */
-function likeness(a: string, b: string): number | null {
-  const x = parts(a), y = parts(b);
+function likeness(x: string[], y: string[]): number | null {
   if (x.join("") === y.join("")) return 0;
   if (x.length !== y.length) return null;
   let total = 0;
@@ -63,6 +85,7 @@ function wordLikeness(a: string, b: string, first: boolean): number | null {
   if (a === b) return 0;
   if (first && (FAMILIAR[a] === b || FAMILIAR[b] === a)) return 1;
   if (first && Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a))) return 1;
+  if (Math.abs(a.length - b.length) > 2) return null;
   const d = editDistance(a, b);
   return d <= (Math.min(a.length, b.length) <= 4 ? 1 : 2) ? d : null;
 }

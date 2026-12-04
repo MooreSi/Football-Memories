@@ -68,9 +68,18 @@ export function displayCode(code: string): string {
 export function displayLibrary(library: HudlMatch[]): HudlMatch[] {
   const spellings = playerSpellings(library);
   setCodeAliases(spellings);
+  const shown = new Map<string, { name: string; merged: boolean }>(); // each code read once, not once per moment
+  const show = (code: string) => {
+    let seen = shown.get(code);
+    if (!seen) {
+      const merged = spellings.get(plainKey(code));
+      shown.set(code, (seen = { name: displayCode(merged ?? code), merged: merged !== undefined }));
+    }
+    return seen;
+  };
   return library.map((m) => (m.moments ? { ...m, moments: m.moments.map((t) => {
-    const merged = spellings.get(plainKey(t.category));
-    return merged ? { ...t, category: displayCode(merged), spelling: t.category } : { ...t, category: displayCode(t.category) };
+    const { name, merged } = show(t.category);
+    return merged ? { ...t, category: name, spelling: t.category } : { ...t, category: name };
   }) } : m));
 }
 

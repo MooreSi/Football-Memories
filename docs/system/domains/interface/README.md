@@ -134,7 +134,7 @@ U10 v Stoke City reads 12-9.
   close spellings of a player (`lib/playerNames.ts`) into the one tagged in the most matches,
   keeps the tagged code as `moment.spelling`, and registers the spellings with `codes.ts`, so
   `sameCode`/`codeKey` match stored names under any spelling. Two spellings in one match never
-  merge. Anything sent back to the helper by code must use `spelling ?? category` (the helper
+  merge; a first name alone ("NAME (T)") joins the one player with that first name. Anything sent back to the helper by code must use `spelling ?? category` (the helper
   matches the code as tagged); prefer moment ids. Player lists use `playerChoices`.
 
 ## One team across seasons (owner request 2026-11-13)

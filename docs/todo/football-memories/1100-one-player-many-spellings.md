@@ -19,6 +19,11 @@ players, nothing else.
   moments (owner said "moments/matches"; matches is the steadier sign of the usual spelling, and
   decides two real cases where the two disagree).
 
+- First name alone (owner decision, 4 December 2026): a one-word code, maybe with a short
+  bracket ("NAME", "NAME (T)"), joins the one merged player whose spellings have that first
+  name. Left alone when two players share the first name, or when it is tagged in a match beside
+  that player.
+
 ## Where it applies
 
 - `displayLibrary` (every page's Hudl library) renames merged moments and keeps the tagged
@@ -33,9 +38,10 @@ players, nothing else.
 ## Measured on the admin library's 312 cached tag sets
 
 30 players merged from 42 other spellings; no pair blocked by the same-match rule. Two first
-names too different to merge were left apart (likely different children). First-name-only codes
-(one word, or with "(T)") are not names to `looksLikePlayer` and are never merged: open question
-for the owner.
+names too different to merge were left apart (likely different children). Then 28 first-name-only
+codes joined their player (70 spellings in all); two first names shared by several players stay
+as tagged. Codes are read once each (the library has ~300,000 moments, ~400 codes):
+`displayLibrary` went from 324 ms to 40 ms on the real library, below its cost before this spec.
 
 ## Tests
 
