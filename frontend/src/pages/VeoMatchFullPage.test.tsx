@@ -145,27 +145,27 @@ const teamData = {
   ],
 };
 
-it("shows Veo's team-split stats, us v the opponent", async () => {
+// Owner request 4 December 2026: the Team stats tab duplicated Match stats and left; its
+// rows and its goals timeline are read in Match stats.
+it("shows Veo's team-split stats, us v the opponent, in Match stats", async () => {
   routes([{ ...match, team_data: teamData }], ready);
   renderWithProviders(<App />, "/veo/veo-a");
-  const team = await screen.findByRole("region", { name: "Team stats" });
-  expect(within(team).getByRole("columnheader", { name: "Us" })).toBeInTheDocument();
-  expect(within(team).getByRole("columnheader", { name: "Opponent" })).toBeInTheDocument();
-  const attempts = within(team).getByRole("row", { name: /Attempts/ });
-  expect(attempts).toHaveTextContent(/7.*Attempts.*3/);
-  expect(within(team).getByRole("row", { name: /Corners/ })).toHaveTextContent(/1.*Corners.*4/);
-  expect(within(team).getByRole("row", { name: /Throw-ins/ })).toHaveTextContent(/1.*Throw-ins.*0/);
+  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match stats" }));
+  const panel = screen.getByRole("region", { name: "Match stats" });
+  expect(within(panel).getByLabelText("Attempts: Us 7, Opponent 3")).toBeInTheDocument();
+  expect(within(panel).getByLabelText("Corners: Us 1, Opponent 4")).toBeInTheDocument();
+  expect(within(panel).getByLabelText("Throw-ins: Us 1, Opponent 0")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Team stats" })).toBeNull();
 });
 
-it("jumps to a goal or shot from the team timeline", async () => {
+it("jumps to a goal from Match stats", async () => {
   routes([{ ...match, team_data: teamData }], ready);
   renderWithProviders(<App />, "/veo/veo-a");
-  const team = await screen.findByRole("region", { name: "Team stats" });
-  const line = within(team).getByRole("group", { name: "Goals and shots by team" });
-  expect(within(line).getAllByRole("button")).toHaveLength(4);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("tab", { name: "Match stats" }));
   const video = await screen.findByLabelText("Veo match video") as HTMLVideoElement;
   Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
-  await userEvent.setup().click(within(line).getByRole("button", { name: "Opponent GOAL at 31:40" }));
+  await user.click(within(screen.getByRole("region", { name: "Match stats" })).getByRole("button", { name: "Opponent goal at 31:40" }));
   expect(video.currentTime).toBe(1900);
 });
 
@@ -277,13 +277,13 @@ it("filters the highlights panel by Veo events, in step with the rail", async ()
 });
 
 // Owner request 2026-11-15: the account films two clubs; team stats name the club the title names.
-it("names the club the title names in the team stats", async () => {
+it("names the club the title names in the match stats", async () => {
   stubFetch({ [`${H}/veo/library`]: [{ ...match, title: "261108 HT vs Northgate CB", team: "Hill Town", team_data: teamData }],
     [`${H}/veo/account`]: ready, [`${H}/veo/action`]: { accepted: true }, [`${H}/library`]: [], [`${H}/account`]: { configured: false, state: "idle", busy: false },
     "/api/settings/home-teams": { hudl: null, veo: "Riverside Juniors" }, "/api/notes": [] });
   renderWithProviders(<App />, "/veo/veo-a");
-  const team = await screen.findByRole("region", { name: "Team stats" });
-  expect(await within(team).findByRole("columnheader", { name: "Hill Town" })).toBeInTheDocument();
+  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match stats" }));
+  expect(await within(screen.getByRole("region", { name: "Match stats" })).findByLabelText("Attempts: Hill Town 7, Opponent 3")).toBeInTheDocument();
 });
 
 // Owner report 2026-11-17: Next during Play Tagged ended the queue and the match just played on.
@@ -328,4 +328,21 @@ it("plays a clicked highlight and carries on through the highlights after it", a
   });
   await at(301); await at(321);
   expect(bar()).toHaveTextContent(/2 of 2.*31:40/);
+});
+
+// Owner request 4 December 2026: picking a type in the rail loads its highlights and plays
+// them at once, from the first.
+it("plays a highlight type picked in the rail at once", async () => {
+  stub(ready);
+  renderWithProviders(<App />, "/veo/veo-a");
+  const user = userEvent.setup();
+  const rail = await screen.findByRole("navigation", { name: "Highlight types" });
+  const video = await screen.findByLabelText("Veo match video") as HTMLVideoElement;
+  Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
+  await user.click(within(rail).getByRole("button", { name: /GOAL\s*2/ }));
+  const bar = () => screen.getByRole("status", { name: "Tagged playback" });
+  expect(bar()).toHaveTextContent(/1 of 2.*5:00.*GOAL/);
+  expect(video.currentTime).toBe(300);
+  await user.click(within(rail).getByRole("button", { name: /GOAL\s*2/ }));
+  expect(screen.queryByRole("status", { name: "Tagged playback" })).toBeNull();
 });

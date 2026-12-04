@@ -1,3 +1,20 @@
+## Clock from the kick-off, rail picks play, no Team stats tab: in main (spec 1090, 4 December 2026)
+
+Owner, on the 261129 U11 v Sheffield Wednesday page: remove Team stats (duplicated in Match
+stats); "Moments" with no count; a rail pick should load its moments and play at once; the
+graphics' clock should match the video's own clock, from the kick-off tags, Veo too. Account in
+[spec 1090](todo/football-memories/1090-match-clock-and-rail-play.md).
+- Tabs: Moments, Match stats, Goals & Keepers, Player stats. `TeamStatsTable` deleted (no other
+  user). Team stats page tests moved to Match stats with the requirement.
+- Rail (Hudl players/codes, Veo types and team events) plays the picked moments from the first.
+- `hudlPeriods`: first kick-off, then first kick-off after each END HALF; end 5 s into END HALF.
+  `veoPeriods`: Veo's half starts snapped to its KICK OFF events. "Q1".."Q4", "1H"/"2H", HT, FT;
+  the export uses the same periods. Measurements in the interface domain README.
+- Real check: the app's TS over the admin library's 312 cached tag sets (copied read-only,
+  deleted after): Sheffield Wednesday reads Q1 0:34 at 65.5 s where Hudl's own clock read 00:33
+  at 1:05. NOT checked in the browser before release (a match page starts a stream).
+- Checks: frontend 1,801 passed, typecheck, build.
+
 ## Ball stays with its player, Advanced tab, YOLO26-L detector: LIVE; new ball model TRAINING (spec 1080, 4 December 2026)
 
 Owner, after the ball tracking research: "do 1, 2, and 3 and also make these detections options a

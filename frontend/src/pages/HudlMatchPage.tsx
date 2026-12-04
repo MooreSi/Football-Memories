@@ -2,7 +2,7 @@ import { Overlay } from '../components/ui/Overlay';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Activity, Clapperboard, Download, Film, FolderArchive, ListVideo, Play, Route, Share2, SkipBack, SkipForward, Square, StickyNote } from 'lucide-react';
+import { Clapperboard, Download, Film, FolderArchive, ListVideo, Play, Route, Share2, SkipBack, SkipForward, Square, StickyNote } from 'lucide-react';
 import { type HudlMatch, type HudlMoment, hudlAgeGroups, hudlBlocked, hudlRequest, useHudlLibrary, useHudlStatus } from '../api/hudl';
 import { MatchStatsPanel } from '../components/match/MatchStatsPanel';
 import { earlier, hudlStatEvents } from '../lib/matchStats';
@@ -18,9 +18,8 @@ import { markHudlMomentWatched } from '../lib/hudlWatched';
 import { HeadToHeadRecord, hudlHeadToHead } from '../components/match/MatchInsights';
 import { matchScore, useScoreCorrections } from '../lib/matchScore';
 import { matchGoals, useGoalEntries } from '../lib/goals';
-import { broadcastCallAt, broadcastGraphic, hudlBroadcastTags, matchClock, scoreAt } from '../lib/broadcast';
+import { broadcastCallAt, broadcastGraphic, hudlBroadcastTags, hudlPeriods, matchClock, scoreAt } from '../lib/broadcast';
 import { BroadcastOverlay, useMatchGraphics } from '../components/match/BroadcastOverlay';
-import { TeamStatsTable } from '../components/match/TeamStatsTable';
 import { GoalsPanel } from '../components/match/GoalsPanel';
 import { QuickReels } from '../components/match/QuickReels';
 import { hudlTeamStats } from '../lib/hudlTeamStats';
@@ -76,7 +75,6 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const [picked, setPicked] = useState<string[]>(initialCode ? [initialCode] : []);
   const code = picked.length === 1 ? picked[0] : '';
   const setCode = (c: string) => setPicked(c ? [c] : []);
-  const toggle = (c: string) => setPicked(p => p.some(x => sameCode(x, c)) ? p.filter(x => !sameCode(x, c)) : [...p, c]);
   const [selected, setSelected] = useState<string[]>([]);
   // Spec 230: "Continue watching" links carry ?t= (seconds) to resume where the owner stopped.
   const [seek, setSeek] = useState<{ time: number; nonce: number } | undefined>(initialTime && !initialMoment ? { time: initialTime, nonce: 1 } : undefined);
@@ -114,6 +112,8 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
 
   const moments = match?.moments || [];
   const strapTags = useMemo(() => hudlBroadcastTags(moments, club), [moments, club]);
+  // Owner request 4 December 2026: the graphics' clock runs from each period's kick-off tag.
+  const periods = useMemo(() => hudlPeriods(moments), [moments]);
   useEffect(() => {
     const target = moments.find(m => m.id === initialMoment);
     if (target && !linked.current) {
@@ -167,6 +167,20 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   // Owner request 2026-12-03: a clicked moment plays at once and carries on through the
   // moments after it (the ticked ones if it is ticked, else those shown).
   const player = useRef<HTMLDivElement>(null);
+  // Owner request 4 December 2026: a code or player picked in the rail plays its moments at
+  // once, from the first (with several picked, all of theirs); unpicking the last one stops.
+  const pick = (c: string) => {
+    const next = picked.some(x => sameCode(x, c)) ? picked.filter(x => !sameCode(x, c)) : [...picked, c];
+    setPicked(next);
+    setSelected([]);
+    if (!streamUrl) return;
+    const list = taggedPlaylist(moments.filter(m => next.some(x => sameCode(m.category, x))));
+    if (!list.length) { setQueue(undefined); return; }
+    setQueue({ list, index: 0 });
+    setFocus(list[0]);
+    setSeek({ time: list[0].time_s, nonce: Date.now() });
+    showPlayer(player.current);
+  };
   const start = (m: HudlMoment) => {
     setQueue({ list: playFrom(m, moments.filter(x => selected.includes(x.id)), filtered), index: 0 });
     setFocus(m);
@@ -228,7 +242,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const teamRows = hudlTeamStats(moments, club);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from the goals.
   const goals = matchGoals(match, club, goalEntries.data?.[id]).goals;
-  const call = broadcastCallAt({ hudl: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now);
+  const call = broadcastCallAt({ hudl: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
     final={matchScore(match, club, corrections.data)} clock={clock} call={call} graphics={graphics} />;
   const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;
@@ -255,7 +269,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         <button className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : 'text-fg-muted hover:bg-white/5'}`} aria-pressed={!picked.length} onClick={() => { setCode(''); setSelected([]); }}>ALL MOMENTS <span>{moments.length}</span></button>
         {([['Players', grouped.players], ['Moments', grouped.moments]] as const).filter(([, list]) => list.length).map(([heading, list]) => <div key={heading} role="group" aria-label={heading}>
           <p className="border-t border-line px-4 pt-3 pb-1 text-[10px] font-semibold tracking-[0.18em] text-fg-subtle uppercase">{heading}</p>
-          {list.map(c => <button key={c} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs ${picked.some(x => sameCode(x, c)) ? ACTIVE_ROW : 'text-fg-muted hover:bg-white/5'}`} aria-pressed={picked.some(x => sameCode(x, c))} onClick={() => { toggle(c); setSelected([]); }}><span className="truncate">{c}</span><span>{moments.filter(m => m.category === c).length}</span></button>)}
+          {list.map(c => <button key={c} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs ${picked.some(x => sameCode(x, c)) ? ACTIVE_ROW : 'text-fg-muted hover:bg-white/5'}`} aria-pressed={picked.some(x => sameCode(x, c))} onClick={() => pick(c)}><span className="truncate">{c}</span><span>{moments.filter(m => m.category === c).length}</span></button>)}
         </div>)}
       </div>
     </aside>
@@ -270,7 +284,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
         onGoTo={time => { setQueue(undefined); setSeek({ time, nonce: Date.now() }); }} onEditing={setDrawing}
         overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
-        download={<GraphicsDownload matchId={id} title={match.title} input={() => ({ duration: match.duration_s ?? 0, ours, theirs, goals, tags: { hudl: strapTags }, notes: notes.data })} />}
+        download={<GraphicsDownload matchId={id} title={match.title} input={() => ({ duration: match.duration_s ?? 0, ours, theirs, goals, tags: { hudl: strapTags }, halves: periods, notes: notes.data })} />}
         controls={filtered.length > 0 && <span className="flex items-center gap-1">
           <Button variant="ghost" aria-label="Previous tagged moment (B)" title="Previous tagged moment (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
           <Button aria-label="Next tagged moment (N)" title="Next tagged moment (N, or the media next key)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
@@ -293,8 +307,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
       {own && status.data?.download_url && <div className="panel flex flex-wrap items-center gap-4 p-4"><a className="font-semibold text-accent underline" href={status.data.download_url}>{downloadLabel(status.data.filename,status.data.download_kind)}</a>{status.data.download_kind!=='moments' && !status.data.filename?.startsWith('hudl-moments-') && !status.data.filename?.endsWith('.zip') && <Link to="/import" className="text-sm text-fg-muted underline">{match.tag_status === 'unsynced' ? 'Import offline match' : 'Import offline match and tags'}</Link>}<Button onClick={() => action.mutate({ action: 'stream', match_id: id })} disabled={busy}>Resume stream</Button></div>}
       {embedded ? momentsPanel : <MatchSections match={match} club={club} rows={teamRows} flow={momentum(moments, club, match.duration_s)}
         ours={ours} theirs={theirs} now={now} onSeek={seekTo}
-        moments={<><QuickReels match={match} club={club} />{momentsPanel}</>} momentsCount={moments.length}
-        stats={teamRows.length ? <HudlTeamStats moments={moments} club={club} /> : null}
+        moments={<><QuickReels match={match} club={club} />{momentsPanel}</>}
         matchStats={teamRows.length ? <MatchStatsPanel rows={teamRows} events={hudlStatEvents(moments, club)} duration={match.duration_s ?? 0}
           ours={ours} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl" /> : null}
         goals={<GoalsPanel match={match} club={club} onSeek={seekTo} />}
@@ -312,15 +325,4 @@ function earlierRows(library: HudlMatch[] | undefined, match: HudlMatch, club: s
   const pool = (library ?? []).filter(m => m.id !== match.id && (team === null || inCohort(m, team)));
   const rows = pool.map(m => ({ title: m.title, rows: hudlTeamStats(m.moments ?? [], club) })).filter(m => m.rows.length);
   return earlier(rows, match.title, m => m.title).map(m => m.rows);
-}
-
-/** Owner request 2026-11-15: team stats on a Hudl match, from the tags that name a side. */
-function HudlTeamStats({ moments, club }: { moments: HudlMoment[]; club: string | null }) {
-  const rows = hudlTeamStats(moments, club);
-  if (!rows.length) return null;
-  return <section aria-label="Team stats" className="panel space-y-5 p-5">
-    <h2 className="flex items-center gap-2 text-xl font-semibold"><Activity size={18} className="text-accent" aria-hidden /> Team stats</h2>
-    <TeamStatsTable rows={rows} ours={club || 'Us'} />
-    <p className="text-xs text-fg-subtle">Counted from Hudl's tags that name a side; possession from the possession tags' lengths.</p>
-  </section>;
 }

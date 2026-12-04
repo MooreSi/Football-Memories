@@ -137,3 +137,26 @@ it('keeps to the chosen player when a clicked moment carries on',async()=>{
  await user.click(within(list).getByRole('button',{name:/0:10/}));
  expect(screen.getByRole('status',{name:'Tagged playback'})).toHaveTextContent('Playing tagged moment 1 of 2');
 });
+
+// Owner request 4 December 2026: picking a code or player in the rail loads its tagged
+// moments and plays them at once, from the first.
+it('plays a code picked in the rail at once, and the codes picked with it',async()=>{
+ open();const user=userEvent.setup();
+ const rail=await screen.findByRole('group',{name:'Moments'});
+ const video=document.querySelector('video')!;
+ const play=vi.spyOn(video,'play').mockResolvedValue(undefined);
+ Object.defineProperty(video,'readyState',{configurable:true,value:4});
+ const bar=()=>screen.getByRole('status',{name:'Tagged playback'});
+ await user.click(within(rail).getByRole('button',{name:/^Goal/}));
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 1');
+ expect(bar()).toHaveTextContent('0:20');
+ expect(play).toHaveBeenCalled();
+ expect(video.currentTime).toBe(20);
+ await user.click(within(screen.getByRole('group',{name:'Players'})).getByRole('button',{name:/^Sam Example/}));
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 3');
+ expect(video.currentTime).toBe(10);
+ await user.click(within(rail).getByRole('button',{name:/^Goal/}));
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 2');
+ await user.click(within(screen.getByRole('group',{name:'Players'})).getByRole('button',{name:/^Sam Example/}));
+ expect(screen.queryByRole('status',{name:'Tagged playback'})).toBeNull();
+});

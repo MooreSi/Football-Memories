@@ -39,7 +39,8 @@ it('shows and makes a reel of several chosen moment types at once', async () => 
  sessionStorage.clear();
 });
 
-// Owner request 2026-11-15: team stats on a Hudl match, as on a Veo match.
+// Owner request 2026-11-15: team stats on a Hudl match, as on a Veo match. Since 4 December
+// 2026 (owner: the Team stats tab duplicated Match stats) they are read in Match stats.
 it('shows the team stats from the tags that name a side', async () => {
  stubFetch({'http://127.0.0.1:8766/library':[{id:'synthetic-a',title:'261108 Riverside v Rovers',age_group:'U10',moments:[
   {id:'m1',category:'RIVERSIDE CORNER',time_s:10,duration_s:1},{id:'m2',category:'RIVERSIDE CORNER',time_s:20,duration_s:1},
@@ -48,10 +49,11 @@ it('shows the team stats from the tags that name a side', async () => {
   'http://127.0.0.1:8766/account':{configured:true,state:'idle',busy:false},'http://127.0.0.1:8766/account/action':{accepted:true},
   '/api/settings/home-teams':{hudl:'Riverside',veo:null},'/api/notes':[]});
  renderWithProviders(<App/>,'/hudl/synthetic-a');
- const team=await screen.findByRole('region',{name:'Team stats'});
- expect(within(team).getByRole('columnheader',{name:'Riverside'})).toBeInTheDocument();
- expect(within(team).getByRole('row',{name:/Corners/})).toHaveTextContent(/2.*Corners.*1/);
- expect(within(team).getByRole('row',{name:/Goals/})).toHaveTextContent(/1.*Goals.*1/);
+ await userEvent.setup().click(await screen.findByRole('tab',{name:'Match stats'}));
+ const panel=screen.getByRole('region',{name:'Match stats'});
+ expect(within(panel).getByLabelText('Corners: Riverside 2, Rovers 1')).toBeInTheDocument();
+ expect(within(panel).getByLabelText('Goals: Riverside 1, Rovers 1')).toBeInTheDocument();
+ expect(screen.queryByRole('region',{name:'Team stats'})).toBeNull();
 });
 
 // Owner request 2026-11-26: Match stats beside Team stats on a Hudl match too.

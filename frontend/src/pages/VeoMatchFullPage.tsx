@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Activity, Clapperboard, Download, ListVideo, Play, SkipBack, SkipForward, Sparkles, Square } from "lucide-react";
-import { type VeoHighlight, type VeoMatch, useVeoLibrary, useVeoStatus, veoExpiry, veoRequest } from "../api/veo";
+import { Clapperboard, Download, ListVideo, Play, SkipBack, SkipForward, Sparkles, Square } from "lucide-react";
+import { type VeoHighlight, useVeoLibrary, useVeoStatus, veoExpiry, veoRequest } from "../api/veo";
 import { Button } from "../components/ui/Button";
 import { MatchDrawing } from "../components/match/MatchDrawing";
 import { GraphicsDownload } from "../components/match/GraphicsDownload";
@@ -14,7 +14,6 @@ import { DownloadChoice } from "./HudlMatchPage";
 import { useVeoClubOf } from "../lib/useVeoClub";
 import { teamSplit, veoMomentum } from "../lib/veoTeamSplit";
 import { HeadToHeadRecord } from "../components/match/MatchInsights";
-import { TeamStatsTable } from "../components/match/TeamStatsTable";
 import { GoalsPanel } from "../components/match/GoalsPanel";
 import { QuickReels } from "../components/match/QuickReels";
 import { MatchSections } from "../components/match/MatchSections";
@@ -26,7 +25,7 @@ import { fixtureHome, fixtureParts } from "../lib/hudlFixture";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useNotes, useSaveNote } from "../lib/viewerState";
 import { matchGoals, useGoalEntries } from "../lib/goals";
-import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoBroadcastTags } from "../lib/broadcast";
+import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 
 const HALF = ["1st half", "2nd half", "Extra time 1", "Extra time 2"];
@@ -52,40 +51,6 @@ function VeoPlayer({ url, seek, onTime, poster }: { url: string; seek?: { time: 
       onError={() => setFailed(true)} onLoadedMetadata={() => setFailed(false)} />
     {failed && <p role="alert" className="text-sm text-danger">The video stopped loading. Select Watch match to start it again.</p>}
   </div>;
-}
-
-/** Decision 009 (owner, 2026-11-14): Veo's own stats and events with the team each
- *  belongs to, read at Refresh. Shown only when Veo gave them for this match. */
-function VeoTeamStats({ match, onSeek }: { match: VeoMatch; onSeek: (t: number) => void }) {
-  const ownName = useVeoClubOf()(match) || "Us";
-  const rows = teamSplit(match.team_data);
-  if (!rows.length) return null;
-  const key = (match.team_data?.events ?? []).filter(e => e.side && (e.type === "GOAL" || e.type === "SHOT"));
-  const end = Math.max(match.duration_s ?? 0, ...key.map(e => e.time_s + 1), 1);
-  const side = (s: "own" | "opponent") => (s === "own" ? ownName : "Opponent");
-  return <section aria-label="Team stats" className="panel space-y-5 p-5">
-    <h2 className="flex items-center gap-2 text-xl font-semibold"><Activity size={18} className="text-accent" aria-hidden /> Team stats</h2>
-    <TeamStatsTable rows={rows} ours={ownName} />
-    {key.length > 0 && <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-fg-muted"><span>Goals and shots through the match</span>
-        <span className="text-xs"><span className="text-ok">●</span> Goal · <span className="text-accent">●</span> Shot</span></div>
-      <div role="group" aria-label="Goals and shots by team" className="space-y-1">
-        {(["own", "opponent"] as const).map(s => <div key={s} className="flex items-center gap-3">
-          <span className="w-24 shrink-0 truncate text-xs text-fg-subtle">{side(s)}</span>
-          <div className="relative h-6 flex-1 rounded-sm bg-white/5">
-            {key.filter(e => e.side === s).map(e => {
-              const label = `${side(s)} ${e.type} at ${formatClock(e.time_s)}`;
-              return <button key={`${e.type}-${e.time_s}`} type="button" aria-label={label} title={label} onClick={() => onSeek(e.time_s)}
-                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-bg hover:scale-125 ${e.type === "GOAL" ? "h-4 w-4 bg-ok" : "h-3 w-3 bg-accent"}`}
-                style={{ left: `${(e.time_s / end) * 100}%` }} />;
-            })}
-          </div>
-        </div>)}
-      </div>
-      <div className="flex justify-between pl-[6.75rem] text-[11px] text-fg-subtle"><span>0:00</span><span>{formatClock(end)}</span></div>
-    </div>}
-    <p className="text-xs text-fg-subtle">From Veo's own event detection, which marks the team. Click a dot to watch from there.</p>
-  </section>;
 }
 
 /** Owner request 2026-11-13: one Veo match laid out like a Hudl match page. */
@@ -123,6 +88,8 @@ export function VeoMatchFull({ id }: { id: string }) {
   });
   const match = library.data?.find(m => m.id === id);
   const strapTags = useMemo(() => (match ? veoBroadcastTags(match) : undefined), [match]);
+  // Owner request 4 December 2026: the graphics' clock runs from Veo's kick-off in each half.
+  const periods = useMemo(() => veoPeriods(match?.halves, match?.team_data?.events), [match]);
   const own = status.data?.match_id === id;
   const busy = Boolean(status.data?.busy) || action.isPending;
   const stream = own && !status.data?.busy ? status.data?.stream_url ?? undefined : undefined;
@@ -159,6 +126,19 @@ export function VeoMatchFull({ id }: { id: string }) {
     setQueue({ list: playFrom(h, everything.filter(x => selected.includes(x.id)), shown), index: 0 });
     setFocus(h);
     setSeek({ time: h.time_s, nonce: Date.now() });
+    showPlayer(player.current);
+  };
+  // Owner request 4 December 2026: a type picked in the rail plays its highlights at once,
+  // from the first (with several picked, all of theirs); unpicking the last one stops.
+  const pick = (t: string) => {
+    const next = picked.includes(t) ? picked.filter(x => x !== t) : [...picked, t];
+    setPicked(next);
+    if (!stream) return;
+    const list = taggedPlaylist(everything.filter(h => next.includes(h.category)));
+    if (!list.length) { setQueue(undefined); return; }
+    setQueue({ list, index: 0 });
+    setFocus(list[0]);
+    setSeek({ time: list[0].time_s, nonce: Date.now() });
     showPlayer(player.current);
   };
   const playTagged = () => {
@@ -228,7 +208,7 @@ export function VeoMatchFull({ id }: { id: string }) {
   const teamRows = teamSplit(match.team_data);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
   const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
-  const call = broadcastCallAt({ veo: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now, match.halves);
+  const call = broadcastCallAt({ veo: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
   // Owner report 4 December 2026: with no Veo team set, the title's home side ("NL"), not "Us".
   const ours = team || fixtureHome(match.title, null) || "Us", theirs = opponent ?? "Opponent";
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
@@ -275,9 +255,9 @@ export function VeoMatchFull({ id }: { id: string }) {
         <h2 className="text-sm font-semibold">{label ?? match.title}</h2><p className="text-xs text-fg-subtle">{[age || null, `${highlights.length} highlights`].filter(Boolean).join(" · ")}</p></div>
       <nav aria-label="Highlight types" className="min-h-0 flex-1 overflow-y-auto">
         <button type="button" className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={!picked.length} onClick={() => setPicked([])}>ALL HIGHLIGHTS <span>{highlights.length}</span></button>
-        {types.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => toggle(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
+        {types.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
         {teamTypes.length > 0 && <h3 className="border-t border-line px-4 pt-4 pb-2 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Team events</h3>}
-        {teamTypes.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => toggle(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
+        {teamTypes.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
       </nav>
     </aside>
     <div className="analysis-stage min-w-0 space-y-5">
@@ -296,7 +276,7 @@ export function VeoMatchFull({ id }: { id: string }) {
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => setSeek({ time, nonce: Date.now() })} onEditing={setDrawing}
             overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
-            download={<GraphicsDownload matchId={id} title={match.title} input={() => ({ duration: match.duration_s ?? 0, ours, theirs, goals, tags: { veo: strapTags }, halves: match.halves, notes: notes.data })} />}
+            download={<GraphicsDownload matchId={id} title={match.title} input={() => ({ duration: match.duration_s ?? 0, ours, theirs, goals, tags: { veo: strapTags }, halves: periods, notes: notes.data })} />}
             controls={shown.length > 0 && <span className="flex items-center gap-1">
               <Button variant="ghost" aria-label="Previous highlight (B)" title="Previous highlight (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
               <Button aria-label="Next highlight (N)" title="Next highlight (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
@@ -318,8 +298,7 @@ export function VeoMatchFull({ id }: { id: string }) {
       {(action.isError || (own && status.data?.state === "error")) && <p role="alert" className="text-sm text-danger">{action.error?.message || status.data?.message}</p>}
       <MatchSections match={match} club={null} rows={teamRows} flow={veoMomentum(match.team_data?.events ?? [], match.halves, match.duration_s)}
         ours={team || "Us"} theirs="Opponent" now={now} onSeek={seekTo}
-        moments={everything.length > 0 ? <><QuickReels match={match} club={null} />{momentsPanel}</> : null} momentsCount={everything.length}
-        stats={teamRows.length ? <VeoTeamStats match={match} onSeek={seekTo} /> : null}
+        moments={everything.length > 0 ? <><QuickReels match={match} club={null} />{momentsPanel}</> : null}
         matchStats={teamRows.length ? <MatchStatsPanel rows={teamRows} events={veoStatEvents(match.team_data?.events ?? [])} halves={match.halves}
           duration={match.duration_s ?? 0} ours={team || "Us"} theirs="Opponent" onSeek={seekTo} source="Veo"
           previous={earlier((library.data ?? []).filter(m => m.id !== id && clubOf(m) === team && teamSplit(m.team_data).length), match.title, m => m.title)

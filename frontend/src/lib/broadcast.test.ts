@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HudlMoment } from "../api/hudl";
 import { matchGoals } from "./goals";
-import { broadcastCallAt, broadcastSvg, hudlBroadcastTags, matchClock, scoreAt, veoBroadcastTags } from "./broadcast";
+import { broadcastCallAt, broadcastSvg, hudlBroadcastTags, hudlPeriods, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "./broadcast";
 
 // Owner request 3 December 2026: broadcast graphics on a Hudl or Veo match. A strap with the
 // moment at the playhead (toggled) and a score bug with the score at that point (always).
@@ -146,5 +146,62 @@ describe("broadcastSvg (the graphics in a screenshot)", () => {
     const svg = broadcastSvg(graphic);
     expect(svg).toContain(">CHANCE<");
     expect(svg.match(/DERBY &amp; DISTRICT/g)).toHaveLength(1);
+  });
+});
+
+// Owner request 4 December 2026: the graphics' clock runs with the clock burned into the video,
+// from each period's kick-off. Times from the owner's 261129 U11 v Sheffield Wednesday tags
+// (Hudl showed "1ST QUARTER 00:33" at video 1:05; its first kick-off tag is at 31.2 s).
+describe("hudlPeriods", () => {
+  const tag = (category: string, time_s: number, duration_s: number) => ({ id: `${category}-${time_s}`, category, time_s, duration_s });
+  const quarters = [
+    tag("PERIOD START", 1.8, 4), tag("ASTON VILLA KICK OFF", 31.2, 16), tag("ASTON VILLA GOAL", 400, 20),
+    tag("OPPOSITION KICK OFF", 425, 16), tag("END HALF", 1247.5, 10),
+    tag("PERIOD START", 1257.3, 4), tag("OPPOSITION KICK OFF", 1263.2, 16), tag("END HALF", 2464.3, 10),
+    tag("PERIOD START", 2479.9, 4), tag("ASTON VILLA KICK OFF", 2509.5, 16), tag("END HALF", 3715.1, 10),
+    tag("PERIOD START", 3723.2, 4), tag("OPPOSITION KICK OFF", 3726.3, 16), tag("END HALF", 4959.2, 9.5),
+  ];
+
+  it("starts each period at its first kick-off and ends it at the whistle in END HALF", () => {
+    expect(hudlPeriods(quarters)).toEqual([[31.2, 1252.5], [1263.2, 2469.3], [2509.5, 3720.1], [3726.3, 4964.2]]);
+  });
+
+  it("does not take a kick-off after a goal for a new period", () => {
+    expect(hudlPeriods(quarters).map(p => p[0])).not.toContain(425);
+  });
+
+  it("runs one period from the first kick-off when no END HALF is tagged", () => {
+    expect(hudlPeriods([tag("KICK OFF", 12, 16), tag("RED KICK OFF", 300, 16)])).toEqual([[12, Number.POSITIVE_INFINITY]]);
+  });
+
+  it("has no periods without a kick-off tag", () => {
+    expect(hudlPeriods([tag("END HALF", 1200, 10), tag("SAM EXAMPLE", 30, 5)])).toEqual([]);
+  });
+
+  it("reads like the clock in the video", () => {
+    const p = hudlPeriods(quarters);
+    expect(matchClock(65.5, p)).toBe("Q1 0:34");
+    expect(matchClock(10, p)).toBe("Pre-match");
+    expect(matchClock(1255, p)).toBe("Break");
+    expect(matchClock(2490, p)).toBe("HT");
+    expect(matchClock(2509.5 + 61, p)).toBe("Q3 1:01");
+    expect(matchClock(4966, p)).toBe("FT");
+  });
+
+  it("shows only the clock for a single period", () => {
+    expect(matchClock(72, [[12, Number.POSITIVE_INFINITY]])).toBe("1:00");
+  });
+});
+
+describe("veoPeriods", () => {
+  const ko = (time_s: number, period: number) => ({ type: "KICK OFF", time_s, period });
+
+  it("starts each half at Veo's kick-off event beside it", () => {
+    expect(veoPeriods([[600, 2156], [2314, 3831]], [ko(600.6, 1), ko(713.9, 1), ko(2314.8, 2)])).toEqual([[600.6, 2156], [2314.8, 3831]]);
+  });
+
+  it("keeps Veo's half start when no kick-off is beside it", () => {
+    expect(veoPeriods([[51, 1476]], [ko(566.4, 1)])).toEqual([[51, 1476]]);
+    expect(veoPeriods([[51, 1476]], [])).toEqual([[51, 1476]]);
   });
 });

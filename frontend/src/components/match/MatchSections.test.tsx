@@ -9,10 +9,10 @@ it("places Player stats after Goals & Keepers, with no score in the title and no
   const user = userEvent.setup();
   renderWithProviders(<MatchSections match={{ id: "a", moments: [{ id: "p", category: "Sam Example", time_s: 10, duration_s: 10 }] }}
     club="Aston Villa" rows={[]} flow={{ minutes: [], halves: [] }} ours="Us" theirs="Them" now={0} onSeek={vi.fn()}
-    moments={<p>Moments</p>} momentsCount={1} stats={null} goals={<p>Goals</p>} />);
+    moments={<p>Moments</p>} goals={<p>Goals</p>} />);
   const tabs = screen.getByRole("tablist", { name: "Match sections" });
   expect(within(tabs).getAllByRole("tab").map(t => t.textContent)).toEqual([
-    "Moments · 1", "Goals & Keepers", "Player stats",
+    "Moments", "Goals & Keepers", "Player stats",
   ]);
   await user.click(screen.getByRole("tab", { name: "Goals & Keepers" }));
   await user.keyboard("{ArrowRight}");
@@ -20,13 +20,15 @@ it("places Player stats after Goals & Keepers, with no score in the title and no
   expect(screen.getByRole("region", { name: "Player stats" })).toBeInTheDocument();
 });
 
-it("puts Match stats right after Team stats", () => {
+// Owner request 4 December 2026: no Team stats tab (Match stats has its numbers) and no
+// count on the Moments tab.
+it("puts Match stats right after Moments, with no Team stats tab and no count", () => {
   stubFetch({ "/api/goals": {} });
   renderWithProviders(<MatchSections match={{ id: "a", moments: [] }}
     club="Aston Villa" rows={[]} flow={{ minutes: [], halves: [] }} ours="Us" theirs="Them" now={0} onSeek={vi.fn()}
-    moments={null} momentsCount={0} stats={<p>Team</p>} matchStats={<p>Match</p>} goals={<p>Goals</p>} />);
+    moments={<p>Moments</p>} matchStats={<p>Match</p>} goals={<p>Goals</p>} />);
   const tabs = within(screen.getByRole("tablist", { name: "Match sections" })).getAllByRole("tab").map(t => t.textContent);
-  expect(tabs.slice(0, 2)).toEqual(["Team stats", "Match stats"]);
+  expect(tabs).toEqual(["Moments", "Match stats", "Goals & Keepers", "Player stats"]);
 });
 
 // Owner request 2026-11-27: Insights left the tabs; the record against this opponent
@@ -35,7 +37,7 @@ it("shows the head-to-head record in the Match stats tab", () => {
   stubFetch({ "/api/goals": {} });
   renderWithProviders(<MatchSections match={{ id: "a", moments: [] }}
     club="Aston Villa" rows={[]} flow={{ minutes: [], halves: [] }} ours="Us" theirs="Them" now={0} onSeek={vi.fn()}
-    moments={null} momentsCount={0} stats={null} matchStats={null} goals={<p>Goals</p>} record={<section aria-label="Head to head">H2H</section>} />);
+    moments={null} matchStats={null} goals={<p>Goals</p>} record={<section aria-label="Head to head">H2H</section>} />);
   const tab = screen.getByRole("tab", { name: "Match stats" });
   expect(document.getElementById(tab.getAttribute("aria-controls")!)).toContainElement(screen.getByRole("region", { name: "Head to head" }));
 });

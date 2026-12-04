@@ -75,15 +75,60 @@ export function broadcastCallAt(tags: { hudl?: HudlTag[]; veo?: VeoTags }, t: nu
   return tags.hudl ? hudlCallAt(tags.hudl, t) : veoCallAt(tags.veo, t);
 }
 
-/** The clock on the score bug: time into the half when the halves are known (Veo gives them),
- *  else the video's own time. */
+/* Owner request 4 December 2026: the clock on the score bug runs with the clock burned into the
+ * video, from each period's kick-off. On the owner's 261129 U11 v Sheffield Wednesday the video's
+ * own clock read "1ST QUARTER 00:33" at 1:05, and the first kick-off tag starts at 31.2 s: the
+ * kick-off tag's own time, not the ball coming in 2 s later (possession tags start then on 225
+ * of 537 periods). Play stops 5 s into an END HALF clip: the last possession ends there on 201
+ * of 568 (the next most common, 3 and 4 s, on 47 and 30). Measured on the admin library's
+ * cached tags, 312 matches, 4 December 2026. */
+const KICK_OFF = /\bKICK ?OFF$/i;
+const END_HALF = /^END (OF )?(HALF|PERIOD|QUARTER)$/i;
+const WHISTLE_S = 5;
+/** Kick-off this long after a period ended still opens the next period (a long break). */
+const BREAK_MAX_S = 900;
+
+/** A Hudl match's periods, [kick-off, final whistle], from its kick-off and END HALF tags: the
+ *  first kick-off, then the first kick-off after each END HALF. A period with no END HALF after
+ *  it runs on to the end. No kick-off tags, no periods (the clock is then the video's time). */
+export function hudlPeriods(moments: Pick<HudlMoment, "category" | "time_s" | "duration_s">[]): number[][] {
+  const kicks = moments.filter(m => KICK_OFF.test(m.category.trim())).map(m => m.time_s).sort((a, b) => a - b);
+  if (!kicks.length) return [];
+  const ends = moments.filter(m => END_HALF.test(m.category.trim())).map(m => m.time_s + Math.min(WHISTLE_S, m.duration_s)).sort((a, b) => a - b);
+  const periods: number[][] = [];
+  let from: number | undefined = kicks[0];
+  while (from !== undefined) {
+    const start: number = from;
+    const end = ends.find(e => e > start);
+    if (end === undefined) { periods.push([start, Number.POSITIVE_INFINITY]); break; }
+    periods.push([start, end]);
+    from = kicks.find(k => k >= end && k - end <= BREAK_MAX_S);
+  }
+  return periods;
+}
+
+/** Veo's halves, each started at Veo's own kick-off event beside its start (Veo's timeframes
+ *  are whole seconds; its kick-off events sit up to a second later). */
+export function veoPeriods(halves: number[][] | null | undefined, events: { type: string; time_s: number }[] | null | undefined): number[][] {
+  const kicks = (events ?? []).filter(e => e.type.toUpperCase() === "KICK OFF").map(e => e.time_s);
+  return (halves ?? []).map(([from, to]) => {
+    const kick = kicks.filter(k => k >= from - 5 && k <= from + 15).sort((a, b) => a - b)[0];
+    return [kick ?? from, to];
+  });
+}
+
+/** The clock on the score bug: time since the period's kick-off when the periods are known
+ *  ("1H" and "2H" for halves, "Q1" to "Q4" for quarters, only the clock for one period), else
+ *  the video's own time. Between periods "HT" at the middle break, else "Break". */
 export function matchClock(t: number, halves?: number[][] | null): string {
   if (!halves?.length) return formatClock(t);
   if (t < halves[0][0]) return "Pre-match";
-  for (let i = 0; i < halves.length; i++) {
+  const n = halves.length;
+  const name = (i: number) => (n === 1 ? "" : n === 4 ? `Q${i + 1} ` : `${i + 1}H `);
+  for (let i = 0; i < n; i++) {
     const [from, to] = halves[i];
-    if (t >= from && t <= to) return `${i + 1}H ${formatClock(t - from)}`;
-    if (t > to && i + 1 < halves.length && t < halves[i + 1][0]) return i === 0 ? "HT" : "Break";
+    if (t >= from && t <= to) return `${name(i)}${formatClock(t - from)}`;
+    if (t > to && i + 1 < n && t < halves[i + 1][0]) return i === Math.floor(n / 2) - 1 ? "HT" : "Break";
   }
   return "FT";
 }

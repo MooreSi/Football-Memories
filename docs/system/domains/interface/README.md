@@ -347,8 +347,8 @@ U10 v Stoke City reads 12-9.
   check `aria-selected` and the `hidden` class.
 - The timeline's chart is labelled "Match timeline" and Insights keeps "Momentum chart",
   so tests that look the chart up by name find one each.
-- Team stats stays one table (narrowed to `max-w-3xl`): two tables would repeat the
-  column headers for screen readers.
+- Team stats left the tabs on 4 December 2026 (owner: Match stats already shows every one of
+  its numbers); `TeamStatsTable` went with it. The Moments tab carries no count.
 - `FM_API_PROXY=http://127.0.0.1:8765` (launch entry `frontend-live-api`) runs the dev
   server against the running app's API, to check a layout on real data. Opening a match
   page there starts that match's stream, as in the app.
@@ -733,6 +733,19 @@ out-of-play spans stay off the strap. Goals the owner added without a time are l
 running score, with an amber dot when the timed goals do not add up. Overlay colours are fixed
 hex, not ink tokens (the Light theme turns `ink-950` pale). The strap clears the controls at
 4.5 rem from the bottom: Chrome's time and timeline rows reach about that.
+
+The score bug's clock (spec 1090, owner 2026-12-04) runs with the clock burned into the video:
+from each period's kick-off, not from the start of the file. Hudl: `hudlPeriods` takes the first
+kick-off tag (any code ending KICK OFF), then the first kick-off after each END HALF; a period ends
+5 s into its END HALF clip (the last possession ends there on 201 of 568 periods) and with no END
+HALF runs to the end. The kick-off tag's own time matched Hudl's burned clock on the owner's
+Sheffield Wednesday match (00:33 at 1:05, tag at 31.2 s); possession tags start 2 s later. PERIOD
+START tags are not kick-offs (30 s early on that match). Veo: `veoPeriods` starts each of Veo's
+halves at its KICK OFF event within 5 s before / 15 s after (Veo's timeframes are whole seconds).
+Labels: "1H"/"2H" for halves, "Q1"-"Q4" for quarters, only the clock for one period; "HT" at the
+middle break, else "Break". On 312 cached Hudl matches: 106 four periods, 34 two, 24 three (likely
+quarters with an END HALF missing; these read "1H".."3H"), 66 one, 80 no kick-off tag (video time).
+Rail picks (a player, a code, a Veo type) play their moments at once, from the first.
 
 Download with graphics (spec 1050, owner 2026-12-04): beside Match graphics, once the full match
 is downloaded. `lib/graphicsExport.ts` samples the graphics every 0.25 s and draws each distinct
