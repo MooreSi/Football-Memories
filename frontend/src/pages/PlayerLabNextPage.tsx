@@ -6,7 +6,7 @@ import { api } from "../api/client";
 import { useHudlLibrary } from "../api/hudl";
 import { useGoalEntries } from "../lib/goals";
 import { useScoreCorrections } from "../lib/matchScore";
-import { looksLikePlayer } from "../lib/hudlPlayer";
+import { playerChoices } from "../lib/hudlPlayer";
 import { fixtureParts } from "../lib/hudlFixture";
 import { sameCode } from "../lib/codes";
 import { aggregateCells, clipHref, compareWindows, LAB_METRICS, type LabBook, labRows, SOURCE_LABELS, type LabRow } from "../lib/playerLab";
@@ -91,8 +91,8 @@ export default function PlayerLabNextPage({ account }: { account: string }) {
   const [groupChoice, setGroup] = useState<LabGroupKey | "">(""), [picked, setMetric] = useState(""), [tab, setTab] = useState<Tab>("overview"), [other, setOther] = useState(""), [message, setMessage] = useState("");
   const navigate = useNavigate();
 
-  const names = useMemo(() => [...new Set([profile.data?.display_name ?? "", ...(library.data ?? []).flatMap(m => (m.moments ?? []).filter(t => looksLikePlayer(t.category)).map(t => t.category)), ...book.records.map(r => r.player)].filter(Boolean))].sort((a, b) => a.localeCompare(b)), [library.data, profile.data, book.records]);
-  const name = player || profile.data?.display_name || names[0] || "";
+  const names = useMemo(() => playerChoices(library.data, [profile.data?.display_name ?? "", ...book.records.map(r => r.player)]), [library.data, profile.data, book.records]);
+  const wanted = player || profile.data?.display_name || names[0] || "", name = names.find(n => sameCode(n, wanted)) ?? wanted;
   const isPrimary = !!profile.data && sameCode(profile.data.display_name, name), position = isPrimary ? profile.data!.position : null, club = profile.data?.club_name ?? null;
   const allRows = useMemo(() => labRows(library.data ?? [], name, position, club, book, entries.data ?? {}, scores.data ?? {}), [library.data, name, position, club, book, entries.data, scores.data]);
   const seasons = [...new Set(allRows.map(r => r.season))].sort().reverse(), chosenSeason = season || seasons[0] || "";

@@ -67,3 +67,13 @@ it("keeps confirmed minutes ahead of an estimate", async () => {
   expect(await screen.findByText("42")).toBeInTheDocument();
   expect(screen.queryByText("≈38")).not.toBeInTheDocument();
 });
+
+// Owner request 4 December 2026: minutes saved under another spelling of the player still show.
+it("shows minutes saved under another spelling of the same player", async () => {
+  const { setCodeAliases } = await import("../../lib/codes");
+  setCodeAliases(new Map([["SAMMY EXAMPEL", "SAMMY EXAMPLE"]]));
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ "SAMMY EXAMPEL": 35 }), { status: 200 })));
+  renderWithProviders(<PlayerMinutes matchId="a" name="Sammy Example" />);
+  expect(await screen.findByText("35")).toBeInTheDocument();
+  setCodeAliases(new Map());
+});

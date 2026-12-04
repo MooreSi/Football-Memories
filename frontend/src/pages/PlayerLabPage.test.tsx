@@ -105,3 +105,15 @@ it("shows a keeper's fewest goals conceded as the best, a clean sheet included",
   expect(within(bests).getByText("Fewest recorded goals conceded in this selection")).toBeInTheDocument();
   expect(within(screen.getByRole("region",{name:"Performance over time"})).getByRole("figure",{name:"Best headline"})).toHaveTextContent("0");
 });
+
+// Owner request 4 December 2026: a player tagged under several spellings is one player in
+// the dropdown, with every spelling's matches and notebook records counted. Made-up names.
+it("counts a player's misspelt tags, records and saved choice as the one player",async()=>{
+ const m=(id:string,d:string,code:string)=>({id,title:`2611${d} U11 v Town`,age_group:"U11",capture_key:id,moments:[{id:`${id}p`,category:code,time_s:10,duration_s:10,actions:["passes"]}]});
+ localStorage.setItem("fm.playerLab.v1:admin%40example.test",JSON.stringify({version:1,goals:[],picks:[],records:[{match:"c",player:"SAMMY EXAMPEL",position:"",minutes:60,counts:{},note:""}]}));
+ stubFetch({[`${H}/library`]:[m("a","01","SAMMY EXAMPLE"),m("b","02","SAMMY EXAMPLE"),m("c","03","SAMMY EXAMPEL"),m("d","04","JO OTHER")],"/api/goals":{},"/api/scores":{},"/api/preferences":{primary_player_id:9},"/api/players/9":{id:9,display_name:"Sammy Exampel",position:"CB",club_name:"Aston Villa"}});
+ renderWithProviders(<PlayerLabPage account="admin@example.test"/>);
+ const player=await screen.findByLabelText("Player");
+ await waitFor(()=>expect(within(player).getAllByRole("option").map(o=>o.textContent)).toEqual(["Jo Other","Sammy Example"]));
+ expect(within(screen.getByLabelText("Age group / squad")).getByRole("option")).toHaveTextContent("U11 · 3 matches");
+});

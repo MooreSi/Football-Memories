@@ -1,3 +1,11 @@
+## One player under several spellings (spec 1100, 4 December 2026)
+
+Owner: Player Lab lists players twice under misspellings; merge them (and their stats) into the
+spelling with the most matches/moments, everywhere; My Player picker: merged names, players only.
+`lib/playerNames.ts` + `displayLibrary` + alias-aware `codes.ts`; account in
+[spec 1100](todo/football-memories/1100-one-player-many-spellings.md). Open for the owner:
+first-name-only codes (e.g. one word or "NAME (T)") are not merged.
+
 ## Player Lab: conceded fixed; admin-only new layout at /player-lab/next (4 December 2026)
 
 Owner asked how to tidy Player Lab for keepers and outfield players (thinking of merging it

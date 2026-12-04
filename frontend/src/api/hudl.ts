@@ -4,7 +4,9 @@ import { helperBase, helperFetch, localiseHelperUrls } from './helperBase';
 import { useHelperEnabled } from './hostedPermissions';
 import { displayLibrary } from '../lib/hudlPlayer';
 export const HUDL = helperBase();
-export type HudlMoment = {id:string; category:string; time_s:number; duration_s:number; actions?:string[]};
+export type HudlMoment = {id:string; category:string; time_s:number; duration_s:number; actions?:string[];
+ /** The code as tagged in Hudl, when it is another spelling of the player now shown (lib/playerNames). */
+ spelling?:string};
 export type HudlMatch = {id:string; title:string; age_group:string; age_groups?:string[]; capture_key:string; season_label?:string; tag_status?:"synced"|"unsynced"|"none"|"unavailable"; tag_error?:string; thumbnail_url?:string|null; poster_url?:string|null; poster_checked_at?:number; moments?:HudlMoment[]; duration_s?:number;
  /** Spec 920: the video's angle names from Hudl's library listing, when a refresh recorded them. */
  angles?:string[];

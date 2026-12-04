@@ -60,3 +60,22 @@ it("can send the selection to the studio as one reel per match", async () => {
   expect(state).toEqual({ name: "Sam Example highlights", per_match: true, items: [
     { match_id: "stoke", codes: ["Sam Example"] }, { match_id: "wba", codes: ["Sam Example"] }] });
 });
+
+// Owner request 4 December 2026: a match where the player is tagged under another spelling
+// asks the helper for that match's own spelling, so none of their moments are missed.
+it("asks for each match's own spelling of a merged player", async () => {
+  const { displayLibrary } = await import("../../lib/hudlPlayer");
+  const { setCodeAliases } = await import("../../lib/codes");
+  const m = (id: string, title: string, code: string): HudlMatch => ({ id, title, age_group: "U11", capture_key: id, moments: [{ id: `${id}1`, category: code, time_s: 1, duration_s: 2 }] });
+  const shown = displayLibrary([m("stoke", "261108 U11 v Stoke (A)", "SAMMY EXAMPLE"), m("wba", "261101 U11 v West Brom (A)", "SAMMY EXAMPLE"), m("derby", "261025 U11 v Derby (H)", "SAMMY EXAMPEL")]);
+  stubFetch({ [`${H}/account`]: { state: "ready", busy: false }, [`${H}/account/batch`]: { accepted: true }, [`${H}/downloads/index`]: [] });
+  renderWithProviders(<BatchDownload matches={shown} />);
+  const user = userEvent.setup();
+  await user.selectOptions(screen.getByRole("combobox", { name: "Player or code" }), "Sammy Example");
+  await user.click(screen.getByRole("radio", { name: /One video per match/ }));
+  await user.click(screen.getByRole("button", { name: /Download 3 moments from 3 matches/ }));
+  const call = vi.mocked(fetch).mock.calls.find(([u]) => String(u) === `${H}/account/batch`)!;
+  expect(JSON.parse(String(call[1]?.body)).items).toEqual([
+    { match_id: "stoke", codes: ["Sammy Example"] }, { match_id: "wba", codes: ["Sammy Example"] }, { match_id: "derby", codes: ["SAMMY EXAMPEL"] }]);
+  setCodeAliases(new Map());
+});

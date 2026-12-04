@@ -47,7 +47,8 @@ export function BatchDownload({ matches }: { matches: HudlMatch[] }) {
 
   const picked = rows.filter((r) => chosen.has(r.m.id));
   const total = picked.reduce((n, r) => n + r.count, 0);
-  const items = picked.map((r) => ({ match_id: r.m.id, codes: [code] }));
+  // A merged player (lib/playerNames) is asked for by the spelling tagged in each match.
+  const items = picked.map((r) => ({ match_id: r.m.id, codes: [...new Set((r.m.moments ?? []).filter((t) => t.category === code).map((t) => t.spelling ?? t.category))] }));
   const start = useMutation({
     mutationFn: () => hudlRequest("/account/batch", { items, combined: output === "mp4" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["hudl-account"] }),

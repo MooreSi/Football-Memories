@@ -59,3 +59,13 @@ it("says on the tile when a total includes team-tag involvement", async () => {
   expect(within(headlines).getByRole("button", { name: "Defending" })).toHaveAttribute("aria-pressed", "true");
   expect(within(headlines).getByRole("button", { name: /^Tackles/ })).toHaveTextContent("5/5 recorded · includes team-tag involvement");
 });
+
+// Owner request 4 December 2026: one player under several spellings is one dropdown entry.
+it("lists a player tagged under several spellings once, with all their matches", async () => {
+  const m = (id: string, d: string, code: string) => ({ id, title: `2611${d} U11 v Town`, age_group: "U11", capture_key: id, moments: [{ id: `${id}p`, category: code, time_s: 10, duration_s: 10, actions: ["passes"] }] });
+  stubFetch({ [`${H}/library`]: [m("a", "01", "SAMMY EXAMPLE"), m("b", "02", "SAMMY EXAMPLE"), m("c", "03", "SAMMY EXAMPEL")], "/api/goals": {}, "/api/scores": {}, "/api/preferences": { primary_player_id: 9 }, "/api/players/9": { id: 9, display_name: "Sammy Exampel", position: "CB", club_name: "Aston Villa" } });
+  renderWithProviders(<PlayerLabNextPage account="admin@example.test" />);
+  await screen.findByRole("region", { name: "Player headlines" });
+  expect(within(screen.getByLabelText("Player")).getAllByRole("option").map(o => o.textContent)).toEqual(["Sammy Example"]);
+  expect(within(screen.getByLabelText("Age group / squad")).getByRole("option")).toHaveTextContent("U11 · 3 matches");
+});

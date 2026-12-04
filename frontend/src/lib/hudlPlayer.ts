@@ -1,7 +1,8 @@
 import type { HudlMatch, HudlMoment } from "../api/hudl";
 import type { PlayerProfile } from "../api/types";
 import { fixtureDate, fixtureParts } from "./hudlFixture";
-import { sameCode } from "./codes";
+import { codeKey, plainKey, sameCode, setCodeAliases } from "./codes";
+import { playerSpellings } from "./playerNames";
 
 export type HudlPlayerMatch = {
   id: string; title: string; opponent: string; date: string | null; season: string; age: string;
@@ -61,7 +62,23 @@ export function displayCode(code: string): string {
   return code.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
 }
 
-/** The served library with player names re-cased; the input is not changed. */
+/** The served library with player names re-cased and each player's other spellings shown
+ *  as the one name (owner request 4 December 2026, lib/playerNames); the original spelling
+ *  is kept on the moment. Also teaches `sameCode` those spellings. The input is not changed. */
 export function displayLibrary(library: HudlMatch[]): HudlMatch[] {
-  return library.map((m) => (m.moments ? { ...m, moments: m.moments.map((t) => ({ ...t, category: displayCode(t.category) })) } : m));
+  const spellings = playerSpellings(library);
+  setCodeAliases(spellings);
+  return library.map((m) => (m.moments ? { ...m, moments: m.moments.map((t) => {
+    const merged = spellings.get(plainKey(t.category));
+    return merged ? { ...t, category: displayCode(merged), spelling: t.category } : { ...t, category: displayCode(t.category) };
+  }) } : m));
+}
+
+/** Player names for a picker: the library's players plus any stored names (the chosen
+ *  player, notebook records), one entry per player under the name the library shows. */
+export function playerChoices(library: HudlMatch[] | undefined, stored: string[] = []): string[] {
+  const shown = new Map<string, string>();
+  for (const m of library ?? []) for (const t of m.moments ?? []) if (looksLikePlayer(t.category) && !shown.has(codeKey(t.category))) shown.set(codeKey(t.category), t.category);
+  for (const n of stored) if (n.trim() && !shown.has(codeKey(n))) shown.set(codeKey(n), displayCode(n));
+  return [...shown.values()].sort((a, b) => a.localeCompare(b));
 }

@@ -130,6 +130,12 @@ U10 v Stoke City reads 12-9.
   in `useHudlLibrary`; it relies on the `looksLikePlayer` heuristic, so a name
   with digits or brackets ("THEO (T)") stays as written, and "MCDONALD" becomes
   "Mcdonald". Never compare codes with `===`; use `sameCode`.
+- One player under several spellings (spec 1100, 4 December 2026): `displayLibrary` also merges
+  close spellings of a player (`lib/playerNames.ts`) into the one tagged in the most matches,
+  keeps the tagged code as `moment.spelling`, and registers the spellings with `codes.ts`, so
+  `sameCode`/`codeKey` match stored names under any spelling. Two spellings in one match never
+  merge. Anything sent back to the helper by code must use `spelling ?? category` (the helper
+  matches the code as tagged); prefer moment ids. Player lists use `playerChoices`.
 
 ## One team across seasons (owner request 2026-11-13)
 
