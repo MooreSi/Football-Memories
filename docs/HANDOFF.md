@@ -4,7 +4,8 @@ Owner: Player Lab lists players twice under misspellings; merge them (and their 
 spelling with the most matches/moments, everywhere; My Player picker: merged names, players only.
 `lib/playerNames.ts` + `displayLibrary` + alias-aware `codes.ts`; account in
 [spec 1100](todo/football-memories/1100-one-player-many-spellings.md). Owner then said yes
-to first-name-only codes ("NAME", "NAME (T)"): they join the one player with that first name.
+to first-name-only codes ("NAME", "NAME (T)"): they join the one player with that first name; live
+as main 6b72693 on the admin library and 8765 (21:21 UTC).
 
 ## Player Lab: conceded fixed; admin-only new layout at /player-lab/next (4 December 2026)
 

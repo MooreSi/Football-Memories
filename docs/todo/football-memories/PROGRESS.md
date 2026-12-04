@@ -5,7 +5,7 @@
 | Merge rule (`lib/playerNames.ts`), 30 players / 42 spellings on the admin tags | done; 7 unit tests, seen red |
 | Library, `sameCode`, Player Lab dropdowns, My Player picker (players only), batch download | done; 5 page tests, seen red |
 | Release (`latest`, `_move` admin, rebuild 8765) | done 20:52 UTC, main 44bfd35 |
-| First name alone ("NAME", "NAME (T)") joins its one player (owner yes) | done; 2 unit tests, seen red / break-checked |
+| First name alone ("NAME", "NAME (T)") joins its one player (owner yes) | done; 2 unit tests, seen red / break-checked; live 6b72693 on admin and 8765, 21:21 UTC |
 
 ## Player Lab: conceded fix and admin-only new layout (4 December 2026)
 
