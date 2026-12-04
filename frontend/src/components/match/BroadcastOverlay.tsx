@@ -7,16 +7,17 @@ import { TEAM_COLOUR } from "../videoLab/LabVideo";
 
 /* Owner request 3 December 2026: broadcast graphics over a Hudl or Veo match. Top right, a score
  * bug with the score at this point of the game (top left is where Hudl burns its own score into
- * the video). Low on the left, just above the video's controls, the tagged moment at the playhead
+ * the video). Low in the bottom-left corner, the tagged moment at the playhead
  * on the same strap as Video Lab's (spec 980). "Match graphics" beside Screenshot turns both on
  * and off (owner, second round). Sizes follow the player's width (container units). Takes no clicks. Colours are
  * fixed, not theme tokens: a broadcast graphic looks the same in every theme (the Light theme
  * turns ink-950 pale). */
 
 const KEY = "fm.matchGraphics";
-/** Low on the left, just clear of the browser's video controls (the time and timeline rows run to
- *  about 4.5 rem; seen on a real Veo match), not over the play. */
-const STRAP_AT = "bottom-[calc(4.5rem+1%)] left-[2.5%]";
+/** Low in the bottom-left corner, as far from the bottom as from the left (owner change 4 December
+ *  2026). Container-width units for both, so the gaps match at any player size (a % bottom would
+ *  follow the height). The browser's controls cover it while they show; they hide during play. */
+const STRAP_AT = "bottom-[2.5cqw] left-[2.5cqw]";
 
 /** The strap switch, on by default and remembered on this computer. */
 export function useMatchGraphics(): [boolean, () => void] {

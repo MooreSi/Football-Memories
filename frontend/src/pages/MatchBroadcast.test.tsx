@@ -92,7 +92,13 @@ it("shows the tagged moment on a strap, and the button beside Screenshot switche
   expect([toggle.nextElementSibling, toggle.previousElementSibling]).toContain(screen.getByRole("button", { name: "Download screenshot" }));
   await screen.findByRole("group", { name: /^Score:/ });
   playTo(hudlVideo(), 605);
-  expect(screen.getByRole("group", { name: "Match graphic: Derby County, Chance" })).toBeInTheDocument();
+  const strap = screen.getByRole("group", { name: "Match graphic: Derby County, Chance" });
+  // Owner change 4 December 2026: low in the corner, as far from the bottom as from the left.
+  // Both in container-width units, so the two gaps stay equal at any player size.
+  const left = strap.className.match(/\bleft-\[([^\]]+)\]/)?.[1];
+  const bottom = strap.className.match(/\bbottom-\[([^\]]+)\]/)?.[1];
+  expect(left).toMatch(/cqw$/);
+  expect(bottom).toBe(left);
   await userEvent.setup().click(toggle);
   expect(toggle).toHaveAttribute("aria-pressed", "false");
   expect(screen.queryByRole("group", { name: /^Match graphic/ })).not.toBeInTheDocument();
