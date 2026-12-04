@@ -292,6 +292,19 @@ uploaded or stored on the server. Gotcha: on macOS a module named `analysedExpor
 beside `AnalysedExport.tsx` made `./AnalysedExport` resolve to the `.ts` file (case-
 insensitive FS, `.ts` tried first), rendering `undefined`; keep such names distinct.
 
+Spec 1070 (owner, 4 December 2026): the export moved to the playback bar as **Download analysed
+video** (one control; gone from Download results) and now carries the call pills, the strap and
+the analytics graphic. `callSceneAt` (LabVideo.tsx) gives the call and scene for a moment to both
+the player and the export. The call layer is one SVG per frame (`analysedCallLayer.ts`: pills and
+strap as SVG, plus `AnalyticsGraphic` rendered by `react-dom/server`, loaded lazily), turned into
+pictures a few frames ahead (`rasterAhead`), because an SVG turns into a picture off the frame
+clock. Gotcha seen on a real run: when the picture for a frame was not ready, the first fallback
+reused the first picture ever made, so a goal kick's strap stayed up long after it ended on a
+busy page. It must fall back to the ready picture drawn for the latest time at or before the
+frame. Each picture is a whole frame (8 MB at 1080p), so only 8 are kept. MediaRecorder's file
+clock drifts from the clip by up to about a second on a loaded page; the overlay is drawn from
+each frame's own `mediaTime`, so it stays on the picture.
+
 Pre-analysis (owner request 26 November 2026): a "Pre-analysis" button beside "Analyse selected
 match" runs the normal Veo/Hudl analysis on a planned window (`preAnalysis.scanPlan`: 600 s from one
 minute after Veo's first-half kick-off in `halves`; without halves 600 s from minute 5); a Veo import already builds the

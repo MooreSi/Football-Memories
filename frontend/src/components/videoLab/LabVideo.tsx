@@ -13,8 +13,8 @@ import { ballAt, type BallPoint } from "./ball";
 import { marksBox, type BoxShare } from "./penaltyBox";
 import { markerBoxesAt } from "./pitchMarkers";
 import type { PitchSize } from "./metres";
-import { pitchToImage, sceneAt } from "./analyticsGraphic";
-import { AnalyticsGraphic, LiveCallouts, liveAt, type Live } from "./LiveAnalytics";
+import { pitchToImage, sceneAt, type Scene } from "./analyticsGraphic";
+import { AnalyticsGraphic, LiveCallouts, liveAt, type Calls, type Live } from "./LiveAnalytics";
 
 export const TEAM_COLOUR = { own: "#38bdf8", opponent: "#fb923c", referee: "#facc15", other: "#94a3b8", none: "#e2e8f0" };
 
@@ -110,6 +110,17 @@ export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, eve
   return { w, h, outline, halfway, boxes, people, ball: showBall && ball?.length ? ballAt(ball, now) : null };
 }
 
+/** Spec 980: the call at the playhead (and the club's tag under it) and, with the graphics switched on
+ *  and no editor open, its scene on the players as they are now. Spec 1070: the analysed video
+ *  download asks this same function for each frame it records. */
+export function callSceneAt(live: Live | undefined, { index, ball, w, h, hidden = false }: { index: ObservationIndex; ball?: BallPoint[]; w: number; h: number; hidden?: boolean }, now: number): { calls: Calls | null; scene: Scene | null } {
+  const calls = live ? liveAt(live, now) : null;
+  const called = calls?.app?.tag;
+  const scene = live?.graphics && called && !hidden ? sceneAt({ tag: called, now, w, h, people: boxesAt(index, now), ball: ball?.length ? ballAt(ball, now) : null,
+    toImage: live.source && live.size ? () => pitchToImage(live.source!, now, live.size!) : undefined }) : null;
+  return { calls, scene };
+}
+
 /** Playhead time for every painted video frame while playing (timeupdate fires only about four times a second). */
 export function useFrameTime(videoRef: RefObject<HTMLVideoElement | null>, at: number) {
   const [frame, setFrame] = useState<number | null>(null);
@@ -161,10 +172,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   // Any editor hides the saved pitch.
   const shrunk = !!(marking || boundaryEditing), editing = shrunk || !!lines;
   // Spec 980: the call at the playhead, and (switched on, no editor open) its graphic on the players as they are now.
-  const calls = live ? liveAt(live, now) : null;
-  const called = calls?.app?.tag;
-  const scene = live?.graphics && called && !editing ? sceneAt({ tag: called, now, w, h, people: boxesAt(index, now), ball: ball?.length ? ballAt(ball, now) : null,
-    toImage: live.source && live.size ? () => pitchToImage(live.source!, now, live.size!) : undefined }) : null;
+  const { calls, scene } = callSceneAt(live, { index, ball, w, h, hidden: editing }, now);
   return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={shrunk ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
     <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime)} onSeeked={e => onTime(e.currentTarget.currentTime)} className="aspect-video w-full" controls={!lines} preload="metadata" src={src} aria-label="Match video" />

@@ -1,3 +1,23 @@
+## Download analysed video from Video Lab, with its graphics (spec 1070, 4 December 2026)
+
+Owner: "on the video lab page i want a button to download the analysed video with graphical
+overlays". Account in [spec 1070](todo/football-memories/1070-download-analysed-video.md).
+- **Download analysed video** in the playback bar (beside Analytics graphics). It replaces the
+  folded-away "Export analysed video" under Download results, and the two page tests for that
+  control were moved to the bar: the owner asked for the control there, so the tests changed with
+  the requirement, not to make code pass.
+- The recording now carries the call pills, the strap and the analytics graphic (arrows, rings,
+  zones), with the player's switches. Still real-time browser recording of `sample.mp4`.
+- Real check in the read-only harness on 5e5ebc6e (240 s, 1080p25): a full recording made a
+  240 s 1920x1080 MP4 (25 MB). The first recording showed stale calls (a goal kick strap long
+  after it ended): a fallback bug, fixed test-first (`rasterAhead` falls back on the nearest
+  earlier picture). The second recording matched the player at 62.5, 80.8, 129.6 and 197.9 s
+  (pass arrow with metres, entry zone with chevrons, ball out of play strap). File time drifts
+  from clip time by up to about 1 s; the overlay follows each frame's own time.
+- NOT checked: Safari or Edge (Chrome in the browser pane only); a visible, unloaded tab (the
+  pane was in the background, and the first run had the test suite running beside it); Hudl
+  pills on real Hudl tags (this run has none on this Mac).
+
 ## Download with graphics; NL on the score bug; gap under the video: LIVE, main bbef427 on the admin library, local 8765 and helper (4 December 2026)
 
 Owner, on a Hudl match page: "add the ability to download an analysed match with all the graphics

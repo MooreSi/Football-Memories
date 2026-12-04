@@ -139,9 +139,13 @@ it("names annotated.mp4 as raw detections and offers the analysed video as seen 
   const downloads = (await screen.findByText("Download results")).closest("details")!;
   expect(within(downloads).getByRole("link", { name: /raw detections \(annotated\.mp4\)/i })).toHaveAttribute("href", expect.stringMatching(/\/files\/annotated\.mp4$/));
   expect(within(downloads).queryByRole("link", { name: "Download annotated.mp4" })).toBeNull();
-  // jsdom has no MediaRecorder: the control says why instead of failing silently.
-  expect(within(downloads).getByRole("button", { name: "Export analysed video" })).toBeDisabled();
-  expect(within(downloads).getByText(/cannot record video/i)).toBeInTheDocument();
+  // Spec 1070 (owner, 4 December 2026): the analysed video is downloaded from the playback bar under
+  // the video, one control only. jsdom has no MediaRecorder: the control says why instead of failing silently.
+  expect(within(downloads).queryByRole("button", { name: /analysed video/i })).toBeNull();
+  const bar = screen.getByRole("group", { name: "Moment playback" });
+  const button = within(bar).getByRole("button", { name: "Download analysed video" });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("title", expect.stringMatching(/cannot record video/i));
 });
 
 it("records the analysed video with progress and can be cancelled without saving", async () => {
@@ -153,12 +157,12 @@ it("records the analysed video with progress and can be cancelled without saving
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: () => undefined } as unknown as CanvasRenderingContext2D);
   try {
     serve([...FULL, "sample.mp4"]); renderWithProviders(<VideoLabPage />);
-    const downloads = (await screen.findByText("Download results")).closest("details")!;
-    await userEvent.click(within(downloads).getByRole("button", { name: "Export analysed video" }));
-    expect(await within(downloads).findByRole("progressbar", { name: "Recording analysed video" })).toBeInTheDocument();
-    await userEvent.click(within(downloads).getByRole("button", { name: "Cancel export" }));
-    expect(await within(downloads).findByText(/Export cancelled\. Nothing was saved\./)).toBeInTheDocument();
-    expect(within(downloads).getByRole("button", { name: "Export analysed video" })).toBeEnabled();
+    const bar = await screen.findByRole("group", { name: "Moment playback" });
+    await userEvent.click(within(bar).getByRole("button", { name: "Download analysed video" }));
+    expect(await within(bar).findByRole("progressbar", { name: "Recording analysed video" })).toBeInTheDocument();
+    await userEvent.click(within(bar).getByRole("button", { name: "Stop recording the analysed video" }));
+    expect(await within(bar).findByText(/Export cancelled\. Nothing was saved\./)).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Download analysed video" })).toBeEnabled();
   } finally { if (!had) delete proto.captureStream; }
 });
 
