@@ -346,3 +346,25 @@ it("plays a highlight type picked in the rail at once", async () => {
   await user.click(within(rail).getByRole("button", { name: /GOAL\s*2/ }));
   expect(screen.queryByRole("status", { name: "Tagged playback" })).toBeNull();
 });
+
+// Owner request 4 December 2026: the chips in the highlights panel play at once too.
+it("plays a highlight type or Veo event chosen by its chip at once", async () => {
+  routes([{ ...match, team_data: teamData, team_moments: teamMoments }], ready);
+  renderWithProviders(<App />, "/veo/veo-a");
+  const user = userEvent.setup();
+  const panel = await screen.findByRole("region", { name: "Veo highlight moments" });
+  const video = await screen.findByLabelText("Veo match video") as HTMLVideoElement;
+  Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
+  const bar = () => screen.getByRole("status", { name: "Tagged playback" });
+  const kinds = within(panel).getByRole("group", { name: "Highlight types" });
+  await user.click(within(kinds).getByRole("button", { name: /^GOAL\s*2/ }));
+  expect(bar()).toHaveTextContent(/1 of 2.*5:00.*GOAL/);
+  expect(video.currentTime).toBe(300);
+  await user.click(within(kinds).getByRole("button", { name: /^GOAL\s*2/ }));
+  expect(screen.queryByRole("status", { name: "Tagged playback" })).toBeNull();
+  const events = within(panel).getByRole("group", { name: "Veo events" });
+  await user.click(within(events).getByRole("button", { name: /All events/ }));
+  expect(bar()).toHaveTextContent(/1 of 3/);
+  await user.click(within(events).getByRole("button", { name: /All events/ }));
+  expect(screen.queryByRole("status", { name: "Tagged playback" })).toBeNull();
+});

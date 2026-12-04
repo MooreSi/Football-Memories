@@ -167,10 +167,10 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   // Owner request 2026-12-03: a clicked moment plays at once and carries on through the
   // moments after it (the ticked ones if it is ticked, else those shown).
   const player = useRef<HTMLDivElement>(null);
-  // Owner request 4 December 2026: a code or player picked in the rail plays its moments at
-  // once, from the first (with several picked, all of theirs); unpicking the last one stops.
-  const pick = (c: string) => {
-    const next = picked.some(x => sameCode(x, c)) ? picked.filter(x => !sameCode(x, c)) : [...picked, c];
+  // Owner request 4 December 2026: a code or player picked in the rail or the dropdown plays
+  // its moments at once, from the first (with several picked, all of theirs); none picked stops.
+  const pick = (c: string) => play(picked.some(x => sameCode(x, c)) ? picked.filter(x => !sameCode(x, c)) : [...picked, c]);
+  const play = (next: string[]) => {
     setPicked(next);
     setSelected([]);
     if (!streamUrl) return;
@@ -249,7 +249,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Hudl tagged moments">
         <div className="flex flex-wrap items-end gap-3">
           <h2 className="mr-auto text-xl font-semibold">Tagged moments & players</h2>
-          <label className="text-xs text-fg-muted lg:hidden">Tagged code / player<select className="field mt-1" aria-label="Tagged code / player" value={codes.find(c => sameCode(c, code)) ?? code} onChange={e => { setCode(e.target.value); setSelected([]); }}><option value="">All tagged moments</option>{codes.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label className="text-xs text-fg-muted lg:hidden">Tagged code / player<select className="field mt-1" aria-label="Tagged code / player" value={codes.find(c => sameCode(c, code)) ?? code} onChange={e => play(e.target.value ? [e.target.value] : [])}><option value="">All tagged moments</option>{codes.map(c => <option key={c}>{c}</option>)}</select></label>
           {phaseList.length > 0 && <Button aria-pressed={phasesOnly} variant={phasesOnly ? 'primary' : 'subtle'} onClick={() => { setPhasesOnly(v => !v); setSelected([]); }}><Route size={16} /> Attacks ending in a chance ({phaseList.length})</Button>}
           {chosen.length > 0 && <Button variant="primary" disabled={!streamUrl} title={streamUrl ? undefined : 'Available once the stream is ready'} onClick={playTagged}><Play size={16} /> Play Tagged ({chosen.length})</Button>}
           <Button disabled={busy || !chosen.length} onClick={() => setAsking(true)}><Download size={16} /> Download {selected.length ? 'selected moments' : picked.length ? 'player / code moments' : 'all moments'}</Button>

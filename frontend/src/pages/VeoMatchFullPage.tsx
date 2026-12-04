@@ -66,7 +66,6 @@ export function VeoMatchFull({ id }: { id: string }) {
   // Owner request 2026-11-15: several types at once (highlights and team events).
   const [picked, setPicked] = useState<string[]>([]);
   const type = picked.length === 1 ? picked[0] : "";
-  const toggle = (t: string) => setPicked(p => (p.includes(t) ? p.filter(x => x !== t) : [...p, t]));
   const [seek, setSeek] = useState<{ time: number; nonce: number }>();
   const [now, setNow] = useState(0);
   const [focus, setFocus] = useState<VeoHighlight>();
@@ -112,7 +111,6 @@ export function VeoMatchFull({ id }: { id: string }) {
   const stem = (c: string) => c.replace(/^(OUR|OPPONENT) /, "");
   const teamTypes = counted(teamMoments).sort((a, b) => stem(a[0]).localeCompare(stem(b[0])) || (a[0].startsWith("OUR") ? -1 : 1));
   const allEvents = teamTypes.length > 0 && teamTypes.every(([t]) => picked.includes(t));
-  const pickAllEvents = () => setPicked(p => (allEvents ? p.filter(t => !teamTypes.some(([x]) => x === t)) : [...p.filter(t => !teamTypes.some(([x]) => x === t)), ...teamTypes.map(([t]) => t)]));
   const chip = (on: boolean) => `rounded-full border px-3 py-1 text-xs uppercase ${on ? `border-blue-500 ${ACTIVE_ROW}` : "border-line text-fg-muted hover:bg-white/5"}`;
   const shown = picked.length ? everything.filter(h => picked.includes(h.category)) : highlights;
   const chosen = selected.length ? everything.filter(h => selected.includes(h.id)) : shown;
@@ -128,10 +126,12 @@ export function VeoMatchFull({ id }: { id: string }) {
     setSeek({ time: h.time_s, nonce: Date.now() });
     showPlayer(player.current);
   };
-  // Owner request 4 December 2026: a type picked in the rail plays its highlights at once,
-  // from the first (with several picked, all of theirs); unpicking the last one stops.
-  const pick = (t: string) => {
-    const next = picked.includes(t) ? picked.filter(x => x !== t) : [...picked, t];
+  // Owner request 4 December 2026: a type picked in the rail or by its chip plays its
+  // highlights at once, from the first (with several picked, all of theirs); none picked stops.
+  const pick = (t: string) => play(picked.includes(t) ? picked.filter(x => x !== t) : [...picked, t]);
+  const notEvent = (t: string) => !teamTypes.some(([x]) => x === t);
+  const pickAllEvents = () => play(allEvents ? picked.filter(notEvent) : [...picked.filter(notEvent), ...teamTypes.map(([t]) => t)]);
+  const play = (next: string[]) => {
     setPicked(next);
     if (!stream) return;
     const list = taggedPlaylist(everything.filter(h => next.includes(h.category)));
@@ -227,12 +227,12 @@ export function VeoMatchFull({ id }: { id: string }) {
           <div role="group" aria-label="Highlight types" className="flex flex-wrap items-center gap-2">
             <span className="w-24 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Highlights</span>
             <button type="button" className={chip(!picked.length)} aria-pressed={!picked.length} onClick={() => setPicked([])}>All highlights <span className="opacity-70">{highlights.length}</span></button>
-            {types.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => toggle(t)}>{t} <span className="opacity-70">{n}</span></button>)}
+            {types.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t} <span className="opacity-70">{n}</span></button>)}
           </div>
           {teamTypes.length > 0 && <div role="group" aria-label="Veo events" className="flex flex-wrap items-center gap-2">
             <span className="w-24 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Veo events</span>
             <button type="button" className={chip(allEvents)} aria-pressed={allEvents} onClick={pickAllEvents}>All events <span className="opacity-70">{teamMoments.length}</span></button>
-            {teamTypes.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => toggle(t)}>{t} <span className="opacity-70">{n}</span></button>)}
+            {teamTypes.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t} <span className="opacity-70">{n}</span></button>)}
           </div>}
         </div>
         {selected.length > 0 && <button type="button" className="text-xs text-accent underline" onClick={() => setSelected([])}>Clear ticks</button>}

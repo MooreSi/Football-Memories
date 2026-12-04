@@ -13,8 +13,9 @@ identify when the actual kick-off is for a veo match".
   Veo's dot timeline); `HudlTeamStats`, `VeoTeamStats` and `TeamStatsTable` removed. Tab label
   "Moments" with no count.
 - Rail: picking a player or code (Hudl) or a highlight / team event type (Veo) filters and plays its
-  moments at once, from the first; several picked play together; unpicking the last stops. The
-  chips inside the Veo panel and Hudl's narrow-screen dropdown still only filter.
+  moments at once, from the first; several picked play together; unpicking the last stops. Follow-up the same day (owner): Hudl's narrow-screen dropdown and the
+  chips inside the Veo panel (types, events, All events) play the same way; choosing "All tagged
+  moments" stops. "All highlights" / "ALL MOMENTS" still only clear the filter. 2 page tests, seen red.
 - Clock: `hudlPeriods` / `veoPeriods` in `lib/broadcast.ts`, used by the screen and by Download
   with graphics. Rules and measurements in the interface domain README.
 

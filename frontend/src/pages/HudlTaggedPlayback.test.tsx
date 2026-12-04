@@ -160,3 +160,21 @@ it('plays a code picked in the rail at once, and the codes picked with it',async
  await user.click(within(screen.getByRole('group',{name:'Players'})).getByRole('button',{name:/^Sam Example/}));
  expect(screen.queryByRole('status',{name:'Tagged playback'})).toBeNull();
 });
+
+// Owner request 4 December 2026: the narrow-screen dropdown plays its choice at once too.
+it('plays a code or player chosen in the dropdown at once',async()=>{
+ open();const user=userEvent.setup();
+ await screen.findByRole('option',{name:'Sam Example'});
+ const video=document.querySelector('video')!;
+ vi.spyOn(video,'play').mockResolvedValue(undefined);
+ Object.defineProperty(video,'readyState',{configurable:true,value:4});
+ await user.selectOptions(screen.getByLabelText('Tagged code / player'),'Sam Example');
+ const bar=()=>screen.getByRole('status',{name:'Tagged playback'});
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 2');
+ expect(video.currentTime).toBe(10);
+ await user.selectOptions(screen.getByLabelText('Tagged code / player'),'Goal');
+ expect(bar()).toHaveTextContent('Playing tagged moment 1 of 1');
+ expect(video.currentTime).toBe(20);
+ await user.selectOptions(screen.getByLabelText('Tagged code / player'),'All tagged moments');
+ expect(screen.queryByRole('status',{name:'Tagged playback'})).toBeNull();
+});
