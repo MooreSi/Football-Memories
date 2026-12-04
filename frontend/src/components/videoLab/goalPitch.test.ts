@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { panoramaRay, rayPanorama } from "./atlasGeometry";
 import { inverse } from "./landmarks";
-import type { GoalCandidate, Panorama } from "./panorama";
+import type { GoalCandidate, Panorama, PanoramaReview } from "./panorama";
 import { formatFromTitle, goalPitch } from "./goalPitch";
-import { labPanorama } from "./decisions";
+import { goalsFromPosts, labPanorama, markedGoals } from "./decisions";
 
 // A level camera panning about the vertical (world y points down), as in playShare.test.ts. Ground
 // points are (right, forward) in camera heights; the camera stands at (0, 0).
@@ -91,5 +91,54 @@ describe("labPanorama", () => {
   it("keeps the painted outline when the goals' outline holds less play (a false goal pair)", () => {
     const good = { ...painted, suggested_boundary: [[-6, 3], [6, 3], [6, 11], [-6, 11]].map(atlas), selected_goals: [goal("a", -3, 9), goal("b", 3, 9)] } as Panorama;
     expect(labPanorama(good, players, "U11", null)).toBe(good);
+  });
+});
+
+// Spec 1060: the four goal contacts you marked, in the review's order (left near, left far, right far, right near).
+describe("labPanorama with your marked goals", () => {
+  const players = Array.from({ length: 400 }, (_, k) => foot(k % 5, [-5 + (k % 11), 7 + ((k % 9) - 4) * 0.8]));
+  // The worker picked a spare pair in the middle; the painted lines hold the play well.
+  const wrong = { ...data, selected_goals: [goal("a", -3, 9), goal("b", 3, 9)], pitch_outline: { method: "painted_lines", halfway: null }, suggested_boundary: [[-6, 3], [6, 3], [6, 11], [-6, 11]].map(atlas) } as Panorama;
+  const marked = [atlas([-6, 6.6]), atlas([-6, 7.4]), atlas([6, 7.4]), atlas([6, 6.6])] as [number, number][];
+  const review = (over: Partial<PanoramaReview> = {}): PanoramaReview => ({ panorama_id: wrong.panorama_id, points: wrong.suggested_boundary, goal_posts: marked, goals_confirmed: true, accepted: true, ...over });
+
+  it("builds the outline from your posts, not the worker's pair", () => {
+    // Without your goals the worker's pair is refused (it holds little play) and the painted outline stays.
+    expect(labPanorama(wrong, players, "U11", null)).toBe(wrong);
+    const out = labPanorama(wrong, players, "U11", null, markedGoals(wrong, review()))!;
+    expect(out.pitch_outline).toEqual(expect.objectContaining({ method: "goal_symmetric", marked: true }));
+    expect(out.suggested_boundary.map(ground).map(c => Math.abs(c[0]))).toEqual(out.suggested_boundary.map(() => expect.closeTo(6, 3)));
+    expect(out.pitch_outline?.halfway?.map(ground).map(p => p[0])).toEqual([expect.closeTo(0, 3), expect.closeTo(0, 3)]);
+    near(ground(out.pitch_outline!.kickoff!), [0, 7]);
+  });
+  it("uses your goals even where the painted outline holds more play", () => {
+    // Your goals a long way apart, so their outline reaches past most of the play.
+    const far = [atlas([-9, 6.6]), atlas([-9, 7.4]), atlas([9, 7.4]), atlas([9, 6.6])] as [number, number][];
+    const narrow = Array.from({ length: 400 }, (_, k) => foot(k % 5, [-2 + (k % 5), 3 + (k % 7) * 0.3]));
+    const out = labPanorama(wrong, narrow, "U11", null, markedGoals(wrong, review({ goal_posts: far })))!;
+    expect(out.pitch_outline?.marked).toBe(true);
+    expect(out.suggested_boundary.map(ground).map(c => Math.abs(c[0]))).toEqual(out.suggested_boundary.map(() => expect.closeTo(9, 3)));
+  });
+  it("builds it with no tracked people at all", () => {
+    expect(labPanorama(wrong, [], "U11", null, markedGoals(wrong, review()))?.pitch_outline?.marked).toBe(true);
+  });
+  it("falls back to the automatic outline when your four contacts cannot be one game's two goals", () => {
+    const together = [atlas([-0.4, 6.8]), atlas([-0.4, 7.2]), atlas([0.4, 7.2]), atlas([0.4, 6.8])] as [number, number][];
+    expect(labPanorama(wrong, players, "U11", null, markedGoals(wrong, review({ goal_posts: together })))).toBe(wrong);
+  });
+});
+
+describe("markedGoals", () => {
+  const review: PanoramaReview = { panorama_id: data.panorama_id, points: [], goal_posts: [[0.1, 0.8], [0.15, 0.6], [0.85, 0.6], [0.9, 0.8]], goals_confirmed: true, accepted: true };
+  it("pairs the contacts into the left and right goals", () => {
+    expect(markedGoals(data, review)?.map(g => g.posts)).toEqual([[[0.1, 0.8], [0.15, 0.6]], [[0.9, 0.8], [0.85, 0.6]]]);
+    expect(goalsFromPosts(review.goal_posts)?.map(g => g.posts)).toEqual([[[0.1, 0.8], [0.15, 0.6]], [[0.9, 0.8], [0.85, 0.6]]]);
+  });
+  it("ignores contacts you have not ticked as checked, saved for another panorama, or incomplete", () => {
+    expect(markedGoals(data, { ...review, goals_confirmed: false })).toBeUndefined();
+    expect(markedGoals(data, { ...review, panorama_id: "z".repeat(64) })).toBeUndefined();
+    expect(markedGoals(data, { ...review, goal_posts: review.goal_posts!.slice(0, 3) as [number, number][] })).toBeUndefined();
+    expect(markedGoals(data, null)).toBeUndefined();
+    expect(markedGoals(undefined, review)).toBeUndefined();
   });
 });

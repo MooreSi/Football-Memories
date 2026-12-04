@@ -568,7 +568,7 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
   as the boundary. A point above the camera's horizon has no ground position and is left out.
 - What each one feeds (read from the code, 29 Nov): the bird's-eye calibration is confirmed corners
   first, then the camera's level horizon, then the goal contacts only as a last resort (a camera
-  that never pans). Corrected goal contacts are saved (`goal_posts`) but nothing else reads them:
+  that never pans). Corrected goal contacts are saved (`goal_posts`); since spec 1060 (4 Dec) checked ones build the goal outline (section below). Before that nothing else read them:
   the outline from the goals is built by the worker from its own detections. Confirmed corners
   replace the boundary for metres, the pitch map and player positions, but the boundary stays as
   drawn, so the two can disagree with no warning.
@@ -1144,3 +1144,20 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
   both Macs while no detector.json names one).
 - One YOLO training run cannot share both Macs' GPUs, and the mini cannot train beside the Docker
   VM (5.2 s a batch against the MacBook's 1.1, swap 14.8 -> 19.3 GB). Train on the MacBook.
+
+## The outline from the goals uses the goal posts you marked (spec 1060, 4 December 2026)
+
+- Goal contacts ticked as checked in an accepted whole-pitch review of the same panorama are the
+  goals `labPanorama` builds the goal outline from (`markedGoals`, `goalsFromPosts`: the review's
+  order is left near, left far, right far, right near). The play test that throws out a wrong
+  automatic pair is skipped for them; `goalPitch`'s own pair checks still apply, and a refused
+  pair falls back to the automatic outline. The exporter (`labPlace`) does the same.
+- The review panel's "Build the outline from these goals" puts that outline and halfway line on
+  screen as a draft, so one Accept saves outline, halfway and posts together. An accepted outline
+  still wins over any proposal.
+- Real reviews (4 Dec): four runs had checked goal contacts. On Wolves (1e923280, ef10dd16, indoor
+  hall) they are the worker's own pair left unmoved, both mid-court; their ground spans differ
+  2.6 to 1 and are refused, correctly. On NL v Boldmere (dca3fdc1, 6960e968) the right goal was
+  moved; the outline from it runs from the same near line to within a metre or two of the outline
+  accepted by hand. Its "holds N% of play (painted-line outline 100%)" compares against the
+  worker's painted outline, which there spans the whole complex, not against your accepted one.

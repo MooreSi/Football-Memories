@@ -1,3 +1,18 @@
+## The outline from the goals uses your marked goal posts (4 December 2026)
+
+Full account: [spec 1060](todo/football-memories/1060-outline-from-marked-goals.md). Owner: "make
+the pitch-from-goals step use my marked posts". App only (frontend); built in
+`.claude/worktrees/marked-goals` at detached origin/main.
+- Goal contacts ticked "I checked both goals..." in an accepted whole-pitch review now build the
+  goal outline (`labPanorama` + exporter), skipping the play test; a pair `goalPitch` refuses falls
+  back to the automatic outline. Review panel: "Build the outline from these goals" (draft; one
+  Accept saves outline, halfway and posts). An accepted outline still wins.
+- Real runs (read-only harness): Boldmere dca3fdc1 built and saved (in memory) and matches the
+  hand-accepted outline to within a metre or two; Wolves 1e923280/ef10dd16 refused (their checked
+  contacts are the worker's mid-court pair, unmoved). The owner may want to re-mark those.
+- Checks: frontend 1,746 passed, typecheck, build. Backend unchanged, not run.
+- Release: see the follow-up line below once done.
+
 ## Pitch editor: move a line whole, size the penalty boxes, snap lines to the markings: LIVE, main 13140d6 on the admin library (3 December 2026)
 
 Full account: [spec 1040](todo/football-memories/1040-pitch-editor-snap-and-boxes.md). Owner, on

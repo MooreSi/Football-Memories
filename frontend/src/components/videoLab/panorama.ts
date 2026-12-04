@@ -8,7 +8,7 @@ export type GoalCandidate={id:string;posts:Corners;tops:Corners;time_s:number;su
 export type CylinderProjection={kind:"cylindrical"|"equirectangular";origin:[number,number];span:[number,number]};
 export type PitchOutline={method:string;unseen_sides?:boolean[];centre_circle?:boolean;halfway?:Corners|null;
  /** goal_symmetric (built in the lab from the two goals, see goalPitch): kick-off spot, format, size used, play held. */
- kickoff?:[number,number];format?:string|null;size?:{length_m:number;width_m:number};widened?:boolean;play?:number;painted_play?:number|null};
+ /** marked: built from the goal contacts you ticked as checked (spec 1060). */ marked?:boolean;kickoff?:[number,number];format?:string|null;size?:{length_m:number;width_m:number};widened?:boolean;play?:number;painted_play?:number|null};
 export type Panorama = { pitch_outline?:PitchOutline|null;projection?:CylinderProjection;frame_to_world?:(number[]|null)[];selected_goals?:GoalCandidate[];goal_candidates?:GoalCandidate[];birdseye?:{matrix:number[];normal:number[];bounds:number[]}; panorama_id:string;source_sha256:string;image:string;width:number;height:number;times:number[];cuts:boolean[];frame_to_panorama:(number[]|null)[];suggested_boundary:Corners;keyframe_times:number[] };
 export type PanoramaReview = {panorama_id:string;points:Corners;halfway?:Corners|null;corners?:Corners|null;goal_posts?:Corners|null;goals_confirmed?:boolean;accepted:true};
 export type BoundPanorama = {data:Panorama;review:PanoramaReview};

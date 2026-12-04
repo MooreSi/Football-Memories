@@ -1,5 +1,5 @@
 import type { Appearance, Assignment, Assignments, Observation, Review } from "./labTypes";
-import { bindPanorama, bridgePoses, motionPoses, pitchProposal, registrationSteady, type Panorama } from "./panorama";
+import { bindPanorama, bridgePoses, motionPoses, pitchProposal, registrationSteady, type GoalCandidate, type Panorama, type PanoramaReview } from "./panorama";
 import { buildCamera, insidePitch, offPitchTracks, outlineAt, stabilise, standingOnPitch, type Camera, type CameraMotion, type Corners } from "./pitch";
 import { boundaryAt, type Boundary } from "./boundary";
 import { buildMarkers } from "./pitchMarkers";
@@ -68,14 +68,42 @@ const GOAL_SLACK = 0.03;
  * goal pair (spare goals, mid-pitch detections on some Veo games) holds little play and is ignored.
  * Your accepted outline always wins over either; this only changes the unreviewed proposal.
  */
-export function labPanorama(data: Panorama | undefined, observations: Observation[] | undefined, title: string | undefined, size: PitchSize | null | undefined): Panorama | undefined {
-  if (!data?.projection || !observations?.length) return data;
+export function labPanorama(data: Panorama | undefined, observations: Observation[] | undefined, title: string | undefined, size: PitchSize | null | undefined, marked?: GoalCandidate[]): Panorama | undefined {
+  if (!data?.projection) return data;
+  // Spec 1060: the goals you marked and ticked as checked are the goals. The play test below is there
+  // to throw out a wrong automatic pair, so it does not apply to yours.
+  const yours = marked && goalPitch(data, { title, size, observations, goals: marked });
+  if (yours) {
+    const share = observations?.length ? playShare(data, yours.points, observations) : null;
+    const painted = observations?.length && data.suggested_boundary.length >= 3 ? playShare(data, data.suggested_boundary, observations) : null;
+    return { ...data, suggested_boundary: yours.points, pitch_outline: { method: "goal_symmetric", marked: true, halfway: yours.halfway, kickoff: yours.kickoff, format: yours.format, size: yours.size, widened: yours.widened, play: share ?? undefined, painted_play: painted } };
+  }
+  if (!observations?.length) return data;
   const goal = goalPitch(data, { title, size, observations });
   if (!goal) return data;
   const share = playShare(data, goal.points, observations);
   const painted = data.suggested_boundary.length >= 3 ? playShare(data, data.suggested_boundary, observations) : null;
   if (share === null || share < GOAL_PLAY || (painted !== null && share < painted - GOAL_SLACK)) return data;
   return { ...data, suggested_boundary: goal.points, pitch_outline: { method: "goal_symmetric", halfway: goal.halfway, kickoff: goal.kickoff, format: goal.format, size: goal.size, widened: goal.widened, play: share, painted_play: painted } };
+}
+
+/** Four goal ground contacts in the review's order (left near, left far, right far, right near) as the two goals. */
+export function goalsFromPosts(posts: Corners | null | undefined): GoalCandidate[] | undefined {
+  if (posts?.length !== 4 || !posts.every(p => p.length === 2 && p.every(Number.isFinite))) return undefined;
+  const goal = (id: string, a: [number, number], b: [number, number]): GoalCandidate => ({ id, posts: [a, b], tops: [], time_s: 0, support: 0, score: 1, requires_review: true });
+  return [goal("marked-left", posts[0], posts[1]), goal("marked-right", posts[3], posts[2])];
+}
+
+/** Your goals, only from an accepted review of this panorama in which you ticked them as checked. */
+export function markedGoals(data: Panorama | undefined, review: PanoramaReview | null | undefined): GoalCandidate[] | undefined {
+  return data && review?.accepted && review.panorama_id === data.panorama_id && review.goals_confirmed ? goalsFromPosts(review.goal_posts) : undefined;
+}
+
+/** The outline and halfway line from four goal contacts, as `labPanorama` would build them (the review's
+ * "Build the outline from these goals"), or null when they cannot be one game's two goals. */
+export function labGoalOutline(data: Panorama | undefined, observations: Observation[] | undefined, title: string | undefined, size: PitchSize | null | undefined, posts: Corners): { points: Corners; halfway: Corners } | null {
+  const goals = goalsFromPosts(posts), goal = data?.projection && goals ? goalPitch(data, { title, size, observations, goals }) : null;
+  return goal ? { points: goal.points, halfway: goal.halfway } : null;
 }
 
 export function automaticBoundariesFor(motion: CameraMotion | undefined, sourceSha: string | undefined) {
@@ -275,7 +303,7 @@ export type Prediction = { time_s: number; track_id: number; team: Assignment["t
 /** Where the pitch is for a run's files, as the page builds it: the camera, the automatic
  * boundaries, and the people standing off the known pitch (spectators, other pitches). */
 export function labPlace(f: RunFiles) {
-  const panorama = labPanorama(f.panorama, f.assignments.observations, f.title, f.review?.pitch_size);
+  const panorama = labPanorama(f.panorama, f.assignments.observations, f.title, f.review?.pitch_size, markedGoals(f.panorama, f.review?.pitch_panorama));
   const camera = labCamera(f.motion, panorama, f.review, f.sourceSha), automaticBoundaries = automaticBoundariesFor(f.motion, f.sourceSha);
   const offPitch = labOffPitch({ assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: [] });
   return { camera, automaticBoundaries, offPitch };

@@ -9,11 +9,11 @@ import {BASE,csrfToken} from "./useLabData";
 import type {Corners} from "./pitch";
 import type {Panorama,PanoramaReview} from "./panorama";
 
-type Props={jobId:string;sourceHash:string;data?:Panorama;review?:PanoramaReview|null;onAccept:(r:PanoramaReview|null)=>void;onQueued:(id:string)=>void;/** The worker's reason when this run's last build made no panorama. */unavailable?:string};
+type Props={jobId:string;sourceHash:string;data?:Panorama;review?:PanoramaReview|null;onAccept:(r:PanoramaReview|null)=>void;onQueued:(id:string)=>void;/** The worker's reason when this run's last build made no panorama. */unavailable?:string;/** Spec 1060: the outline from four goal contacts (decisions.labGoalOutline). */fromGoals?:(posts:Corners)=>{points:Corners;halfway:Corners}|null};
 const inside=(p:Corners)=>validBoundary(p)&&p.every(v=>v.every(n=>n>=0&&n<=1));
 
 /** One explicit human review of the observed pitch, reused by registered camera views. */
-export function PanoramaPanel({jobId,sourceHash,data,review,onAccept,onQueued,unavailable}:Props) {
+export function PanoramaPanel({jobId,sourceHash,data,review,onAccept,onQueued,unavailable,fromGoals}:Props) {
  const usable=data?.source_sha256===sourceHash?data:undefined;
  const accepted=usable&&review?.panorama_id===usable.panorama_id&&review.accepted?review:null;
  const [draft,setDraft]=useState<Corners|null>(null),[selected,setSelected]=useState(0);
@@ -32,7 +32,7 @@ export function PanoramaPanel({jobId,sourceHash,data,review,onAccept,onQueued,un
   }catch(e){setError(e instanceof Error?e.message:"Preparation failed.");}finally{setBusy(false);}
  }
  const begin=()=>{setDraft(points.length>=3?points:DEFAULT_CORNERS);setSelected(0);setCorners(accepted?.corners??null);setChecked(!!accepted?.corners);setCornerMode(false);};
- if(usable?.projection)return <AtlasReview jobId={jobId} sourceHash={sourceHash} data={usable} review={review} onAccept={onAccept} onQueued={onQueued}/>;
+ if(usable?.projection)return <AtlasReview jobId={jobId} sourceHash={sourceHash} data={usable} review={review} onAccept={onAccept} onQueued={onQueued} fromGoals={fromGoals}/>;
  return <section className="panel min-w-0 space-y-3 p-3" aria-label="Stitched pitch review">
   <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Whole-pitch panorama</h2><span className="text-xs text-fg-muted">{accepted?"Accepted · applied to registered views":usable?"Automatic proposal · check before accepting":"Prepare from saved footage"}</span></div>
   <p className="text-sm text-fg-muted">Left, centre and right views stitched into one image. Adjust the boundary, then accept it once for all registered moments in this analysed video. Unseen ground and unmatched camera views remain uncalibrated.</p>

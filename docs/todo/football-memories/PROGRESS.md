@@ -1,3 +1,12 @@
+## The outline from the goals uses your marked goal posts (spec 1060); 4 December 2026
+
+| Task | Status |
+|---|---|
+| Checked goal contacts build the goal outline (`labPanorama`, exporter) | done; 6 tests, seen failing first |
+| Review panel: Build the outline from these goals (draft, one Accept) | done; 3 component tests |
+| Real runs in the read-only harness: Boldmere built and saved, Wolves refused | done |
+| Released | see HANDOFF |
+
 ## Pitch editor: move a line whole, size the boxes, snap to the markings (spec 1040); LIVE (3 December 2026, 22:35)
 
 | Task | Status |
