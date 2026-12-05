@@ -64,10 +64,8 @@ All in `~/Football-Ball-Model/` (outside Git, like spec 1080), new scripts `tool
   model" switch in the Advanced tab, in its own change.
 
 ## Open questions (and the provisional default in use)
-- **Hugging Face login on the MacBook:** none there on 5 December (no token file, no `hf` tool). The
-  owner runs `/opt/homebrew/bin/uvx --from huggingface_hub hf auth login` on the MacBook (and has
-  `facebook/sam3.1` access approved, a separate gate from `facebook/sam3`); an agent does not type
-  tokens. Default: the trial waits for it.
+- **Hugging Face login on the MacBook:** done by the owner, 5 December; access to the gated
+  `sam3.1_multiplex.pt` confirmed (3,502,755,717 bytes, sha256 0567debe...41cb6 per the repo).
 - **New packages:** only `timm` and Ultralytics' CLIP fork, in the scratch `sam3-venv`; nothing
   added to the app, worker or gateway.
 - **Baseline:** if v4-l or v4-m-more (the runs this trial waited for) beats ball-v2 on the

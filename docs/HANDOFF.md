@@ -7,8 +7,8 @@ separate venv in `~/Football-Ball-Model/`, SAM 3.1 in place of SAM 2.1 for spec 
 text-prompted labels on unseen stretches, retrain as ball-v5, score on the same 130 held-out frames
 against ball-v2 (82 / 47). Nothing live changes. Owner, 5 December: "sam is accepted for use on the macbook, start this once
 the other training is complete". Waiting on: v4-l (MacBook, epoch 18 of 20) and v4-m-more (mini,
-epoch 10 of 12) to end, and the owner's Hugging Face login on the MacBook (none there; an agent
-does not type tokens). Ultralytics in `~/fm-eval/t990/yolo-venv` already runs SAM 3.1: no Meta package.
+epoch 10 of 12) to end. The owner's Hugging Face login on the MacBook is in and the gated SAM 3.1
+weights are reachable (5 December). Ultralytics in `~/fm-eval/t990/yolo-venv` already runs SAM 3.1: no Meta package.
 
 ## One player under several spellings: LIVE, main 44bfd35 on the admin library and 8765 (spec 1100, 4 December 2026)
 
