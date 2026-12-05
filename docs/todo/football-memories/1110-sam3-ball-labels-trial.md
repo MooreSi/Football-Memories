@@ -42,9 +42,17 @@ All in `~/Football-Ball-Model/` (outside Git, like spec 1080), new scripts `tool
 5. **Retrain.** ball-v5: ball-v4's recipe (YOLO26-M, imgsz 640, 8 epochs, same other sets) with the
    SAM 2.1 crops swapped for SAM 3.1 A+B crops. Then, only if time allows, the same with A alone,
    so what B adds is measured (1080 never split its sources).
-6. **Kit masks (second, optional).** On the windows with colourless samples, text prompts per kit
-   ("player in navy shirt") give shirt masks; colour from the mask, compared with today's torso
-   median on the owner's team labels.
+6. **Kit masks** (owner, 5 December: "run the kit masks trial too"). Today's kit colour is
+   `teams.observe_frame`: the median Lab of a fixed box (20-80% across, 25-60% down the person box)
+   minus pixels matching a 1/3-size closed turf mask, vivid pixels preferred. On the owner's team
+   labels (`runtime/kept-learning/<job>/review.json` `track_labels`, 37 reviews with players and
+   keepers labelled by team), each labelled track's sampled detections get a second reading: the
+   median Lab of a SAM 3.1 mask (text prompt "jersey" on the frame, mask kept when most of it lies
+   inside that person's box; box prompt on the person as a fallback, the shirt then taken as the
+   mask's upper body). Same frames, same pixels to Lab, only the pixel choice differs.
+   Measured per match: share of detections with no colour, and team right by nearest kit centre,
+   leaving each track out of its own centre. Reported overall and on the dark-kit matches.
+   A win is proposed as a worker change in its own spec; nothing in the worker changes here.
 
 ## What must NOT change
 - Nothing live: `models/detector.json`, worker code on both Macs, gateway, app and families' builds
@@ -82,7 +90,7 @@ These are measurements, reported whatever they show.
 | Label sheets (48 crops per source) | not-ball share at or below 1080's 6 of 48 | include 1080's removed cone and wheel crops: the checks must reject them |
 | ball-v5 on held-out 130 frames, beside YOLO26-L | found above 82 with false at or below 47 | ball-v2 rescored in the same run must give 82 / 47 again |
 | A-only vs A+B (if run) | difference reported | same seed and epochs in both |
-| Kit masks | colourless share and team agreement vs today on owner labels | today's torso median rescored on the same rows |
+| Kit masks | colourless share and team right (leave-one-track-out) vs today on owner labels | today's reading recomputed by the same script must equal the run's stored `colour_lab` on those rows |
 
 ## Real-account check
 None needed.
