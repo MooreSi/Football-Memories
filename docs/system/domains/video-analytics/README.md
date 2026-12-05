@@ -1196,3 +1196,7 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
   ball-v2 scores those wheels as balls too. White disc cones still pass every colour/shape check.
 - First YOLO26 ball model (ball-v4, M, 8 epochs, with SAM and box2boxcam crops) did not beat
   ball-v2 on the held-out frames (77/48 against 82/47 beside YOLO26-L); ball-v2 stays.
+- Neither did YOLO26-L for the ball (20 epochs: 83/59 at 0.35, 80/48 at 0.50) nor ball-v4 trained
+  12 more epochs (76/46 at 0.40). Bigger and longer raised validation mAP (0.946 L) but not the
+  held-out score: the extra false balls are mostly in the Stoke frames. Validation (TFA windows)
+  does not predict the held-out result; judge ball models only on the held-out frames.

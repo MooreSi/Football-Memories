@@ -47,6 +47,7 @@
 | SAM 2.1 gap labels on the training windows | done (1,178 crops after cone and wheel checks) |
 | box2boxcam crops in the training mix | done (1,739 crops) |
 | YOLO26 ball model trained, scored against ball-v2, live if better | done: 77/48 against 82/47, not live; switch shown unavailable |
+| YOLO26-L ball model, and ball-v4 trained longer (5 Dec) | done: L 83/59 @0.35, longer M 76/46 @0.40; neither beats 82/47, not live |
 
 ## Download analysed video from Video Lab, with its graphics (spec 1070); LIVE (4 December 2026, 10:21)
 

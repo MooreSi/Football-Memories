@@ -125,5 +125,32 @@ models also boxed 6-7 balls each that the held-out labels lack (not counted as f
   `~/Football-Ball-Model/runs1080/ball-v4-m-best.pt`, `export1080/ball-v4-1920.mlpackage`
   (sha 273863dc...), scores `eval/t1080-ball-v4.log`.
 - Not measured separately: what the SAM labels or box2boxcam add on their own (one combined run).
-- Next things worth trying, not done: YOLO26-L for the ball, longer training (validation was still
-  rising), tile-based inference for small far balls.
+
+### Ball model, second try (5 December 2026: YOLO26-L, and ball-v4 trained longer; not live)
+Owner, 4 December evening: "try yolo26l for the ball and train longer". Same crops as ball-v4.
+- YOLO26-L from COCO weights, 20 epochs, batch 8, last 3 without mosaic, on the MacBook (about 53
+  min an epoch). Validation mAP50 0.946, mAP50-95 0.703 (ball-v4: 0.93 / 0.67).
+- ball-v4 (M) trained 12 more epochs from its best weights (lr0 0.002, no warmup) on the mini at
+  background priority (about 90 min an epoch). Validation mAP50 0.932, mAP50-95 0.688.
+- Held out (130 frames, beside YOLO26-L's balls):
+
+| Ball model | Found | False | Unlabelled |
+|---|---|---|---|
+| ball-v2 @0.40 (live) | 82 | 47 | 6 |
+| YOLO26-L @0.30 | 83 | 60 | 23 |
+| YOLO26-L @0.35 | 83 | 59 | 19 |
+| YOLO26-L @0.40 | 81 | 56 | 19 |
+| YOLO26-L @0.50 | 80 | 48 | 15 |
+| ball-v4 longer @0.35 | 78 | 48 | 18 |
+| ball-v4 longer @0.40 | 76 | 46 | 14 |
+| ball-v4 longer @0.50 | 76 | 44 | 8 |
+
+  YOLO26-L @0.35 per set: RCW 42/29 (ball-v2 43/28), Stoke 21/29 (18/17), Wolves before 118 s 20/1
+  (21/2). It finds a few more balls at Stoke and pays with twelve more false ones there.
+- Neither is live; ball-v2 stays. Better validation did not carry over to the held-out frames.
+  Kept outside Git: `~/Football-Ball-Model/runs1080/ball-v4-l-best.pt`,
+  `ball-v4-m-more-best.pt`; exports `export1080/ball-v4l-1920.mlpackage` (sha 132ba8e7...),
+  `ball-v4m2-1920.mlpackage` (sha 4ecf606d...); scores `eval/t1080-ball-v4l.log`,
+  `eval/t1080-ball-v4m2.log`.
+- Next things worth trying, not done: look at the Stoke false balls (what they are decides whether
+  hard-negative crops would fix them), tile-based inference for small far balls.
