@@ -1,7 +1,7 @@
 # 1110: SAM 3.1 trial: ball labels and kit masks, offline
 
-**Status:** Approved, not started (owner, 4 December 2026: "write the spec but don't start it yet as
-another training session is running"). Start only once no other training job is using the MacBook.
+**Status:** Building (started 5 December 2026 after spec 1080's v4-l / v4-m-more ended; owner: "run
+it through to the end, no questions"). MacBook only.
 **Sensitive:** no. Offline, on analysis windows already on disk. No Hudl request, no library file.
 
 ## What is wrong or missing today
@@ -102,4 +102,26 @@ None needed.
 - [ ] real-account check: not needed
 
 ## Results
-Not started.
+
+### SAM 3.1 cannot track in Ultralytics 8.4.219 (5 December 2026)
+
+First 10 gaps of kidderminster-rmc-w0 (SAM 2.1 in spec 1080: 64 gaps, 54 kept): SAM 3.1 kept **0 of
+10**, every one "lost", on MPS and on CPU alike. Per frame: the prompted frame segments the ball
+(object score +19.9), the next frame's object score is about -8.5 and the mask is blanked. A large
+player prompted the same way is dropped the same way (-2.1 on frame 2). Control: SAM 2.1 through the
+same harness, Ultralytics and GPU tracks the same ball on all four frames (object scores 3.6 to 7.2).
+
+Cause: Ultralytics' SAM 3.1 support maps the checkpoint onto its SAM 3 network with
+`load_state_dict(strict=False)`. The tracker's memory (`tracker.model.transformer`,
+`tracker.model.maskmem_backbone`) is never mapped, so 160 of 741 tracker tensors (the whole memory
+attention and memory encoder) stay random, with no warning. A remap does not help: SAM 3.1's
+multiplex memory encoder takes 32 mask channels where SAM 3's takes 1, and its memory attention
+layers differ. The image side (text and box prompts) loads in full except 8 neck tensors of the
+fourth level (`convs.3`, `sam2_convs.3`).
+
+Deviation (provisional, no owner question per "no questions"): gap tracking (A) uses **SAM 3**
+(`facebook/sam3`, `sam3.pt`, the network Ultralytics' tracker is built for). The owner's Hugging Face
+login already has access, and its LICENSE is byte for byte the SAM License the owner accepted for 3.1.
+Text labels (B) and kit masks stay on SAM 3.1. Speeds alone on the M3 Pro GPU: SAM 3.1 about 4 s per
+crop frame, SAM 2.1 about 1 s. Earlier runs slowed to near zero when the kit run (two 3.4 GB models)
+and gap tracking ran together on 18 GB (swap 19.3 of 20 GB): one SAM job at a time.

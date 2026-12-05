@@ -1,4 +1,13 @@
-## SAM 3.1 ball labels trial: SPEC WRITTEN, NOT STARTED (spec 1110, 4 December 2026)
+## SAM 3.1 ball labels trial: RUNNING on the MacBook (spec 1110, 5 December 2026)
+
+Owner: "run it through to the end, no questions". Found: Ultralytics 8.4.219 cannot track with SAM 3.1
+(memory weights left unloaded, 0 of 10 gaps kept, SAM 2.1 control fine): gap tracking switched to SAM 3
+(`facebook/sam3`, same licence text, access already on the login), text labels and kit masks stay on
+3.1. Details in the spec's Results. One SAM job at a time on the MacBook (two together swapped it to a
+stall). Scratch files: MacBook `~/fm-eval/t990/out1110/`, tools `~/Football-Ball-Model/tools/t1110_*`.
+Baseline stays ball-v2 (82 / 47): v4-l and v4-m-more did not beat it (7f18ae5).
+
+Before the start (4 December):
 
 Owner accepted Meta's SAM License on Hugging Face and asked for the spec, "but don't start it yet as
 another training session is running". Plan in

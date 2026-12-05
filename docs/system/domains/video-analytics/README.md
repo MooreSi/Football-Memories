@@ -36,6 +36,11 @@ whole-pitch view pixels: in metres a far player's depth jitter (~0.3 m a pixel) 
 [How others track players and the ball](tracking-research.md) (28 November 2026): Roboflow and
 GitHub approaches, Universe datasets and licences, what needs the owner's go-ahead.
 
+[Hold the ball instead of chasing cones](ball-tracking-research-2.md) (5 December 2026): new ball
+models (WASB, RF-DETR, D-FINE), identification tools (mined false balls, a crop checker, a static
+object map, SAM 3.1) and gap logic (ball modes in the best path, pass fills, Veo and Pixellot
+patents), ranked by how much each should stop the ball jumping to cones, heads and spare balls.
+
 [Two Mac performance investigation](two-mac-performance.md) (26 November 2026):
 current native M4 worker is single-consumer; a second host requires job scheduling
 and result transfer, not just a shared runtime mount. Whole-job offload/batch work
