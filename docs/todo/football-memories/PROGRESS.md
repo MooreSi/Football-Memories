@@ -1,3 +1,10 @@
+## Ball predictor (spec 1120, 5 December 2026)
+
+| Task | Status |
+|---|---|
+| Plan pack (posture model, neighbour detector, facing rays, particle filter, fusion) | done; see [1120-ball-predictor/PROGRESS.md](1120-ball-predictor/PROGRESS.md) |
+| Build and score | waiting: MacBook busy with spec 1110 |
+
 ## SAM 3.1 ball labels trial (spec 1110, 4 December 2026)
 
 | Task | Status |

@@ -1,3 +1,12 @@
+## Ball predictor: PLANNED, starts after spec 1110's ball-v5 (spec 1120, 5 December 2026)
+
+Owner: "After this training is done I want you to build a ball prediction model which should
+dramatically improve the match analytics ... use whichever YOLO26 and whichever size is most
+appropriate": posture model on player images, physics particle filter, neighbouring-frame detector
+with facing rays. Plan pack [1120-ball-predictor](todo/football-memories/1120-ball-predictor/README.md)
+(run without questions; defaults in its decisions table). Offline on the MacBook only, judged on
+held-out matches; nothing live changes.
+
 ## SAM 3.1 ball labels trial: RUNNING on the MacBook (spec 1110, 5 December 2026)
 
 Owner: "run it through to the end, no questions". Found: Ultralytics 8.4.219 cannot track with SAM 3.1
