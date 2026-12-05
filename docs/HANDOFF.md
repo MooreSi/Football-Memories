@@ -104,6 +104,9 @@ implement yolo26 using the best version". Account in
   (`tools/export.py`, BALL_H=1088 BALL_W=1920), score with `tools/t1080_ball_score.py` against
   ball-v2 (82 found / 47 false beside YOLO26-L); only a winner goes into `detector.json`'s `ball`
   (keep `classic_ball` = ball-v2) and re-enables the Advanced tab's New ball model switch.
+  Docker Desktop on the MacBook was quit on 5 Dec at the owner's request to free memory for the
+  L run (it held an idle Football Memories copy, 8765). Start it again when that run ends:
+  `ssh ... 'open -a Docker'`.
 
 ## Download analysed video from Video Lab, with its graphics: LIVE, main 9af9df7 on the admin library and local 8765 (spec 1070, 4 December 2026)
 
