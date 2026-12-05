@@ -4,8 +4,8 @@
 |---|---|
 | Spec written, licence accepted by owner | done |
 | Setup, CPU/MPS check | done 5 Dec: SAM 3.1 cannot track in Ultralytics (memory weights unloaded); gap tracking uses SAM 3 |
-| Gap labels (SAM 3), text labels (SAM 3.1), ball-v5, score | running |
-| Kit masks (SAM 3.1) | running, 1 of 13 matches done |
+| Gap labels (SAM 3, 10/10 gaps kept in the check), text labels (SAM 3.1), ball-v5, score | running on the MacBook GPU |
+| Kit masks (SAM 3.1) | done: no gain over today's torso box (own/opponent 0.606 text, 0.558 box vs 0.608 today) |
 
 ## One player under several spellings (spec 1100, 4 December 2026)
 

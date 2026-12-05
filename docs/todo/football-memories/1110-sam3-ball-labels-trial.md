@@ -125,3 +125,29 @@ login already has access, and its LICENSE is byte for byte the SAM License the o
 Text labels (B) and kit masks stay on SAM 3.1. Speeds alone on the M3 Pro GPU: SAM 3.1 about 4 s per
 crop frame, SAM 2.1 about 1 s. Earlier runs slowed to near zero when the kit run (two 3.4 GB models)
 and gap tracking ran together on 18 GB (swap 19.3 of 20 GB): one SAM job at a time.
+
+SAM 3 (`sam3.pt`) loads in full (0 missing of 741 tracker and 1118 image tensors) and on the same first
+10 gaps keeps **10 of 10, 18 labels**, on MPS (135 s) and CPU (298 s) with identical boxes (0.0 px
+apart): MPS is used for the full run. The 8 neck tensors SAM 3.1 leaves unloaded (`convs.3`,
+`sam2_convs.3`) are the level the backbone drops (`scalp=1`), so SAM 3.1's text and box paths are whole.
+
+### Kit masks: no gain over today's torso box (5 December 2026)
+
+13 labelled runs, 8 detections per labelled track, 929 detections. Two pairs of runs are the same
+video and labels (5097091d = b9c46bdc, 6960e968 = dca3fdc1, sample.mp4 identical): one of each
+dropped. Control (today's reading recomputed vs stored `colour_lab`): 87% within 3 Lab units, every
+miss in three runs (5097091d, 5e5ebc6e, 8f522924), where seeking by time lands on a different frame
+than the worker measured. Scored only where the control holds: 608 detections, 11 runs.
+Team right (leave-one-track-out nearest kit centre; no-colour share was at most 2%):
+
+| | today | "jersey" text mask | box-prompt mask | text, else box |
+|---|---|---|---|---|
+| own / opponent, all | **0.608** | 0.606 | 0.558 | 0.605 |
+| own / opponent, dark kits (7 runs) | **0.651** | 0.635 | 0.601 | 0.636 |
+| own / opponent, others (4 runs) | 0.526 | **0.552** | 0.474 | 0.547 |
+| 3 kits incl. referee, all | **0.544** | 0.502 | 0.492 | 0.505 |
+
+"Dark kits": a run whose own or opponent median stored L is under 90 (OpenCV Lab). The probe is weak
+in absolute terms (one detection against track medians, no clustering) but like for like: the SAM
+masks do not separate kits better than the fixed torso box, dark kits included. Not worth a worker
+change. SAM 3.1 at about 4 to 6 s per detection would also cost far more than today's reading.
