@@ -19,10 +19,17 @@ Meta's SAM License on Hugging Face on 4 December 2026 (spec 1080's open question
 
 ## What changes
 All in `~/Football-Ball-Model/` (outside Git, like spec 1080), new scripts `tools/t1110_*.py`:
-1. **Setup.** A separate venv for SAM 3 (`~/Football-Ball-Model/.venv-sam3`), never the app's
-   `backend/.venv` or the worker's environment. Package: Meta's `facebookresearch/sam3`, version
-   and install command read from its README at start, recorded here. Weights `facebook/sam3.1` (or
-   the id the README gives) into the Hugging Face cache.
+1. **Setup.** Spec 1080's SAM work ran on the MacBook in `~/fm-eval/t990` through Ultralytics
+   (`SAM2VideoPredictor`, `yolo-venv`: Python 3.12.13, torch 2.7.0, ultralytics 8.4.219). That
+   Ultralytics already has `SAM3VideoPredictor` / `SAM3VideoSemanticPredictor` and loads SAM 3.1
+   checkpoints (`build_sam3._load_checkpoint` maps 3.1's names onto SAM 3's), so no Meta package is
+   needed. It does need `timm` and Ultralytics' CLIP fork, and would pip-install them itself into
+   whatever venv runs it: so a copy, `~/fm-eval/t990/sam3-venv` (same pins as `yolo-venv` plus
+   those two), never `yolo-venv`, the app's or the worker's. Weights: `sam3.1_multiplex.pt` from
+   the gated `facebook/sam3.1` repo only (no mirrors), sha256 recorded here. Ultralytics runs it
+   on SAM 3's tracker, so 3.1's multiplex speed-up is not expected; labels, not speed, are the point.
+   Owner, 5 December 2026: "sam is accepted for use on the macbook, start this once the other
+   training is complete" (the runs then going: v4-l on the MacBook, v4-m-more on the mini).
 2. **Correctness on this Mac.** The rows spec 1080 compared, CPU against MPS (SAM 2.1 kept 7 gaps
    on CPU and 4 on MPS). MPS is used only if it keeps the same gaps as CPU.
 3. **Ball labels, A: gaps.** Rerun `t1080_sam.py`'s job with SAM 3.1 in place of SAM 2.1, same seeds
@@ -57,10 +64,15 @@ All in `~/Football-Ball-Model/` (outside Git, like spec 1080), new scripts `tool
   model" switch in the Advanced tab, in its own change.
 
 ## Open questions (and the provisional default in use)
-- **Hugging Face login on the MacBook:** the owner runs `hf auth login` (or confirms one exists);
-  an agent does not type tokens. Default: the trial waits for it.
-- **New package in a scratch venv:** treated as outside the app's runtime dependencies (the
-  CLAUDE.md "ask first" rule). Confirm with the owner at the start if in doubt.
+- **Hugging Face login on the MacBook:** none there on 5 December (no token file, no `hf` tool). The
+  owner runs `/opt/homebrew/bin/uvx --from huggingface_hub hf auth login` on the MacBook (and has
+  `facebook/sam3.1` access approved, a separate gate from `facebook/sam3`); an agent does not type
+  tokens. Default: the trial waits for it.
+- **New packages:** only `timm` and Ultralytics' CLIP fork, in the scratch `sam3-venv`; nothing
+  added to the app, worker or gateway.
+- **Baseline:** if v4-l or v4-m-more (the runs this trial waited for) beats ball-v2 on the
+  held-out frames, ball-v5 is judged against that model too, with the same recipe swap (SAM 2.1
+  crops out, SAM 3.1 crops in) on the winning recipe.
 - **SAM License terms:** the owner accepted them; the outputs (labels, ball-v5) stay local.
 
 ## Test plan

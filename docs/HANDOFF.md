@@ -5,8 +5,10 @@ another training session is running". Plan in
 [spec 1110](todo/football-memories/1110-sam3-ball-labels-trial.md): offline on the MacBook only, a
 separate venv in `~/Football-Ball-Model/`, SAM 3.1 in place of SAM 2.1 for spec 1080's gap labels plus
 text-prompted labels on unseen stretches, retrain as ball-v5, score on the same 130 held-out frames
-against ball-v2 (82 / 47). Nothing live changes. Before starting: no other training job on the
-MacBook, and the owner's Hugging Face login present there (an agent does not type tokens).
+against ball-v2 (82 / 47). Nothing live changes. Owner, 5 December: "sam is accepted for use on the macbook, start this once
+the other training is complete". Waiting on: v4-l (MacBook, epoch 18 of 20) and v4-m-more (mini,
+epoch 10 of 12) to end, and the owner's Hugging Face login on the MacBook (none there; an agent
+does not type tokens). Ultralytics in `~/fm-eval/t990/yolo-venv` already runs SAM 3.1: no Meta package.
 
 ## One player under several spellings: LIVE, main 44bfd35 on the admin library and 8765 (spec 1100, 4 December 2026)
 
