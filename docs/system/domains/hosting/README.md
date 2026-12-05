@@ -32,7 +32,9 @@ Never remove user data volumes, read credentials, or contact Hudl/Veo to smoke-t
 - Audit sessions/sign-ins against screenshot time before attributing a failure to a browser.
   A separate account's valid session with no service permissions produces the same panel.
   Session/audit IPs are keyed hashes of login-time addresses, not recoverable public IPs or
-  browser identities. Existing gateway access logs show proxy peers; edge has no HTTP
+  browser identities. Since 2026-12-05 (gateway 27fd0c1) the admin page's Manage panel also
+  lists each account's real IPs, device and location for 90 days (`user_addresses`); earlier
+  addresses were never kept. Existing gateway access logs show proxy peers; edge has no HTTP
   access logger configured. Per-library Nginx logs contain user agents but are lost on
   container replacement. Do not infer an absent source request is a failed source login.
 - `fm.connections.hidden` and age/season filters live in browser localStorage. Source
@@ -44,6 +46,17 @@ Never remove user data volumes, read credentials, or contact Hudl/Veo to smoke-t
   fields, not evidence of missing credentials. Both account components describe every
   non-Windows store as Mac Keychain, including the hosted sealed store. These are observed
   code issues; they do not establish the cause of an unobserved device's empty library.
+
+## IP addresses on the admin page (owner request 2026-12-05, gateway 27fd0c1)
+
+- Owner wanted to see which addresses, and where, each account is used from (several people
+  sharing an account is fine). Owner chose an outside lookup (ipwho.is, free, no key) over a
+  local database, and 90 days' retention.
+- Lives entirely in the gateway (`app/addresses.py`, `app/geo.py`, `user_addresses`); the app
+  image is unchanged. The gateway reaches ipwho.is only through `geo-filter` (allows that host).
+- Noted at sign-in and with the 30-second session note, fully signed-in sessions only. Private
+  ranges (a LAN visit) show as "Home or private network" and are never sent.
+- iPadOS Safari reports itself as a Mac, so iPads read "Safari on Mac".
 
 ## Library updates (spec 340, owner decision 013, 2026-11-20)
 
