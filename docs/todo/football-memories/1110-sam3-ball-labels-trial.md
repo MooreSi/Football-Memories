@@ -151,3 +151,21 @@ Team right (leave-one-track-out nearest kit centre; no-colour share was at most 
 in absolute terms (one detection against track medians, no clustering) but like for like: the SAM
 masks do not separate kits better than the fixed torso box, dark kits included. Not worth a worker
 change. SAM 3.1 at about 4 to 6 s per detection would also cost far more than today's reading.
+
+### Labels and crops (6 December 2026)
+
+- Gap labels (SAM 3) on all 25 train windows, MacBook MPS, 5 Dec evening to 6 Dec morning; on
+  nl-afc-birmingham-w0 SAM 3 kept 91 of 114 gaps (SAM 2.1 in spec 1080: about 85). hudl-sheffield is
+  the weakest (76 of 207 kept, 107 missed at the end).
+- Text labels (SAM 3.1 "soccer ball" walks): 25 windows, 3,345 labels from about 4,000 frames asked,
+  about 3 s a frame on the MacBook. Split with the mini (owner, 6 Dec): the mini took hudl-sheffield
+  and wolves-w1 from the end of the list. The mini gets lossless frame packs from the MacBook
+  (`t1110_pack.py`) because the footage stays on the MacBook. Check: kidderminster-rmc-w1 on the mini
+  gave the same 23 labels as the MacBook. Speed on the mini: 4.6 s a frame at nice 20, 10.4 s at
+  background QoS.
+- Crops (`t1080_build.py`): `sam3` (gap + text) 2,535; `sam3gap` (gap only) 1,327; spec 1080's `sam`
+  (SAM 2.1) had 1,178.
+- By eye, 48 random crops each (seed 1): `sam3` about 3 doubtful (a cone, one box beside the ball);
+  spec 1080's `sam` about 6 (cones, legs, an empty box).
+- ball-v5 training started on the MacBook 6 Dec 10:55: yolo26m.pt, 8 epochs, sets
+  colour,b2b,v1,ours,sam3, batch 8, about 45 min an epoch.
