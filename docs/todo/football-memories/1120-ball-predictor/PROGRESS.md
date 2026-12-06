@@ -2,7 +2,7 @@
 
 **Shared status log. Any agent picking up a task updates this file.**
 
-_Last updated: 2026-12-06, pose size chosen (L, top-down on 384 px crops); poses on every row running on the mini while ball-v5 trains on the MacBook._
+_Last updated: 2026-12-06 16:35, 010 nearly done (held-out sources found, spares marked); 020 and 030 data built and checked, training queued on both Macs._
 
 ## Status key
 `not started` / `in progress` / `blocked` (say why) / `done` (date + commit)
@@ -15,9 +15,9 @@ _Last updated: 2026-12-06, pose size chosen (L, top-down on 384 px crops); poses
 
 | Task | Status | Owner | Notes |
 |---|---|---|---|
-| [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below): YOLO26-L pose, top-down on 384 px crops; poses on all rows running on the mini (`tools/t1120_pose_all.sh`) |
-| [020 posture model](020-posture-model.md) | not started | - | YOLO26-cls s / m, ball painted out |
-| [030 neighbour detector](030-neighbour-detector.md) | not started | - | YOLO26-M, 5 channels, 3-channel twin as control |
+| [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, held-out poses queued (`tools/t1120_heldout_pose.sh`) |
+| [020 posture model](020-posture-model.md) | in progress | 6 Dec | crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); s then m train on the mini once the last poses land (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
+| [030 neighbour detector](030-neighbour-detector.md) | in progress | 6 Dec | crops building on the MacBook (`tools/t1120_n5_build.py`, alignment checked); 5-channel model trains on the MacBook after ball-v5, twin on the mini after 020 (`tools/t1120_twin_queue.sh`), 10 epochs each |
 | [040 facing rays](040-facing-rays.md) | in progress (map done) | 5 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out scoring waits for 020 |
 | [050 particle filter](050-particle-filter.md) | in progress (filter done) | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
 | [060 fusion and scoring](060-fusion-and-scoring.md) | not started | - | held-out only; weights fitted on TFA |
@@ -53,6 +53,38 @@ shoulder in the box's top part and ankle in its bottom quarter. ms per person on
 
 Rule (smallest within 2 points of the best on both shares): L at 384 (best .930 / .899; n at 256 is
 2.9 points short on small players). Larger models need the larger crop: at 256 they lose confidence.
+
+## 010 findings (6 Dec)
+
+- Held-out sources (each saved frame matched at the squared error spec 1000 recorded): RCW
+  `samples/veo-03964514...mp4` (30000/1001, constant), Stoke `samples/hudl-5b0125cf...mp4` (25
+  nominal, 24.50 average: decode order), Wolves `samples/hudl-1e923280...mp4` (60, constant). The
+  240 s Stoke run (`hudl-5097091d`) holds only the first 12 held-out frames; the 600 s sample holds
+  all 31. Rows mined with spec 990's detector pair (YOLO11-L COCO + ball-v2) on the mini
+  (`rows-heldout/`); every RCW held-out frame lies on a row; Wolves (60 fps, step 8) has 30 of 60 on
+  the grid from 0, the other 30 on a second grid from frame 4 (`wolves4`).
+- Spares: the first rule (still, surely seen, every sighting over 3 player heights from every posed
+  person) gave 7 chains. Of 12 sampled rows by eye: 3 a resting ball by a goal or on the pitch, 5 a
+  portable goal's wheel, 2 an object a spectator held over the fence, 1 a speck in a tree, 1 a ball set
+  down beside a keeper the person pass missed (could be the ball in play). Added: the chain must last
+  4 s (that one lasted 3.5 s). One chain is left (a goal corner, wheel and resting ball). Spares are
+  only negatives (never truth), so wheels and specks among them do no harm; there are few.
+
+## 020 and 030 data checks (6 Dec)
+
+- Posture crops: painting the ball out leaves a smudge a model could learn as "the ball was here".
+  Every crop now gets the same smudge at 2 random places too (decoys). 24 painted crops by eye: no ball
+  visible, three alike smudges each; control: the same 24 unpainted all show the ball. 22 windows
+  built: about 87,000 crops (at_feet about 5 %, far capped at 2 a row).
+- Classifier augmentation keeps bearings true: no flips (bin 0 would become bin 4), no RandAugment
+  (rotation, shear), crop 85-100 % of the area.
+- 5-channel crops: OpenCV writes at most 4 channels a page, so the TIFF holds 5 grey pages, which
+  Ultralytics' `imread` stacks into 640 x 640 x 5 (checked). Ultralytics applies HSV jitter only to
+  3-channel images, so both the 5-channel model and its twin train with colour jitter off.
+- Alignment, 12 sure balls on panning rows (nl-bournville-w0): median |t - warped neighbour| 1-2 grey
+  levels against 3-9 unwarped (control); lines, goals and fences cancel; the ball stands out (29-181 at
+  the ball; the low ones are a ball at a player's feet). One "sure" truth on that sheet sat on a yellow
+  disc cone: the cone check now drops any truth point, not only SAM's.
 
 ## Blockers / open
 - MacBook busy with spec 1110 until ball-v5 is trained and scored.
