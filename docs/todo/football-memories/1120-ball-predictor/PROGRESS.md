@@ -20,7 +20,7 @@ _Last updated: 2026-12-06 16:35, 010 nearly done (held-out sources found, spares
 | [030 neighbour detector](030-neighbour-detector.md) | in progress | 6 Dec | crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), then the twin there (`tools/t1120_twin_after.sh`; moved off the mini, where posture s and m take over 12 h), 10 epochs each |
 | [040 facing rays](040-facing-rays.md) | in progress (map done, scored on posture-s) | 6 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out: keypoint rays rank the ball's cell 376 of 8,160 (median) against 3,150 from players' places (below) |
 | [050 particle filter](050-particle-filter.md) | in progress (filter done) | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
-| [060 fusion and scoring](060-fusion-and-scoring.md) | not started | - | held-out only; weights fitted on TFA |
+| [060 fusion and scoring](060-fusion-and-scoring.md) | in progress | 6 Dec | `tools/t1120_fuse.py`; first held-out scores below: gap fill gains, ball picking does not |
 
 ## Decisions log
 - Run without questions; defaults recorded in the README (owner, 5 Dec 2026).
@@ -116,6 +116,41 @@ Held-out: 54 frames with one in-play ball and poses (Stoke's 15 frames off the r
   rays as a second term; posture-m (training) is scored the same way when it ends.
 - Caveat: 54 frames; these held-out frames are the 060 test set too, so nothing here is tuned on
   them beyond the two probes named above.
+
+## 060 first fused scores (6 Dec; Stoke 12 of 31 frames until its offset poses land)
+
+`tools/t1120_fuse.py`: each target gets a 5 s run-in of the filter (050) over the mined rows, in the
+shot's steadied picture; evidence = detector (live pair; a detection still for 2 s counts a tenth:
+on TFA a resting ball seen every row otherwise held the filter) x at_feet (1 + A_HELD P(at_feet)
+near feet) x facing (1 + A_FACE map / max), probabilities from the keypoint MLP. Shown: the
+estimate unless lost, snapped to the row's detection within 1 m. "today" = the filter with physics
+off (the jump-gated path in filter form): the app's own path (`frontend/scripts/lab-ball-path.mjs`)
+needs a full analysis run, and only Wolves has one, so it is not the baseline here.
+
+Weights fitted on TFA only (gap test, 120 sure targets; grid 0 / 1 / 3 / 10 / 30): A_HELD 10,
+A_FACE 3. TFA medians (px) with 0.5 / 1 / 2 / 3 s of detections hidden: physics alone 185 / 426 /
+549 / 891; chosen 159 / 197 / 214 / 248; last seen 147 / 243 / 372 / 608.
+
+Held-out, at each labelled frame (M = ball in play shown; wrong = shown more than max(12 px, 3 ball
+widths) from the M label, or shown with none labelled):
+
+| Variant (lost past) | RCW M / wrong / shown | Wolves (before 118 s) M / wrong / shown |
+|---|---|---|
+| today (6 m) | 28 / 8 / 35 | 12 / 6 / 16 |
+| physics (6 m) | 26 / 23 / 49 | 13 / 15 / 26 |
+| + both (6 m) | 20 / 34 / 54 | 10 / 26 / 35 |
+| + facing (1 m) | 21 / 4 / 25 | 10 / 10 / 18 |
+| + both (1 m) | 19 / 8 / 27 | 13 / 10 / 21 |
+
+The 2 m and 1 m rows are a sweep on these frames (a curve, not a fitted setting). No variant beats
+today on both found and wrong; the filter mostly adds wrong showings where the detector saw nothing.
+
+Gap fill against the M labels, median px at 0.5 / 1 / 2 / 3 s hidden (RCW n 42, Wolves n 17-21):
+- RCW: + both 153 / 208 / 226 / 273; last seen 134 / 243 / 541 / 692.
+- Wolves: + both 78 / 92 / 99 / 123; + at_feet 45 / 114 / 124 / 147; last seen 109 / 201 / 234 / 365.
+
+Reading so far: the fused filter is a gap filler (2 to 3 s gaps at a third to a half of last
+seen's error), not a better ball picker. Pending: Stoke whole, posture-m, the 5-channel detector.
 
 ## Blockers / open
 - Spec 1110 ended: ball-v5 79 / 43 against ball-v2 82 / 47, no gain; ball-v2 stays the baseline.
