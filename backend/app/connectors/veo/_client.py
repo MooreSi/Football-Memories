@@ -375,11 +375,27 @@ def media_text(url: str, opener: Opener | None = None) -> bytes:
 
 
 IMAGE_LIMIT = 2_000_000
+IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def image_problem(url: str) -> str | None:
+    """Why the app will not read this thumbnail address, in words safe to show (a host
+    name or a kind of address, never the address), or None when media_image reads it."""
+    parts = urlsplit(url)
+    if parts.scheme != "https":
+        return "a non-https address"
+    if parts.hostname != CDN or parts.port is not None:
+        return f"an image on {parts.hostname or 'an unnamed host'}"
+    if parts.query or parts.fragment:
+        return "a signed address (the app reads only unsigned thumbnails)"
+    if not parts.path.lower().endswith(IMAGE_SUFFIXES):
+        return "a file that is not an image"
+    return None
 
 
 def media_image(url: str, opener: Opener | None = None) -> bytes:
     """One recording's thumbnail (a still image) from Veo's video host, at most 2 MB."""
-    with _fetch(url, {}, opener, 30, (".jpg", ".jpeg", ".png", ".webp")) as response:
+    with _fetch(url, {}, opener, 30, IMAGE_SUFFIXES) as response:
         kind = str(response.headers.get("Content-Type") or "")
         if response.status != 200 or not kind.startswith("image/"):
             raise CaptureError("Veo's thumbnail answered in a way the app does not expect.")

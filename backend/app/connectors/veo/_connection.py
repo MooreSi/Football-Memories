@@ -31,6 +31,7 @@ NO_REPORT = {400, 403, 404, 405}
 # Owner report 2026-11-20: untitled recordings carry the time with underscores.
 _SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{2,150}")
 NOT_SHARED = {403, 404}  # the match is private now, or gone: skip it, read the rest
+GONE = {404, 410}  # Veo has no still at that address: skip that match's poster only
 MAX_SHARED = 200
 
 
@@ -130,6 +131,8 @@ class VeoConnection:
         self._sleep = sleep
         self.cards: Any = None  # the helper's title-card store, for reels
         self.posters = directory / "posters"
+        self._posters_stopped = False  # a still failed this run: ask Veo for no more
+        self._images_read = 0
         self.loader = loader
         self.directory = directory
         self.path = directory / "library.json"
@@ -281,6 +284,8 @@ class VeoConnection:
         reel: dict[str, Any] | None = None,
         only_missing: bool = False,
     ) -> None:
+        self._posters_stopped = False
+        self._images_read = 0
         try:
             if action == "analysis" and match_id:
                 from ._analysis import export_sample
@@ -376,6 +381,7 @@ class VeoConnection:
 
     def _refresh(self, api: Any, *, only_missing: bool = False) -> None:
         recordings: list[dict[str, Any]] = []
+        self._report(poster_problem=None)
         clubs = self._clubs(api)
         for club in clubs:
             base = f"/api/app/clubs/{club['slug']}/recordings/?filter=own"
@@ -662,24 +668,49 @@ class VeoConnection:
         return path if path.is_file() else None
 
     def _save_posters(self, recordings: list[dict[str, Any]]) -> None:
-        """One still per match from Veo's own thumbnail, kept on this computer; the
-        thumbnail's address is not stored. Missing ones only; a refusal stops posters
-        for this refresh (no retries) and never stops the refresh."""
+        """One still per match from Veo's own thumbnail, kept on this computer."""
         waiting = [
-            r
+            (f"veo-{r['identifier']}", r["thumbnail"])
             for r in recordings
-            if isinstance(r.get("thumbnail"), str) and self.poster(f"veo-{r['identifier']}") is None
+            if isinstance(r.get("thumbnail"), str) and r.get("identifier")
         ]
-        for number, r in enumerate(waiting):
-            self._report(message=f"Saving Veo posters… ({number + 1} of {len(waiting)})")
-            if number:
+        self._save_stills(waiting)
+
+    def _save_stills(self, waiting: list[tuple[str, str]]) -> None:
+        """Missing posters only, 1 s apart; the thumbnail's address is never stored.
+        An address the app will not read, or one Veo says is gone, skips that match only
+        (owner report 2026-12-06: one bad thumbnail had stopped every later poster).
+        Any other failure stops posters for this run (no retries), never the run.
+        The reason is kept in the status as words safe to show, never the address."""
+        from ._client import VeoRefused, image_problem
+
+        waiting = [(i, url) for i, url in waiting if self.poster(i) is None]
+        for number, (identity, url) in enumerate(waiting):
+            if self._posters_stopped:
+                return
+            problem = image_problem(url)
+            if problem is not None:
+                self._report(poster_problem=f"Veo listed a match's still as {problem}.")
+                continue
+            if len(waiting) > 1:
+                self._report(message=f"Saving Veo posters… ({number + 1} of {len(waiting)})")
+            if self._images_read:
                 self._sleep(1.0)
+            self._images_read += 1
             try:
-                data = self._media.media_image(r["thumbnail"])
-            except Exception:  # noqa: BLE001 (a poster is optional; stop asking Veo for more)
+                data = self._media.media_image(url)
+            except VeoRefused as refused:
+                self._report(poster_problem=f"Veo refused a match's still ({refused.status}).")
+                if refused.status in GONE:
+                    continue
+                self._posters_stopped = True
+                return
+            except Exception as error:  # noqa: BLE001 (a poster is optional; stop asking)
+                self._report(poster_problem=f"A match's still was not saved ({_cause(error)}).")
+                self._posters_stopped = True
                 return
             self.posters.mkdir(parents=True, exist_ok=True, mode=0o700)
-            target = self.posters / f"{capture_key('veo-' + str(r['identifier']))}.jpg"
+            target = self.posters / f"{capture_key(identity)}.jpg"
             descriptor, temporary = tempfile.mkstemp(dir=self.posters, suffix=".tmp")
             try:
                 with os.fdopen(descriptor, "wb") as stream:
@@ -697,6 +728,13 @@ class VeoConnection:
         readable = [
             v for v in listed if isinstance(v.get("url"), str) and not video_problem(v["url"])
         ]
+        stills = [v["thumbnail"] for v in listed if isinstance(v.get("thumbnail"), str)]
+        chosen = best_video(listed)
+        if chosen is not None and isinstance(chosen.get("thumbnail"), str):
+            stills.insert(0, chosen["thumbnail"])
+        if stills:
+            # A match whose listing had no usable still takes its video's (2026-12-06).
+            self._save_stills([(identity, stills[0])])
         video = best_video(readable)
         if video is not None:
             self._videos[identity] = str(video["url"])

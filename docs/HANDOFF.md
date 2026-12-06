@@ -1,3 +1,15 @@
+## Veo posters: signed thumbnails refused; owner decision 029 open (6 December 2026)
+
+Owner: the newest Veo match (30 Nov) had no poster; "it should do this for all new matches for all
+users". Cause, from the app's own Refresh (missing only) after the fix below: Veo now lists match
+thumbnails as signed addresses, and the helper reads only unsigned images (a rule a test pins), so
+the 29 and 30 Nov matches and one newer match have no poster. Before, the first refused thumbnail
+also stopped every later poster with no reason shown. Fixed and live on this Mac's helper: an
+unusable still skips that match only, a match with no listed still takes its standard video's
+still (refresh and Watch), and `/veo/account` carries `poster_problem` (words, never the address).
+Waiting on the owner: whether signed stills on c.veocdn.com may be read, as signed videos were on
+26 Nov ([decision](owner-decisions/029-signed-veo-thumbnails.md)).
+
 ## Ball predictor: PLANNED, starts after spec 1110's ball-v5 (spec 1120, 5 December 2026)
 
 Owner: "After this training is done I want you to build a ball prediction model which should

@@ -11,7 +11,7 @@ import pytest
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.hudl_index import DownloadIndex
 from app.connectors.veo._connection import VeoConnection
-from tests.connectors.test_veo_connection import ACTIVE, FakeApi
+from tests.connectors.test_veo_connection import ACTIVE, EXPIRED, LIST, FakeApi
 from tests.connectors.veo_fixtures.synthetic import videos
 
 URL = videos()[0]["url"]
@@ -262,6 +262,59 @@ def test_a_refused_poster_stops_poster_reads_but_not_the_refresh(tmp_path: Path)
     assert veo.status()["state"] == "ready"
     assert len(media.images) == 1
     assert veo.poster(IDENTITY) is None
+
+
+# Owner report 2026-12-06: the newest Veo match (30 Nov) had no poster after several
+# refreshes. One unusable thumbnail stopped every later poster, and nothing said why.
+SIGNED_IMAGE = "https://c.veocdn.com/synthetic/thumbnail.jpg?Signature=s3cr3t"
+EXPIRED_IDENTITY = f"veo-{EXPIRED['identifier']}"
+
+
+def test_one_unusable_thumbnail_skips_that_match_only_and_says_why(tmp_path: Path) -> None:
+    media = FakeMedia()
+    veo, api, _, _, _ = setup(tmp_path, media)
+    api.pages[LIST] = (api.pages[LIST][0], [{**ACTIVE, "thumbnail": SIGNED_IMAGE}])
+    veo.start("refresh")
+    assert SIGNED_IMAGE not in media.images  # refused before any request
+    assert veo.poster(EXPIRED_IDENTITY) is not None  # the next match still gets its poster
+    assert veo.status()["state"] == "ready"
+    problem = veo.status()["poster_problem"]
+    assert "signed" in problem
+    assert "s3cr3t" not in everything(veo, tmp_path)
+
+
+def test_a_match_with_no_listed_thumbnail_takes_its_videos_still(tmp_path: Path) -> None:
+    media = FakeMedia()
+    veo, api, _, _, _ = setup(tmp_path, media)
+    api.pages[LIST] = (api.pages[LIST][0], [{**ACTIVE, "thumbnail": None}])
+    still = "https://c.veocdn.com/synthetic/standard-still.jpg"
+    api.pages[f"/api/app/matches/{ACTIVE['slug']}/videos/"] = (
+        {},
+        [{**videos()[0], "thumbnail": still}],
+    )
+    veo.start("refresh")
+    assert still in media.images
+    assert veo.poster(IDENTITY) is not None
+
+
+def test_watching_a_match_without_a_poster_saves_one_from_its_video(tmp_path: Path) -> None:
+    media = FakeMedia()
+    veo, api, _, _, _ = setup(tmp_path, media)
+    api.pages[LIST] = (api.pages[LIST][0], [{**ACTIVE, "thumbnail": None}])
+    veo.start("refresh")
+    assert veo.poster(IDENTITY) is None
+    still = "https://c.veocdn.com/synthetic/standard-still.jpg"
+    api.pages[f"/api/app/matches/{ACTIVE['slug']}/videos/"] = (
+        {},
+        [{**videos()[0], "thumbnail": still}],
+    )
+    fresh, api2, _, _, _ = setup(tmp_path, media)  # a restarted helper reads the list again
+    api2.pages.update(api.pages)
+    fresh.start("watch", IDENTITY)
+    assert fresh.poster(IDENTITY) is not None
+    media.images.clear()
+    fresh.start("watch", IDENTITY)
+    assert media.images == []  # a saved poster is not fetched again
 
 
 # Owner report 2026-11-15: after a 2.4 GB download the page sat at 100% while the

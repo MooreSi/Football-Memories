@@ -764,6 +764,12 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   from Settings; the helper makes it file-safe); "already downloaded" comes from the
   download index by match id, and a same-named file of another match gets " (2)".
   Disconnect forgets the in-memory video addresses and stream, no Veo request.
+- **Signed stills (2026-12-06):** Veo now lists recording thumbnails (from late Nov at the
+  latest) as signed addresses on c.veocdn.com. `image_problem` refuses them before any request,
+  so those matches get no poster; owner decision open. An unusable still or a 404/410 skips that
+  match only; any other failure still stops posters for the run. A match without a usable listed
+  still takes its standard video's `thumbnail` when its video list is read (refresh, Watch).
+  The reason is in the status as `poster_problem`.
 - Expired recordings (182 of 238) keep their details but list no video and no
   highlights. `expiration_status`: `does-not-expire`, `does-not-expire-soon`,
   `expires-soon`, `expired`.
