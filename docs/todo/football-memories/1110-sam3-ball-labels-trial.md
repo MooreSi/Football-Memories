@@ -174,6 +174,6 @@ change. SAM 3.1 at about 4 to 6 s per detection would also cost far more than to
   fixed rate, where seeking is exact. The spec 1080 `sam` set has 22 such Hudl crops too; ball-v5
   does not use `sam`.
 - ball-v5 training: started 10:55, stopped at epoch 1 when the Hudl fault was found, restarted
-  about 12:00 on `sam3` without Hudl (2,433 crops): yolo26m.pt, 8 epochs, sets
+  about 11:25 on `sam3` without Hudl (2,433 crops): yolo26m.pt, 8 epochs, sets
   colour,b2b,v1,ours,sam3, batch 8, about 45 min an epoch. So ball-v5 differs from ball-v2 in two
   ways: the SAM 3 labels are added, and no Hudl SAM crops are used.
