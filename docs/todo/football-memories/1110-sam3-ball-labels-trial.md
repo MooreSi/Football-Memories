@@ -167,5 +167,13 @@ change. SAM 3.1 at about 4 to 6 s per detection would also cost far more than to
   (SAM 2.1) had 1,178.
 - By eye, 48 random crops each (seed 1): `sam3` about 3 doubtful (a cone, one box beside the ball);
   spec 1080's `sam` about 6 (cones, legs, an empty box).
-- ball-v5 training started on the MacBook 6 Dec 10:55: yolo26m.pt, 8 epochs, sets
-  colour,b2b,v1,ours,sam3, batch 8, about 45 min an epoch.
+- hudl-sheffield's SAM labels are wrong: the clip is variable-rate and `read_frames` seeks by time
+  (asked for frame 1983, got 2016), so SAM was prompted and its crops cut on frames 33 to 100+ away
+  from the rows' frames. By eye, 7 of 16 of its `sam3` crops were empty or on a player. Its 102
+  crops were moved to `sam3-hudl-excluded/` (not deleted). The rest of `sam3` is Veo footage at a
+  fixed rate, where seeking is exact. The spec 1080 `sam` set has 22 such Hudl crops too; ball-v5
+  does not use `sam`.
+- ball-v5 training: started 10:55, stopped at epoch 1 when the Hudl fault was found, restarted
+  about 12:00 on `sam3` without Hudl (2,433 crops): yolo26m.pt, 8 epochs, sets
+  colour,b2b,v1,ours,sam3, batch 8, about 45 min an epoch. So ball-v5 differs from ball-v2 in two
+  ways: the SAM 3 labels are added, and no Hudl SAM crops are used.

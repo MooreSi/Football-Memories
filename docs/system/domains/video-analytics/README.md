@@ -1205,3 +1205,18 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
   12 more epochs (76/46 at 0.40). Bigger and longer raised validation mAP (0.946 L) but not the
   held-out score: the extra false balls are mostly in the Stoke frames. Validation (TFA windows)
   does not predict the held-out result; judge ball models only on the held-out frames.
+
+## Seeking by frame number on variable-rate clips (specs 1080, 1110, 1120; 6 December 2026)
+
+- The same trap as spec 790's Stoke clip, met again in the offline tools: `t1080_sam.read_frames`
+  seeks with `CAP_PROP_POS_FRAMES`, which OpenCV turns into a time. On a stream whose nominal and
+  average rates differ (Hudl sample 5e5ebc6e: 25 fps nominal, 24.58 average, a 4 s jump at 180 s)
+  asking for frame 1983 returned frame 2016, and the gap grows along the clip. The t990 rows count
+  frames in decode order, so every seek-based tool read the wrong frames for `hudl-sheffield`: the
+  SAM 2.1 and SAM 3 / 3.1 labels and their crops (`sam`, `sam3`, `sam3gap`). About 7 of 16 `sam3`
+  Hudl crops were empty or on a player. The `colour` set's 486 Hudl crops were correct by eye.
+- All Veo `standard.mp4` files are 30000/1001 nominal and average, so seeking is exact on them.
+- Check before seeking: compare ffprobe's `r_frame_rate` and `avg_frame_rate`, and read in decode
+  order from frame 0 when they differ (`tools/t1120_sample.py` `read_frames`).
+- One MacBook and mini job at a time each; the mini gets lossless PNG frame packs because the
+  footage stays on the MacBook (mini disk 94% full).
