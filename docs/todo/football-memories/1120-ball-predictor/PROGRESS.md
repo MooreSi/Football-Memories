@@ -16,9 +16,9 @@ _Last updated: 2026-12-06 16:35, 010 nearly done (held-out sources found, spares
 | Task | Status | Owner | Notes |
 |---|---|---|---|
 | [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, every held-out frame decodes to its saved jpg (`tools/t1120_heldout_align.py`); held-out poses queued (`tools/t1120_heldout_pose.sh`; Stoke's other two row offsets `tools/t1120_heldout_pose2.sh`) |
-| [020 posture model](020-posture-model.md) | in progress | 6 Dec | crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); 98,771 train / 5,696 val crops from all 27 windows; posture-s training on the mini, then m (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
+| [020 posture model](020-posture-model.md) | in progress | 6 Dec | posture-s scored (below): bearing signal, no gain over keypoints; posture-m training; crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); 98,771 train / 5,696 val crops from all 27 windows; posture-s training on the mini, then m (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
 | [030 neighbour detector](030-neighbour-detector.md) | in progress | 6 Dec | crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), then the twin there (`tools/t1120_twin_after.sh`; moved off the mini, where posture s and m take over 12 h), 10 epochs each |
-| [040 facing rays](040-facing-rays.md) | in progress (map done) | 5 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out scoring waits for 020 |
+| [040 facing rays](040-facing-rays.md) | in progress (map done, scored on posture-s) | 6 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out: keypoint rays rank the ball's cell 376 of 8,160 (median) against 3,150 from players' places (below) |
 | [050 particle filter](050-particle-filter.md) | in progress (filter done) | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
 | [060 fusion and scoring](060-fusion-and-scoring.md) | not started | - | held-out only; weights fitted on TFA |
 
@@ -85,6 +85,37 @@ Rule (smallest within 2 points of the best on both shares): L at 384 (best .930 
   levels against 3-9 unwarped (control); lines, goals and fences cancel; the ball stands out (29-181 at
   the ball; the low ones are a ball at a player's feet). One "sure" truth on that sheet sat on a yellow
   disc cone: the cone check now drops any truth point, not only SAM's.
+
+## 020 and 040 first held-out scores (6 Dec, posture-s)
+
+Held-out: 54 frames with one in-play ball and poses (Stoke's 15 frames off the row grid wait for
+`tools/t1120_heldout_pose2.sh`), 1,181 players. `tools/t1120_posture_eval.py`, `tools/t1120_rays_eval.py`.
+
+- posture-s (YOLO26-S-cls, 160 px): early stop at epoch 11, best epoch 5, val top-1 0.366 / top-5
+  0.817. It overfits fast (98,771 crops but only 27 windows' worth of players).
+- Per player, the 18 classes: posture-s top-1 0.384, top-3 0.677; the keypoint MLP 0.378 / 0.721.
+  Both are below "always far" on top-1 (0.493: half the held-out players are more than 6 heights
+  from the ball). at_feet: posture-s precision 0.197, recall 0.483 (14 of 29); the MLP 0.364 / 0.138.
+- Bearing, on the 570 players 0.5 to 6 heights from the ball (best ring class's bin): posture-s
+  0.404 exact, 0.718 within one bin; the keypoint MLP 0.423 / 0.712; the training prior 0.282 /
+  0.482 (chance 0.125 / 0.375). There is a direction signal, and the image adds nothing over the
+  17 keypoints.
+- Facing map (040), rank of the ball's 16 px cell among 8,160 (1 = top), median over 54 frames:
+
+  | Rays from | Median rank | Top 1 % | Top 5 % | Same rays shuffled between players |
+  |---|---|---|---|---|
+  | uniform bearings (players' places only) | 3,150 | 0.000 | 0.056 | - |
+  | head keypoints (nose against ears, left or right) | 616 | 0.185 | 0.426 | 968 |
+  | keypoint MLP | 376 | 0.111 | 0.463 | 1,185 |
+  | posture-s | 1,574 | 0.037 | 0.056 | 2,407 |
+
+  Keypoint rays point at the ball: the ball's cell sits in the top 5 % on 46 % of frames against
+  6 % from players' places alone. posture-s's rays are much weaker although its per-player bearing
+  is about as good; neither keeping its at_feet players nor scaling each player's weights to 1
+  changes that (1,644 and 1,542). Provisional choice for 060: rays from the keypoint MLP, the head
+  rays as a second term; posture-m (training) is scored the same way when it ends.
+- Caveat: 54 frames; these held-out frames are the 060 test set too, so nothing here is tuned on
+  them beyond the two probes named above.
 
 ## Blockers / open
 - Spec 1110 ended: ball-v5 79 / 43 against ball-v2 82 / 47, no gain; ball-v2 stays the baseline.
