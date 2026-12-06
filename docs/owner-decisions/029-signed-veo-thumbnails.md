@@ -1,6 +1,6 @@
 # 029: May the helper read Veo's signed match stills for posters?
 
-**Status:** open
+**Status:** answered 2026-12-06
 **Raised by:** owner report 2026-12-06 (the 30 Nov Veo match had no poster)
 
 ## The question
@@ -25,3 +25,8 @@ unusable still skips that match only.
 ## What changes if the answer differs
 Yes: `image_problem`/`media_image` accept a signed address on c.veocdn.com only (as
 `media_range` does), and the next Refresh saves the missing posters.
+
+ANSWER (owner, 2026-12-06): "Yes, allow signed". Built the same day: `image_problem` and
+`media_image` read signed stills on c.veocdn.com only. The first Refresh (missing only) saved
+245 stills, older expired matches included; 291 of 292 Veo matches have a poster. The one left
+lists its still on app.veo.co, which stays refused.

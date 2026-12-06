@@ -13,6 +13,7 @@ import pytest
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.veo._client import (
     CHUNK,
+    image_problem,
     media_crest,
     media_download,
     media_image,
@@ -121,7 +122,8 @@ def test_reads_a_thumbnail_image_from_veos_host_only(tmp_path: Path) -> None:
     for url in (
         "https://evil.test/thumbnail.jpg",
         "https://c.veocdn.com/x/match.mp4",
-        image + "?x=1",
+        "https://evil.test/thumbnail.jpg?Signature=x",
+        image + "#x",
     ):
         with pytest.raises(CaptureError):
             media_image(url, opener=opener)
@@ -201,3 +203,16 @@ def test_a_refused_signed_link_never_appears_in_the_error() -> None:
     with pytest.raises(CaptureError) as error:
         media_range(SIGNED, 0, 10, opener=Opener(refuse))
     assert "secret-sig" not in str(error.value)
+
+
+# Owner decision 029 (2026-12-06): Veo now lists stills as signed links on its video host;
+# they are read like signed videos, on that host only, and the link never shows in an error.
+def test_reads_a_signed_still_on_veos_video_host_only() -> None:
+    signed = "https://c.veocdn.com/synthetic/thumbnail.jpg?Signature=s3cr3t&Expires=1"
+    opener = Opener(lambda h: Response(200, {"Content-Type": "image/jpeg"}, b"\xff\xd8jpeg"))
+    assert media_image(signed, opener=opener) == b"\xff\xd8jpeg"
+    assert image_problem(signed) is None
+    refused = Opener(lambda h: Response(403, {}, b""))
+    with pytest.raises(CaptureError) as error:
+        media_image(signed, opener=refused)
+    assert "s3cr3t" not in str(error.value)

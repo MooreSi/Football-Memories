@@ -283,7 +283,7 @@ def _video(
         parts.scheme != "https"
         or parts.hostname != host
         or parts.port is not None
-        # Match videos may carry a signature (owner request 2026-11-26); images may not.
+        # Match videos (owner request 2026-11-26) and stills (decision 029) may be signed.
         # The host lock above keeps a signature going only to Veo's own video host.
         or (parts.query and not signed)
         or parts.fragment
@@ -381,13 +381,15 @@ IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 def image_problem(url: str) -> str | None:
     """Why the app will not read this thumbnail address, in words safe to show (a host
     name or a kind of address, never the address), or None when media_image reads it."""
+    # Owner decision 029 (2026-12-06): Veo's stills are signed links now; a signature is
+    # read on Veo's own video host only, as for match videos (2026-11-26).
     parts = urlsplit(url)
     if parts.scheme != "https":
         return "a non-https address"
     if parts.hostname != CDN or parts.port is not None:
         return f"an image on {parts.hostname or 'an unnamed host'}"
-    if parts.query or parts.fragment:
-        return "a signed address (the app reads only unsigned thumbnails)"
+    if parts.fragment:
+        return "an address with a fragment"
     if not parts.path.lower().endswith(IMAGE_SUFFIXES):
         return "a file that is not an image"
     return None
@@ -395,7 +397,7 @@ def image_problem(url: str) -> str | None:
 
 def media_image(url: str, opener: Opener | None = None) -> bytes:
     """One recording's thumbnail (a still image) from Veo's video host, at most 2 MB."""
-    with _fetch(url, {}, opener, 30, IMAGE_SUFFIXES) as response:
+    with _fetch(url, {}, opener, 30, IMAGE_SUFFIXES, signed=True) as response:
         kind = str(response.headers.get("Content-Type") or "")
         if response.status != 200 or not kind.startswith("image/"):
             raise CaptureError("Veo's thumbnail answered in a way the app does not expect.")

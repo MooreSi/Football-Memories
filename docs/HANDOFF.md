@@ -1,14 +1,13 @@
-## Veo posters: signed thumbnails refused; owner decision 029 open (6 December 2026)
+## Veo posters for every match: LIVE on this Mac's helper (6 December 2026)
 
 Owner: the newest Veo match (30 Nov) had no poster; "it should do this for all new matches for all
-users". Cause, from the app's own Refresh (missing only) after the fix below: Veo now lists match
-thumbnails as signed addresses, and the helper reads only unsigned images (a rule a test pins), so
-the 29 and 30 Nov matches and one newer match have no poster. Before, the first refused thumbnail
-also stopped every later poster with no reason shown. Fixed and live on this Mac's helper: an
-unusable still skips that match only, a match with no listed still takes its standard video's
-still (refresh and Watch), and `/veo/account` carries `poster_problem` (words, never the address).
-Waiting on the owner: whether signed stills on c.veocdn.com may be read, as signed videos were on
-26 Nov ([decision](owner-decisions/029-signed-veo-thumbnails.md)).
+users". Cause: Veo now lists match stills as signed addresses, the helper read only unsigned
+ones, and the first refusal stopped every later poster silently. Fixed: an unusable still skips
+that match only, a match with no listed still takes its video's still (refresh and Watch),
+`/veo/account` carries `poster_problem`, and signed stills on c.veocdn.com are read (owner said yes,
+[decision 029](owner-decisions/029-signed-veo-thumbnails.md)). Refresh saved 245 stills: 291 of 292
+Veo matches have a poster (the last lists its still on app.veo.co, refused). Helper restarted;
+other installs get it on their normal update.
 
 ## Ball predictor: BUILDING offline on both Macs (spec 1120, 5 December 2026)
 

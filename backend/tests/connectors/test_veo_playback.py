@@ -266,6 +266,7 @@ def test_a_refused_poster_stops_poster_reads_but_not_the_refresh(tmp_path: Path)
 
 # Owner report 2026-12-06: the newest Veo match (30 Nov) had no poster after several
 # refreshes. One unusable thumbnail stopped every later poster, and nothing said why.
+ELSEWHERE = "https://evil.test/synthetic/thumbnail.jpg?Signature=s3cr3t"
 SIGNED_IMAGE = "https://c.veocdn.com/synthetic/thumbnail.jpg?Signature=s3cr3t"
 EXPIRED_IDENTITY = f"veo-{EXPIRED['identifier']}"
 
@@ -273,13 +274,24 @@ EXPIRED_IDENTITY = f"veo-{EXPIRED['identifier']}"
 def test_one_unusable_thumbnail_skips_that_match_only_and_says_why(tmp_path: Path) -> None:
     media = FakeMedia()
     veo, api, _, _, _ = setup(tmp_path, media)
-    api.pages[LIST] = (api.pages[LIST][0], [{**ACTIVE, "thumbnail": SIGNED_IMAGE}])
+    api.pages[LIST] = (api.pages[LIST][0], [{**ACTIVE, "thumbnail": ELSEWHERE}])
     veo.start("refresh")
-    assert SIGNED_IMAGE not in media.images  # refused before any request
+    assert ELSEWHERE not in media.images  # refused before any request
     assert veo.poster(EXPIRED_IDENTITY) is not None  # the next match still gets its poster
     assert veo.status()["state"] == "ready"
     problem = veo.status()["poster_problem"]
-    assert "signed" in problem
+    assert "evil.test" in problem
+    assert "s3cr3t" not in everything(veo, tmp_path)
+
+
+def test_a_signed_still_on_veos_host_becomes_the_poster_and_is_not_kept(tmp_path: Path) -> None:
+    media = FakeMedia()
+    veo, api, _, _, _ = setup(tmp_path, media)
+    api.pages[LIST] = (api.pages[LIST][0], [{**ACTIVE, "thumbnail": SIGNED_IMAGE}])
+    veo.start("refresh")
+    assert SIGNED_IMAGE in media.images
+    assert veo.poster(IDENTITY) is not None
+    assert veo.status().get("poster_problem") is None
     assert "s3cr3t" not in everything(veo, tmp_path)
 
 
