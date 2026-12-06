@@ -157,7 +157,7 @@ change. SAM 3.1 at about 4 to 6 s per detection would also cost far more than to
 - Gap labels (SAM 3) on all 25 train windows, MacBook MPS, 5 Dec evening to 6 Dec morning; on
   nl-afc-birmingham-w0 SAM 3 kept 91 of 114 gaps (SAM 2.1 in spec 1080: about 85). hudl-sheffield is
   the weakest (76 of 207 kept, 107 missed at the end).
-- Text labels (SAM 3.1 "soccer ball" walks): 25 windows, 3,345 labels from about 4,000 frames asked,
+- Text labels (SAM 3.1 "soccer ball" walks): 25 windows, 3,007 labels from 3,731 frames asked,
   about 3 s a frame on the MacBook. Split with the mini (owner, 6 Dec): the mini took hudl-sheffield
   and wolves-w1 from the end of the list. The mini gets lossless frame packs from the MacBook
   (`t1110_pack.py`) because the footage stays on the MacBook. Check: kidderminster-rmc-w1 on the mini
