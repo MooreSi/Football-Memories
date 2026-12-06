@@ -1,6 +1,6 @@
 # 1110: SAM 3.1 trial: ball labels and kit masks, offline
 
-**Status:** Building (started 5 December 2026 after spec 1080's v4-l / v4-m-more ended; owner: "run
+**Status:** Done, 6 December 2026: no gain, ball-v2 stays (see Results). Started 5 December 2026 after spec 1080's v4-l / v4-m-more ended (owner: "run
 it through to the end, no questions"). MacBook only.
 **Sensitive:** no. Offline, on analysis windows already on disk. No Hudl request, no library file.
 
@@ -96,10 +96,10 @@ These are measurements, reported whatever they show.
 None needed.
 
 ## Verification (filled in when shipped)
-- [ ] no app, worker or gateway code changed (docs only in this repo)
-- [ ] no credential, cookie or token written to the repo, a log or a fixture
-- [ ] nothing on Hudl modified; no existing library file deleted or overwritten
-- [ ] real-account check: not needed
+- [x] no app, worker or gateway code changed (docs only in this repo)
+- [x] no credential, cookie or token written to the repo, a log or a fixture
+- [x] nothing on Hudl modified; no existing library file deleted or overwritten
+- [x] real-account check: not needed
 
 ## Results
 
@@ -177,3 +177,26 @@ change. SAM 3.1 at about 4 to 6 s per detection would also cost far more than to
   about 11:25 on `sam3` without Hudl (2,433 crops): yolo26m.pt, 8 epochs, sets
   colour,b2b,v1,ours,sam3, batch 8, about 45 min an epoch. So ball-v5 differs from ball-v2 in two
   ways: the SAM 3 labels are added, and no Hudl SAM crops are used.
+
+### ball-v5 on the held-out frames: no gain over ball-v2 (6 December 2026)
+- Training finished about 17:50 (8 epochs): val mAP50 0.951, mAP50-95 0.684 (val is the same
+  mixed sets, so this says nothing against ball-v2). Exported at 1088 x 1920 like ball-v2-1920
+  (`export1110/ball-v5-1920.mlpackage`, sha256 eec8efb4...a5b), scored on the mini with
+  `t1080_ball_score.py` (the worker's box code).
+- Control: ball-v2's stored row scores 82 found / 47 false beside YOLO26-L again.
+- Beside YOLO26-L, found / false / unlabelled places of 130 frames:
+
+  | Ball model | @0.25 | @0.35 | @0.40 | @0.50 |
+  |---|---|---|---|---|
+  | ball-v2 | | | 82 / 47 / 6 | |
+  | ball-v5 | 81 / 59 / 31 | 80 / 53 / 23 | 80 / 52 / 22 | 79 / 43 / 15 |
+
+  By set at 0.50: RCW 42 / 25, Stoke 20 / 17, Wolves unseen 17 / 1 (ball-v2 at 0.40: 43 / 28,
+  18 / 17, 21 / 2). Beside YOLO11-L the picture is the same (ball-v2 82 / 59, ball-v5 at 0.50
+  79 / 53).
+- The test asked for more than 82 found with 47 or fewer false: ball-v5 fails it. Every in-play
+  ball on these frames is labelled, so the unlabelled places cannot add found balls; at best they
+  are not false. ball-v5 gains on Stoke (+2) and loses on Wolves (-4). The SAM 3 labels do not
+  move the held-out score, so **ball-v2 stays the live ball model**; nothing is deployed.
+- Spec 1120's neighbour detector (task 030) starts from this result: it trains on the same truth
+  points, with the colour jitter off in both of its arms.

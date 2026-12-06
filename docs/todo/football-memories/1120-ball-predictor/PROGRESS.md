@@ -15,9 +15,9 @@ _Last updated: 2026-12-06 16:35, 010 nearly done (held-out sources found, spares
 
 | Task | Status | Owner | Notes |
 |---|---|---|---|
-| [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, held-out poses queued (`tools/t1120_heldout_pose.sh`) |
-| [020 posture model](020-posture-model.md) | in progress | 6 Dec | crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); s then m train on the mini once the last poses land (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
-| [030 neighbour detector](030-neighbour-detector.md) | in progress | 6 Dec | crops building on the MacBook (`tools/t1120_n5_build.py`, alignment checked); 5-channel model trains on the MacBook after ball-v5, twin on the mini after 020 (`tools/t1120_twin_queue.sh`), 10 epochs each |
+| [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, every held-out frame decodes to its saved jpg (`tools/t1120_heldout_align.py`); held-out poses queued (`tools/t1120_heldout_pose.sh`; Stoke's other two row offsets `tools/t1120_heldout_pose2.sh`) |
+| [020 posture model](020-posture-model.md) | in progress | 6 Dec | crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); 98,771 train / 5,696 val crops from all 27 windows; posture-s training on the mini, then m (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
+| [030 neighbour detector](030-neighbour-detector.md) | in progress | 6 Dec | crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), twin on the mini after 020 (`tools/t1120_twin_queue.sh`), 10 epochs each |
 | [040 facing rays](040-facing-rays.md) | in progress (map done) | 5 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out scoring waits for 020 |
 | [050 particle filter](050-particle-filter.md) | in progress (filter done) | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
 | [060 fusion and scoring](060-fusion-and-scoring.md) | not started | - | held-out only; weights fitted on TFA |
@@ -87,7 +87,8 @@ Rule (smallest within 2 points of the best on both shares): L at 384 (best .930 
   disc cone: the cone check now drops any truth point, not only SAM's.
 
 ## Blockers / open
-- MacBook busy with spec 1110 until ball-v5 is trained and scored.
+- Spec 1110 ended: ball-v5 79 / 43 against ball-v2 82 / 47, no gain; ball-v2 stays the baseline.
+- Held-out scorer for 030: `tools/t1120_n5_score.py` (5-channel stacks at the live row step, whole frame at imgsz 1920, live rules).
 - Filter, open: with 3 observed rows, "rising" and "rolling straight away up the picture" are not
   separable in the flat test scene (gravity bends the path ~2 px against 2 px noise). The cone test
   passes at its seed, fails 4 of 20 seeds (never cone capture: no particle near the cone; the estimate

@@ -10,16 +10,21 @@ still (refresh and Watch), and `/veo/account` carries `poster_problem` (words, n
 Waiting on the owner: whether signed stills on c.veocdn.com may be read, as signed videos were on
 26 Nov ([decision](owner-decisions/029-signed-veo-thumbnails.md)).
 
-## Ball predictor: PLANNED, starts after spec 1110's ball-v5 (spec 1120, 5 December 2026)
+## Ball predictor: BUILDING offline on both Macs (spec 1120, 5 December 2026)
 
 Owner: "After this training is done I want you to build a ball prediction model which should
 dramatically improve the match analytics ... use whichever YOLO26 and whichever size is most
 appropriate": posture model on player images, physics particle filter, neighbouring-frame detector
 with facing rays. Plan pack [1120-ball-predictor](todo/football-memories/1120-ball-predictor/README.md)
 (run without questions; defaults in its decisions table). Offline on the MacBook only, judged on
-held-out matches; nothing live changes.
+held-out matches; nothing live changes. Live status: the pack's PROGRESS.md (training queues on both
+Macs, logs in `~/fm-eval/t990/out1120/`).
 
-## SAM 3.1 ball labels trial: RUNNING on the MacBook (spec 1110, 5 December 2026)
+## SAM 3.1 ball labels trial: DONE, no gain (spec 1110, 6 December 2026)
+
+ball-v5 (SAM 3 labels added) scored 79 found / 43 false at 0.50 beside YOLO26-L, against ball-v2's
+82 / 47: fewer found, so it fails the test. ball-v2 stays live; nothing deployed. Table in the spec's
+Results. Earlier notes:
 
 Owner: "run it through to the end, no questions". Found: Ultralytics 8.4.219 cannot track with SAM 3.1
 (memory weights left unloaded, 0 of 10 gaps kept, SAM 2.1 control fine): gap tracking switched to SAM 3
