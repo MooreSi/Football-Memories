@@ -7,7 +7,7 @@ pitch reader was skipped there. Fixed in `VideoLabPage` (reader through `veoView
 `labAnalytics` takes a `source`, `withReaderPlay`). The on/off switch already existed: "Analytics
 graphics" in the bar under the video. Follow-up the same day (owner: still missing): the Whole
 pitch view showed only a pill bar; it now rings and arrows the players too (`WholePitchVideo`
-stand-ins, `AnalyticsGraphic fill`). No ball halo there. Live 7 December:
+stand-ins, `AnalyticsGraphic fill`). No ball halo there. Live: fe7a79c on admin and 8765. Live 7 December:
 `latest` 9d64ce6 built, admin moved, 8765 rebuilt from a clean worktree; families update on their own.
 
 ## Guessed ball in gaps: LIVE, second build from chain ends (spec 1130, 7 December 2026)
