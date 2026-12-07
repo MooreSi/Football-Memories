@@ -1254,4 +1254,6 @@ Offline only; nothing live changed. On the 130 held-out frames:
   chosen path, so most gaps start on a detection the Lab never used and the guess is refused
   (Wolves: in the picture once in 285 points). An offline gate that stands in for the Lab's path
   with "the best detection each row" will not show this; score against the Lab's own chain choice.
+  Fixed the same day: the worker guesses from every chain's end (the Lab's path ends exactly at a
+  chain's last sighting) and the Lab takes the overlapping guess that starts on its ball.
 - Guessed points can lie outside the picture (ball rolled out); the overlay clips them.

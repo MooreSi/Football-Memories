@@ -172,6 +172,29 @@ start the worker's gaps from the Lab's own chain choice (the worker has `ball_ch
 point), or let the Lab accept a guess whose track meets its last shown place. Spec 1140 (draft) fills
 from both ends and may cover it.
 
+**Second build, same day: guesses from where each ball chain ends** (owner: "Yes, fix it").
+The Lab's own path on Wolves has three gaps of 0.4 s or more (26.4 to 30.5, 90.7 to 92.5, 171.2 to
+179.9 s), each starting exactly at a chain's last sighting (chains 15, 59, 106); chains 16 and 17
+inside the first are ones the Lab rejected. Everywhere else the straight line and the carrier
+already show a ball. So the worker now guesses from every chain's end (`ball_fill/chains.py`):
+run in on that chain's sightings only, carried on with no detections, until lost, 4 s, the shot's
+end, or another chain sees a ball where the guess is; no guess where another chain carries on at
+once (a ball could have got there at 12 m/s). People are posed only while a guess runs, in one
+pass. `ball_fill.json` stays version 1 plus `chain` per gap; gaps overlap and the Lab takes the
+latest that starts on its own ball (`guessAt`).
+- Wolves: fill 103 s (97 guesses, 1049 rows posed; first build 89 s), about 24% of the run;
+  chains unchanged.
+- Lab (harness, switch on): the ring now shows in the picture at 26.47 to 26.87 s (4 frames; it
+  stops where rejected chain 17 sees a ball on its line) and 171.13 to 171.53 s (4 frames; it
+  jumps a fifth of the width left of where the ball was heading, doubtful); 90.6 to 92.5 s is off
+  the picture. 8 frames in the picture, against 1. This clip has little the Lab does not already
+  cover; a clip with more long gaps would show more.
+- Worker 26c17be live on both Macs (MacBook backup `src.8685442`, code digest f7f5ef4b...); app
+  25ba74e released, admin library moved.
+- Tests: six worker tests for the chain ends (each rule broken in turn fails its test), one wiring
+  test, one Lab test for overlapping guesses; one of my own new worker tests changed before it
+  shipped (document version 2 to 1, to keep the Lab's existing format test as it was).
+
 **Shipped.**
 - Worker main cb31015 (gap fill) + 8685442 (1 s pose window), live on both Macs (MacBook backup
   `src.098ae1a`; code digest 3e5794cf...). Models: `models/yolo26n-pose-256.mlpackage` (tree digest

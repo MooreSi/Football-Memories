@@ -1,18 +1,16 @@
-## Guessed ball in gaps: LIVE in the worker, gateway and Lab, switch off (spec 1130, 7 December 2026)
+## Guessed ball in gaps: LIVE, second build from chain ends (spec 1130, 7 December 2026)
 
-Owner said "Go ahead" on the fill-only gate measure. Built end to end: worker main cb31015 + 8685442
-on both Macs (code digest 3e5794cf...; MacBook backup `src.098ae1a`), models
-`models/yolo26n-pose-256.mlpackage` and `models/kp-mlp-1130.npz` with a `ball_fill` entry in
-`detector.json` (rollback `detector.json.before-1130`; the keeper synced both to the MacBook); gateway
-dc623d7 `/ball-guess` switch (image `ball-guess-dc623d7`); app 6ad338d Advanced switch "Guessed ball
-in gaps" and dashed ring, admin library moved. Every new run now writes `ball_fill.json`.
-Two things the owner should know, both in [spec 1130](todo/football-memories/1130-ball-gap-fill.md):
-- **Cost** about 21% of a run (89 s fill on a 3-minute clip), over the 15% default:
+Owner said "Go ahead", then "Yes, fix it" after the first real-run check. Live: worker 26c17be on
+both Macs (code digest f7f5ef4b...; MacBook backup `src.8685442`), models
+`models/yolo26n-pose-256.mlpackage` and `models/kp-mlp-1130.npz` in a `ball_fill` entry of
+`detector.json` (rollback `detector.json.before-1130`; synced to the MacBook); gateway dc623d7
+`/ball-guess` switch; app 25ba74e (Advanced switch "Guessed ball in gaps", dashed ring), admin moved.
+Every new run writes `ball_fill.json`: a guess from each ball chain's end, because the Lab's gaps
+begin where its chosen chain ends. Both open points are in [spec 1130](todo/football-memories/1130-ball-gap-fill.md):
+- **Cost** about 24% of a run (103 s fill on a 3-minute clip), over the 15% default:
   [decision 030](owner-decisions/030-ball-gap-fill-cost.md), provisional default on.
-- **Little to see yet**: on the Wolves run the ring shows in the picture once in 285 guessed
-  points; the Lab already shows its own ball at 239, and most of the rest are refused because the
-  worker's gap starts on a detection the Lab's path did not use. Follow-up: start gaps from the
-  Lab's chain choice (fits spec 1140).
+- **Little to see on Wolves**: the Lab already shows a ball nearly everywhere; the ring now shows
+  in the picture for 8 frames (was 1). A clip with more long gaps is the next real check.
 
 ## Ball gap fill from both ends: spec 1140 DRAFT (7 December 2026)
 

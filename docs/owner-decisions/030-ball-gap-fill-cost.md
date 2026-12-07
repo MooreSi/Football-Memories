@@ -7,7 +7,8 @@
 The worker now guesses where the ball is while nobody can see it (spec 1130). The Lab shows the guess
 as a dashed ring, but only when you turn on Advanced > "Guessed ball in gaps". Working out the guess
 means reading the players' body positions in each gap. On the 3-minute Wolves test clip that takes
-89 s, about 21% of the run. The spec's default allowed at most 15%. Keep it on for every new run, or
+89 s, about 21% of the run (103 s, about 24%, since the second build the same day guesses
+from every ball chain's end). The spec's default allowed at most 15%. Keep it on for every new run, or
 switch it off until it costs less?
 
 ## Why it matters
