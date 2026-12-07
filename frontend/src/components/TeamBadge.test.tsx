@@ -26,6 +26,8 @@ describe("TeamBadge crest request", () => {
   });
 });
 
+// Owner decision 2026-12-07: the first retry comes after 8 s, so a crest the app was still
+// looking up (503) replaces the initials soon; the second stays at 90 s.
 it("tries the crest again later when the crest source was busy", () => {
   vi.useFakeTimers();
   try {
@@ -33,7 +35,9 @@ it("tries the crest again later when the crest source was busy", () => {
     fireEvent.error(container.querySelector("img")!);
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toBe("C");
-    act(() => { vi.advanceTimersByTime(30_000); });
+    act(() => { vi.advanceTimersByTime(7_999); });
+    expect(container.querySelector("img")).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); });
     expect(container.querySelector("img")?.getAttribute("src")).toBe("/api/team-logo?name=Chelsea&try=1");
     fireEvent.error(container.querySelector("img")!);
     act(() => { vi.advanceTimersByTime(90_000); });

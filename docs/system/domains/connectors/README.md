@@ -336,7 +336,7 @@ matched helper output. Prior archive files unchanged; no new full match capture.
   answers 503 at once (`settled()` is False). Cache files are written to a `.part` file and
   renamed, because readers no longer hold the lock.
 - The badge's `<img>` cannot tell 503 from 404, so a crest still being looked up shows initials
-  until the 30 s retry.
+  until the 8 s retry (owner decision 2026-12-07; it was 30 s).
 
 ## Junior Grassroots Hub crests (2026-11-23)
 - Consent: the site's terms forbid systematic extraction without written consent; the owner

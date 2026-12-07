@@ -9,8 +9,10 @@ export function initials(name: string): string {
 }
 
 // Owner report 2026-11-13: Wikipedia sometimes asks the app to slow down (about 20s),
-// so a crest that failed is asked for again twice before the initials stay.
-const RETRY_MS = [30_000, 90_000];
+// so a crest that failed is asked for again twice before the initials stay. Owner decision
+// 2026-12-07: the first retry is at 8 s, because the app answers 503 at once for a club it is
+// still looking up (instead of holding the request) and the crest is usually ready by then.
+const RETRY_MS = [8_000, 90_000];
 
 // "em": sized by the text around it (the broadcast score bug over the video).
 const SIZES = { sm: "size-9 text-xs", md: "size-14 text-base", lg: "size-20 text-xl", em: "size-[1.7em] text-[0.6em] !ring-1" } as const;
