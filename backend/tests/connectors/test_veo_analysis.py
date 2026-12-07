@@ -32,6 +32,7 @@ def test_analysis_export_is_bounded_verified_and_preserves_the_match(tmp_path):
         video = client.get(f"/veo/analysis/{ticket}/video", headers=APP)
         assert info["match_id"] == IDENTITY and info["source_offset_s"] == 2
         assert info["duration_s"] == 5
+        assert info["age_group"] == "U11"  # spec 1140, from "261108 Riverside U11 vs Northgate"
         assert info["sha256"] == hashlib.sha256(video.content).hexdigest()
         assert client.get("/veo/analysis/not-a-ticket/video", headers=APP).status_code == 404
     assert saved.read_bytes() == original

@@ -87,6 +87,7 @@ def test_analysis_window_fetches_only_its_segments_and_publishes_a_verified_tick
     assert info["sha256"] == hashlib.sha256(sample.read_bytes()).hexdigest()
     assert info["size_bytes"] == sample.stat().st_size
     assert info["tags"] == {}  # never relabelled as Veo teacher records by the worker
+    assert info["age_group"] == "U11"  # spec 1140: the worker caps kicks by age
     media = probe(sample)
     assert media.video_codec == "h264"
     assert abs(media.duration_s - 2.0) < 0.35

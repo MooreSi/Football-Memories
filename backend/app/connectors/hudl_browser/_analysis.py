@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.hudl_exports import _AUDIO, _HLS_INPUT, _segments
+from app.connectors.hudl_metadata import analysis_age
 from app.connectors.veo._encoding import encode
 from app.services.media import probe
 from app.services.publish import publish_new
@@ -119,7 +120,8 @@ def export_window(
             publish_new(partial, target)
         with target.open("rb") as stream_file:
             checksum = hashlib.file_digest(stream_file, "sha256").hexdigest()
-        title = connection.catalogue.find(identity).get("title")
+        item = connection.catalogue.find(identity) or {}
+        title = item.get("title")
         metadata = {
             "match_id": identity,
             "title": title if isinstance(title, str) and title else "Hudl match",
@@ -133,6 +135,9 @@ def export_window(
             # Spec 920: "ExtraWideTactical" when cut from that angle, else null (default angle).
             "angle": angle,
         }
+        age = analysis_age(item)
+        if age is not None:
+            metadata["age_group"] = age  # spec 1140: the worker's kick cap
         with (output / "info.json").open("x") as f:
             json.dump(metadata, f, allow_nan=False)
         with connection._lock:

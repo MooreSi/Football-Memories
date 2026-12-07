@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
 from app.connectors.hudl_capture import CaptureError
+from app.connectors.hudl_metadata import analysis_age
 from app.services.media import probe
 from app.services.publish import publish_new
 
@@ -67,6 +68,9 @@ def export_sample(connection: VeoConnection, identity: str, window: dict[str, An
             "team_data": {"events": (item.get("team_data") or {}).get("events", [])},
         },
     }
+    age = analysis_age(item)
+    if age is not None:
+        metadata["age_group"] = age  # spec 1140: the worker's kick cap
     if whole is not None:
         metadata["veo_calibration"] = whole
     with (output / "info.json").open("x") as f:

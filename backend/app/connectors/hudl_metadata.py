@@ -49,6 +49,16 @@ def age_group(title: str) -> str:
     return f"U{int(match[1])}" + (f"/U{int(match[2])}" if match[2] else "")
 
 
+def analysis_age(item: dict[str, Any]) -> str | None:
+    """Spec 1140: the single age group ("U11") a Video Lab clip sends with its match, from the
+    match's saved age groups or its title; None when unknown or mixed (the worker assumes U13)."""
+    groups = item.get("age_groups") or [
+        item.get("age_group") or age_group(str(item.get("title") or ""))
+    ]
+    first = groups[0]
+    return first if isinstance(first, str) and re.fullmatch(r"U[0-9]{1,2}", first) else None
+
+
 def season_label(title: str) -> str:
     prefix = re.match(r"^(\d{2})(\d{2})(\d{2})(?:\s|$)", title.strip())
     if not prefix:
