@@ -8,19 +8,19 @@ _Last updated: 2026-12-06 16:35, 010 nearly done (held-out sources found, spares
 `not started` / `in progress` / `blocked` (say why) / `done` (date + commit)
 
 ## Overall
-- Offline trial: not started
+- Offline trial: done 7 Dec 2026. No part beats today's ball path at picking the ball; the filter with facing rays and posture halves gap-fill error from 2 s on. Nothing goes live.
 - Gates: no real-money surface. Tests first for the filter and ray map (pytest, offline tools).
 
 ## Tasks
 
 | Task | Status | Owner | Notes |
 |---|---|---|---|
-| [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, every held-out frame decodes to its saved jpg (`tools/t1120_heldout_align.py`); held-out poses queued (`tools/t1120_heldout_pose.sh`; Stoke's other two row offsets `tools/t1120_heldout_pose2.sh`) |
+| [010 data and pose](010-data-and-pose.md) | done | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, every held-out frame decodes to its saved jpg (`tools/t1120_heldout_align.py`); held-out poses queued (`tools/t1120_heldout_pose.sh`; Stoke's other two row offsets `tools/t1120_heldout_pose2.sh`) |
 | [020 posture model](020-posture-model.md) | done (no gain) | 7 Dec | posture-m done (val top-1 0.398 / top-5 0.844, best epoch 5, early stop 11) and scored (below): no better than posture-s or the keypoint MLP; posture-s scored: bearing signal, no gain over keypoints; crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); 98,771 train / 5,696 val crops from all 27 windows; posture-s training on the mini, then m (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
-| [030 neighbour detector](030-neighbour-detector.md) | in progress | 7 Dec | 5-channel model done (10 epochs, 6.6 h, val mAP50 0.874) and scored on held-out (below): 71 balls against ball-v2's 79 on the same path, Wolves 9 against 19; twin training on the MacBook since 00:37 (`tools/t1120_n5_score.py` scores it when done); crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), then the twin there (`tools/t1120_twin_after.sh`; moved off the mini, where posture s and m take over 12 h), 10 epochs each |
-| [040 facing rays](040-facing-rays.md) | in progress (map done, scored on posture-s) | 6 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out: keypoint rays rank the ball's cell 376 of 8,160 (median) against 3,150 from players' places (below) |
-| [050 particle filter](050-particle-filter.md) | in progress (filter done) | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
-| [060 fusion and scoring](060-fusion-and-scoring.md) | in progress | 6 Dec | `tools/t1120_fuse.py`; first held-out scores below: gap fill gains, ball picking does not |
+| [030 neighbour detector](030-neighbour-detector.md) | done (no gain) | 7 Dec | twin scored: same balls, more false picks (below); 5-channel model done (10 epochs, 6.6 h, val mAP50 0.874) and scored on held-out (below): 71 balls against ball-v2's 79 on the same path, Wolves 9 against 19; twin training on the MacBook since 00:37 (`tools/t1120_n5_score.py` scores it when done); crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), then the twin there (`tools/t1120_twin_after.sh`; moved off the mini, where posture s and m take over 12 h), 10 epochs each |
+| [040 facing rays](040-facing-rays.md) | done | 6 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out: keypoint rays rank the ball's cell 376 of 8,160 (median) against 3,150 from players' places (below) |
+| [050 particle filter](050-particle-filter.md) | done | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
+| [060 fusion and scoring](060-fusion-and-scoring.md) | done (gap fill only) | 6 Dec | `tools/t1120_fuse.py`; first held-out scores below: gap fill gains, ball picking does not |
 
 ## Decisions log
 - Run without questions; defaults recorded in the README (owner, 5 Dec 2026).
@@ -204,6 +204,18 @@ exact / within one bin 0.377 / 0.696 against the prior's 0.272 / 0.484; keypoint
 
 The bigger image model does not help: the bearing signal is the same, and its rays point worse than
 the 17 keypoints through a small MLP. The posture image models only add at_feet recall.
+
+## 030 twin (7 Dec, 3-channel, same crops and 10 epochs; val mAP50 0.826 against the 5-channel's 0.874)
+
+| Detector (beside yolo11l) | Thr | RCW M/F | Stoke M/F | Wolves unseen M/F | Total M/F | unlabelled picks |
+|---|---|---|---|---|---|---|
+| ball-v2, same path | 0.50 | 41 / 21 | 19 / 21 | 19 / 9 | 79 / 51 | 0 |
+| 3-channel twin | 0.50 | 42 / 21 | 20 / 30 | 9 / 13 | 71 / 64 | 15 |
+| 5-channel | 0.50 | 42 / 21 | 20 / 22 | 9 / 13 | 71 / 56 | 4 |
+
+The neighbour frames cut false picks (Stoke 30 to 22, unlabelled 15 to 4) and find no extra ball.
+The Wolves drop is in the twin too, so it comes from the training crops (spec 1120's 27 windows),
+not the neighbour frames. Neither model beats ball-v2; ball-v2 stays live.
 
 ## Blockers / open
 - Spec 1110 ended: ball-v5 79 / 43 against ball-v2 82 / 47, no gain; ball-v2 stays the baseline.

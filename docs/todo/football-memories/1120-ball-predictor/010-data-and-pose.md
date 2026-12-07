@@ -1,6 +1,6 @@
 # 010: Ball truth, player poses, held-out sequences
 
-**Status:** not started
+**Status:** Done (7 Dec 2026; results in PROGRESS.md)
 **Depends on:** none (MacBook GPU free of spec 1110)
 **Real-money surface:** no
 **Leverage:** t990 rows, t990_build `classify`, spec 1080 / 1110 gap labels, t990_eval_stacks

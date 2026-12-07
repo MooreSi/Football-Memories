@@ -1,6 +1,6 @@
 # 060: Fusion and held-out scoring
 
-**Status:** not started
+**Status:** Done (7 Dec 2026; results in PROGRESS.md)
 **Depends on:** 020, 030, 040, 050
 **Real-money surface:** no
 **Leverage:** t1080_ball_score / t990_t1_score rules; app `scripts/lab-ball-path.mjs` for today's path

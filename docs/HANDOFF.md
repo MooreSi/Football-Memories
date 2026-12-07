@@ -9,15 +9,16 @@ that match only, a match with no listed still takes its video's still (refresh a
 Veo matches have a poster (the last lists its still on app.veo.co, refused). Helper restarted;
 other installs get it on their normal update.
 
-## Ball predictor: BUILDING offline on both Macs (spec 1120, 5 December 2026)
+## Ball predictor: DONE offline, no gain at picking the ball (spec 1120, 7 December 2026)
 
-Owner: "After this training is done I want you to build a ball prediction model which should
-dramatically improve the match analytics ... use whichever YOLO26 and whichever size is most
-appropriate": posture model on player images, physics particle filter, neighbouring-frame detector
-with facing rays. Plan pack [1120-ball-predictor](todo/football-memories/1120-ball-predictor/README.md)
-(run without questions; defaults in its decisions table). Offline on the MacBook only, judged on
-held-out matches; nothing live changes. Live status: the pack's PROGRESS.md (training queues on both
-Macs, logs in `~/fm-eval/t990/out1120/`).
+Owner asked for a ball predictor (posture model, physics filter, neighbour-frame detector, facing
+rays) "which should dramatically improve the match analytics". Built and scored on the 130 held-out
+frames; results table in the pack README ([1120-ball-predictor](todo/football-memories/1120-ball-predictor/README.md)).
+No part picks the ball better than today: the 5-channel YOLO26-m finds 71 balls against ball-v2's 79,
+posture models add nothing over pose keypoints. The filter with keypoint facing rays fills 2 to 3 s
+gaps at a half to a third of last seen's error; a worker spec for that is not proposed yet. ball-v2
+stays live; nothing deployed. Scratch: `~/fm-eval/t990/out1120/` on both Macs, tools
+`~/Football-Ball-Model/tools/t1120_*`.
 
 ## SAM 3.1 ball labels trial: DONE, no gain (spec 1110, 6 December 2026)
 

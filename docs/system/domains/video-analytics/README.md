@@ -1220,3 +1220,24 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
   order from frame 0 when they differ (`tools/t1120_sample.py` `read_frames`).
 - One MacBook and mini job at a time each; the mini gets lossless PNG frame packs because the
   footage stays on the MacBook (mini disk 94% full).
+
+## Ball predictor trial: what helps and what does not (spec 1120, 7 December 2026)
+
+Offline only; nothing live changed. On the 130 held-out frames:
+
+- Where the ball is relative to a player is readable from the 17 pose keypoints as well as from an
+  image model on the player crop (YOLO26 cls s or m): exact direction bin about 0.4 against 0.27 for
+  the prior. A bigger crop model does not help.
+- Facing rays from the head keypoints, weighted by a small keypoint MLP, rank the ball's 16 px cell
+  471 of 8,160 (median) against 3,025 from players' places alone. Rays from the crop models are much
+  worse (1,575+).
+- Neighbouring frames as extra channels (5-channel YOLO26-m) cut false picks against a 3-channel twin
+  trained the same way but found no extra ball; both found fewer than ball-v2 (71 against 79),
+  mostly on Wolves, so the drop is the training crops, not the extra frames.
+- A free-flight particle filter does not pick the ball better than the detector path: where the
+  detector saw nothing it shows wrong objects. A detection still for 2 s (a resting ball or a cone)
+  captures it unless damped. Its use is gap fill: with at-feet and facing weights it lands 100 to
+  280 px from the ball 2 to 3 s into a gap, against 234 to 692 px for the last seen place.
+- Held-out frames decode by index (frames-990.json) to their saved jpg; Stoke's held-out frames sit on
+  three row grids (step 3 from offsets 0, 1, 2), so all three must be mined to score Stoke whole.
+

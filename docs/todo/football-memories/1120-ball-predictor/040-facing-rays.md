@@ -1,6 +1,6 @@
 # 040: Facing rays crossing at the ball
 
-**Status:** not started
+**Status:** Done (7 Dec 2026; results in PROGRESS.md)
 **Depends on:** 020
 **Real-money surface:** no
 **Leverage:** 020's bearing distribution; 010's keypoints

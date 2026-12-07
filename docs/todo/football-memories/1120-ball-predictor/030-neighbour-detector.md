@@ -1,6 +1,6 @@
 # 030: Ball detector fed with neighbouring frames
 
-**Status:** not started
+**Status:** Done (7 Dec 2026; results in PROGRESS.md)
 **Depends on:** 010
 **Real-money surface:** no
 **Leverage:** t1080_build crops and filters, t1110_train recipe, Ultralytics `channels`

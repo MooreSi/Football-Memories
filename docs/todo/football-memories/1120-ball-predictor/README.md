@@ -1,10 +1,27 @@
 # 1120: Ball predictor: posture, physics and neighbouring frames
 
-**Status:** planning (pre-implementation). Starts once spec 1110's ball-v5 training has finished on the MacBook.
+**Status:** Done (offline trial, 7 December 2026): no gain at picking the ball; gap fill gains only. Results below.
 **Domain:** video-analytics (offline trial; nothing live changes)
 **Created:** 2026-12-05
 **Sensitive:** no. Offline, on analysis windows and held-out frames already on disk. No Hudl request,
 no library file.
+
+## Results (7 December 2026)
+
+Offline, on the 130 held-out frames (RCW 60, Stoke 31, Wolves 60 scored before 118 s). Full tables
+and controls in [PROGRESS.md](PROGRESS.md).
+
+| Part | Held-out result | Verdict |
+|---|---|---|
+| Posture model (YOLO26 cls, s and m, on player crops) | direction of the ball exact bin 0.38 / 0.39 against the prior's 0.27; the 17 pose keypoints through a small MLP 0.40 | signal, no gain over keypoints; m no better than s |
+| Facing rays | keypoint rays rank the ball's cell 471 of 8,160 (median), players' places 3,025; posture-model rays 1,575 to 1,740 | keypoint rays work |
+| Neighbour-frame detector (YOLO26-m, 5 channels) | 71 found / 56 false at 0.50; its 3-channel twin 71 / 64; ball-v2 same path 79 / 51 | fewer false picks than its twin, fewer balls than ball-v2: not kept |
+| Particle filter, fused with at-feet and facing | picking the ball: fewer found and more wrong than today's path on all three matches; gap fill at 2 / 3 s: Wolves 99 / 123 px, RCW 226 / 273, Stoke 273 / 282, against last seen 234 / 365, 541 / 692, 401 / 535 | gap fill only |
+
+"Dramatically" was not reached: no part improves which ball the app picks. The one gain is filling
+the ball's place through gaps of 2 s or more, where the filter with keypoint facing rays and at-feet
+weights cuts the error by about a half to two thirds. That would need its own worker spec (it shows a
+guessed place, not a detection) and is not proposed here. ball-v2 stays live; nothing deployed.
 
 ## Picking this up (agents start here)
 

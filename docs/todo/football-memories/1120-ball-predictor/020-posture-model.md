@@ -1,6 +1,6 @@
 # 020: Posture model: where is the ball relative to this player
 
-**Status:** not started
+**Status:** Done (7 Dec 2026; results in PROGRESS.md)
 **Depends on:** 010
 **Real-money surface:** no
 **Leverage:** Ultralytics YOLO26-cls training and export

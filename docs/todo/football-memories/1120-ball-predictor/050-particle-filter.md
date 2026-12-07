@@ -1,6 +1,6 @@
 # 050: Ball particle filter with physics
 
-**Status:** not started
+**Status:** Done (7 Dec 2026; results in PROGRESS.md)
 **Depends on:** 010 (rows, poses); evidence inputs from 020-040 are plugged in by 060
 **Real-money surface:** no
 **Leverage:** rows' camera matrix and cuts; player heights from 010
