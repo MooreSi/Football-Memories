@@ -5,7 +5,9 @@ switchable. Cause: Whole pitch (Veo panorama) is ticked by default, and a whole-
 analytics only from the match moments model, which names no player, so no arrows or rings; the
 pitch reader was skipped there. Fixed in `VideoLabPage` (reader through `veoView.source`,
 `labAnalytics` takes a `source`, `withReaderPlay`). The on/off switch already existed: "Analytics
-graphics" in the bar under the video. Whole-pitch view still shows straps only. Live 7 December:
+graphics" in the bar under the video. Follow-up the same day (owner: still missing): the Whole
+pitch view showed only a pill bar; it now rings and arrows the players too (`WholePitchVideo`
+stand-ins, `AnalyticsGraphic fill`). No ball halo there. Live 7 December:
 `latest` 9d64ce6 built, admin moved, 8765 rebuilt from a clean worktree; families update on their own.
 
 ## Guessed ball in gaps: LIVE, second build from chain ends (spec 1130, 7 December 2026)

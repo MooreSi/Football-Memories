@@ -1,9 +1,9 @@
 import type { RefObject } from "react";
 import { colourFor, useFrameTime } from "./LabVideo";
-import type { Assignment } from "./labTypes";
+import type { Assignment, Observation } from "./labTypes";
 import { viewPointsAt, type PitchPerson, type VeoGeometry } from "./veoPitch";
 import { sceneAt } from "./analyticsGraphic";
-import { LivePillBar, LiveStrap, liveAt, type Live } from "./LiveAnalytics";
+import { AnalyticsGraphic, LivePillBar, LiveStrap, liveAt, type Live } from "./LiveAnalytics";
 
 type Props = {
   src: string; videoRef: RefObject<HTMLVideoElement | null>; at: number; onTime: (t: number) => void;
@@ -26,9 +26,12 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
   const now = useFrameTime(videoRef, at);
   const points = viewPointsAt(people, now).map(p => ({ ...p, ...infoAt(p.id, now), follow: followOf(p.id, now) })).filter(p => p.info?.role !== "other");
   const r = view.width / 260;
-  // Spec 980: a whole-pitch run's analytics name no player, so the graphic here is the strap.
+  // Spec 980: the call's graphic on the whole pitch. The tags name follow-cam players, so each marker
+  // linked to one stands in as that player: a box over its feet, about as tall as a player here.
   const calls = live ? liveAt(live, now) : null;
-  const scene = live?.graphics && calls?.app?.tag ? sceneAt({ tag: calls.app.tag, now, w: view.width, h: view.height, people: [], ball: null }) : null;
+  const standIns: Observation[] = points.filter(p => p.follow !== null).map(p => ({ track_id: p.follow!, time_s: now, team_id: null, role: "player",
+    image_box: [(p.x - r * 0.8) / view.width, (p.y - r * 3.4) / view.height, (p.x + r * 0.8) / view.width, p.y / view.height] }));
+  const scene = live?.graphics && calls?.app?.tag ? sceneAt({ tag: calls.app.tag, now, w: view.width, h: view.height, people: standIns, ball: null }) : null;
   // The picture is too short to carry the pills (they hid half of it), so they sit in a bar above it.
   return <div className="@container overflow-hidden rounded-xl bg-black">
     <LivePillBar calls={calls} />
@@ -47,6 +50,7 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
         </g>;
       })}
     </svg>
+    {scene && calls?.app && <AnalyticsGraphic scene={scene} call={calls.app} w={view.width} h={view.height} now={now} fill />}
     <LiveStrap calls={calls} scene={scene} top />
     </div>
   </div>;

@@ -6,6 +6,7 @@
 | Reader runs through Veo's placement; its passes, crosses, possession join the model's events | done; 3 unit tests (`wholePitchAnalytics.test.ts`), seen red |
 | Real-run check (Wolves 5bd200ff, read-only harness) | 18 passes, 21 possessions; arrow, rings and PASS chip drawn; Analytics graphics switch off removes them, on restores |
 | Checks | frontend `npm test` 1850 passed, typecheck, build; backend untouched, not run |
+| Whole pitch view: rings, arrows, chips on the players (owner: graphics still missing) | done; 1 test seen red twice (no graphic, then 16:9 layer); real run 104 calls / 17 arrows / 67 rings / 34 straps per 120 samples; frontend 1851 passed, typecheck, build |
 
 ## Ball predictor (spec 1120, 5 December 2026)
 

@@ -972,7 +972,15 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   (`veoView.source`, Veo's follow-cam calibration or your marks) and its passes, crosses and
   possessions join the model's events (`withReaderPlay`); the model keeps its own kinds alone.
   Wolves 5bd200ff: 18 passes and 21 possessions, arrow drawn in the follow-cam view. The
-  whole-pitch view still draws only straps (it has no player boxes at the playhead).
+  whole-pitch view drew only straps at first; fixed the same day (next point).
+- Whole-pitch view graphics (7 December 2026): each pitch marker linked to a follow-cam player
+  stands in for that player (a box over its feet, 3.4 marker radii tall), so `sceneAt` rings and
+  arrows the same tags there. Gotcha: `AnalyticsGraphic` was a fixed 16:9 layer; over the 3.8:1
+  view it squashed every ring and arrow into the lower left. `fill` makes it take the picture's
+  shape. Wolves 5bd200ff, every 2 s: whole view 104 calls, 17 arrows, 67 rings, 34 straps against
+  follow-cam 104 / 16 / 68 / 34, and 4 Dec Leek Wotton (follow-cam) 115 / 23 / 66 / 39. No ball
+  halo on the whole view: the Lab's chosen ball is a follow-cam point and the client has no
+  pitch-to-view map.
 
 ## Hudl runs: pitch from placed lines, carried by frame-to-frame motion (spec 950, 3 December 2026)
 

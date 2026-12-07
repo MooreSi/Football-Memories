@@ -93,7 +93,9 @@ const points = (list: Pt[]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** The graphic of the call, over the picture, in frame pixels. `now` only moves the dashes and chevrons. */
-export function AnalyticsGraphic({ scene, call, w, h, now }: { scene: Scene; call: LiveCall; w: number; h: number; now: number }) {
+export function AnalyticsGraphic({ scene, call, w, h, now, fill = false }: { scene: Scene; call: LiveCall; w: number; h: number; now: number;
+  /** Fill the picture it sits on (the whole-pitch view, about 3.6 to 1) instead of a 16:9 layer. */
+  fill?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const colour = colourOf(call.team), ink = "#060a14";
   const { arrow, zone, halo } = scene;
@@ -108,7 +110,7 @@ export function AnalyticsGraphic({ scene, call, w, h, now }: { scene: Scene; cal
     </g>;
   };
   const shaftEnd: Pt | null = arrow ? [(arrow.outline[1][0] + arrow.outline[5][0]) / 2, (arrow.outline[1][1] + arrow.outline[5][1]) / 2] : null;
-  return <svg role="img" aria-label={`Analytics graphic: ${said(call)}`} className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" style={{ opacity: scene.opacity }}>
+  return <svg role="img" aria-label={`Analytics graphic: ${said(call)}`} className={`pointer-events-none absolute ${fill ? "inset-0 h-full" : "inset-x-0 top-0 aspect-video"} w-full`} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" style={{ opacity: scene.opacity }}>
     <defs>
       {arrow && <linearGradient id={`${id}-shaft`} gradientUnits="userSpaceOnUse" x1={arrow.tail[0]} y1={arrow.tail[1]} x2={arrow.tip[0]} y2={arrow.tip[1]}>
         <stop offset="0" stopColor={colour} stopOpacity="0.3" /><stop offset="0.45" stopColor={colour} stopOpacity="0.88" /><stop offset="1" stopColor={colour} stopOpacity="1" />

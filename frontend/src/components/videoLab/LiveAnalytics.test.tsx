@@ -7,6 +7,7 @@ import { LabVideo } from "./LabVideo";
 import type { Assignments, Team, VeoTags } from "./labTypes";
 import type { Live } from "./LiveAnalytics";
 import { WholePitchVideo } from "./WholePitchVideo";
+import type { PitchPerson } from "./veoPitch";
 
 /* Spec 980: the call on the video, the club's tag under it, and the graphic of the call. Synthetic:
  * two of our players (tracks 3 and 5) stand in the picture for 20 s; no footage. */
@@ -144,6 +145,25 @@ describe("the whole-pitch view (spec 980)", () => {
     const strap = screen.getByRole("group", { name: "Analytics strap" });
     expect(picture.contains(strap)).toBe(true);
     expect(strap).toHaveAttribute("data-place", "top");
+  });
+
+  it("rings the players and draws the pass arrow on the whole pitch, through each marker's follow-cam player", () => {
+    // Pitch people 10 and 11 are the follow-cam's tracks 3 and 5, 40 m apart across the view.
+    const person = (id: number, vx: number): PitchPerson => ({ id, samples: [0, 1, 2, 3, 4, 5].map(t => ({ t, x: 0, y: 0, vx, vy: 400, follow: null, lab: null })) });
+    const follow: Record<number, number> = { 10: 3, 11: 5 };
+    const pass = (graphics: boolean) => render(<WholePitchVideo src="view.mp4" videoRef={createRef<HTMLVideoElement>()} at={2.5} onTime={() => undefined} view={view}
+      people={[person(10, 600), person(11, 1400)]} infoAt={() => ({ basis: null })} followOf={id => follow[id] ?? null} selected={null} onSelect={() => undefined}
+      live={{ analytics: TAGS, graphics }} />);
+    const { container, unmount } = pass(true);
+    expect(container.querySelector('[data-graphic="arrow"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-graphic="ring"]').length).toBe(2);
+    // The layer takes the picture's own shape (about 3.6 to 1), not the follow-cam's 16:9.
+    const layer = screen.getByRole("img", { name: /^Analytics graphic/ });
+    expect(layer).not.toHaveClass("aspect-video");
+    expect(layer).toHaveClass("inset-0", "h-full");
+    unmount();
+    const off = pass(false).container;
+    expect(off.querySelector("[data-graphic]")).toBeNull();
   });
 
   it("drops the strap with the switch off", () => {
