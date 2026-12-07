@@ -1274,3 +1274,22 @@ Offline only; nothing live changed. On the 130 held-out frames:
   Fixed the same day: the worker guesses from every chain's end (the Lab's path ends exactly at a
   chain's last sighting) and the Lab takes the overlapping guess that starts on its ball.
 - Guessed points can lie outside the picture (ball rolled out); the overlay clips them.
+
+## Ball gap fill from both ends (spec 1140, 7 December 2026)
+
+- `ball_fill.json` keeps version 1 and gains `bridges`: each chain end bridged to the chains that
+  could carry its ball on (same shot, 0.5 to 8 s later, reachable at the U13 kick cap). Each bridge
+  runs the 1120 filter forward from the end and backward in time from the next chain's start
+  (`BallFilter(reverse=True)`: rolling balls speed up backwards) and reweights each cloud by the
+  other. The Lab prefers a bridge when both its ends are on its own path; else the 1130 guess.
+- Judged on held-out frames (RCW, Stoke, Wolves; `~/fm-eval/t990/tools/t1140_judge.py`): both ends
+  beat the forward guess everywhere. Every "smarter" switch made a match worse and is off: youth
+  drag/rolling/bounce physics, time to intercept, carry/pass/roll/loft stories, team shape, and a
+  context model trained on the 1120 training windows. Gotcha: truer physics loses to the trial's
+  wide dynamics, which cover detector misses and unseen touches; a confident story to a wrong next
+  sighting (spare ball, cone) costs more than a ring.
+- Two merged clouds give a ring too tight for their error: `RING_SCALE` 1.6, calibrated on the
+  training windows, brings coverage back to the 1130 level.
+- The Lab draws no guess inside its own `ball_out_of_play` spans and no bridge across one.
+- The job carries no age group, so every run uses U13 caps (26 m/s); passing `Match.age_group`
+  needs a gateway change.

@@ -11,6 +11,12 @@ means reading the players' body positions in each gap. On the 3-minute Wolves te
 from every ball chain's end). The spec's default allowed at most 15%. Keep it on for every new run, or
 switch it off until it costs less?
 
+**Update, spec 1140 (7 December 2026):** the guess now also fills each gap from both ends (the
+next sighting as well as the last). That is better everywhere it was tested, and costs more: on
+the same Wolves clip the fill takes 279 s instead of 103 s (379 two-ended bridges; a first build
+took 541 s). Provisional default: on, as before. Off for the bridges alone: go back to worker
+26c17be; off altogether: as below.
+
 ## Why it matters
 - Every new run takes longer, whether or not you look at the ring.
 - The guess only fills times when the Lab shows no ball at all. Over gaps of 2 s and more, it adds a

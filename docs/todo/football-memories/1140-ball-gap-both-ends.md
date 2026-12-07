@@ -1,7 +1,8 @@
 # 1140: Ball gap fill from both ends: youth-football physics, then a model trained on our own tracks
 
-**Status:** Draft (7 December 2026). Builds on spec 1130; starts once 1130's `ball_fill.json` and gap
-finder are in the worker.
+**Status:** Building (7 December 2026; owner: "add to spec 1140 1-4 and build it now"). Builds on
+spec 1130 (live). Stages 1, 2, 3 and 3b built in the worker as bridges between chain ends; stage 4
+and 5 not started.
 **Sensitive:** no. Worker analysis, offline training and the Lab's display; no Hudl request, no
 library file.
 **Research:** [reports/Ball physics gap fill.md](../../../reports/Ball%20physics%20gap%20fill.md)
@@ -76,6 +77,25 @@ fill. Ten seeds for anything with particles; report the spread.
    clearly wins, the smoother's ring otherwise. `ball_fill.json` gains the chosen story per gap.
    *Extra measure:* the chosen story against a hand label on 40 gaps (the owner is not asked; an agent
    labels from the video and says so).
+3b. **Football models (owner, 7 December 2026: "add 1-4 and build it now").** Players and the laws
+   of the game say where the ball can be; each is a separate switch in the fill, judged alone:
+   - **Pass receiver / time to intercept** (pitch control without teams, after Spearman 2018 and
+     Fernandez and Bornn 2018): a free ball (rolling, or in flight below head height) is taken by the
+     player who can reach it first (reaction 0.3 s, then 6 m/s youth running speed) instead of a
+     random grab within 1 m. In a bridge the receiver is the player at the next sighting, and a pass
+     story takes the kick time that gives the age group's typical pass speed.
+   - **Restarts and out of play**: the Lab draws no guess inside a span it already reads as out of
+     play, and no bridge across one; the restart sighting itself is a sighting (already drawn).
+   - **Team shape**: a weak pull towards where the players are (their foot-point density, a wide
+     Gaussian), for long gaps only. Weight set before scoring, never fitted on held-out frames.
+   - **A trained context model** (stage 5 brought forward): trained on our own data only, the
+     spec 1120 training windows' ball truth (sure sightings hidden in spans, and the SAM-tracked
+     balls inside real gaps), never a window of RCW, Stoke or Wolves and not `hudl-sheffield` (its
+     frames were misread by seeking, spec 1120). Inputs: the candidate places (forward, backward,
+     smoother, each story, the players near them, team centre) in metres from the smoother's place,
+     spreads, mode shares, time through the gap. Output: a correction and a spread. Trained offline
+     (Football-Ball-Model venv), exported as numbers the worker reads with numpy only (no new
+     worker dependency, as the keypoint model). Kept only if the judge says so.
 4. **A trained "is this fill close" scorer.** Build a training set by masking spans of the Lab's
    accepted ball chains on every analysed run except the three held-out matches, span lengths drawn
    from the real gap-length spread. Features the worker already has: gap length, story, mode shares,
@@ -160,7 +180,83 @@ The judge table for each stage is recorded in this spec with its commands, seeds
 
 None needed.
 
-## Verification (filled in when shipped)
+## Build record (7 December 2026)
+
+**What was built (worker `ball_fill/`).** `physics.py` (drag, rolling law, roll solve, loft track,
+kick caps by age group); `particles.py` gains switches, all off by default so the 1130 filter is
+unchanged: `reverse` (runs back in time), `cd`, `roll_law`, `keep`, `kick_cap`, `intercept`.
+`bridge.py` bridges a chain end to each chain that could carry its ball on (same shot, 0.5 to 8 s
+later, reachable at the age cap): forward cloud from the end, backward cloud from the next chain's
+start, each reweighted by the other's density; where the two clouds disagree and their tracks meet,
+forward before the meeting row and backward after. Stories (carry, pass, roll, loft), team shape and
+the context correction are switches. `ball_fill.json` keeps version 1 and gains `bridges`
+(additive; the Lab ignores what it does not know). `context.py`: the trained model's 44 features
+and a numpy-only loader. Age group: the job carries none (needs a gateway change), so every run
+uses U13 (26 m/s), as open question 2's default.
+
+**Lab.** `guessAt` prefers a bridge when both its ends lie on the Lab's own chosen path and it does
+not span a span the Lab reads as `ball_out_of_play`; no guess is drawn inside such a span (3b,
+restarts). Otherwise the 1130 forward guess. Pass line and loft track not drawn (stories are off).
+
+**Judge** (`~/fm-eval/t990/tools/t1140_judge.py`, the 1130 mid-gap test: each held-out labelled
+frame with every detection hidden SPAN either side; RCW, Stoke, Wolves; worker code as built).
+Seed 0, 233 cases: `out1140/judge-s0.log`. Ablation, seeds 0,1,2, 699 cases:
+`SET=ablate ... out1140/ablate.json 0,1,2 4` (`out1140/ablate.log`). Paired, the share of cases
+closer and the median error on cases both show:
+
+| Against | Switch | RCW 1 / 2 / 3 s | Stoke 1 / 2 / 3 s | Wolves 1 / 2 / 3 s | Kept |
+|---|---|---|---|---|---|
+| 1130 | both ends | 0.55 6.9->4.7 m / 0.75 10.4->9.4 / 0.74 10.6->7.6 | 0.73 3.4->2.2 / 0.77 3.5->3.6 / 0.60 4.9->2.1 | 0.76 1.4->1.2 / 0.84 4.6->3.6 / 0.67 2.7->1.0 | **yes** |
+| both ends | + time to intercept | 0.34 5.1->9.8 / 0.29 / 0.42 | 0.54 / 0.59 / 0.65 | 0.45 / 0.53 / 0.37 | no |
+| both ends | + drag, rolling law, bounce | 0.60 / 0.54 / 0.47 | 0.40 / 0.40 / 0.38 | 0.37 / 0.59 / 0.52 | no |
+| both ends | + stories | 0.38 / 0.22 / 0.13 9.4->13.5 | 0.31 / 0.42 / 0.33 | 0.23 / 0.18 / 0.09 | no |
+| both ends | + stories + team shape 0.5 | 0.38 / 0.22 / 0.45 | 0.31 / 0.39 / 0.57 | 0.21 / 0.42 / 0.31 | no |
+
+Shown share with both ends rises from 0.45 to 0.78 (1130) to 0.73 to 0.89; coverage (truth inside
+the ring) is mixed: Stoke 2 and 3 s fall from about 0.55 to 0.31 on cases the 1130 fill never showed.
+The youth physics losing is not evidence the physics is wrong: the trial's wider dynamics (any
+friction 0.3 to 1.5, kicks 8 to cap) cover detector misses and unseen touches that a truer model
+rules out. Stories lose mostly where the next sighting is another object (spare ball, cone): a
+confident path to a wrong end costs more than a ring.
+
+**Ring.** Two merged clouds made the ring too tight (coverage fell on every match). On the training
+windows (85,233 hidden rows) the bridge's spread covers the truth 0.41 of the time; times 1.6 it
+covers 0.55, the 1130 ring's level. `RING_SCALE = 1.6`, two-ended rings only; set before the
+held-out check.
+
+**Trained context model (3b, item 4).** Data: `t1140_context_data.py` on the 22 training windows
+(rcw-*, wolves-*, stoke and hudl-sheffield refused by name), every 8th sure truth row, spans 1/2/3 s,
+85,233 rows; validation on whole windows (tfa, sbitc). (a) Offset regression
+(`t1140_context_train.py`): worse on validation (median 3.54 -> 4.20 m), dropped. (b) A picker
+over (stay, the 9 candidates) that moves only when sure (`t1140_context_pick.py`, threshold 0.6 set
+on validation: median 3.54 -> 3.28 m, p90 16.7 -> 15.2 m, moved rows closer 61%). On the held-out
+judge it helps Wolves (2 s 3.9 -> 2.4 m) and hurts Stoke (3 s coverage 0.47 -> 0.25; closer than
+1130 in 44% at 3 s): **off**. The model is `~/fm-eval/t990/out1140/context-pick-1140.npz`, not
+deployed; the worker reads it through `context.Correction` if a later spec turns it on.
+
+**Final held-out judge** (seeds 0,1,2, 699 cases, `out1140/final.log`), as the Lab draws it (the
+bridge where it shows, else the 1130 guess), against 1130 alone:
+
+| Match, span | Shown | Changed cases closer, median | Ring coverage | Fill where the Lab shows nothing |
+|---|---|---|---|---|
+| RCW 1 s | 0.65 -> 0.90 | 0.58, 6.9 -> 4.7 m | 0.51 -> 0.65 | 0.33 @ 7.3 m -> 0.45 @ 4.6 m |
+| RCW 2 s | 0.51 -> 0.85 | 0.79, 10.4 -> 9.4 m | 0.42 -> 0.53 | 0.35 @ 10.4 m -> 0.53 @ 9.0 m |
+| RCW 3 s | 0.40 -> 0.76 | 0.79, 10.6 -> 7.5 m | 0.37 -> 0.50 | 0.26 @ 10.5 m -> 0.46 @ 6.8 m |
+| Stoke 1 s | 0.78 -> 0.89 | 0.73, 3.4 -> 2.2 m | 0.52 -> 0.56 | 0.39 @ 4.7 m -> 0.43 @ 4.4 m |
+| Stoke 2 s | 0.76 -> 0.94 | 0.77, 3.5 -> 3.6 m | 0.54 -> 0.51 | 0.54 @ 1.6 m -> 0.69 @ 4.5 m |
+| Stoke 3 s | 0.65 -> 0.93 | 0.68, 2.1 -> 1.7 m | 0.51 -> 0.50 | 0.39 @ 6.6 m -> 0.56 @ 5.6 m |
+| Wolves 1 s | 0.78 -> 0.98 | 0.78, 1.4 -> 1.2 m | 0.62 -> 0.58 | 0.52 @ 3.0 m -> 0.70 @ 3.4 m |
+| Wolves 2 s | 0.58 -> 0.93 | 0.88, 3.7 -> 3.6 m | 0.36 -> 0.47 | 0.37 @ 10.9 m -> 0.53 @ 4.3 m |
+| Wolves 3 s | 0.45 -> 0.92 | 0.74, 2.7 -> 1.0 m | 0.57 -> 0.68 | 0.12 @ 18.9 m -> 0.39 @ 4.4 m |
+
+Worse than 1130 anywhere: ring coverage on Stoke 2 s (-0.03), Stoke 3 s (-0.01) and Wolves 1 s
+(-0.04); on Stoke 2 s the Lab-blank fill shows more often but further off (1.6 -> 4.5 m median,
+the 1130 figure from fewer cases). Shipped on the paired gain; recorded here, not hidden.
+
+**Defaults now:** both ends with the trial physics, U13 kick cap, ring x1.6. Off: youth physics,
+intercept, stories, team shape, context model. Stage 4 (the "is this fill close" scorer) and stage 5
+not started.
+
 - [ ] stage 1 to 5 judge tables recorded here (kept / dropped each)
 - [ ] worker suite green: <numbers>; app suite green: <numbers>
 - [ ] one full run with the fill: analysis time before / after, both Macs

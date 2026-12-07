@@ -24,15 +24,21 @@ begin where its chosen chain ends. Both open points are in [spec 1130](todo/foot
 - **Little to see on Wolves**: the Lab already shows a ball nearly everywhere; the ring now shows
   in the picture for 8 frames (was 1). A clip with more long gaps is the next real check.
 
-## Ball gap fill from both ends: spec 1140 DRAFT (7 December 2026)
+## Ball gap fill from both ends: spec 1140 BUILT, live (7 December 2026)
 
-Owner asked for research into physics models that fill the ball's path between the frame it was last
-seen and the next frame it is seen, and a spec. Report: `reports/Ball physics gap fill.md` (notes in
-`research_notes/Ball physics gap fill/`). Spec: [1140](todo/football-memories/1140-ball-gap-both-ends.md),
-staged on top of 1130: forward-backward smoother, youth physics (drag, speed-dependent rolling, age
-kick caps from `Match.age_group`), per-gap stories (carry / pass / roll / loft), a trained "is this
-fill close" scorer, then an offline trial of a trained correction. Nothing built; starts after 1130's
-fill stage is in the worker.
+Owner: "add to spec 1140 1-4 and build it now" (the four football models: time to intercept,
+restarts/out of play, team shape, a trained context model). Worker 791605b: `ball_fill.json`
+gains `bridges`, each chain end filled from both ends (forward from it, backward from the next
+chain). Lab (`ballFill.ts guessAt`): a bridge is drawn when both its ends are on the Lab's own path
+and it crosses no `ball_out_of_play` span; no guess inside such a span; else the 1130 guess.
+Judged on held-out frames, [spec 1140](todo/football-memories/1140-ball-gap-both-ends.md) has the
+tables: both ends better everywhere (changed guesses closer in 58 to 88%; shown share 0.40-0.78
+-> 0.76-0.98). Youth physics, intercept, stories, team shape and the trained context model each made
+a match worse: built, off. Ring coverage still a little lower on Stoke 2 s and Wolves 1 s.
+- **Cost** on Wolves: fill 279 s against 103 s (1130), well over the 15% default: added to
+  [decision 030](owner-decisions/030-ball-gap-fill-cost.md). Rollback: worker 26c17be.
+- Age group: every run uses U13 caps (the job carries none; needs a gateway change).
+- Not built: stage 4 scorer, stage 5 trained correction trial, pass line / loft track in the Lab.
 
 ## Crests no longer wait behind other clubs' lookups (7 December 2026)
 

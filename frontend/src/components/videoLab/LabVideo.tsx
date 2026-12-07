@@ -10,7 +10,7 @@ import { boundaryAt, halfwayAt, type Boundary } from "./boundary";
 import { BoundaryLayer } from "./BoundaryEditor";
 import { MarkLayer, PAD } from "./MarkLayer";
 import { ballAt, type BallPoint } from "./ball";
-import { guessAt, type BallFill, type BallGuess } from "./ballFill";
+import { guessAt, type BallFill, type BallGuess, type OutOfPlay } from "./ballFill";
 import { marksBox, type BoxShare } from "./penaltyBox";
 import { markerBoxesAt } from "./pitchMarkers";
 import type { PitchSize } from "./metres";
@@ -79,6 +79,7 @@ export type OverlayInput = {
   w: number; h: number; index: ObservationIndex; teams: Map<number, Assignment>; teamAt?: (track: number, time: number) => Assignment | undefined;
   selected: number | null; showBoxes: boolean; everyone: boolean; ball?: BallPoint[]; showBall: boolean;
   /** Spec 1130: the worker's guessed ball in gaps, drawn only with the switch on. */ fill?: BallFill; showGuess?: boolean;
+  /** Spec 1140: spans the Lab reads as the ball out of play; no guess is drawn in them. */ outOfPlay?: OutOfPlay;
   camera?: Camera; marks?: PitchKeyframe[]; boundaries?: Boundary[]; automaticBoundaries?: Boundary[];
   /** The pitch size in use; with your pitch marks it places the penalty boxes (spec 800). */
   size?: PitchSize;
@@ -87,7 +88,7 @@ export type OverlayPerson = { row: Observation; info: Assignment | undefined; co
 export type OverlayFrame = { w: number; h: number; outline: Corners | null; halfway: Corners | null; people: OverlayPerson[]; ball: BallPoint | null; guess?: BallGuess | null; boxes?: Corners[] };
 
 /** Everything the player draws at one moment. The analysed video export paints the same frame. */
-export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, everyone, ball, showBall, fill, showGuess = false, camera, marks = [], boundaries = [], automaticBoundaries = [], size }: OverlayInput, now: number): OverlayFrame {
+export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, everyone, ball, showBall, fill, showGuess = false, outOfPlay = [], camera, marks = [], boundaries = [], automaticBoundaries = [], size }: OverlayInput, now: number): OverlayFrame {
   const here = showBoxes ? boxesAt(index, now) : [];
   const frameTeams = new Map<number, Assignment>();
   for (const o of here) {
@@ -110,7 +111,7 @@ export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, eve
   const ordered = [...visible].sort((a, b) => Number(a.track_id === selected) - Number(b.track_id === selected));
   const people = ordered.map(row => { const info = frameTeams.get(row.track_id); return { row, info, colour: colourFor(info) }; });
   const seen = showBall && ball?.length ? ballAt(ball, now) : null;
-  const guess = showBall && showGuess && !seen ? guessAt(fill, ball ?? [], now, w / h) : null;
+  const guess = showBall && showGuess && !seen ? guessAt(fill, ball ?? [], now, w / h, outOfPlay) : null;
   return { w, h, outline, halfway, boxes, people, ball: seen, guess };
 }
 
@@ -168,7 +169,9 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
   const now = useFrameTime(videoRef, at);
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
-  const { outline, halfway, boxes = [], people: ordered, ball: ballNow, guess } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, fill, showGuess, camera, marks, boundaries, automaticBoundaries, size }, now);
+  // Spec 1140: the Lab's own out-of-play reading (never Hudl's or Veo's) keeps guesses off stoppages.
+  const outOfPlay = useMemo<OutOfPlay>(() => (live?.analytics ?? []).filter(t => t.type === "ball_out_of_play").map(t => [t.time_s, t.end_s]), [live?.analytics]);
+  const { outline, halfway, boxes = [], people: ordered, ball: ballNow, guess } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, fill, showGuess, outOfPlay, camera, marks, boundaries, automaticBoundaries, size }, now);
   const glows = Object.entries(TEAM_COLOUR);
   // While the corner or outline editor is open the picture shrinks to leave a margin for corners off it.
   // The line editor keeps it at full size (owner, 3 December 2026: shrunk, the pitch was too small to place),
