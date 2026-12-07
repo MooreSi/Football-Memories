@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import queue
 import re
 import threading
 import time
@@ -455,6 +456,14 @@ def _jgh_crest(name: str) -> str | None:
     return crests.pop() if len(crests) == 1 else None
 
 
+def _write_whole(target: Path, data: bytes) -> None:
+    """Cached crests are read without the lock, so a crest appears whole or not at all."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_suffix(f".{threading.get_ident()}.part")
+    partial.write_bytes(data)
+    partial.replace(target)
+
+
 # Owner decision 2026-11-19: a hosted library has no internet. It asks the shared crest
 # service (FM_CREST_SERVICE, on its own private network) and keeps the answer locally.
 _SHARED_MISS_S = 3600.0
@@ -480,83 +489,133 @@ def _shared_crest(base: str, name: str, key: str, target: Path, directory: Path)
         return None
     if status != 200 or len(data) > CREST_LIMIT or crest_type(data) is None:
         return None
-    directory.mkdir(parents=True, exist_ok=True)
-    with target.open("xb") as stream:
-        stream.write(data)
+    _write_whole(target, data)
     return target
 
 
-def cached_crest(name: str, directory: Path) -> Path | None:
+# Owner report 2026-12-07: crests sat blank. Each request took the lock before looking at
+# its cache, so a crest already on disk waited behind another club's web lookup, and a page
+# of new clubs queued their lookups while holding the browser's few connections. A cached
+# crest or a known miss now answers at once; a new club that finds a lookup running is
+# looked up by one background thread (same lock, same pacing) and is unsettled meanwhile.
+_QUEUED: set[str] = set()
+_QUEUE: queue.Queue[tuple[str, Path, str]] = queue.Queue()
+_WORKER: list[threading.Thread] = []
+_QUEUE_LOCK = threading.Lock()
+
+
+def _background_lookups() -> None:
+    while True:
+        name, directory, key = _QUEUE.get()
+        try:
+            cached_crest(name, directory, wait=True)
+        except Exception:  # noqa: S110 (a failed lookup stays unsettled; asked again later)
+            pass
+        finally:
+            with _QUEUE_LOCK:
+                _QUEUED.discard(key)
+
+
+def _look_up_later(name: str, directory: Path, key: str) -> None:
+    with _QUEUE_LOCK:
+        _UNSETTLED.add(key)
+        if key in _QUEUED:
+            return
+        _QUEUED.add(key)
+        if not _WORKER or not _WORKER[0].is_alive():
+            _WORKER[:] = [threading.Thread(target=_background_lookups, daemon=True)]
+            _WORKER[0].start()
+    _QUEUE.put((name, directory, key))
+
+
+def cached_crest(name: str, directory: Path, wait: bool = False) -> Path | None:
     identity = club_name(name)
     key = hashlib.sha256(identity.encode()).hexdigest()
     target = safe_join(directory, f"{key}.png")
-    with _LOCK:
-        if target.exists():
-            return target
-        now = time.monotonic()
-        if _MISSES.get(key, 0) > now:
-            return None
-        if _PAUSED_UNTIL[0] > now:
-            _UNSETTLED.add(key)
-            return None
-        _SITE_PAUSED["wikimedia"] = max(_SITE_PAUSED["wikimedia"], _PAUSED_UNTIL[0])
-        shared = os.environ.get("FM_CREST_SERVICE")
-        if shared:
-            return _shared_crest(shared, name, key, target, directory)
-        # Owner report 2026-11-20: a refusal from Wikipedia paused every source, so clubs
-        # TheSportsDB knows kept their initials. Each site now waits on its own; a club
-        # that was not asked everywhere is not remembered as having no crest.
-        skipped = False
-        try:
-            url = logo_candidate(name)
-            for source, site in (
-                (_wikipedia_crest, "wikimedia"),
-                (_jgh_crest, "jgh"),
-                (_wikipedia_search, "wikimedia"),
-                (_sportsdb_crest, "sportsdb"),
-                (_commons_crest, "wikimedia"),
-            ):
-                if url:
-                    break
-                if _SITE_PAUSED.get(site, 0.0) > time.monotonic():
-                    skipped = True
-                    continue
-                try:
-                    url = source(name)
-                except _Refused as refused:
-                    _SITE_PAUSED[site] = time.monotonic() + refused.wait_s
-                    skipped = True
-            if not url:
-                raise ValueError("No club crest found")
-            image = _paced_fetch(url)
-            # Junior Grassroots Hub crests are often JPEG; any crest image is kept as it is
-            # (the file keeps its .png name, as an uploaded JPEG does; it is served by type).
-            if crest_type(image) is None:
-                raise ValueError("Expected a crest image")
-            directory.mkdir(parents=True, exist_ok=True)
-            with target.open("xb") as stream:
-                stream.write(image)
+    if target.exists():
+        return target
+    if _MISSES.get(key, 0) > time.monotonic():
+        return None
+    if not _LOCK.acquire(blocking=wait):
+        _look_up_later(name, directory, key)
+        return None
+    try:
+        return _look_up(name, directory, key, target)
+    finally:
+        _LOCK.release()
+
+
+def _look_up(name: str, directory: Path, key: str, target: Path) -> Path | None:
+    """The lookup itself; the caller holds _LOCK."""
+    if target.exists():
+        return target
+    now = time.monotonic()
+    if _MISSES.get(key, 0) > now:
+        return None
+    if _PAUSED_UNTIL[0] > now:
+        _UNSETTLED.add(key)
+        return None
+    _SITE_PAUSED["wikimedia"] = max(_SITE_PAUSED["wikimedia"], _PAUSED_UNTIL[0])
+    shared = os.environ.get("FM_CREST_SERVICE")
+    if shared:
+        found = _shared_crest(shared, name, key, target, directory)
+        if found is None and _MISSES.get(key, 0) <= time.monotonic():
+            _UNSETTLED.add(key)  # the service was busy or away: ask again
+        else:
             _UNSETTLED.discard(key)
-            return target
-        except _Refused as refused:
-            host = urlsplit(str(url)).hostname
-            site = (
-                "sportsdb"
-                if host == "r2.thesportsdb.com"
-                else "jgh"
-                if host in _JGH_HOSTS
-                else "wikimedia"
-            )
-            _SITE_PAUSED[site] = time.monotonic() + refused.wait_s
+        return found
+    # Owner report 2026-11-20: a refusal from Wikipedia paused every source, so clubs
+    # TheSportsDB knows kept their initials. Each site now waits on its own; a club
+    # that was not asked everywhere is not remembered as having no crest.
+    skipped = False
+    try:
+        url = logo_candidate(name)
+        for source, site in (
+            (_wikipedia_crest, "wikimedia"),
+            (_jgh_crest, "jgh"),
+            (_wikipedia_search, "wikimedia"),
+            (_sportsdb_crest, "sportsdb"),
+            (_commons_crest, "wikimedia"),
+        ):
+            if url:
+                break
+            if _SITE_PAUSED.get(site, 0.0) > time.monotonic():
+                skipped = True
+                continue
+            try:
+                url = source(name)
+            except _Refused as refused:
+                _SITE_PAUSED[site] = time.monotonic() + refused.wait_s
+                skipped = True
+        if not url:
+            raise ValueError("No club crest found")
+        image = _paced_fetch(url)
+        # Junior Grassroots Hub crests are often JPEG; any crest image is kept as it is
+        # (the file keeps its .png name, as an uploaded JPEG does; it is served by type).
+        if crest_type(image) is None:
+            raise ValueError("Expected a crest image")
+        _write_whole(target, image)
+        _UNSETTLED.discard(key)
+        return target
+    except _Refused as refused:
+        host = urlsplit(str(url)).hostname
+        site = (
+            "sportsdb"
+            if host == "r2.thesportsdb.com"
+            else "jgh"
+            if host in _JGH_HOSTS
+            else "wikimedia"
+        )
+        _SITE_PAUSED[site] = time.monotonic() + refused.wait_s
+        _UNSETTLED.add(key)
+        return None
+    except Exception:
+        if skipped:
             _UNSETTLED.add(key)
-            return None
-        except Exception:
-            if skipped:
-                _UNSETTLED.add(key)
-            else:
-                _MISSES[key] = time.monotonic() + _NO_CREST_S
-                _UNSETTLED.discard(key)
-            return None
+        else:
+            _MISSES[key] = time.monotonic() + _NO_CREST_S
+            _UNSETTLED.discard(key)
+        return None
 
 
 CREST_LIMIT = 2_000_000

@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 
 from app.api.deps import get_settings
 from app.config import Settings
-from app.services.team_logos import CREST_LIMIT, cached_crest, crest_type, save_crest
+from app.services.team_logos import CREST_LIMIT, cached_crest, crest_type, save_crest, settled
 
 router = APIRouter(prefix="/api")
 
@@ -16,6 +16,9 @@ def team_logo(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> FileResponse:
     path = cached_crest(name, settings.library_root / "TeamLogos")
+    if path is None and not settled(name):
+        # Owner report 2026-12-07: being looked up (or a source is waiting); not "no crest".
+        raise HTTPException(503, "Crest is being looked up; ask again shortly")
     if path is None:
         raise HTTPException(404, "No verified club crest found")
     with path.open("rb") as stream:

@@ -325,6 +325,19 @@ matched helper output. Prior archive files unchanged; no new full match capture.
   has many non-league clubs (Racing Club Warwick, Tamworth) but not every
   grassroots one (Bolehall Swifts is not there).
 
+## Crests must never wait for another club's lookup (2026-12-07)
+- Owner report: crests on the matches page sat blank for a long time. `cached_crest` took the
+  lookup lock before checking its cache, so a crest already on disk waited behind any new
+  club's lookup (measured on 8765: Sheffield Wednesday, cached, 5.9 s behind one unknown club).
+  A page of new opponents queued lookups one after another and held the browser's six
+  connections per site meanwhile.
+- Now: a cached file or a remembered miss answers without the lock; a new club that finds the
+  lock taken is queued for one background thread (same lock, same pacing) and the request
+  answers 503 at once (`settled()` is False). Cache files are written to a `.part` file and
+  renamed, because readers no longer hold the lock.
+- The badge's `<img>` cannot tell 503 from 404, so a crest still being looked up shows initials
+  until the 30 s retry.
+
 ## Junior Grassroots Hub crests (2026-11-23)
 - Consent: the site's terms forbid systematic extraction without written consent; the owner
   obtained it (decision 008). robots.txt allows pages for `*` and blocks `/api/`.

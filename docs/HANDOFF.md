@@ -1,3 +1,13 @@
+## Crests no longer wait behind other clubs' lookups (7 December 2026)
+
+Owner: crests on the matches page are sometimes blank and slow. Cause: every `/api/team-logo`
+request took the lookup lock before checking its cache, so cached crests waited behind new clubs'
+web lookups (5.9 s measured). Fixed in `team_logos.cached_crest`: cache hits and known misses
+skip the lock, and a new club that finds a lookup running goes to one background thread while
+the request answers 503. Tests: `tests/services/test_crest_waiting.py`. Known, not mine:
+`test_veo_analysis.py::test_analysis_reports_measured_clip_progress_and_verification` fails on
+main without this change too.
+
 ## Veo posters for every match: LIVE on this Mac's helper (6 December 2026)
 
 Owner: the newest Veo match (30 Nov) had no poster; "it should do this for all new matches for all
