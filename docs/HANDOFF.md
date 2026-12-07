@@ -1,3 +1,13 @@
+## Hudl segment failures name their HTTP status (7 December 2026)
+
+Owner saw "Hudl could not supply a video segment. Capture stopped without retrying." The helper
+had dropped the status and logged nothing, so the cause (redirect, missing segment, CDN fault)
+could not be told. Now the message reads "... (HTTP n) ..." and `data/helper.log` gets one warning
+line with the status only, never the signed address. No retry or redirect policy changed; whether
+to retry any of those is the owner's call once the status is known. Helper restarted on this Mac.
+Pre-existing, unrelated: `test_veo_analysis.py::test_analysis_reports_measured_clip_progress_and_verification`
+fails on main with and without this change (no progress report between 0 and 5).
+
 ## Veo runs: pitch on the video, bird's-eye halfway, Hudl-style tags (7 December 2026)
 
 Owner, after analysing 261122 RCW vs Leamington (7be8e377): can't edit the boundary or halfway line

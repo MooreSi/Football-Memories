@@ -48,6 +48,14 @@ watch links, cleared on account replacement. Streams expose only registered
 local nonce/asset paths; manifests contain no signed source URLs. Transfers use
 the existing strict HLS parser/host checks and serial fetch policy.
 
+A segment that Hudl answers with anything but 200 (other than 401/403/429, which
+block the account worker) stops the job with "Hudl could not supply a video
+segment (HTTP n)" and one warning line in `data/helper.log` carrying the status
+only, never the signed address. Until 2026-12-07 the status was dropped, so an
+owner report of this message could not be told apart: a 3xx means Hudl's CDN
+redirected (refused by `max_redirects=0`), a 404/410 a stale or missing segment,
+a 5xx a CDN fault. Whether any of those should be retried is the owner's call.
+
 Safari and iOS play the stream natively (the app uses hls.js elsewhere) and fetch segments in
 byte ranges, asking again when a reply ignores the range or is slow. Before 30 Nov 2026 the
 helper answered each range with the whole segment and fetched it from Hudl anew every time: one

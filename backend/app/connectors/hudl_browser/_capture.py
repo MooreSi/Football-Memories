@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import re
 import sys
 import tempfile
@@ -121,8 +122,14 @@ def fetch_media(context: BrowserContext, address: str) -> bytes:
                     "Capture stopped."
                 )
             if response.status != 200:
+                # Status only: the address is signed and never logged.
+                logging.getLogger(__name__).warning(
+                    "Hudl segment request answered HTTP %s; stopped without retrying.",
+                    response.status,
+                )
                 raise CaptureError(
-                    "Hudl could not supply a video segment. Capture stopped without retrying."
+                    f"Hudl could not supply a video segment (HTTP {response.status}). "
+                    "Capture stopped without retrying."
                 )
             length = response.headers.get("content-length")
             if length and int(length) > 100_000_000:

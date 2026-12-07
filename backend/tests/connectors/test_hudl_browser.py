@@ -94,6 +94,28 @@ def test_media_transfer_has_no_redirect_or_auth_retry(
     assert "FAKE_SECRET" not in str(err.value)
 
 
+@pytest.mark.parametrize("status", [302, 404, 410, 500, 503])
+def test_segment_failure_names_its_status_in_error_and_log_without_the_url(
+    status: int, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr("app.connectors.hudl_browser._capture.time.sleep", lambda delay: None)
+    context = create_autospec(BrowserContext, instance=True)
+    response = context.request.get.return_value
+    response.status = status
+    address = "https://video.hudl.com/media?token=FAKE_SECRET"
+    assert "FAKE_SECRET" in address  # negative control: the URL itself would leak
+    with caplog.at_level("WARNING"), pytest.raises(CaptureError) as err:
+        fetch_media(context, address)
+    assert f"HTTP {status}" in str(err.value)
+    assert "Capture stopped without retrying" in str(err.value)
+    logged = [r.getMessage() for r in caplog.records]
+    assert any(f"HTTP {status}" in message for message in logged)
+    assert all("FAKE_SECRET" not in message for message in logged)
+    assert all("video.hudl.com" not in message for message in logged)
+    assert "FAKE_SECRET" not in str(err.value)
+    context.request.get.assert_called_once()
+
+
 def test_truncated_segment_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.connectors.hudl_browser._capture.time.sleep", lambda delay: None)
     context = create_autospec(BrowserContext, instance=True)
