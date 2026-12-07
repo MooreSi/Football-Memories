@@ -12,6 +12,8 @@ the moments of a Veo run. Fixed in the Lab only (details in the video-analytics 
   that pinned this morning's narrower rule; the owner's request replaces it.
 - Not changed: the per-moment "Playing area boundary" panel stays hidden once a calibration is
   accepted (it would do nothing then: `boundaryAt` prefers the calibration and marks).
+- Live 7 December: main 35ed859, `latest` built, admin library moved, 8765 rebuilt from a clean
+  worktree; families take it on their own.
 
 ## Pass arrows back on whole-pitch Veo runs (7 December 2026)
 
