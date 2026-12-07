@@ -16,7 +16,7 @@ _Last updated: 2026-12-06 16:35, 010 nearly done (held-out sources found, spares
 | Task | Status | Owner | Notes |
 |---|---|---|---|
 | [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, every held-out frame decodes to its saved jpg (`tools/t1120_heldout_align.py`); held-out poses queued (`tools/t1120_heldout_pose.sh`; Stoke's other two row offsets `tools/t1120_heldout_pose2.sh`) |
-| [020 posture model](020-posture-model.md) | in progress | 6 Dec | posture-s scored (below): bearing signal, no gain over keypoints; posture-m training; crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); 98,771 train / 5,696 val crops from all 27 windows; posture-s training on the mini, then m (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
+| [020 posture model](020-posture-model.md) | done (no gain) | 7 Dec | posture-m done (val top-1 0.398 / top-5 0.844, best epoch 5, early stop 11) and scored (below): no better than posture-s or the keypoint MLP; posture-s scored: bearing signal, no gain over keypoints; crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); 98,771 train / 5,696 val crops from all 27 windows; posture-s training on the mini, then m (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
 | [030 neighbour detector](030-neighbour-detector.md) | in progress | 7 Dec | 5-channel model done (10 epochs, 6.6 h, val mAP50 0.874) and scored on held-out (below): 71 balls against ball-v2's 79 on the same path, Wolves 9 against 19; twin training on the MacBook since 00:37 (`tools/t1120_n5_score.py` scores it when done); crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), then the twin there (`tools/t1120_twin_after.sh`; moved off the mini, where posture s and m take over 12 h), 10 epochs each |
 | [040 facing rays](040-facing-rays.md) | in progress (map done, scored on posture-s) | 6 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out: keypoint rays rank the ball's cell 376 of 8,160 (median) against 3,150 from players' places (below) |
 | [050 particle filter](050-particle-filter.md) | in progress (filter done) | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
@@ -189,6 +189,21 @@ not at 0.5 to 1 s on Stoke, where last seen is already 144 / 149 px.
 
 posture-s with Stoke complete (69 frames, 1,495 players): top-1 0.360 (always-far 0.518), bearing
 exact / within one bin 0.377 / 0.696 against the prior's 0.272 / 0.484; keypoint MLP 0.395 / 0.681.
+
+## 020 and 040 with posture-m (7 Dec, 69 held-out frames, 1,495 players)
+
+| Model | top-1 | top-3 | at_feet P / R | Bearing exact / within 1 | Ray rank (median of 8,160) | Ray top 5 % |
+|---|---|---|---|---|---|---|
+| prior | 0.106 | 0.695 | | 0.272 / 0.484 | | |
+| always far | 0.518 | 0.695 | | 0.272 / 0.484 | | |
+| uniform rays | | | | | 3,025 | 0.058 |
+| head keypoints | | | | | 803 (shuffled 1,104) | 0.362 |
+| keypoint MLP | 0.357 | 0.714 | 0.33 / 0.11 | 0.395 / 0.681 | 471 (shuffled 984) | 0.420 |
+| posture-s | 0.360 | 0.667 | 0.23 / 0.50 | 0.377 / 0.696 | 1,575 (shuffled 2,264) | 0.087 |
+| posture-m | 0.345 | 0.647 | 0.31 / 0.58 | 0.387 / 0.708 | 1,740 (shuffled 2,444) | 0.087 |
+
+The bigger image model does not help: the bearing signal is the same, and its rays point worse than
+the 17 keypoints through a small MLP. The posture image models only add at_feet recall.
 
 ## Blockers / open
 - Spec 1110 ended: ball-v5 79 / 43 against ball-v2 82 / 47, no gain; ball-v2 stays the baseline.
