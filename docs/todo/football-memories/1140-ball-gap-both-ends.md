@@ -1,8 +1,8 @@
 # 1140: Ball gap fill from both ends: youth-football physics, then a model trained on our own tracks
 
-**Status:** Building (7 December 2026; owner: "add to spec 1140 1-4 and build it now"). Builds on
-spec 1130 (live). Stages 1, 2, 3 and 3b built in the worker as bridges between chain ends; stage 4
-and 5 not started.
+**Status:** Shipped 7 December 2026 (owner: "add to spec 1140 1-4 and build it now"): both ends
+live; youth physics, intercept, stories, team shape and the context model built but off after the
+judge. Stages 4 and 5 not started. Cost over budget: owner decision 030.
 **Sensitive:** no. Worker analysis, offline training and the Lab's display; no Hudl request, no
 library file.
 **Research:** [reports/Ball physics gap fill.md](../../../reports/Ball%20physics%20gap%20fill.md)
@@ -257,10 +257,24 @@ the 1130 figure from fewer cases). Shipped on the paired gain; recorded here, no
 intercept, stories, team shape, context model. Stage 4 (the "is this fill close" scorer) and stage 5
 not started.
 
-- [ ] stage 1 to 5 judge tables recorded here (kept / dropped each)
-- [ ] worker suite green: <numbers>; app suite green: <numbers>
-- [ ] one full run with the fill: analysis time before / after, both Macs
+## Verification (filled in when shipped)
+- [x] stage 1 to 3b judge tables recorded above (kept: both ends, ring x1.6; dropped: youth
+      physics, intercept, stories, team shape, context model); stages 4 and 5 not built
+- [x] worker suite green: 751 passed, ruff check and format clean (791605b); app frontend 279
+      files / 1857 tests, typecheck and build clean (9104b7a); backend untouched
+- [x] one full run with the fill: Wolves clip, fill 279 s (379 bridges) against 103 s for 1130,
+      mini only (the MacBook runs the same code; not timed there); decision 030 updated
 - [ ] owner looked at gaps in the Lab with the switch on
-- [ ] no credential, cookie or token written to the repo, a log or a fixture
-- [ ] nothing on Hudl modified; no existing library file deleted or overwritten
-- [ ] real-account check: not needed
+- [x] no credential, cookie or token written to the repo, a log or a fixture
+- [x] nothing on Hudl modified; no existing library file deleted or overwritten
+- [x] real-account check: not needed
+
+Live 7 December: worker 791605b on both Macs (mini coordinator checkout and kickstart; MacBook
+`ball_fill/` copied, backup `src.26c17be`; `ball_fill` file hashes equal on both; the node
+code digest f7f5ef4b does not cover `ball_fill` and is unchanged). App 9104b7a: `latest` built,
+admin library moved, 8765 rebuilt from a clean worktree; families update on their own.
+Tests changed before they first passed, or after: the rolling test's data (no rolling law allows a
+constant 10 m/s for 4.7 s) and the age test's chain start (row 23 to 22) before they first passed;
+after the judge turned stories off by default, the pass, carry and age-cap tests ask for
+`stories=True` explicitly (they test the story switch, not the default), and a new test pins the
+live defaults.
