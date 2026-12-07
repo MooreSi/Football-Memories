@@ -51,10 +51,12 @@ export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], oppone
   });
 }
 
-/** The play only the pitch reader names: what a whole-pitch run adds to the model's events, so its
- *  video draws pass arrows and rings the player on the ball again. The model's own kinds (shots,
- *  restarts, the ball going out) stay the model's alone. */
-const READER_PLAY = new Set<AnalyticsType>(["possession", "contested_possession", "pass", "cross"]);
+/** What a whole-pitch run adds to the model's events from the pitch reader: every Hudl-style tag the
+ *  model never names (possession, passes and crosses, so its video draws pass arrows and rings the player
+ *  on the ball; the entries into thirds and the box; chances and efforts on target). The model's own
+ *  kinds (shots, goals, restarts, the ball going out) stay the model's alone. Owner, 7 December 2026:
+ *  a Veo match gets the Hudl-style analytics in its moments, as other runs do. */
+const MODEL_KINDS = new Set<AnalyticsType>(Object.values(KINDS));
 export function withReaderPlay(model: AnalyticsTag[], reader: AnalyticsTag[]): AnalyticsTag[] {
-  return [...model, ...reader.filter(t => READER_PLAY.has(t.type))].sort((a, b) => a.time_s - b.time_s);
+  return [...model, ...reader.filter(t => !MODEL_KINDS.has(t.type))].sort((a, b) => a.time_s - b.time_s);
 }

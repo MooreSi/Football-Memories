@@ -1,3 +1,18 @@
+## Veo runs: pitch on the video, bird's-eye halfway, Hudl-style tags (7 December 2026)
+
+Owner, after analysing 261122 RCW vs Leamington (7be8e377): can't edit the boundary or halfway line
+on the live video or the bird's-eye, and the Hudl analytics and overlay graphics are missing from
+the moments of a Veo run. Fixed in the Lab only (details in the video-analytics domain README,
+"Pitch on the video and Hudl-style tags on whole-pitch runs"):
+- "Edit pitch on video" (drag touchlines, goal lines, halfway line) now works on whole-pitch Veo
+  runs, also after the whole-pitch calibration is accepted; `veoCamera` reads line marks.
+- Bird's-eye view: "Edit halfway line" makes its two ends handles there too.
+- The reader's thirds and box entries, chances and on-target join the moments model's events, with
+  zone graphics on the follow-cam video. Changed one expectation in `wholePitchAnalytics.test.ts`
+  that pinned this morning's narrower rule; the owner's request replaces it.
+- Not changed: the per-moment "Playing area boundary" panel stays hidden once a calibration is
+  accepted (it would do nothing then: `boundaryAt` prefers the calibration and marks).
+
 ## Pass arrows back on whole-pitch Veo runs (7 December 2026)
 
 Owner: the on-screen arrows and graphics stopped appearing after a new analysis, and wanted them

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyRay, panoramaRay, rayPanorama, toBird } from "./atlasGeometry";
 import { pitchSource } from "./livePitch";
 import { panoramaMatrixAt } from "./panorama";
+import { lineGround, lineMark, posesOf, rectOfMatrix, toPlan, type EditState, type LineName } from "./pitchLines";
 import { carryPoints } from "./pitch";
 import { markedPitch, placePeople, veoAtlas, veoBird, veoCamera, veoWorld } from "./veoAtlas";
 import { veoSource, type PitchPerson, type VeoGeometry } from "./veoPitch";
@@ -130,6 +131,47 @@ describe("your corrected pitch", () => {
     const people: PitchPerson[] = [{ id: 1, samples: [{ t: 0, x: 2, y: 3, vx: 0, vy: 0, follow: null, lab: null }] }];
     expect(markedPitch(plain, size, 0)).toBeNull();
     expect(placePeople(people, geometry, plain, size).get(1)![0]).toEqual({ time_s: 0, x: 2, y: 3 });
+  });
+});
+
+/* Owner, 7 December 2026: on a whole-pitch Veo run the pitch could no longer be set on the live video
+ * (its halfway line and outline), because the line editor was kept off Veo runs. Its marks now place
+ * the pitch there the way they do on every other run: each line where you saw it. */
+describe("the pitch set on the follow-cam video of a Veo run", () => {
+  // The real pitch is 2 m in from each of Veo's goal lines; you drag the lines onto it at three moments.
+  const plain = veoCamera(geometry, atlas, null, SHA), data = posesOf(plain)!, G = lineGround(data)!;
+  const world = veoWorld(geometry)!, size = { length_m: L - 4, width_m: W };
+  const toUnit = [1 / (L - 4), 0, -2 / (L - 4), 0, 1 / W, 0, 0, 0, 1];
+  const rect = rectOfMatrix(G, [0, 1, 2].flatMap(r => [0, 1, 2].map(c => toUnit[r * 3] * world.toPitch[c] + toUnit[r * 3 + 1] * world.toPitch[3 + c] + toUnit[r * 3 + 2] * world.toPitch[6 + c]))!)!;
+  const frameAt = (t: number) => frames[Math.round(t * geometry.fps)];
+  const plan = (t: number, metres: V) => toPlan(G, panoramaMatrixAt(data, t)!, frameAt(t).project(toward(metres)) as [number, number])!;
+  const ends: Record<LineName, [V, V]> = { near: [[2, 0], [L - 2, 0]], far: [[2, W], [L - 2, W]], left: [[2, 0], [2, W]], right: [[L - 2, 0], [L - 2, W]], halfway: [[L / 2, 0], [L / 2, W]] };
+  const along = (line: LineName, f: number): V => { const [a, b] = ends[line]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+  const inPicture = (t: number, metres: V) => frameAt(t).project(toward(metres)).every(v => v > 0.02 && v < 0.98);
+  // At each moment you drag every line with a stretch in the picture: its two dots at that stretch's ends.
+  const mark = (t: number) => {
+    const seen = (line: LineName) => Array.from({ length: 41 }, (_, i) => i / 40).filter(f => inPicture(t, along(line, f)));
+    const touched = (Object.keys(ends) as LineName[]).filter(line => { const f = seen(line); return f.length >= 2 && f[f.length - 1] - f[0] >= 0.1; });
+    const state: EditState = { rect, touched, dots: Object.fromEntries(touched.map(line => { const f = seen(line); return [line, [plan(t, along(line, f[0])), plan(t, along(line, f[f.length - 1]))]]; })) };
+    return { touched, keyframe: lineMark(G, t, state)! };
+  };
+  const made = [0.2, 0.8, 1.5, 2.2, 2.8].map(mark), marks = made.map(m => m.keyframe);
+  const review = { revision: 1, source_sha256: SHA, pitch_keyframes: marks } as unknown as Review;
+  const camera = veoCamera(geometry, atlas, review, SHA);
+
+  it("offers the line editor: Veo's path gives it level ground to draw the lines on", () => {
+    expect(G).not.toBeNull();
+    expect(new Set(made.flatMap(m => m.touched)).size).toBeGreaterThanOrEqual(4);
+    expect(marks.every(Boolean)).toBe(true);
+  });
+
+  it("places the pitch from the lines you set, each where you saw it", () => {
+    expect(camera.markers?.fromLines).toBe(true);
+    const source = pitchSource(camera, marks, size)!;
+    for (const [t, metres] of [[0.2, [12, 7]], [1.5, [L / 2, 30]], [2.8, [55, 20]]] as [number, V][]) {
+      const at = source.project(t, frameAt(t).project(toward(metres)) as [number, number])!;
+      expect(at[0]).toBeCloseTo(metres[0] - 2, 1); expect(at[1]).toBeCloseTo(metres[1], 1);
+    }
   });
 });
 

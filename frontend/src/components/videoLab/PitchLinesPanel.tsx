@@ -33,7 +33,7 @@ type SnapNote = { before: EditState; map: MarkingMap; pose: number[]; choice: Sn
 
 /** The pitch line editor's state for one run (pitchLines.ts): opens on the paused frame from the pitch
  * as drawn there, and saves the lines as a pitch mark at that moment. `enabled` is false on runs whose
- * pitch is not placed through atlas poses (a whole-pitch Veo run has Veo's own calibration tools). */
+ * pitch is not placed through atlas poses (a whole-pitch Veo run is: Veo's camera path gives its poses). */
 export function usePitchLines({ camera, enabled, video, at, review, update, size, onOpen, onSeek }: { camera: Camera | undefined; enabled: boolean; video: RefObject<HTMLVideoElement | null>; at: number; review: Review | null | undefined; update: Change; size: PitchSize; onOpen?: () => void; onSeek?: (time: number) => void }): PitchLines {
   const data = enabled ? posesOf(camera) : undefined;
   const ground = useMemo(() => lineGround(data), [data]);

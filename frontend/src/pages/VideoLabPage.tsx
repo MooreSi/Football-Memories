@@ -247,9 +247,9 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
-  // placement the pitch reader used (none on a whole-pitch run, whose tags come from the moments model).
-  const liveSource = useMemo(() => !wholePitch && camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, camera, marks, pitchSize]);
-  const live: Live = { analytics, hudl: hudl?.tags, veo: veo.data, graphics, source: liveSource, size: pitchSize };
+  // placement the pitch reader used: on a whole-pitch run Veo's (or your corrected) placement, in its metres.
+  const liveSource = useMemo(() => wholePitch ? veoView?.source ?? null : camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, veoView, camera, marks, pitchSize]);
+  const live: Live = { analytics, hudl: hudl?.tags, veo: veo.data, graphics, source: liveSource, size: wholePitch && veoView ? veoView.size : pitchSize };
   const moments = useMemo(() => buildMoments({ veo: veo.data, suggestions: suggestions.data, review, teams, analytics, hudl: hudl?.tags }), [veo.data, suggestions.data, review, teams, analytics, hudl?.tags]);
   const visible = useMemo(() => filterMoments(moments, filter), [moments, filter]);
   const current = cursor !== null ? visible[cursor] ?? null : visible.find(m => Math.abs(m.time - at) <= LEAD) ?? null;
@@ -278,7 +278,8 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
     return () => window.removeEventListener("keydown", key);
   }, [visible, cursor, current, playAt, update]);
   // The pitch as five lines dragged on the paused video (pitchLines.ts); saved as a pitch mark at that moment.
-  const lines = usePitchLines({ camera, enabled: tools && !wholePitch, video, at, review, update, size: pitchSize, onOpen: () => { setMarking(null); setBoundaryEditing(null); }, onSeek: setAt });
+  // A whole-pitch Veo run too (owner, 7 December 2026): its lines are placed through Veo's camera path.
+  const lines = usePitchLines({ camera, enabled: tools, video, at, review, update, size: pitchSize, onOpen: () => { setMarking(null); setBoundaryEditing(null); }, onSeek: setAt });
   const summary = job.summary;
   // Pre-analysis: does the outline in use hold the players? Judged on the level ground, never by atlas rows.
   const atlasData = atlas && pitchData?.source_sha256 === summary?.source_sha256 ? pitchData : undefined;

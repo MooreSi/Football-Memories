@@ -981,6 +981,21 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   follow-cam 104 / 16 / 68 / 34, and 4 Dec Leek Wotton (follow-cam) 115 / 23 / 66 / 39. No ball
   halo on the whole view: the Lab's chosen ball is a follow-cam point and the client has no
   pitch-to-view map.
+- Pitch on the video and Hudl-style tags on whole-pitch runs (7 December 2026, owner after
+  analysing 261122 RCW vs Leamington): "lost the ability to edit the boundary on the live video",
+  the halfway line, and the bird's-eye; the Hudl-style analytics and their graphics missing.
+  Causes: the pitch line editor ("Edit pitch on video") was kept off whole-pitch runs
+  (`enabled: tools && !wholePitch`), and accepting the whole-pitch calibration hides the
+  per-moment boundary panel (`!camera.panorama`), so nothing was left on the video; the bird's-eye
+  drew the halfway line but never let it move; `withReaderPlay` kept only the reader's passes,
+  crosses and possessions, dropping the thirds and box entries, chances and on-target; and the
+  video's zone graphic had no placement there (`liveSource` null). Fixes: the editor works on Veo
+  runs (`veoCamera` builds `lineMarkers` like `labCamera`; Veo's camera path pans enough for
+  `levelGround`), the bird's-eye halfway ends are handles while "Edit halfway line" is open, the
+  reader adds every kind the model never names, and graphics use `veoView.source` in
+  `veoView.size` metres. Leamington 7be8e377: 79 pitch analytics (was 50), zones on the thirds.
+  Gotcha: the per-moment boundary (`pitch_boundaries`) is ignored once marks or an accepted
+  calibration place the pitch (`boundaryAt`), so the line editor is the live-video boundary there.
 
 ## Hudl runs: pitch from placed lines, carried by frame-to-frame motion (spec 950, 3 December 2026)
 

@@ -51,12 +51,16 @@ describe("pass arrows on a whole-pitch run", () => {
     expect(labAnalytics({ rows: standing(3, 20, 20), camera: undefined, marks: [], size: SIZE, ball: ballFrom([[0, 2, 20, 20]]), frame: { w: 1920, h: 1080 }, timeline })).toEqual([]);
   });
 
-  it("the model's events stay; the reader adds only the play the model never names (passes, crosses, possession)", () => {
+  // Owner, 7 December 2026: a Veo match should get the Hudl-style analytics in its moments too (the
+  // reader's thirds and box entries and chances), not only its passes. The model's own kinds stay its alone.
+  it("the model's events stay; the reader adds every Hudl-style tag the model never names", () => {
     const tag = (type: AnalyticsTag["type"], time_s: number, id = `${type}-${time_s}`): AnalyticsTag => ({ id, type, team: "own", time_s, end_s: time_s + 1, track_id: null, evidence: "" });
     const model = [tag("shot", 10, "m-shot"), tag("throw", 30, "m-throw")];
-    const reader = [tag("possession", 2), tag("pass", 5), tag("cross", 12), tag("contested_possession", 14), tag("shot", 10.2), tag("throw", 30.4), tag("ball_out_of_play", 29), tag("attacking_third_entry", 8)];
+    const reader = [tag("possession", 2), tag("pass", 5), tag("cross", 12), tag("contested_possession", 14), tag("shot", 10.2), tag("throw", 30.4), tag("ball_out_of_play", 29), tag("attacking_third_entry", 8),
+      tag("midfield_third_entry", 6), tag("defensive_third_entry", 4), tag("penalty_area_entry", 9), tag("chance", 9.5), tag("on_target", 9.8), tag("goal", 10.5), tag("corner", 31), tag("goal_kick", 33), tag("free_kick", 35)];
     expect(withReaderPlay(model, reader).map(t => [t.type, t.time_s])).toEqual([
-      ["possession", 2], ["pass", 5], ["shot", 10], ["cross", 12], ["contested_possession", 14], ["throw", 30],
+      ["possession", 2], ["defensive_third_entry", 4], ["pass", 5], ["midfield_third_entry", 6], ["attacking_third_entry", 8], ["penalty_area_entry", 9],
+      ["chance", 9.5], ["on_target", 9.8], ["shot", 10], ["cross", 12], ["contested_possession", 14], ["throw", 30],
     ]);
   });
 });

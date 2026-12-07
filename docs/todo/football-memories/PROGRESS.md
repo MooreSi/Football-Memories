@@ -1,3 +1,13 @@
+## Veo runs: pitch on the video, bird's-eye halfway, Hudl-style tags (7 December 2026)
+
+| Task | Status |
+|---|---|
+| Causes: line editor off on whole-pitch runs; boundary panel hidden once calibration accepted; bird's-eye halfway draw-only; reader's entries/chances dropped; no zone placement | found on 7be8e377 (read-only harness) |
+| "Edit pitch on video" on Veo runs, line marks through `lineMarkers` | done; `veoAtlas.test.ts` + `WholePitchLines.test.tsx`, seen red |
+| Bird's-eye halfway ends as handles | done; `BirdEyeHalfway.test.tsx`, seen red |
+| Reader's Hudl-style tags and zone graphics on Veo runs | done; `wholePitchAnalytics.test.ts` (expectation changed per owner), 79 analytics on Leamington (was 50), zones drawn |
+| Checks | frontend 1862 passed, typecheck, build; backend untouched, not run |
+
 ## Pass arrows back on whole-pitch Veo runs (7 December 2026)
 
 | Task | Status |

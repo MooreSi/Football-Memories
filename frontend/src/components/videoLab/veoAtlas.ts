@@ -5,6 +5,7 @@ import type { PitchPoint } from "./livePitch";
 import type { PitchSize } from "./metres";
 import { bindPanorama, type CylinderProjection, type Panorama } from "./panorama";
 import type { Camera } from "./pitch";
+import { lineMarkers } from "./lineMarkModel";
 import { buildMarkers, markerMatrixAt } from "./pitchMarkers";
 import { pitchPaths, type PitchPerson, type VeoGeometry } from "./veoPitch";
 
@@ -82,7 +83,9 @@ export function veoAtlas(g: VeoGeometry, sourceSha: string, panoramaId: string):
 export function veoCamera(g: VeoGeometry, atlas: Panorama, review: Review | null | undefined, sourceSha: string): Camera {
   const ground = g.follow.ground, start = inverse(ground[0]), world = veoWorld(g)!;
   const total = ground.map(h => multiply(h, start));
-  const markers = buildMarkers(atlas, review?.pitch_keyframes ?? []);
+  // Lines you set on the follow-cam video (the pitch line editor) place each line where you saw it, as
+  // on every other run (decisions.labCamera); corner marks keep the registered fit.
+  const marks = review?.pitch_keyframes ?? [], markers = lineMarkers(atlas, marks) ?? buildMarkers(atlas, marks);
   return {
     times: atlas.times, segment: atlas.times.map(() => 0), total, inverse: total.map(inverse), atlas: true,
     plan: multiply([1 / g.pitch.length_m, 0, 0, 0, 1 / g.pitch.width_m, 0, 0, 0, 1], world.toPitch),
