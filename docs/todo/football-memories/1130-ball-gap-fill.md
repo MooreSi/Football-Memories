@@ -1,6 +1,6 @@
 # 1130: Ball gap fill: a guessed ball place while the detector cannot see it
 
-**Status:** Draft, gate run 7 December 2026: fails as written, passes on the measure that matches the design. Owner to decide (see Gate result).
+**Status:** Building. Gate run 7 December 2026: failed as written, passed on the fill-only measure; owner chose to go ahead on the fill-only measure ("Go ahead", 7 Dec).
 **Sensitive:** no. Worker analysis and the Lab's display; no Hudl request, no library file.
 
 ## What is wrong or missing today
