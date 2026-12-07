@@ -1,3 +1,13 @@
+## Ball gap fill from both ends: spec 1140 DRAFT (7 December 2026)
+
+Owner asked for research into physics models that fill the ball's path between the frame it was last
+seen and the next frame it is seen, and a spec. Report: `reports/Ball physics gap fill.md` (notes in
+`research_notes/Ball physics gap fill/`). Spec: [1140](todo/football-memories/1140-ball-gap-both-ends.md),
+staged on top of 1130: forward-backward smoother, youth physics (drag, speed-dependent rolling, age
+kick caps from `Match.age_group`), per-gap stories (carry / pass / roll / loft), a trained "is this
+fill close" scorer, then an offline trial of a trained correction. Nothing built; starts after 1130's
+fill stage is in the worker.
+
 ## Crests no longer wait behind other clubs' lookups (7 December 2026)
 
 Owner: crests on the matches page are sometimes blank and slow. Cause: every `/api/team-logo`
