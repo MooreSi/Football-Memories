@@ -1,3 +1,4 @@
+import { useBallGuess, useSaveBallGuess } from "./ballGuess";
 import { useDetection, useSaveDetection, type Detection } from "./detection";
 
 /** Spec 1080: switches for the detection options. Reference 01 panels; each switch saves at once. */
@@ -45,8 +46,30 @@ export function AdvancedTab() {
           </button>
         </li>;
       })}
+      <BallGuessSwitch />
     </ul>
     {save.isError && <p role="alert" className="text-sm text-danger">{save.error.message}</p>}
     {save.isSuccess && !save.isPending && <p role="status" className="text-sm">Saved.</p>}
   </section>;
+}
+
+/** Spec 1130: the guessed ball in gaps, saved on its own (off until turned on). */
+function BallGuessSwitch() {
+  const { show } = useBallGuess();
+  const save = useSaveBallGuess();
+  const on = save.isPending && save.variables !== undefined ? save.variables : show;
+  return <li className="flex items-start justify-between gap-4 rounded-xl border border-line p-3">
+    <div className="min-w-0">
+      <p id="advanced-ball_guess" className="font-medium">Guessed ball in gaps</p>
+      <p className="text-xs uppercase tracking-wide text-accent">Applies at once, to runs that have it</p>
+      <p className="mt-1 text-sm text-fg-muted">Where no ball was seen for a while and the lab shows none, a dashed ring shows where the ball probably is, from how it was moving, who looks to have it and where players face. Its size shows how unsure the guess is. Only a guess: it never counts in the analytics.</p>
+      {save.isError && <p role="alert" className="mt-1 text-sm text-danger">{save.error.message}</p>}
+    </div>
+    <button type="button" role="switch" aria-checked={on} aria-labelledby="advanced-ball_guess" disabled={save.isPending}
+      onClick={() => save.mutate(!on)}
+      className={`relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-line transition-colors ${on ? "bg-accent" : "bg-ink-900"} disabled:cursor-not-allowed disabled:opacity-50`}>
+      <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-6" : "translate-x-1"}`} />
+      <span className="sr-only">{on ? "On" : "Off"}</span>
+    </button>
+  </li>;
 }

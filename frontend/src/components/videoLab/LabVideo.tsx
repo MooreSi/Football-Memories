@@ -10,6 +10,7 @@ import { boundaryAt, halfwayAt, type Boundary } from "./boundary";
 import { BoundaryLayer } from "./BoundaryEditor";
 import { MarkLayer, PAD } from "./MarkLayer";
 import { ballAt, type BallPoint } from "./ball";
+import { guessAt, type BallFill, type BallGuess } from "./ballFill";
 import { marksBox, type BoxShare } from "./penaltyBox";
 import { markerBoxesAt } from "./pitchMarkers";
 import type { PitchSize } from "./metres";
@@ -77,15 +78,16 @@ function pillLabel(info: Assignment | undefined) {
 export type OverlayInput = {
   w: number; h: number; index: ObservationIndex; teams: Map<number, Assignment>; teamAt?: (track: number, time: number) => Assignment | undefined;
   selected: number | null; showBoxes: boolean; everyone: boolean; ball?: BallPoint[]; showBall: boolean;
+  /** Spec 1130: the worker's guessed ball in gaps, drawn only with the switch on. */ fill?: BallFill; showGuess?: boolean;
   camera?: Camera; marks?: PitchKeyframe[]; boundaries?: Boundary[]; automaticBoundaries?: Boundary[];
   /** The pitch size in use; with your pitch marks it places the penalty boxes (spec 800). */
   size?: PitchSize;
 };
 export type OverlayPerson = { row: Observation; info: Assignment | undefined; colour: string };
-export type OverlayFrame = { w: number; h: number; outline: Corners | null; halfway: Corners | null; people: OverlayPerson[]; ball: BallPoint | null; boxes?: Corners[] };
+export type OverlayFrame = { w: number; h: number; outline: Corners | null; halfway: Corners | null; people: OverlayPerson[]; ball: BallPoint | null; guess?: BallGuess | null; boxes?: Corners[] };
 
 /** Everything the player draws at one moment. The analysed video export paints the same frame. */
-export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, everyone, ball, showBall, camera, marks = [], boundaries = [], automaticBoundaries = [], size }: OverlayInput, now: number): OverlayFrame {
+export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, everyone, ball, showBall, fill, showGuess = false, camera, marks = [], boundaries = [], automaticBoundaries = [], size }: OverlayInput, now: number): OverlayFrame {
   const here = showBoxes ? boxesAt(index, now) : [];
   const frameTeams = new Map<number, Assignment>();
   for (const o of here) {
@@ -107,7 +109,9 @@ export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, eve
   // Draw the selected person last so their highlight sits on top.
   const ordered = [...visible].sort((a, b) => Number(a.track_id === selected) - Number(b.track_id === selected));
   const people = ordered.map(row => { const info = frameTeams.get(row.track_id); return { row, info, colour: colourFor(info) }; });
-  return { w, h, outline, halfway, boxes, people, ball: showBall && ball?.length ? ballAt(ball, now) : null };
+  const seen = showBall && ball?.length ? ballAt(ball, now) : null;
+  const guess = showBall && showGuess && !seen ? guessAt(fill, ball ?? [], now, w / h) : null;
+  return { w, h, outline, halfway, boxes, people, ball: seen, guess };
 }
 
 /** Spec 980: the call at the playhead (and the club's tag under it) and, with the graphics switched on
@@ -149,7 +153,7 @@ type Props = {
   dense?: DenseTracks; everyone?: boolean;
   /** Team at a moment (spec 660: the kit can change on one tracklet when the tracker swaps people). */
   teamAt?: (track: number, time: number) => Assignment | undefined;
-  ball?: BallPoint[]; showBall?: boolean;
+  ball?: BallPoint[]; showBall?: boolean; fill?: BallFill; showGuess?: boolean;
   markLandmarks?: Landmark[]; onMarkLandmarks?: (points: Landmark[]) => void;
   boundaries?: Boundary[]; automaticBoundaries?: Boundary[]; boundaryEditing?:Corners|null; onBoundaryEditing?:(p:Corners)=>void; boundarySelected?:number; onBoundarySelect?:(n:number)=>void;
   camera?: Camera; marks?: PitchKeyframe[]; size?: PitchSize; showOutline?: boolean; marking?: Corners | null; onMarking?: (corners: Corners) => void;
@@ -159,12 +163,12 @@ type Props = {
   live?: Live;
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
   const now = useFrameTime(videoRef, at);
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
-  const { outline, halfway, boxes = [], people: ordered, ball: ballNow } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, camera, marks, boundaries, automaticBoundaries, size }, now);
+  const { outline, halfway, boxes = [], people: ordered, ball: ballNow, guess } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, fill, showGuess, camera, marks, boundaries, automaticBoundaries, size }, now);
   const glows = Object.entries(TEAM_COLOUR);
   // While the corner or outline editor is open the picture shrinks to leave a margin for corners off it.
   // The line editor keeps it at full size (owner, 3 December 2026: shrunk, the pitch was too small to place),
@@ -176,7 +180,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={shrunk ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
     <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime)} onSeeked={e => onTime(e.currentTarget.currentTime)} className="aspect-video w-full" controls={!lines} preload="metadata" src={src} aria-label="Match video" />
-    {((showBoxes && assignments) || ballNow) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
+    {((showBoxes && assignments) || ballNow || guess) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
       <defs>{glows.map(([key, colour]) => <linearGradient key={key} id={`lab-glow-${key}`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor={colour} stopOpacity="0" /><stop offset="0.55" stopColor={colour} stopOpacity="0.22" /><stop offset="1" stopColor={colour} stopOpacity="0.55" />
       </linearGradient>)}</defs>
@@ -205,6 +209,10 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
           </g>}
         </g>;
       })}
+      {guess && <g aria-label="Guessed ball" role="img">
+        <circle cx={guess.x * w} cy={guess.y * h} r={Math.max(guess.spread * w, h / 70)} fill="none" stroke="black" strokeOpacity={0.4} strokeWidth={h / 300} strokeDasharray={`${h / 90} ${h / 120}`} />
+        <circle cx={guess.x * w} cy={guess.y * h} r={Math.max(guess.spread * w, h / 70)} fill="none" stroke="#fde047" strokeOpacity={0.8} strokeWidth={h / 450} strokeDasharray={`${h / 90} ${h / 120}`} />
+      </g>}
       {ballNow && <g aria-label="Ball" role="img">
         <circle cx={ballNow.x * w} cy={ballNow.y * h} r={Math.max(ballNow.r * w * 1.7, h / 80)} fill="none" stroke="black" strokeOpacity={0.4} strokeWidth={h / 250} />
         <circle cx={ballNow.x * w} cy={ballNow.y * h} r={Math.max(ballNow.r * w * 1.7, h / 80)} fill="#fde047" fillOpacity={0.15} stroke="#fde047" strokeWidth={h / 360} />

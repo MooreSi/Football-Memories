@@ -43,6 +43,8 @@ import { buildMoments, filterMoments, type Filter } from "../components/videoLab
 import { rememberKits } from "../components/videoLab/kits";
 import { labPeople, ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
+import { isBallFill } from "../components/videoLab/ballFill";
+import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
 import { isMatchMoments, momentsAsAnalytics } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
@@ -218,6 +220,9 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const denseHasBalls = !!dense.data?.balls?.length;
   // Spec 940: the worker's ball chains; the match ball is chosen from them by who is beside it and where the pitch is.
   const ballChains = useJobFile(job.id, "ball_chains.json", has("ball_chains.json"), isBallChains);
+  // Spec 1130: the worker's guessed ball in gaps; drawn only with the Advanced switch on.
+  const showGuess = useBallGuess().show;
+  const ballFill = useJobFile(job.id, "ball_fill.json", has("ball_fill.json") && showGuess, isBallFill);
   const detections = useJobText(job.id, "detections.jsonl", has("detections.jsonl") && (!has("dense_tracks.json") || dense.isFetched) && !denseHasBalls && (!has("ball_chains.json") || ballChains.isError));
   // A whole-pitch run's ball keeps its spec 880 path (no camera-steadied tracking was asked for there).
   const ballCamera = wholePitch ? undefined : camera;
@@ -297,7 +302,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
           ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><WholePitchVideo src={`${BASE}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} /></div>
           : clip
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><LabVideo src={`${BASE}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} live={live} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><LabVideo src={`${BASE}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
         <PitchLinesPanel lines={lines} />
         {/* A run whose registered camera poses rock against its measured motion (registrationSteady): an
