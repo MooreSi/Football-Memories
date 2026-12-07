@@ -12,7 +12,8 @@
  */
 import { ballAt, type BallPoint } from "./ball";
 
-export type BallFillGap = { from: [number, number, number]; to: [number, number, number]; points: [number, number, number, number][] };
+/** `chain`: the ball chain whose end the guess starts from (worker 1130 second build; gaps then overlap). */
+export type BallFillGap = { from: [number, number, number]; to: [number, number, number]; points: [number, number, number, number][]; chain?: number };
 export type BallFill = { version: 1; gaps: BallFillGap[] };
 export type BallGuess = { time_s: number; x: number; y: number; spread: number };
 
@@ -40,8 +41,12 @@ function startsOnPath(gap: BallFillGap, path: BallPoint[], aspect: number): bool
 /** The guessed place at `at`, or null: inside a gap, where the Lab's path shows no ball. */
 export function guessAt(fill: BallFill | undefined, path: BallPoint[], at: number, aspect: number): BallGuess | null {
   if (!fill || ballAt(path, at)) return null;
-  const gap = fill.gaps.find(g => g.from[0] < at && at < g.to[0] && g.points.length);
-  if (!gap || !startsOnPath(gap, path, aspect)) return null;
+  // The latest guess that holds `at` and starts on the Lab's own ball (guesses from several chain
+  // ends overlap; only the chain the Lab chose leads to its gap).
+  const gap = fill.gaps
+    .filter(g => g.from[0] < at && at <= g.to[0] + HOLD_S && g.points.length && startsOnPath(g, path, aspect))
+    .sort((a, b) => b.from[0] - a.from[0])[0];
+  if (!gap) return null;
   const pts = gap.points;
   let i = -1;
   for (let k = 0; k < pts.length && pts[k][0] <= at; k++) i = k;

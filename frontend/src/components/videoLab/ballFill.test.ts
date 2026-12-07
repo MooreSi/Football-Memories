@@ -57,3 +57,14 @@ it("the overlay carries the guess only with the switch on, and leaves the ball a
   expect(on.ball).toEqual(off.ball);
   expect(on.ball).toBeNull();
 });
+
+it("with a guess from each chain's end, shows the one that starts on the Lab's ball", () => {
+  // The worker guesses from every ball chain's end; guesses overlap. The Lab's path ends at 1.0 s
+  // on (0.30, 0.50); a rejected spare chain ended at 0.9 s elsewhere and its guess runs on.
+  const spare = { from: [0.9, 0.7, 0.2] as [number, number, number], to: [1.6, 0.72, 0.2] as [number, number, number], chain: 7, points: [[1.0, 0.7, 0.2, 0.004], [1.2, 0.71, 0.2, 0.005], [1.4, 0.71, 0.2, 0.006], [1.6, 0.72, 0.2, 0.007]] as [number, number, number, number][] };
+  const both: BallFill = { version: 1, gaps: [spare, { ...fill.gaps[0], to: [1.6, 0.36, 0.5] }] };
+  const g = guessAt(both, path, 1.3, aspect);
+  expect(g).not.toBeNull();
+  expect(g!.x).toBeCloseTo(0.33);
+  expect(isBallFill(both)).toBe(true);
+});
