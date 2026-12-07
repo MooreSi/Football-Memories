@@ -1,6 +1,6 @@
 # 1130: Ball gap fill: a guessed ball place while the detector cannot see it
 
-**Status:** Draft (7 December 2026). Task 1 is a gate: if it fails, the spec is Abandoned.
+**Status:** Draft, gate run 7 December 2026: fails as written, passes on the measure that matches the design. Owner to decide (see Gate result).
 **Sensitive:** no. Worker analysis and the Lab's display; no Hudl request, no library file.
 
 ## What is wrong or missing today
@@ -73,6 +73,48 @@ filter beats what owners already see.
    decides (goes to `docs/owner-decisions/`).
 3. Shortest gap filled. Default 0.5 s (below it the Lab's straight line is already near; on Stoke
    "last seen" beat the filter under 1 s).
+
+## Gate result (task 1, 7 December 2026)
+
+Tools: `~/Football-Ball-Model/tools/t1130_gate_export.py` (cases), the app's own `ballAt` and
+`carryBall` run over them by a scratch vitest config, `t1130_gate_score.py`. Filter: spec 1120 "+ both"
+(A_HELD 10, A_FACE 3, fitted on TFA only), 6 m lost cutoff, causal (sees only the past).
+
+**The fair test is a gap with the scored frame in the middle**: every detection hidden from SPAN before
+to SPAN after a labelled held-out frame. Hiding only the time before it (the 1120 test) is not a gap
+for the Lab: `ballAt` shows the next sighting when it is within 0.2 s, one row later.
+
+Mid-gap, the Lab's rules against the filter used only where the Lab shows nothing (the design in
+"What changes" 4):
+
+| Match | Into a gap of | n | Lab shows a place | Lab error (median) | Filter adds | Added places' error | Shown together |
+|---|---|---|---|---|---|---|---|
+| RCW | 1 s of 2 | 42 | 0.48 | 200 px / 9.4 m | +0.33 | 146 px / 2.0 m | 0.81 |
+| RCW | 2 s of 4 | 42 | 0.33 | 855 px / 24.5 m | +0.43 | 175 px / 3.1 m | 0.76 |
+| RCW | 3 s of 6 | 41 | 0.32 | 674 px / 29.1 m | +0.39 | 188 px / 3.9 m | 0.71 |
+| Stoke | 1 s of 2 | 18 | 0.50 | 59 px / 1.2 m | +0.39 | 247 px / 4.7 m | 0.89 |
+| Stoke | 2 s of 4 | 18 | 0.28 | 281 px / 5.0 m | +0.56 | 72 px / 1.7 m | 0.83 |
+| Stoke | 3 s of 6 | 18 | 0.39 | 518 px / 9.2 m | +0.44 | 417 px / 9.7 m | 0.83 |
+| Wolves | 1 s of 2 | 18 | 0.28 | 24 px / 0.7 m | +0.61 | 84 px / 2.2 m | 0.89 |
+| Wolves | 2 s of 4 | 19 | 0.42 | 73 px / 1.8 m | +0.26 | 99 px / 2.7 m | 0.68 |
+| Wolves | 3 s of 6 | 17 | 0.59 | 116 px / 3.1 m | +0.24 | 132 px / 3.7 m | 0.82 |
+
+Gaps of 1 s total: the Lab's straight line already shows 0.83 to 0.98 and the filter adds almost
+nothing. Over 2 s and longer the Lab shows a place a third to a half of the time (the carrier only;
+the straight line stops at 1.5 s), and the filter adds a place in a quarter to over half of the rest,
+typically 2 to 4 m off (Stoke 3 s: 9.7 m).
+
+**The rule as written fails.** Paired on frames where both show a place (n 4 to 8 at 2 and 3 s), the
+filter is closer at both on RCW (0.71, 0.88 of frames) but not at 2 s on Stoke (0.25; median 386 px
+against the Lab's 261) or Wolves (0.40; 16 against 24 px, closer on the median but not on most
+frames). It shows a place at least as often everywhere. The rule compared the two head to head, but
+the design never replaces a carried ball; it fills where the Lab shows nothing. That measure passes.
+Changing the rule after seeing the numbers is the owner's call, not an agent's.
+
+Limits: 130 held-out frames, 17 to 42 cases a cell; the Lab's path here is each row's best still-damped
+detection, not its chain choice; carrier tracks from a greedy IoU tracker over every posed person (the
+Lab uses the worker's tracks and leaves sideline people out); the filter is causal (a worker version
+can also run backwards from the next sighting). Pose size not measured: only needed on a go.
 
 ## Test plan
 
