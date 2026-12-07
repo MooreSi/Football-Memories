@@ -964,6 +964,15 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   `duration_s`, `category`). Only matches opened on this Mac are there (3 December: Wolves
   only). The helper's `/library` answers 403 to a request that is not the app's; leave it.
   The copy holds children's names: read it in scratch and delete it.
+- Gotcha (7 December 2026): a whole-pitch Veo run lost its pass arrows and player rings. Its
+  analytics came only from the match moments model (spec 900), whose events (shots, restarts,
+  out of play, fouls) name no player, so only straps could be drawn; and the pitch reader was
+  given no camera there, so it returned nothing. Whole pitch is ticked by default, so every new
+  Veo run hit this. Fix: the reader runs on the follow-cam rows through the run's own placement
+  (`veoView.source`, Veo's follow-cam calibration or your marks) and its passes, crosses and
+  possessions join the model's events (`withReaderPlay`); the model keeps its own kinds alone.
+  Wolves 5bd200ff: 18 passes and 21 possessions, arrow drawn in the follow-cam view. The
+  whole-pitch view still draws only straps (it has no player boxes at the playhead).
 
 ## Hudl runs: pitch from placed lines, carried by frame-to-frame motion (spec 950, 3 December 2026)
 

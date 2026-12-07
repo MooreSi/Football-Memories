@@ -15,7 +15,7 @@ import { chainBall, readChains, type BallChains, type BallPerson, type ChainRead
 import { goalPitch } from "./goalPitch";
 import { playShare } from "./playShare";
 import { PITCH_PRESETS, type PitchSize } from "./metres";
-import { ballPath, pitchSource, sidelineTracks, trackPaths } from "./livePitch";
+import { ballPath, pitchSource, sidelineTracks, trackPaths, type PitchSource } from "./livePitch";
 import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } from "./analyticsTags";
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
@@ -284,14 +284,16 @@ export const ASSUMED_PITCH: PitchSize = PITCH_PRESETS[2].size;
 export type AnalyticsInputs = {
   rows: Observation[]; camera: LabCamera | undefined; marks: PitchKeyframe[]; size: PitchSize | null | undefined;
   ball: BallPoint[]; frame: { w: number; h: number }; timeline: TeamTimeline; params?: Partial<AnalyticsParams>;
+  /** A whole-pitch Veo run's own placement (Veo's follow-cam calibration), used in place of the camera. */
+  source?: PitchSource | null;
 };
 
 /** Pitch analytics tags from exactly what the live 2D pitch shows: the same placement, paths and
  * ball, with people standing along the touchlines left off (your labelled people always kept). */
-export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline, params }: AnalyticsInputs): AnalyticsTag[] {
-  if (!camera || !(marks.length || camera.panorama || camera.proposal)) return [];
+export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline, params, source: given }: AnalyticsInputs): AnalyticsTag[] {
+  if (!given && (!camera || !(marks.length || camera.panorama || camera.proposal))) return [];
   const drawn = size ?? ASSUMED_PITCH;
-  const source = pitchSource(camera, marks, drawn);
+  const source = given ?? pitchSource(camera!, marks, drawn);
   if (!source || !ball.length) return [];
   const all = trackPaths(rows, source);
   const sideline = sidelineTracks(all, drawn, id => timeline.tracks.get(id)?.source === "you");

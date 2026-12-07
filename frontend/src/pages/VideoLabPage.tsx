@@ -45,7 +45,7 @@ import { labPeople, ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnaly
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isBallFill } from "../components/videoLab/ballFill";
 import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
-import { isMatchMoments, momentsAsAnalytics } from "../components/videoLab/matchMoments";
+import { isMatchMoments, momentsAsAnalytics, withReaderPlay } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
@@ -233,12 +233,17 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const [showBall, setShowBall] = useState(true);
   const [missed, setMissed] = useState(false); // spec 970: the Mark missed balls panel
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
-  // A whole-pitch run with a match moments model gives its moments instead (teams by the kit you taught).
+  // A whole-pitch run with a match moments model gives its moments for events (teams by the kit you
+  // taught), and the reader, placed by Veo's calibration, still gives the passes and who is on the ball.
   const ownKit = useMemo(() => kits.find(k => k.team === "own" && k.role === "player")?.lab, [kits]);
   const opponentKit = useMemo(() => kits.find(k => k.team === "opponent" && k.role === "player")?.lab, [kits]);
-  const analytics = useMemo(() => matchMoments.data ? momentsAsAnalytics(matchMoments.data, ownKit, opponentKit)
-    : labAnalytics({ rows: allRows, camera: wholePitch ? undefined : camera, marks, size: review?.pitch_size, ball, frame: { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }, timeline }),
-    [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch]);
+  const analytics = useMemo(() => {
+    const frame = { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 };
+    const reader = wholePitch
+      ? (veoView ? labAnalytics({ rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline }) : [])
+      : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline });
+    return matchMoments.data ? withReaderPlay(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), reader) : reader;
+  }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch

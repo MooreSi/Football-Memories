@@ -50,3 +50,11 @@ export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], oppone
     }];
   });
 }
+
+/** The play only the pitch reader names: what a whole-pitch run adds to the model's events, so its
+ *  video draws pass arrows and rings the player on the ball again. The model's own kinds (shots,
+ *  restarts, the ball going out) stay the model's alone. */
+const READER_PLAY = new Set<AnalyticsType>(["possession", "contested_possession", "pass", "cross"]);
+export function withReaderPlay(model: AnalyticsTag[], reader: AnalyticsTag[]): AnalyticsTag[] {
+  return [...model, ...reader.filter(t => READER_PLAY.has(t.type))].sort((a, b) => a.time_s - b.time_s);
+}

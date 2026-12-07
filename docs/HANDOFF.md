@@ -1,3 +1,12 @@
+## Pass arrows back on whole-pitch Veo runs (7 December 2026)
+
+Owner: the on-screen arrows and graphics stopped appearing after a new analysis, and wanted them
+switchable. Cause: Whole pitch (Veo panorama) is ticked by default, and a whole-pitch run took its
+analytics only from the match moments model, which names no player, so no arrows or rings; the
+pitch reader was skipped there. Fixed in `VideoLabPage` (reader through `veoView.source`,
+`labAnalytics` takes a `source`, `withReaderPlay`). The on/off switch already existed: "Analytics
+graphics" in the bar under the video. Whole-pitch view still shows straps only.
+
 ## Guessed ball in gaps: LIVE, second build from chain ends (spec 1130, 7 December 2026)
 
 Owner said "Go ahead", then "Yes, fix it" after the first real-run check. Live: worker 26c17be on

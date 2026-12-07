@@ -1,3 +1,12 @@
+## Pass arrows back on whole-pitch Veo runs (7 December 2026)
+
+| Task | Status |
+|---|---|
+| Cause: whole-pitch runs took events from the moments model only; the reader returned nothing without a camera | found |
+| Reader runs through Veo's placement; its passes, crosses, possession join the model's events | done; 3 unit tests (`wholePitchAnalytics.test.ts`), seen red |
+| Real-run check (Wolves 5bd200ff, read-only harness) | 18 passes, 21 possessions; arrow, rings and PASS chip drawn; Analytics graphics switch off removes them, on restores |
+| Checks | frontend `npm test` 1850 passed, typecheck, build; backend untouched, not run |
+
 ## Ball predictor (spec 1120, 5 December 2026)
 
 | Task | Status |
