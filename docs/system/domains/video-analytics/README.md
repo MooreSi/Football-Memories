@@ -1241,3 +1241,17 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - Held-out frames decode by index (frames-990.json) to their saved jpg; Stoke's held-out frames sit on
   three row grids (step 3 from offsets 0, 1, 2), so all three must be mined to score Stoke whole.
 
+
+## Guessed ball in gaps (spec 1130, 7 December 2026)
+
+- The worker writes `ball_fill.json` after `ball_chains.json` when `detector.json` has a `ball_fill`
+  entry (YOLO26-n pose at 256 + keypoint MLP). Chains output is byte-identical with or without it.
+  People are posed through each gap and the second before it; the filter's 5 s run-in before that
+  steps on detections alone. Cost about 21% of a run (owner decision 030).
+- The Lab draws the guess (dashed ring, Advanced switch, off by default) only where its own path
+  shows no ball and the gap starts on the Lab's own ball. Gotcha found on the first real run: the
+  worker's "seen" set (any detection over the floors, not lying still) is wider than the Lab's
+  chosen path, so most gaps start on a detection the Lab never used and the guess is refused
+  (Wolves: in the picture once in 285 points). An offline gate that stands in for the Lab's path
+  with "the best detection each row" will not show this; score against the Lab's own chain choice.
+- Guessed points can lie outside the picture (ball rolled out); the overlay clips them.

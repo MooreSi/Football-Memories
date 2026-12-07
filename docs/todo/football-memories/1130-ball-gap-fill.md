@@ -1,6 +1,6 @@
 # 1130: Ball gap fill: a guessed ball place while the detector cannot see it
 
-**Status:** Building. Gate run 7 December 2026: failed as written, passed on the fill-only measure; owner chose to go ahead on the fill-only measure ("Go ahead", 7 Dec).
+**Status:** Shipped 7 December 2026 (display-only, Lab switch off by default; cost over the 15% default, owner decision open). Gate run 7 December 2026: failed as written, passed on the fill-only measure; owner chose to go ahead on the fill-only measure ("Go ahead", 7 Dec).
 **Sensitive:** no. Worker analysis and the Lab's display; no Hudl request, no library file.
 
 ## What is wrong or missing today
@@ -134,11 +134,63 @@ Each test seen red before the code.
 
 None needed.
 
+## Build record (7 December 2026)
+
+**Pose size and window (task 1, cost probe).** YOLO26-n at 256 px (Core ML, same boxes as the L-384
+file): 6.0 to 7.9 ms a person on the mini; keypoints agree with PyTorch to 0.0007 heights. Fill-only
+gate, added places' median error at 1 / 2 / 3 s into a gap (n 17 to 42 a cell, about 8 added places):
+
+| Pose | Posed rows | RCW | Stoke | Wolves |
+|---|---|---|---|---|
+| L 384, whole 5 s run-in (gate) | 1169 | 2.0 / 3.1 / 3.9 m | 4.7 / 1.7 / 9.7 m | 2.2 / 2.7 / 3.7 m |
+| n 256, whole run-in | 1169 | 2.2 / 2.7 / 2.7 m | 5.7 / 3.8 / 8.7 m | 1.5 / 6.1 / 4.6 m |
+| **n 256, gap + 1 s before (shipped)** | **722** | 4.6 / 5.8 / 2.6 m | 6.4 / 3.3 / 10.1 m | 2.9 / 3.0 / 2.4 m |
+| n 256, gap only | | 5.1 / 7.4 / 3.9 m | 6.4 / 5.3 / 10.1 m | 3.2 / 6.4 / 3.1 m |
+
+Shown together (Lab plus filter) is the same or higher with the 1 s window (0.71 to 0.90). The
+medians move a few metres between settings on about eight places a cell: the windows are not told
+apart by this test; the 1 s window was taken for cost. Posed rows: Wolves e2e count.
+
+**Cost (open question 1: over budget, display-only, shipped; owner decision).** The 3-minute Wolves
+clip (1280x720, 60 fps, 1350 searched rows) on the mini, worker venv, nice 20: ball chains 212 s;
+fill 89 s (66 gaps, 285 filled rows, 722 rows posed) with the 1 s window, 135 s with the whole run-in.
+Against that run's ~430 s (detection 130, camera 48, review 34, chains 218) the fill adds about 21%,
+over the 15% default. Shipped anyway because the result is display-only and off in the Lab by default;
+the cost is paid by every new run. Ways down, not built: pose only people near the last place, batch
+the pose crops, or skip rows after the guess is lost. Recorded in docs/owner-decisions/.
+
+**Lab check on a real run (read-only harness, Wolves 1e923280, the worker's own `ball_fill.json`
+from the timed run above, switch on).** Of the 285 guessed points the Lab already shows its own ball
+at 239 (straight line or carrier). The ring is drawn at 10, of which 9 lie off the picture (the ball
+rolled out to the right at 90.5 to 92 s; 19 of the 285 points are outside the frame, clipped by the
+overlay). Nothing at all is shown at 36. So on this clip the ring shows in the picture **once**.
+The main loss is the "starts on the Lab's own ball" check: in the 3.7 s gap at 27.1 to 30.8 s the
+Lab shows no ball throughout, but the worker's gap starts on a detection the Lab's path did not use,
+so the guess is refused. The gate could not see this: its stand-in path was each row's best
+detection, the same set the worker calls seen (listed under Limits above). Worth a follow-up:
+start the worker's gaps from the Lab's own chain choice (the worker has `ball_chains.json` at that
+point), or let the Lab accept a guess whose track meets its last shown place. Spec 1140 (draft) fills
+from both ends and may cover it.
+
+**Shipped.**
+- Worker main cb31015 (gap fill) + 8685442 (1 s pose window), live on both Macs (MacBook backup
+  `src.098ae1a`; code digest 3e5794cf...). Models: `models/yolo26n-pose-256.mlpackage` (tree digest
+  0a020ae7...) and `models/kp-mlp-1130.npz` (0aa7e9fa...), entry `ball_fill` in `detector.json`
+  (rollback `detector.json.before-1130`); synced to the MacBook by the keeper (store has both).
+  Chains output identical with and without the fill (116 chains, 1130 sightings on Wolves).
+- Gateway main dc623d7: `GET/PUT /_admin/api/video-analytics/ball-guess` ({show}, default false),
+  `ball_fill.json` on the result allowlist; live image `ball-guess-dc623d7`.
+- App main 6ad338d: Advanced switch "Guessed ball in gaps", dashed ring "Guessed ball" in
+  `LabVideo` only where the Lab shows no ball and the gap starts on the Lab's own path
+  (`ballFill.ts`); admin library moved to 6ad338d.
+
 ## Verification (filled in when shipped)
-- [ ] task 1 gate table recorded here (go / abandoned)
-- [ ] worker suite green: <numbers>; app suite green: <numbers>
-- [ ] one full Wolves run with the fill: analysis time before / after
+- [x] task 1 gate table recorded here (go on the fill-only measure, owner 7 Dec)
+- [x] worker suite green (all passed, ruff and check_project clean); gateway 669 passed, 2 skipped;
+  app 277 files, 1846 tests passed, typecheck and build OK
+- [x] one full Wolves run with the fill: chains 212 s, fill 89 s (about 21% of the run; see Cost)
+- [x] agent looked at gaps in the Lab with the switch on (harness, Wolves): drawn as designed, but in the picture only once on that clip (see Lab check)
 - [ ] owner looked at gaps in the Lab with the switch on
-- [ ] no credential, cookie or token written to the repo, a log or a fixture
-- [ ] nothing on Hudl modified; no existing library file deleted or overwritten
-- [ ] real-account check: not needed
+- [x] no credential, cookie or token written to the repo, a log or a fixture
+- [x] nothing on Hudl modified; no existing library file deleted or overwritten
+- [x] real-account check: not needed
