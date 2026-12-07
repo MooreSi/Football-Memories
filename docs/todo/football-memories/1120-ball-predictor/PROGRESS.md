@@ -170,6 +170,26 @@ Gap fill against the M labels, median px at 0.5 / 1 / 2 / 3 s hidden (RCW n 42, 
 Reading so far: the fused filter is a gap filler (2 to 3 s gaps at a third to a half of last
 seen's error), not a better ball picker. Pending: Stoke whole, posture-m, the 5-channel detector.
 
+## 060 with Stoke complete (7 Dec; all 31 Stoke frames on a posed grid, weights still 10 / 3 from TFA)
+
+Stoke at each labelled frame (M found / wrong / shown) and gap fill (median px at 0.5 / 1 / 2 / 3 s):
+
+| Variant | 6 m lost: M / wrong / shown | 1 m lost: M / wrong / shown | Gap fill 6 m | Gap fill 1 m |
+|---|---|---|---|---|
+| today (physics off) | 11 / 8 / 18 | 0 / 0 / 0 (shown only through the filter) | 205 / 357 / 334 / 367 | same |
+| physics | 7 / 20 / 25 | 7 / 15 / 22 | 367 / 430 / 438 / 647 | 107 / 374 / 511 / 611 |
+| + facing | 9 / 20 / 27 | 9 / 13 / 22 | 69 / 116 / 252 / 456 | 60 / 207 / 285 / 268 |
+| + both | 7 / 24 / 30 | 8 / 13 / 21 | 263 / 271 / 281 / 194 | 62 / 107 / 273 / 282 |
+| last seen | | | 144 / 149 / 401 / 535 | same |
+
+RCW and Wolves unchanged from the table above (same frames). With Stoke complete the picture holds:
+fused ball picking finds fewer balls than today and shows more wrong objects on all three matches;
+gap fill beats last seen from 2 s on (Stoke + both 273 / 282 px against 401 / 535 at 1 m lost),
+not at 0.5 to 1 s on Stoke, where last seen is already 144 / 149 px.
+
+posture-s with Stoke complete (69 frames, 1,495 players): top-1 0.360 (always-far 0.518), bearing
+exact / within one bin 0.377 / 0.696 against the prior's 0.272 / 0.484; keypoint MLP 0.395 / 0.681.
+
 ## Blockers / open
 - Spec 1110 ended: ball-v5 79 / 43 against ball-v2 82 / 47, no gain; ball-v2 stays the baseline.
 - Held-out scorer for 030: `tools/t1120_n5_score.py` (5-channel stacks at the live row step, whole frame at imgsz 1920, live rules).
