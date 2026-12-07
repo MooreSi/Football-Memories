@@ -17,7 +17,7 @@ _Last updated: 2026-12-06 16:35, 010 nearly done (held-out sources found, spares
 |---|---|---|---|
 | [010 data and pose](010-data-and-pose.md) | in progress | 6 Dec | pose size measured (table below); poses on all rows (`tools/t1120_pose_all.sh`); truth for all 27 windows; spares marked (`tools/t1120_spare.py`); held-out sources found and mined, every held-out frame decodes to its saved jpg (`tools/t1120_heldout_align.py`); held-out poses queued (`tools/t1120_heldout_pose.sh`; Stoke's other two row offsets `tools/t1120_heldout_pose2.sh`) |
 | [020 posture model](020-posture-model.md) | in progress | 6 Dec | posture-s scored (below): bearing signal, no gain over keypoints; posture-m training; crops built (`tools/t1120_posture_build.py`, painted + decoys, checked by eye); 98,771 train / 5,696 val crops from all 27 windows; posture-s training on the mini, then m (`tools/t1120_posture_queue.sh`); keypoint MLP ablation and held-out scorer written |
-| [030 neighbour detector](030-neighbour-detector.md) | in progress | 6 Dec | crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), then the twin there (`tools/t1120_twin_after.sh`; moved off the mini, where posture s and m take over 12 h), 10 epochs each |
+| [030 neighbour detector](030-neighbour-detector.md) | in progress | 7 Dec | 5-channel model done (10 epochs, 6.6 h, val mAP50 0.874) and scored on held-out (below): 71 balls against ball-v2's 79 on the same path, Wolves 9 against 19; twin training on the MacBook since 00:37 (`tools/t1120_n5_score.py` scores it when done); crops built (13,697 train / 996 val); 5-channel model training on the MacBook since 17:53 (about 40 min an epoch), then the twin there (`tools/t1120_twin_after.sh`; moved off the mini, where posture s and m take over 12 h), 10 epochs each |
 | [040 facing rays](040-facing-rays.md) | in progress (map done, scored on posture-s) | 6 Dec | `tools/t1120_rays.py`, 4 tests seen red, break-checked (raw sum instead of sum-less-top fails 2); held-out: keypoint rays rank the ball's cell 376 of 8,160 (median) against 3,150 from players' places (below) |
 | [050 particle filter](050-particle-filter.md) | in progress (filter done) | 5 Dec | `tools/t1120_pf.py`, 7 tests seen red; over 20 seeds 6 pass 20/20, the cone test 16/20 (see open) |
 | [060 fusion and scoring](060-fusion-and-scoring.md) | in progress | 6 Dec | `tools/t1120_fuse.py`; first held-out scores below: gap fill gains, ball picking does not |
@@ -116,6 +116,24 @@ Held-out: 54 frames with one in-play ball and poses (Stoke's 15 frames off the r
   rays as a second term; posture-m (training) is scored the same way when it ends.
 - Caveat: 54 frames; these held-out frames are the 060 test set too, so nothing here is tuned on
   them beyond the two probes named above.
+
+## 030 first held-out scores (7 Dec, 5-channel model)
+
+`tools/t1120_n5_score.py`: each held-out frame decoded with the frames one row step before and after
+(RCW 4, Stoke 3, Wolves 8), the 5-channel input built as in training, whole frame at imgsz 1920,
+scored beside yolo11l as `t1080_ball_score`. ball-v2 run through the same path is the fair control
+(the saved live rows give 82 / 59 at 0.40).
+
+| Detector (beside yolo11l) | Thr | RCW M/F | Stoke M/F | Wolves unseen M/F | Total M/F |
+|---|---|---|---|---|---|
+| ball-v2, same path | 0.40 | 41 / 28 | 19 / 24 | 19 / 10 | 79 / 62 |
+| ball-v2, same path | 0.50 | 41 / 21 | 19 / 21 | 19 / 9 | 79 / 51 |
+| 5-channel | 0.40 | 42 / 22 | 20 / 26 | 9 / 13 | 71 / 61 |
+| 5-channel | 0.50 | 42 / 21 | 20 / 22 | 9 / 13 | 71 / 56 |
+
+Level on RCW and Stoke, far worse on Wolves (the 8-frame step there is the widest; the warp may
+blur a fast ball into the neighbours). Not yet separated from the recipe: the 3-channel twin, same
+crops and epochs, says whether the neighbour frames or the training set is the cause.
 
 ## 060 first fused scores (6 Dec; Stoke 12 of 31 frames until its offset poses land)
 
