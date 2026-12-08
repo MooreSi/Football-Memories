@@ -2,8 +2,8 @@
 
 **Status:** Shipped 7 December 2026 (owner: "add to spec 1140 1-4 and build it now"): both ends
 live; youth physics, intercept, stories, team shape and the context model built but off after the
-judge. Stage 4 built 8 December and off after the judge; stage 5 not started (open question 1 says
-run it as an offline trial). Age group passed through the gateway 8 December. Cost over budget:
+judge. Stage 4 built 8 December and off after the judge; stage 5 run 8 December as an offline
+trial: no-go, nothing deployed. Age group passed through the gateway 8 December. Cost over budget:
 owner decision 030.
 **Sensitive:** no. Worker analysis, offline training and the Lab's display; no Hudl request, no
 library file.
@@ -147,6 +147,8 @@ feet to B's; a lofted segment drawn as a dashed ground track. Never the solid ba
 
 1. **Does stage 5 run at all?** Default: yes as an offline trial if stages 1 to 4 leave 3 s errors
    above 3 m on any match; otherwise recorded as not needed.
+   **Run 8 December** (RCW and Stoke 3 s were above 3 m): the correction and a retrained scorer
+   all fail the go rule on Stoke or RCW; see Stage 5 below.
 2. **Age group plumbing.** `Match.age_group` exists in the app, but the worker may not receive it with
    a job. Default: pass it with the job if the job payload has room for it without a gateway change;
    otherwise use U13 caps for every run and record that. A run whose age group is empty uses U13.
@@ -268,7 +270,7 @@ the 1130 figure from fewer cases). Shipped on the paired gain; recorded here, no
 
 **Defaults now:** both ends with the trial physics, kick cap by the match's age group (U13 when
 unknown), ring x1.6. Off: youth physics, intercept, stories, team shape, context model, closeness
-scorer. Stage 5 not started.
+scorer. Stage 5: see below.
 
 ### Stage 4: the "is this fill close" scorer (8 December 2026)
 
@@ -300,10 +302,92 @@ in 3; Stoke 3 s also loses within-3 m share (0.47 -> 0.41). Threshold 0.2 is the
 less shown. **Not met: built, off, nothing passes a scorer.** It sharpens RCW and Wolves; a scorer
 trained on two matches does not know Stoke's misses. More training matches is the likely fix.
 
+### Stage 5: a trained correction on top of the physics, offline trial (8 December 2026)
+
+Run as open question 1's default (3 s errors were still above 3 m on RCW and Stoke). Nothing in the
+worker changed: the correction loads through the existing `context.Correction` npz layout
+(`bridge(correction=...)`, 44 -> 64 -> 64 -> 2 offset, clipped to 10 m, ring unchanged) and the
+judge passes it in. Worker c747381 from the `~/fm-worker-1140` worktree; tools in
+`~/fm-eval/t990/tools/t1150_*.py`; outputs in `~/fm-eval/t990/out1150/`.
+
+**(a) PyPOTS imputers (SAITS, BRITS): not run.** PyPOTS is not installed in the worker or the
+model venv and would be a new dependency; (b) was run alone.
+
+**(b) Data.**
+- Simulated youth play (`t1150_sim.py`): the stage 2 ground physics with drag, friction and bounce
+  drawn per scene, rows at 6 to 25 Hz, a panning, zooming camera with jitter, players carrying and
+  passing, and our failures added: misses under bodies and in the air, pixel noise, cones and spare
+  balls, clutter. Each scene's sightings go through the live `bridge(detail=True)`, so the
+  features are the worker's own. 240 scenes, 327,294 rows (mini, nice 20, efficiency cores).
+- Real spans: the 1140 context data plus 27 newly mined windows (MacBook: mine, pose, then the
+  pack deleted): two per training match and Sheffield W Pitch 2 and Man City from Hudl. 212,816 rows
+  in 51 windows from 15 matches (2 Hudl). Labels are the sure chains (`t1120_truth.py`).
+- **Held-out leak found and closed.** The fm-store `kidderminster` folder is RCW vs Kidderminster,
+  the held-out RCW match; the Hudl samples hudl-5097091d and hudl-c53dc2b1 are Stoke and Wolves.
+  The data tool now refuses these names and the trainer asserts none is present. `rcw-nl` (RCW vs
+  NL, a different match) had been dropped by its name prefix only; it is now in training.
+
+**Training** (`t1150_correct_train.py`, mini, CPU). Validation by whole match (tfa, sbitc, Hudl Man
+City; 46,721 rows). Loss: a smooth within-3 m surrogate, sigmoid((d - 3)/0.5) + 0.1 d/3; a plain
+distance loss improved medians but cost Hudl its within-3 m share (0.295 -> 0.269). Output shrunk
+by 0.25 to 1 and the best kept; refit on all data; the worker loader checked equal to torch.
+
+| Variant (validation) | Within 3 m | Median m |
+|---|---|---|
+| shown (no correction) | 0.360 | 5.07 |
+| real only x0.75 (`correct-1150.npz`, picked) | 0.396 | 4.21 |
+| simulated only x0.75 | 0.369 | 4.54 |
+| simulated, then real x0.75 (`correct-1150-sim.npz`) | 0.395 | 4.19 |
+
+Pretraining on simulated play adds nothing measurable once the real data is there; alone it helps a
+little and costs Hudl (0.295 -> 0.274).
+
+**Stage 4 scorer retrained** on the same 51 windows (`t1140_close_train.py` -> `close-1150.npz`):
+validation AUC 0.723 (0.70 before; the validation set now holds more matches); at 0.1 it keeps
+78% and the share within 3 m rises 0.39 -> 0.45.
+
+**Judge.** `t1140_judge.py` seeds 0,1,2, 699 cases, Stoke and Wolves U11 (the judge now passes the
+age to the correction methods too, and `CONTEXT_B` adds a second one as `+ctxB`); Lab view
+(`t1140_lab.py out1150/judge.json live +context +ctxB +close0.1`). Columns: live / real-only
+correction / sim-then-real correction / retrained scorer at 0.1. Shown share is unchanged by a
+correction (live 0.76 to 0.98); the scorer shows 0.69 to 0.93, above 1130 everywhere.
+
+| Match, span | Within 3 m | Ring coverage | Median m |
+|---|---|---|---|
+| RCW 1 s | 0.26 / 0.30 / 0.32 / 0.26 | 0.65 / 0.64 / 0.70 / 0.65 | 5.8 / 5.3 / 5.5 / 5.6 |
+| RCW 2 s | 0.10 / 0.12 / 0.19 / 0.11 | 0.53 / 0.57 / 0.54 / 0.51 | 8.6 / 8.2 / 8.1 / 8.1 |
+| RCW 3 s | 0.09 / 0.09 / 0.09 / 0.11 | 0.50 / 0.55 / 0.59 / 0.49 | 9.1 / 9.2 / 8.3 / 7.9 |
+| Stoke 1 s | 0.50 / 0.48 / 0.48 / 0.50 | 0.58 / 0.54 / 0.50 / 0.58 | 2.7 / 3.3 / 3.3 / 2.7 |
+| Stoke 2 s | 0.38 / 0.35 / 0.35 / 0.41 | 0.52 / 0.46 / 0.58 / 0.53 | 4.5 / 5.2 / 4.6 / 4.3 |
+| Stoke 3 s | 0.47 / 0.35 / 0.45 / 0.50 | 0.51 / 0.35 / 0.49 / 0.54 | 5.6 / 6.0 / 4.7 / 4.2 |
+| Wolves 1 s | 0.51 / 0.66 / 0.66 / 0.56 | 0.58 / 0.58 / 0.57 / 0.60 | 2.7 / 1.5 / 1.8 / 1.4 |
+| Wolves 2 s | 0.32 / 0.50 / 0.50 / 0.36 | 0.46 / 0.55 / 0.43 / 0.46 | 4.0 / 2.8 / 3.0 / 4.0 |
+| Wolves 3 s | 0.54 / 0.72 / 0.64 / 0.59 | 0.62 / 0.76 / 0.68 / 0.64 | 2.4 / 2.1 / 2.5 / 2.3 |
+
+Paired against live (bridge points): the real-only correction is closer on 0.53 to 0.64 of
+points at RCW and Wolves but 0.36 at Stoke 3 s (median 5.6 -> 5.7 m) and Stoke 1 s goes 2.1 -> 4.5
+m; the sim-then-real one is closer on 0.43 to 0.68.
+
+*Go* (no match or span worse than live on ring coverage or within-3 m share):
+- **Real-only correction: no.** Stoke worse in all three spans on both (3 s: within 3 m 0.47 ->
+  0.35, coverage 0.51 -> 0.35); RCW 1 s coverage -0.01. Large gains at Wolves (within 3 m +0.15 to
+  +0.18) and RCW 2 s.
+- **Sim-then-real correction: no.** Stoke within 3 m worse in all three spans (-0.02 to -0.03),
+  Stoke 1 s coverage -0.08, Wolves 1 s and 2 s coverage -0.01 and -0.03. Pretraining shrinks
+  the Stoke damage but does not remove it.
+- **Retrained scorer at 0.1: no, narrowly.** It fixes stage 4's Stoke loss (3 s within 3 m 0.47 ->
+  0.50, coverage 0.51 -> 0.54) and nothing loses within-3 m share, but RCW 2 s and 3 s coverage
+  fall 0.02 and 0.01.
+
+**Result: nothing passes; worker defaults unchanged, nothing deployed.** The correction learns
+what a Veo afternoon looks like and helps the two Veo-like held-out matches; Stoke (Hudl, U11) is
+unlike anything in training (two Hudl matches). More Hudl training matches is the first thing to
+try before another round; a learned imputer (a) was not tried.
+
 ## Verification (filled in when shipped)
 - [x] stage 1 to 3b judge tables recorded above (kept: both ends, ring x1.6; dropped: youth
       physics, intercept, stories, team shape, context model); stage 4 built and off after its
-      judge (8 December); stage 5 not built
+      judge (8 December); stage 5 run offline 8 December, no-go, worker unchanged
 - [x] worker suite green: 751 passed, ruff check and format clean (791605b); app frontend 279
       files / 1857 tests, typecheck and build clean (9104b7a); backend untouched
 - [x] one full run with the fill: Wolves clip, fill 279 s (379 bridges) against 103 s for 1130,
