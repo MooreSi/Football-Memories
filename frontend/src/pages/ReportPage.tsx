@@ -23,6 +23,7 @@ import { initials } from "../components/TeamBadge";
 import { trimCrest } from "../lib/crestTrim";
 import { REPORT_MARGIN, REPORT_WIDTH, ROW_FONT, VALUE_LINE, VALUE_SIZE, fitTitle, layoutRows, wrapText } from "../lib/reportLayout";
 import { usePrimaryPlayerName } from "../lib/usePrimaryPlayerName";
+import { keepingSection, radarSection, statsSection } from "../components/report/MatchReportSections";
 
 const W = REPORT_WIDTH;
 const FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -120,7 +121,8 @@ export function ReportCard({ report, crests = {} }: { report: Report; crests?: {
     }
   }
   let possession = null;
-  if (report.possession) {
+  // Owner request 2026-12-08: a match report's key stats carry possession, so no second bar.
+  if (report.possession && !report.stats?.some((s) => s.label === "Possession")) {
     const top = y;
     const bar = (W - REPORT_MARGIN * 2);
     possession = <g>
@@ -132,6 +134,9 @@ export function ReportCard({ report, crests = {} }: { report: Report; crests?: {
     </g>;
     y += 140;
   } else y += 40;
+  const drawn: React.ReactNode[] = [];
+  if (report.radar) { const s = radarSection(report.radar, report.ours, report.theirs, y); drawn.push(<g key="radar">{s.node}</g>); y = s.bottom + 20; }
+  if (report.stats?.length) { const s = statsSection(report.stats, y); drawn.push(<g key="stats">{s.node}</g>); y = s.bottom + 20; }
   const rows = layoutRows(report.lines, y);
   y = rows.length ? rows[rows.length - 1].bottom : y;
   // Owner request 2026-11-15: the games won, drawn and lost, listed under the totals.
@@ -139,6 +144,8 @@ export function ReportCard({ report, crests = {} }: { report: Report; crests?: {
   const resultRows = layoutRows(listed.map((k) => ({ label: `${k[0].toUpperCase()}${k.slice(1)} (${report.results![k].length})`,
     value: report.results![k].join(", ") })), y + 20);
   y = resultRows.length ? resultRows[resultRows.length - 1].bottom : y;
+  let keeping = null;
+  if (report.keeping) { const s = keepingSection(report.keeping.lines, report.keeping.note, y + 10); keeping = s.node; y = s.bottom; }
   // Spec 270: the season's top three scorers (likely ones counted from 2026-11-17).
   let scorers = null;
   if (report.scorers) {
@@ -170,8 +177,10 @@ export function ReportCard({ report, crests = {} }: { report: Report; crests?: {
       <rect width={W} height={H} fill="url(#bg)" />
       {head}
       {possession}
+      {drawn}
       <Rows rows={rows} />
       {resultRows.map((row, i) => <g key={listed[i]} data-results={listed[i]}><Rows rows={[row]} /></g>)}
+      {keeping}
       {scorers}
       {player}
       <text x={REPORT_MARGIN} y={H - 60} fill="#64748b" fontSize={26}>{report.kind === "tournament" ? "Football Memories · recorded results and score corrections" : "Football Memories · from the coaches' tags"}</text>
@@ -247,7 +256,7 @@ export function ReportPage({ kind }: { kind: "match" | "season" }) {
   // Spec 270: each match's goals and keepers (a Veo match counts Veo's own goal events).
   const veoById = new Map((veoLibrary.data ?? []).map((m) => [m.id, m]));
   const goalsOf = (m: (typeof scope)[number]): MatchGoals => matchGoals(m.source === "veo" ? veoById.get(m.id) ?? m : m, club, goalEntries.data?.[m.id]);
-  const report = match ? matchReport(match, club, corrections.data, goalEntries.isError || failed ? null : name, veoRows, goalsOf(match), position)
+  const report = match ? matchReport(match, club, corrections.data, veoRows, goalsOf(match))
     : seasonReport(scope, veoOnly ? `Veo · ${shownSeason}` : team === null ? "All matches" : `${ageIn(team, shownSeason)} · ${shownSeason}`, club, corrections.data, goalEntries.isError || failed ? null : name,
       Object.fromEntries(scope.map((m) => [m.id, goalsOf(m)])), position);
   const ageOptions = team === null ? [] : [...new Set([...agesIn(library.data, shownSeason), ageIn(team, shownSeason)])].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));

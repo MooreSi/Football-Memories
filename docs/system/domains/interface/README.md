@@ -797,3 +797,12 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
 - Veo `fouls` and `free_kicks` mirror each other across sides, and `missed_shots` is attempts
   minus goals, so only one of each pair goes on the radar.
 - Hudl codes "ASTON VILLA FREE KICK" and "OPPOSITION SET PIECE" never pair (different stems).
+
+### Match report card (2026-12-08)
+
+- The match card's sections are drawn in `components/report/MatchReportSections.tsx`; each returns
+  where it ends so `ReportCard` stacks them. Text widths come from `textWidth` estimates, so long
+  labels (GOALS CONCEDED) shrink to fit their tile; check a rendered PNG after layout changes
+  (render `ReportCard` to static markup in jsdom, then `qlmanage -t` on the SVG).
+- Team goalkeeping adds every keeper in `MatchGoals`; goals conceded count the opposition's goals
+  in that list, not a corrected score.

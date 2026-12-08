@@ -100,13 +100,15 @@ it('keeps the chosen team and switches to a younger one by age group', async () 
   expect(localStorage.getItem('fm.opponents.team')).toBe(String(2026 - 10));
 });
 
-it('draws a match report with the score, possession and the player', async () => {
+// Owner request 2026-12-08: the match report draws the radar and the key stats, and names no selected player.
+it('draws a match report with the score, the radar and the key stats, and no selected player', async () => {
   stubFetch({ [`${H}/library`]: lib, '/api/scores': {}, '/api/goals': {}, '/api/preferences': player, '/api/players/5': profile, '/api/team-logo': {} });
   renderWithProviders(<Routes><Route path="/report/match/:id" element={<ReportPage kind="match" />} /></Routes>, '/report/match/a');
   const card = await screen.findByRole('img', { name: /v Derby County, 1 November 2026/ });
-  await vi.waitFor(() => expect(card).toHaveTextContent('PAT EXAMPLE'));
   expect(card).toHaveTextContent('1 - 1');
-  expect(card).toHaveTextContent('75%');
+  expect(card.querySelector('[data-section=radar]')).toHaveAttribute('aria-label', 'Match profile: Possession 75% v 25%, Chance 1 v 1, Goal 1 v 1');
+  expect([...card.querySelectorAll('[data-stat]')].map(g => g.getAttribute('aria-label'))).toEqual(['Possession: 75% v 25%', 'Goals: 1 v 1', 'Chances: 1 v 1']);
+  expect(card).not.toHaveTextContent('PAT EXAMPLE');
   expect(screen.getByRole('button', { name: /Save image/ })).toBeInTheDocument();
   expect(card.querySelectorAll('[data-crest]')).toHaveLength(2);
   // No club is set here, so ours stays initials; the opponent's crest is embedded.

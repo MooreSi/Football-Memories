@@ -10,18 +10,21 @@ const a: HudlMatch = { id: "a", title: "261101 U11 v Derby County", age_group: "
 ] };
 const b: HudlMatch = { id: "b", title: "261108 U11 v Stoke City", age_group: "U11", capture_key: "b", moments: [t("8", "PRESSING", 1)] };
 
-it("puts score, possession, situations and useful outfield stats on a match report", () => {
-  const r = matchReport(a, "Aston Villa", {}, "Pat Example");
+// Owner request 2026-12-08: the match report draws the key stats and the radar, not text
+// rows, and has no selected player.
+it("puts the score, the key match stats and the radar on a match report, with no selected player", () => {
+  const r = matchReport(a, "Aston Villa", {});
   expect(r).toMatchObject({ title: "Aston Villa v Derby County", subtitle: "1 November 2026", headline: "2 - 1", possession: { ours: 75, theirs: 25 } });
-  expect(r.lines).toContainEqual({ label: "Goal", value: "2 - 1" });
-  expect(r.lines.some((l) => l.label === "Possession")).toBe(false);
-  expect(r.player?.lines).toContainEqual({ label: "Chances", value: "1" });
+  expect(r.stats).toEqual([
+    { label: "Possession", ours: 75, theirs: 25, unit: "%" }, { label: "Goals", ours: 2, theirs: 1 }, { label: "Chances", ours: 1, theirs: 0 },
+  ]);
+  expect(r.radar?.map((x) => x.name)).toEqual(["Possession", "Chance", "Goal"]);
+  expect(r.lines).toEqual([]);
+  expect(r.player).toBeNull();
 });
 
-it("leaves the player out of a match he is not tagged in, and the score out when unknown", () => {
-  const r = matchReport(b, "Aston Villa", {}, "Pat Example");
-  expect(r.player).toBeNull();
-  expect(r.headline).toBeNull();
+it("leaves the score out of a match report when it is unknown", () => {
+  expect(matchReport(b, "Aston Villa", {}).headline).toBeNull();
 });
 
 it("adds up a season, counting only scored matches as results", () => {
@@ -38,7 +41,7 @@ it("counts a season's games played, won, drawn and lost, and those without a sco
   const draw: HudlMatch = { id: "d", source: "veo", title: "261115 U11 v Leek Town", age_group: "U11", capture_key: "d", score: { ours: 1, theirs: 1 }, moments: [] };
   const loss: HudlMatch = { id: "l", source: "veo", title: "261122 U11 v Crewe", age_group: "U11", capture_key: "l", score: { ours: 0, theirs: 3 }, moments: [] };
   expect(seasonReport([a, b, draw, loss], "U11", "Aston Villa", {}, null).record).toEqual({ played: 4, won: 1, drawn: 1, lost: 1, unscored: 1 });
-  expect(matchReport(a, "Aston Villa", {}, null).record).toBeNull();
+  expect(matchReport(a, "Aston Villa", {}).record).toBeNull();
 });
 
 // Owner request 2026-11-15: the season report lists the games won and lost.
@@ -48,29 +51,47 @@ it("lists a season's games won, drawn and lost, newest first, with the scores", 
   expect(seasonReport([a, b, win, loss], "U11", "Aston Villa", {}, null).results).toEqual({
     won: ["Leek Town 3-0", "Derby County 2-1"], drawn: [], lost: ["Crewe Alexandra 0-3"],
   });
-  expect(matchReport(a, "Aston Villa", {}, null).results).toBeNull();
+  expect(matchReport(a, "Aston Villa", {}).results).toBeNull();
 });
 
 // Owner request 2026-11-15: a Veo match report carries Veo's team stats, penalties included.
 it("puts Veo's team stats on a Veo match report, shots on goal and penalties included", () => {
   const veo: HudlMatch = { id: "v", source: "veo", title: "261115 RJ vs Northgate", age_group: "U11", capture_key: "v", score: { ours: 1, theirs: 4 }, moments: [] };
   const rows = [{ label: "Goals", own: 1, opponent: 4 }, { label: "Attempts", own: 10, opponent: 28 }, { label: "Corners", own: 5, opponent: 8 }, { label: "Fouls", own: 6, opponent: 3 }];
-  const r = matchReport(veo, "Riverside Juniors", {}, null, rows);
-  expect(r.lines).toEqual([
-    { label: "Goals", value: "1 - 4" }, { label: "Shots on goal", value: "10 - 28" }, { label: "Corners", value: "5 - 8" },
-    { label: "Fouls", value: "6 - 3" }, { label: "Penalties", value: "0 - 0" },
+  const r = matchReport(veo, "Riverside Juniors", {}, rows);
+  expect(r.stats).toEqual([
+    { label: "Goals", ours: 1, theirs: 4 }, { label: "Shots on goal", ours: 10, theirs: 28 }, { label: "Corners", ours: 5, theirs: 8 },
+    { label: "Fouls", ours: 6, theirs: 3 }, { label: "Penalties", ours: 0, theirs: 0 },
   ]);
+  expect(r.radar?.map((x) => x.name)).toEqual(["Goals", "Shots on goal", "Corners"]);
 });
 
 // Spec 270 (owner requests 2026-11-16): confirmed scorers and keepers, season top three.
 // Owner request 2026-11-17: who scored is on the match report, a likely scorer marked as such.
-it("adds the scorers and confirmed keeper to a match report, a likely scorer marked", () => {
+// Owner request 2026-12-08: goalkeeping for the team, whoever was in goal.
+it("adds the scorers and the team's goalkeeping to a match report, a likely scorer marked", () => {
   const confirmed = matchGoals(a, "Aston Villa", { scorers: { "3": "Pat Example", "4": "Pat Example" }, added: [], removed: [],
     keepers: [{ name: "Chris Hands", saves: 2 }], beaten: {} });
-  const lines = matchReport(a, "Aston Villa", {}, null, undefined, confirmed).lines;
-  expect(lines.slice(-2)).toEqual([{ label: "Scorers", value: "Pat Example 2" }, { label: "Keeper", value: "Chris Hands: 2 saves, 1 conceded" }]);
+  const r = matchReport(a, "Aston Villa", {}, undefined, confirmed);
+  expect(r.lines).toEqual([{ label: "Scorers", value: "Pat Example 2" }]);
+  expect(r.keeping).toEqual({ lines: [
+    { label: "Shots saved", value: "2" }, { label: "Goals conceded", value: "1" }, { label: "Shots faced", value: "3" }, { label: "Save %", value: "67%" },
+  ], note: "All keepers in this match together · saved keepers" });
   const c = { ...b, moments: [t("g", "ASTON VILLA GOAL", 100, 25), t("p", "Ali Test", 110, 15)] };
-  expect(matchReport(c, "Aston Villa", {}, null, undefined, matchGoals(c, "Aston Villa")).lines).toContainEqual({ label: "Scorers", value: "Ali Test (likely)" });
+  expect(matchReport(c, "Aston Villa", {}, undefined, matchGoals(c, "Aston Villa")).lines).toContainEqual({ label: "Scorers", value: "Ali Test (likely)" });
+});
+
+it("adds two keepers' saves together and says when saves are not recorded", () => {
+  const two = matchGoals(a, "Aston Villa", { scorers: {}, added: [], removed: [], keepers: [{ name: "Chris Hands", saves: 2 }, { name: "Pat Example", saves: 1 }],
+    beaten: { "5": "Pat Example" } });
+  expect(matchReport(a, "Aston Villa", {}, undefined, two).keeping?.lines).toEqual([
+    { label: "Shots saved", value: "3" }, { label: "Goals conceded", value: "1" }, { label: "Shots faced", value: "4" }, { label: "Save %", value: "75%" },
+  ]);
+  const veo: HudlMatch = { id: "v", source: "veo", title: "261115 RJ vs Northgate", age_group: "U11", capture_key: "v", score: { ours: 0, theirs: 1 }, moments: [],
+    team_data: { stats: {}, events: [{ type: "GOAL", side: "opponent", time_s: 50, period: 1 }] } } as HudlMatch;
+  expect(matchReport(veo, "RJ", {}, undefined, matchGoals(veo, "RJ")).keeping).toEqual({ lines: [
+    { label: "Shots saved", value: "—" }, { label: "Goals conceded", value: "1" }, { label: "Shots faced", value: "—" }, { label: "Save %", value: "—" },
+  ], note: "All keepers in this match together · saves not recorded" });
 });
 
 // Owner request 2026-11-17: top scorers use the likely scorer until one is confirmed.
@@ -112,12 +133,8 @@ it("adds scored first, clean sheets and how many matches they come from to a sea
   expect(r.lines.slice(0, -3)).toEqual(seasonReport([a, b], "U11", "Aston Villa", {}, null).lines);
 });
 
-it("replaces player involvement rows with corrected goalkeeper performance in match and season reports", () => {
+it("replaces player involvement rows with corrected goalkeeper performance in season reports", () => {
   const goals = matchGoals(a, "Aston Villa", { scorers: {}, added: [], removed: [], keepers: [{ name: "Pat Example", saves: 3 }], beaten: {} });
-  const report = matchReport(a, "Aston Villa", {}, "Pat Example", undefined, goals, "Goalkeeper");
-  expect(report.player?.lines).toContainEqual({ label: "Shots saved", value: "3" });
-  expect(report.player?.lines).toContainEqual({ label: "Save percentage", value: "75%" });
-  expect(report.player?.lines.some(l => /Tagged|During|Passes/.test(l.label))).toBe(false);
   const season = seasonReport([a, { ...a, id: "second" }], "2026/27", "Aston Villa", {}, "Pat Example", { a: goals, second: goals }, "GK");
   expect(season.player?.lines).toContainEqual({ label: "Shots saved", value: "6" });
   expect(season.player?.lines).toContainEqual({ label: "Goals conceded", value: "2" });
@@ -125,7 +142,7 @@ it("replaces player involvement rows with corrected goalkeeper performance in ma
 });
 
 it("shows the selected outfield role even when keeper inference names the player", () => {
-  const report = matchReport(a, "Aston Villa", {}, "Pat Example", undefined, matchGoals(a, "Aston Villa"), "Forward");
+  const report = seasonReport([a], "U11", "Aston Villa", {}, "Pat Example", { a: matchGoals(a, "Aston Villa") }, "Forward");
   expect(report.player?.lines.some(l => l.label === "Goals scored")).toBe(true);
   expect(report.player?.lines.some(l => l.label === "Shots saved")).toBe(false);
   expect(report.player?.note).toContain("Sources");

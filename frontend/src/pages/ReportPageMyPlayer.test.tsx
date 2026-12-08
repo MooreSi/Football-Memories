@@ -15,14 +15,16 @@ function routes(position: string) {
     "/api/preferences": { primary_player_id: 9 }, "/api/players/9": p, "/api/players": [p], "/api/settings/home-teams": { hudl: "Aston Villa", veo: null }, "/api/scores": {},
     "/api/goals": position === "Goalkeeper" ? Object.fromEntries(["a", "b"].map(id => [id, { ...EMPTY_ENTRY, keepers: [{ name: "Sam Example", saves: 3 }], added: [{ id: "g", side: "theirs" }] }])) : {} };
 }
-it("uses the primary profile's goalkeeper position and saved stats in the match report", async () => {
+// Owner request 2026-12-08: the match report shows the team's goalkeeping, not the selected player.
+it("shows the team's goalkeeping on the match report instead of the selected goalkeeper", async () => {
   stubFetch(routes("Goalkeeper"));
   renderWithProviders(<Routes><Route path="/report/match/:id" element={<ReportPage kind="match" />} /></Routes>, "/report/match/a");
   const card = await screen.findByRole("img", { name: /Aston Villa v Town/ });
-  expect(card).toHaveTextContent("Shots saved3");
-  expect(card).toHaveTextContent("Save percentage75%");
-  expect(card).not.toHaveTextContent(/Tagged moments|During our chances|Passes/);
-  expect(card.querySelector('[data-section="player-sources"]')).toHaveTextContent("Goalkeeper. Sources:");
+  const tiles = [...card.querySelectorAll("[data-keeping]")].map(g => g.textContent);
+  expect(tiles).toEqual(["3SHOTS SAVED", "1GOALS CONCEDED", "4SHOTS FACED", "75%SAVE %"]);
+  expect(card.querySelector('[data-section="keeping"]')).toHaveTextContent("All keepers in this match together · saved keepers");
+  expect(card.querySelector('[data-section="player-sources"]')).toBeNull();
+  expect(card).not.toHaveTextContent("SAM EXAMPLE");
 });
 it("aggregates the primary goalkeeper's whole season in the season report", async () => {
   stubFetch(routes("Goalkeeper"));
@@ -32,13 +34,12 @@ it("aggregates the primary goalkeeper's whole season in the season report", asyn
   expect(card).toHaveTextContent("Goals conceded2");
   expect(card).toHaveTextContent("Save percentage75%");
 });
-it("uses the primary outfield profile's actions in its report", async () => {
+it("leaves the primary outfield player's actions off the match report", async () => {
   stubFetch(routes("Forward"));
   renderWithProviders(<Routes><Route path="/report/match/:id" element={<ReportPage kind="match" />} /></Routes>, "/report/match/a");
   const card = await screen.findByRole("img", { name: /Aston Villa v Town/ });
-  expect(card).toHaveTextContent("Passes1");
-  expect(card).toHaveTextContent("Penalties scored—");
-  expect(card).not.toHaveTextContent(/Shots saved|Tagged moments|During our chances/);
+  expect(card).not.toHaveTextContent(/Passes|Penalties scored|SAM EXAMPLE/);
+  expect(card.querySelector('[data-section="player-sources"]')).toBeNull();
 });
 
 it("keeps the team report usable if the primary profile cannot be loaded", async () => {

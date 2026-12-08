@@ -1,3 +1,12 @@
+## Match report card rework (8 December 2026)
+
+| Task | Status |
+|---|---|
+| Radar and key stats bars on the match report, text stat rows removed | Done; new tests seen red on the old card |
+| Team goalkeeping (saved, conceded, faced, save %) instead of the selected player | Done; seen red first |
+| Momentum bars flat colours | Done; seen red first |
+| Checks on a clean worktree of 553af7f + these files | 1871 passed, typecheck 0, build ok; card rendered to PNG and inspected |
+
 ## Spec 1160: Match Profile radar points (8 December 2026)
 
 | Task | Status |

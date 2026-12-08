@@ -2,14 +2,18 @@ import { gameState, seasonGameLines } from "./gameState";
 import type { HudlMatch } from "../api/hudl";
 import { opponentRecords } from "./headToHead";
 import { fixtureDate, fixtureParts, latestFirst, ukDate } from "./hudlFixture";
-import { possession, possessionTotals } from "./insights";
+import { possession, possessionTotals, withPossessionTime } from "./insights";
 import { type Corrections, matchScore } from "./matchScore";
-import { teamProfile } from "./matchProfile";
+import { type Axis, teamProfile } from "./matchProfile";
+import { hudlTeamStats } from "./hudlTeamStats";
+import { hudlRadar, veoRadar } from "./radarAxes";
 import { playerPerformance } from "./playerPerformance";
 import { type MatchGoals, matchGoalLines, topScorers } from "./goals";
 
 /** Spec 230: the numbers on a shareable report, kept apart from drawing them. */
 export type ReportLine = { label: string; value: string };
+/** One both-sides number on the match report's key stats (owner request 2026-12-08). */
+export type ReportStat = { label: string; ours: number; theirs: number; unit?: "%" };
 export type Report = { kind: "match" | "season" | "tournament"; eyebrow: string; title: string; subtitle: string; headline: string | null; possession: { ours: number; theirs: number } | null;
   ours: string; theirs: string; lines: ReportLine[]; player: { name: string; lines: ReportLine[]; note?: string } | null;
   /** Season/tournament: games played, won, drawn, lost; `unscored` have no result. */
@@ -18,7 +22,12 @@ export type Report = { kind: "match" | "season" | "tournament"; eyebrow: string;
   results?: { won: string[]; drawn: string[]; lost: string[] } | null;
   /** Season only (spec 270; likely scorers counted from 2026-11-17): the top three scorers,
    *  and a note of how many are only likely and how many goals have no scorer. */
-  scorers?: { lines: ReportLine[]; note: string | null } | null };
+  scorers?: { lines: ReportLine[]; note: string | null } | null;
+  /** Match only (owner request 2026-12-08): key match stats drawn as bars, the Match Profile
+   *  radar, and goalkeeping for the team whoever was in goal. */
+  stats?: ReportStat[] | null;
+  radar?: Axis[] | null;
+  keeping?: { lines: ReportLine[]; note: string } | null };
 
 /** The same named player/position/corrections as My Player; report values retain source notes. */
 function playerSection(matches: HudlMatch[], club: string | null, name: string | null, position: string | null, goals: Record<string, MatchGoals> | undefined, corrections: Corrections | undefined): Report["player"] {
@@ -32,29 +41,54 @@ function playerSection(matches: HudlMatch[], club: string | null, name: string |
     note: `${result.keeper ? "Goalkeeper" : "Outfield"}. Sources: ${shown.filter(c => c.value !== null).map(c => `${c.label}: ${c.note}`).join("; ")}. — means not recorded.` };
 }
 
-/** Veo's team stats as report lines (owner request 2026-11-15): Veo's attempts are its
- *  "shots on goal"; penalties always shown, 0 - 0 when Veo saw none. */
-function veoLines(rows: { label: string; own: number; opponent: number }[]): ReportLine[] {
-  const lines = rows.map((r) => ({ label: r.label === "Attempts" ? "Shots on goal" : r.label, value: `${r.own} - ${r.opponent}` }));
-  return lines.some((l) => l.label === "Penalties") ? lines : [...lines, { label: "Penalties", value: "0 - 0" }];
+type Row = { label: string; own: number; opponent: number };
+// Owner request 2026-11-15: Veo's attempts are its "shots on goal".
+const veoLabel = (label: string) => (label === "Attempts" ? "Shots on goal" : label);
+
+/** Key match stats, as on the match page. Veo's penalties always shown, 0 - 0 when Veo saw none. */
+function keyStats(rows: Row[], veo: boolean): ReportStat[] {
+  const stats = rows.map((r): ReportStat => (r.label === "Possession %"
+    ? { label: "Possession", ours: r.own, theirs: r.opponent, unit: "%" }
+    : { label: veo ? veoLabel(r.label) : r.label, ours: r.own, theirs: r.opponent }));
+  return !veo || stats.some((x) => x.label === "Penalties") ? stats : [...stats, { label: "Penalties", ours: 0, theirs: 0 }];
 }
 
-export function matchReport(match: HudlMatch, club: string | null, corrections: Corrections | undefined, player: string | null,
-  veoRows?: { label: string; own: number; opponent: number }[], goals?: MatchGoals, position: string | null = null): Report {
+/** Owner request 2026-12-08: the team's goalkeeping, every keeper in the match added
+ *  together. Shots faced are saves plus goals conceded, as on My Player. */
+function teamKeeping(goals: MatchGoals | undefined): Report["keeping"] {
+  if (!goals) return null;
+  const known = goals.keepers.filter((k) => k.saves !== null);
+  const saves = known.length ? known.reduce((n, k) => n + k.saves!, 0) : null;
+  const conceded = goals.goals.filter((g) => g.side === "theirs").length;
+  const faced = saves === null ? null : saves + conceded;
+  const shown = (n: number | null, unit = "") => (n === null ? "—" : `${n}${unit}`);
+  const how = saves === null ? "saves not recorded" : goals.keepers.some((k) => !k.confirmed) ? "includes estimates" : "saved keepers";
+  return { lines: [
+    { label: "Shots saved", value: shown(saves) }, { label: "Goals conceded", value: String(conceded) },
+    { label: "Shots faced", value: shown(faced) }, { label: "Save %", value: shown(faced ? Math.round((saves! / faced) * 100) : null, "%") },
+  ], note: `All keepers in this match together · ${how}` };
+}
+
+export function matchReport(match: HudlMatch, club: string | null, corrections: Corrections | undefined,
+  veoRows?: Row[], goals?: MatchGoals): Report {
   const moments = match.moments ?? [];
   const opponent = fixtureParts(match.title, club)?.opponent ?? "Opposition";
   const date = fixtureDate(match.title);
   const score = matchScore(match, club, corrections);
   const poss = possession(moments, club);
-  const axes = teamProfile(moments, club).axes.filter((a) => a.name !== "Possession").slice(0, 6);
+  const veo = Boolean(veoRows?.length);
+  const radar = veo ? veoRadar(veoRows!).map((x) => ({ ...x, name: veoLabel(x.name) }))
+    : hudlRadar(withPossessionTime(teamProfile(moments, club), poss).axes);
   return {
     record: null, results: null,
     kind: "match", eyebrow: `MATCH REPORT · ${match.age_group}`, title: `${club || "Us"} v ${opponent}`, subtitle: date ? ukDate(date) : match.title,
     headline: score ? `${score.ours} - ${score.theirs}` : null, possession: poss && { ours: poss.oursPct, theirs: poss.theirsPct },
     ours: club || "Us", theirs: opponent,
-    lines: [...(veoRows?.length ? veoLines(veoRows) : axes.map((a) => ({ label: a.name, value: `${a.ours} - ${a.theirs}` }))),
-      ...(goals ? matchGoalLines(goals) : [])],
-    player: playerSection([match], club, player, position, goals ? { [match.id]: goals } : undefined, corrections),
+    stats: keyStats(veo ? veoRows! : hudlTeamStats(moments, club), veo), radar: radar.length >= 3 ? radar : null,
+    lines: goals ? matchGoalLines(goals).filter((l) => l.label === "Scorers") : [],
+    keeping: teamKeeping(goals),
+    // Owner request 2026-12-08: no selected player on a match report.
+    player: null,
   };
 }
 

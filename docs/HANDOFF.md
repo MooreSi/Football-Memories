@@ -1,3 +1,17 @@
+## Match report card: radar, key stats bars, team goalkeeping; flat momentum bars (8 December 2026)
+
+Owner request: the shareable match report (`/report/match/:id`, `ReportCard`) now draws the
+Match Profile radar (same points as the Library, `lib/radarAxes.ts`) and the key match stats as
+both-sides bars (the match page's rows: `hudlTeamStats` / Veo `teamSplit`, Veo attempts named
+"Shots on goal", penalties always shown), in place of the text rows. Scorers stay. The selected
+player (outfield or keeper) is gone from the match report; a GOALKEEPING block shows the team's
+shots saved, goals conceded, shots faced and save %, every keeper in the match added together
+(faced = saves + conceded, as on My Player; Veo has no saves, so those show "—"). The separate
+possession bar is not drawn when the key stats carry possession. Season reports are unchanged
+(they keep My Player). The momentum chart's bars are flat team colours; the 2026-11-27 gradient
+is gone. Drawing lives in `components/report/MatchReportSections.tsx`. Report tests that pinned
+the selected player and the text rows were rewritten to the new card with the owner's request.
+
 ## Match Profile radar: telling points per source (spec 1160, 8 December 2026)
 
 Owner asked what belongs on the Library's Match Profile radar ("not sure Throw is appropriate").

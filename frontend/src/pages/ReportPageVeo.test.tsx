@@ -81,5 +81,8 @@ it("shows Veo's team stats on a Veo match report", async () => {
   });
   renderWithProviders(<Routes><Route path="/report/match/:id" element={<ReportPage kind="match" />} /></Routes>, "/report/match/v1");
   const card = await screen.findByRole("img", { name: /RJ v Northgate CB/ });
-  for (const text of ["Shots on goal9 - 5", "Corners3 - 1", "Fouls2 - 4", "Penalties0 - 0"]) expect(card).toHaveTextContent(text);
+  // Owner request 2026-12-08: drawn as key match stats bars, and Veo's radar beside them.
+  expect([...card.querySelectorAll("[data-stat]")].map(g => g.getAttribute("aria-label"))).toEqual(
+    ["Goals: 4 v 2", "Shots on goal: 9 v 5", "Corners: 3 v 1", "Fouls: 2 v 4", "Penalties: 0 v 0"]);
+  expect(card.querySelector("[data-section=radar]")).toHaveAttribute("aria-label", "Match profile: Goals 4 v 2, Shots on goal 9 v 5, Corners 3 v 1");
 });

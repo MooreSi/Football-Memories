@@ -102,3 +102,12 @@ it('shows a note only around its moment, with its drawing', () => {
   expect(screen.getByRole('note')).toHaveTextContent('Run here');
   expect(container.querySelectorAll('line[data-shape="arrow"]')).toHaveLength(1);
 });
+
+// Owner request 2026-12-08: the momentum bars are flat team colours, no gradient.
+it('fills the momentum bars with flat team colours, not a gradient', () => {
+  const { container } = render(<MomentumChart match={{ ...library[0], capture_key: 'a', tag_status: 'synced' }} club={null} theirs="Derby County" onSeek={() => {}} />);
+  const bars = [...container.querySelectorAll('rect[data-side]')];
+  expect(bars.length).toBeGreaterThan(0);
+  for (const bar of bars) expect(bar).toHaveAttribute('fill', bar.getAttribute('data-side') === 'ours' ? '#22d3ee' : '#fb923c');
+  expect(container.querySelector('linearGradient')).toBeNull();
+});
