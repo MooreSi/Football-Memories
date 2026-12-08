@@ -17,6 +17,11 @@ as the owner's app does; Video Lab unchanged (stays on the capture volume for fa
   where a share is mounted. Families see nothing new.
 - Not moved: the admin's 3 earlier games in its `inbox` volume stay there and drop off Downloaded
   once the share is chosen (golden rule 4). Hosted import still reads only `/inbox`.
+- Live 8 December: provisioner `share-be3f232` (override `images-share.yaml`, only the provisioner
+  recreated), `latest` 27a474f built, admin moved (capture has the bind; no other library has one).
+  Owner's helper restarted: the share's list holds 46 entries, the same 46 8765 lists. Admin
+  switched to the share through its helper: Downloaded lists 46. Not seen in a browser as admin
+  (this Mac's Chrome is signed in to a family account); covered by page tests and the helper API.
 - Pre-existing failure, unrelated, confirmed on a clean HEAD: `test_veo_analysis.py::
   test_analysis_reports_measured_clip_progress_and_verification`.
 
