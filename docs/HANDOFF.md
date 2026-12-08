@@ -32,7 +32,7 @@ Territory on the Library and the match report; seen on the Lincoln City U12 hero
 Owner report: Veo "Share match report" said "not cached" with Hudl shown. Fixed: the report
 looks in Hudl then Veo (seen on Racing Club Warwick v Cropredy, 4-0, Veo stats and radar).
 Owner asked why the Futsal Festival games lack a profile: tags are light (see interface README);
-the radar shows 3 points. Whether to top thin radars up with free kicks is the owner's call.
+the radar shows 3 points. Owner decided: leave as is (no top-up for thinly tagged games).
 
 ## Hudl pitch placed automatically from the painted lines (spec 1150 stages 1 to 3, 8 December 2026)
 
