@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Axis } from "../../lib/matchProfile";
 import { radarPoints } from "../../lib/player";
 import type { ReportLine, ReportStat } from "../../lib/report";
+import { type Territory, territoryVerdict } from "../../lib/territory";
 import { REPORT_WIDTH, textWidth } from "../../lib/reportLayout";
 import { OURS, THEIRS } from "../../lib/teamColours";
 
@@ -103,4 +104,31 @@ export function keepingSection(lines: ReportLine[], note: string, top: number): 
     <text x={MARGIN} y={tileTop + 186} fill={MUTED} fontSize={24}>{note}</text>
   </g>;
   return { node, bottom: tileTop + 210 };
+}
+
+/** Owner request 2026-12-08: where the game was played, our third on the left; each end takes
+ *  the colour of the side the ball being there favours, as on the match page. */
+export function territorySection(t: Territory, ours: string, theirs: string, top: number): Section {
+  const barY = top + 110, gap = 6;
+  const parts = [
+    { label: `${ours} third`, pct: t.oursPct, fill: THEIRS, anchor: "start" as const },
+    { label: "Middle third", pct: t.middlePct, fill: "rgb(255 255 255 / 0.18)", anchor: "middle" as const },
+    { label: `${theirs} third`, pct: t.theirsPct, fill: OURS, anchor: "end" as const },
+  ];
+  const usable = INNER - gap * 2;
+  let x = MARGIN;
+  const segments = parts.map((p) => { const w = (usable * p.pct) / 100; const seg = { ...p, x, w }; x += w + gap; return seg; });
+  const labelX = { start: MARGIN, middle: MARGIN + INNER / 2, end: MARGIN + INNER };
+  const node = <g data-section="territory"
+    aria-label={`Where the game was played: ${ours} third ${t.oursPct}%, middle third ${t.middlePct}%, ${theirs} third ${t.theirsPct}%`}>
+    <Heading y={top + 30} text="WHERE THE GAME WAS PLAYED" colour="#22d3ee" />
+    <text x={MARGIN} y={top + 76} fill="#e2e8f0" fontSize={28} fontWeight={700}>{territoryVerdict(t, ours, theirs)}</text>
+    <rect x={MARGIN} y={barY} width={INNER} height={22} rx={11} fill={TRACK} />
+    {segments.map((s) => s.w > 0 && <rect key={s.label} x={s.x} y={barY} width={s.w} height={22} rx={11} fill={s.fill} />)}
+    {segments.map((s) => <g key={s.label}>
+      <text x={labelX[s.anchor]} y={barY + 72} textAnchor={s.anchor} fill="#fff" fontSize={36} fontWeight={800}>{s.pct}%</text>
+      <text x={labelX[s.anchor]} y={barY + 106} textAnchor={s.anchor} fill={MUTED} fontSize={24}>{s.label}</text>
+    </g>)}
+  </g>;
+  return { node, bottom: barY + 170 };
 }

@@ -363,6 +363,12 @@ U10 v Stoke City reads 12-9.
   is called at 8 points or more between the two end thirds. Over 190 cached matches (8 Dec) the
   average was 32 / 37 / 31; single matches run from about 20% to 50% at either end. Not checked
   against the video. Bib/colour training codes are neutral, so those matches show no card.
+  The shareable match report draws the same figures under Key match stats (`territorySection`
+  in `components/report/MatchReportSections.tsx`); the verdict wording lives in
+  `territoryVerdict` so page and report agree. Season reports and Veo matches have none.
+  Measured 8 Dec over 197 matches with goals or chances (Spearman against goal difference):
+  chances 0.68, on target 0.69, attacking third entries 0.52, territory 0.51, box entries 0.49,
+  corners 0.34, possession 0.26. Territory and attacking third entries rank alike (0.85).
 - `FM_API_PROXY=http://127.0.0.1:8765` (launch entry `frontend-live-api`) runs the dev
   server against the running app's API, to check a layout on real data. Opening a match
   page there starts that match's stream, as in the app.

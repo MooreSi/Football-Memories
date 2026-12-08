@@ -4,7 +4,7 @@ import {
   type Form, type StatEvent, type Step, SPELL_S, attemptsOverTime, formDelta, periodSplit, shotSummary, spells, standouts,
 } from "../../lib/matchStats";
 import { OURS, THEIRS } from "../../lib/teamColours";
-import type { Territory } from "../../lib/territory";
+import { type Territory, territoryVerdict } from "../../lib/territory";
 import type { TeamRow } from "../../lib/veoTeamSplit";
 import { Card, OURS_COLUMN, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_COLUMN, THEIRS_FILL, useSvgId, VersusBars } from "./statsUi";
 
@@ -91,16 +91,14 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
 }
 
 /** Owner request 2026-12-08: the pitch end to end, our third on the left. The ends take the colour
- *  of the side the ball being there favours (in their third, ours). A lean needs 8 points. */
-const LEAN_POINTS = 8;
+ *  of the side the ball being there favours (in their third, ours). */
 function TerritoryBar({ territory: t, ours, theirs }: { territory: Territory; ours: string; theirs: string }) {
   const parts = [
     { label: `${ours} third`, pct: t.oursPct, fill: THEIRS_FILL },
     { label: "Middle third", pct: t.middlePct, fill: "rgb(255 255 255 / 0.14)" },
     { label: `${theirs} third`, pct: t.theirsPct, fill: OURS_FILL },
   ];
-  const lean = t.theirsPct - t.oursPct;
-  const verdict = lean >= LEAN_POINTS ? `Mostly in the ${theirs} third` : lean <= -LEAN_POINTS ? `Mostly in the ${ours} third` : "Played evenly between both ends";
+  const verdict = territoryVerdict(t, ours, theirs);
   return <div role="group" aria-label="Where the game was played" className="space-y-3">
     <p className="text-sm font-semibold">{verdict}</p>
     <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.04]">

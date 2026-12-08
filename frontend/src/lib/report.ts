@@ -6,6 +6,7 @@ import { possession, possessionTotals, withPossessionTime } from "./insights";
 import { type Corrections, matchScore } from "./matchScore";
 import { type Axis, teamProfile } from "./matchProfile";
 import { hudlTeamStats } from "./hudlTeamStats";
+import { type Territory, territory } from "./territory";
 import { hudlRadar, veoRadar } from "./radarAxes";
 import { playerPerformance } from "./playerPerformance";
 import { type MatchGoals, matchGoalLines, topScorers } from "./goals";
@@ -27,6 +28,8 @@ export type Report = { kind: "match" | "season" | "tournament"; eyebrow: string;
    *  radar, and goalkeeping for the team whoever was in goal. */
   stats?: ReportStat[] | null;
   radar?: Axis[] | null;
+  /** Match only (owner request 2026-12-08): where the game was played, from Hudl's third entries. */
+  territory?: Territory | null;
   keeping?: { lines: ReportLine[]; note: string } | null };
 
 /** The same named player/position/corrections as My Player; report values retain source notes. */
@@ -87,6 +90,7 @@ export function matchReport(match: HudlMatch, club: string | null, corrections: 
     stats: keyStats(veo ? veoRows! : hudlTeamStats(moments, club), veo), radar: radar.length >= 3 ? radar : null,
     lines: goals ? matchGoalLines(goals).filter((l) => l.label === "Scorers") : [],
     keeping: teamKeeping(goals),
+    territory: veo ? null : territory(moments, club),
     // Owner request 2026-12-08: no selected player on a match report.
     player: null,
   };

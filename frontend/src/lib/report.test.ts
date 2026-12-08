@@ -147,3 +147,13 @@ it("shows the selected outfield role even when keeper inference names the player
   expect(report.player?.lines.some(l => l.label === "Shots saved")).toBe(false);
   expect(report.player?.note).toContain("Sources");
 });
+
+// Owner request 2026-12-08: where the game was played, on the match report as on the match page.
+it("puts where the game was played on a Hudl match report, and nowhere without third entries", () => {
+  const played: HudlMatch = { ...a, moments: [...a.moments!,
+    t("e1", "ASTON VILLA ATTACKING THIRD ENTRY", 100), t("e2", "OPPOSITION MIDFIELD THIRD ENTRY", 130),
+    t("e3", "OPPOSITION ATTACKING THIRD ENTRY", 140), t("e4", "ASTON VILLA MIDFIELD THIRD ENTRY", 150)] };
+  expect(matchReport(played, "Aston Villa", {}).territory).toMatchObject({ oursPct: 20, middlePct: 20, theirsPct: 60 });
+  expect(matchReport(a, "Aston Villa", {}).territory).toBeNull();
+  expect(seasonReport([played], "U11", "Aston Villa", {}, null).territory).toBeUndefined();
+});

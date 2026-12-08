@@ -23,7 +23,7 @@ import { initials } from "../components/TeamBadge";
 import { trimCrest } from "../lib/crestTrim";
 import { REPORT_MARGIN, REPORT_WIDTH, ROW_FONT, VALUE_LINE, VALUE_SIZE, fitTitle, layoutRows, wrapText } from "../lib/reportLayout";
 import { usePrimaryPlayerName } from "../lib/usePrimaryPlayerName";
-import { keepingSection, radarSection, statsSection } from "../components/report/MatchReportSections";
+import { keepingSection, radarSection, statsSection, territorySection } from "../components/report/MatchReportSections";
 
 const W = REPORT_WIDTH;
 const FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -137,6 +137,7 @@ export function ReportCard({ report, crests = {} }: { report: Report; crests?: {
   const drawn: React.ReactNode[] = [];
   if (report.radar) { const s = radarSection(report.radar, report.ours, report.theirs, y); drawn.push(<g key="radar">{s.node}</g>); y = s.bottom + 20; }
   if (report.stats?.length) { const s = statsSection(report.stats, y); drawn.push(<g key="stats">{s.node}</g>); y = s.bottom + 20; }
+  if (report.territory) { const s = territorySection(report.territory, report.ours, report.theirs, y); drawn.push(<g key="territory">{s.node}</g>); y = s.bottom + 20; }
   const rows = layoutRows(report.lines, y);
   y = rows.length ? rows[rows.length - 1].bottom : y;
   // Owner request 2026-11-15: the games won, drawn and lost, listed under the totals.

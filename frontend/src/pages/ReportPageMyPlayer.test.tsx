@@ -50,3 +50,18 @@ it("keeps the team report usable if the primary profile cannot be loaded", async
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not load My Player");
   expect(screen.getByRole("img", { name: /Aston Villa v Town/ })).toBeInTheDocument();
 });
+
+// Owner request 2026-12-08: the match report card draws where the game was played.
+it("draws where the game was played on the match report card", async () => {
+  const r = routes("Defender");
+  const m = (r[`${H}/library`] as { moments: object[] }[])[0];
+  m.moments = [...m.moments, ...[["ASTON VILLA ATTACKING THIRD ENTRY", 0], ["OPPOSITION MIDFIELD THIRD ENTRY", 30], ["OPPOSITION ATTACKING THIRD ENTRY", 40],
+    ["ASTON VILLA MIDFIELD THIRD ENTRY", 50], ["ASTON VILLA CORNER", 55], ["OPPOSITION CORNER", 56]].map(([category, time_s], i) => ({ id: `e${i}`, category, time_s, duration_s: 1 }))];
+  stubFetch(r);
+  renderWithProviders(<Routes><Route path="/report/match/:id" element={<ReportPage kind="match" />} /></Routes>, "/report/match/a");
+  const card = await screen.findByRole("img", { name: /Aston Villa v Town/ });
+  const section = card.querySelector('[data-section="territory"]');
+  expect(section).toHaveTextContent("WHERE THE GAME WAS PLAYED");
+  expect(section).toHaveTextContent("Mostly in the Town third");
+  expect(section?.getAttribute("aria-label")).toBe("Where the game was played: Aston Villa third 20%, middle third 20%, Town third 60%");
+});

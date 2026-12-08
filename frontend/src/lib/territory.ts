@@ -38,3 +38,10 @@ export function territory(moments: HudlMoment[], club: string | null): Territory
   const theirsPct = Math.round((time.theirs / total) * 100);
   return { ...time, oursPct, middlePct: 100 - oursPct - theirsPct, theirsPct };
 }
+
+/** A lean is called when one end third holds 8 points more than the other. */
+export const LEAN_POINTS = 8;
+export function territoryVerdict(t: Territory, ours: string, theirs: string): string {
+  const lean = t.theirsPct - t.oursPct;
+  return lean >= LEAN_POINTS ? `Mostly in the ${theirs} third` : lean <= -LEAN_POINTS ? `Mostly in the ${ours} third` : "Played evenly between both ends";
+}
