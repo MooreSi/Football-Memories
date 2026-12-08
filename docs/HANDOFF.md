@@ -16,6 +16,10 @@ own fit won on all three (spec 1150 "Both routes tried"), so it is built in; not
 - Weak spot: Sheffield Wednesday fits 19 of 48 moments (faint far paint). Runtime: about 12 min a
   clip on top of camera tracking. Other Hudl runs get it only when their camera tracking is rebuilt.
 - PnLCalib's `pnl_inference` can crash on a NaN; not fixed (it is not used by this route).
+- Sheffield Wednesday 8f522924 rebuilt as 99c33044 (owner asked): indoor dome, not an 11v11; the
+  fit is WRONG (outline up the back wall) yet trusted on 89 of 120 moments. Owner's 2 marks win, so
+  the Lab shows their pitch. Gate needed before an unmarked indoor run shows it (spec 1150
+  follow-ups). Stoke has no run in the Lab (5097091d / b9c46bdc deleted; labels in kept-learning).
 
 ## Admin library downloads on the network share (spec 1170, 8 December 2026)
 

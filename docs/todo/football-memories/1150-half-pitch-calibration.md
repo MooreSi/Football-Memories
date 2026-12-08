@@ -146,6 +146,12 @@ Owner, answering decision 031: "try both". Judged by eye on sheets of full frame
 
 ## Follow-ups
 
+- **Indoor venues are fitted wrongly and still trusted.** Sheffield Wednesday's 261129 run
+  (8f522924, indoor dome, small pitch with its own yellow and white lines) rebuilt as 99c33044: 89 of
+  120 moments passed the trust gate, but the camera stayed on a search start (-3.9, 0, 5) and the
+  outline climbs the back wall in most frames. The owner's marks win there, so nothing wrong is
+  shown; a run with no marks would show it. Needs a gate (camera position that never left a grid
+  start, lines off the grass) before the Lab uses the keyframes.
 - Sheffield Wednesday trusts only 19 of 48 frames: its paint is faint at the far side.
 - PnLCalib seeds as an extra start for the camera position search (needs D-700 revisited).
 - An owner mark replaces every automatic keyframe; merging them (keep the automatic ones elsewhere)
