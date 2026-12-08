@@ -40,6 +40,10 @@ it("shows a game's match stats in place when the game is clicked, without leavin
   expect(within(stats).getByRole("img", { name: "Goals: Rovers 1, Wolverhampton Wanderers 0" })).toBeInTheDocument();
   expect(within(stats).getByRole("img", { name: "Corners: Rovers 2, Wolverhampton Wanderers 1" })).toBeInTheDocument();
   expect(within(season).getByRole("group", { name: "Where the game was played" })).toBeInTheDocument();
+  // Owner request 2026-12-08: a legend says which colour is which team.
+  const legend = within(season).getByRole("group", { name: "Team colours" });
+  expect(legend).toHaveTextContent("Rovers");
+  expect(legend).toHaveTextContent("Wolverhampton Wanderers");
   expect(screen.queryByText("Match page")).toBeNull();
   await user.click(game);
   expect(within(season).queryByRole("group", { name: "Key match stats" })).toBeNull();

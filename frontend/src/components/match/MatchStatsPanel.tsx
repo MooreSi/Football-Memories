@@ -94,8 +94,13 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
  *  game in the Stats (head-to-head) list, so a game's numbers are one click from the club. */
 export function CompactMatchStats({ rows, territory, ours, theirs }: { rows: TeamRow[]; territory: Territory | null; ours: string; theirs: string }) {
   if (!rows.length && !territory) return <p className="text-xs text-fg-subtle">No tagged match stats for this game.</p>;
+  // Owner request 2026-12-08: a legend, and a rule between the columns so one stat's numbers do
+  // not run into the next's. Two columns on tablets, three wide; the ranges never overlap.
   return <div className="space-y-4">
-    {rows.length > 0 && <div role="group" aria-label="Key match stats" className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
+    <div role="group" aria-label="Team colours"><Legend ours={ours} theirs={theirs} /></div>
+    {rows.length > 0 && <div role="group" aria-label="Key match stats" className={"grid gap-x-5 sm:grid-cols-2 xl:grid-cols-3 [&>*]:border-fg-subtle/40 [&>*]:py-1.5"
+      + " sm:max-xl:[&>*:nth-child(2n)]:border-l sm:max-xl:[&>*:nth-child(2n)]:pl-5"
+      + " xl:[&>*:not(:nth-child(3n+1))]:border-l xl:[&>*:not(:nth-child(3n+1))]:pl-5"}>
       {rows.map(r => <VersusBar key={r.label} row={r} ours={ours} theirs={theirs} mini />)}
     </div>}
     {territory && <TerritoryBar territory={territory} ours={ours} theirs={theirs} compact />}
