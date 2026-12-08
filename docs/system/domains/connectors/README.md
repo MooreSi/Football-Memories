@@ -815,6 +815,15 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   Windows target `FootballMemories/Veo`. Changing `hudl_keychain.swift` rebuilds
   the small Keychain helper, so macOS may ask once to allow it access to the Hudl item.
 
+## Clip progress comes from ffmpeg every 0.5 s (2026-12-08)
+
+`veo/_encoding.py` reads `out_time_us` from `ffmpeg -progress pipe:1`, which ffmpeg writes about
+every 0.5 s and once at the end. A cut shorter than that (a tiny synthetic test clip encodes in
+about 0.06 s on this Mac with ffmpeg 9.1) reports only "0 of N" and "N of N". Real footage takes
+far longer, so the bar does move. Lowering `-stats_period` does not fix it for test clips. The
+in-between reports are tested with a scripted fake ffmpeg (`tests/connectors/test_veo_encoding.py`),
+not through a real encode, so the suite does not depend on machine speed.
+
 ## Veo automatic check every three hours (owner report 2026-11-28)
 
 - A recording filmed 22 Nov ("Untitled recording ...") was named "RCW vs Leamington" on
