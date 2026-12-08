@@ -4,6 +4,7 @@ import {
   type Form, type StatEvent, type Step, SPELL_S, attemptsOverTime, formDelta, periodSplit, shotSummary, spells, standouts,
 } from "../../lib/matchStats";
 import { OURS, THEIRS } from "../../lib/teamColours";
+import type { Territory } from "../../lib/territory";
 import type { TeamRow } from "../../lib/veoTeamSplit";
 import { Card, OURS_COLUMN, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_COLUMN, THEIRS_FILL, useSvgId, VersusBars } from "./statsUi";
 
@@ -16,10 +17,10 @@ const LOWER_IS_BETTER = new Set(["Fouls"]);
 
 type Props = {
   rows: TeamRow[]; events: StatEvent[]; halves?: number[][]; duration: number; ours: string; theirs: string;
-  previous: TeamRow[][]; onSeek: (time: number) => void; source: string;
+  previous: TeamRow[][]; onSeek: (time: number) => void; source: string; territory?: Territory | null;
 };
 
-export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, previous, onSeek, source }: Props) {
+export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, previous, onSeek, source, territory = null }: Props) {
   if (!rows.length && !events.length) return null;
   const shots = shotSummary(rows);
   const notes = standouts(rows, events, halves, duration);
@@ -44,6 +45,10 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
           {col.map(r => <VersusBar key={r.label} row={r} ours={ours} theirs={theirs} />)}
         </div>)}
       </div>
+    </Card>}
+
+    {territory && <Card title="Where the game was played" sub="Share of time the ball was in each third · from the third-entry tags">
+      <TerritoryBar territory={territory} ours={ours} theirs={theirs} />
     </Card>}
 
     {shots && <Card title="Shot breakdown" sub="Goals as a share of attempts">
@@ -83,6 +88,30 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
 
     <p className="text-xs text-fg-subtle">From {source}'s sided events and team stats for this match. Recent form compares with the average of this club's earlier dated matches that have the same figure.</p>
   </section>;
+}
+
+/** Owner request 2026-12-08: the pitch end to end, our third on the left. The ends take the colour
+ *  of the side the ball being there favours (in their third, ours). A lean needs 8 points. */
+const LEAN_POINTS = 8;
+function TerritoryBar({ territory: t, ours, theirs }: { territory: Territory; ours: string; theirs: string }) {
+  const parts = [
+    { label: `${ours} third`, pct: t.oursPct, fill: THEIRS_FILL },
+    { label: "Middle third", pct: t.middlePct, fill: "rgb(255 255 255 / 0.14)" },
+    { label: `${theirs} third`, pct: t.theirsPct, fill: OURS_FILL },
+  ];
+  const lean = t.theirsPct - t.oursPct;
+  const verdict = lean >= LEAN_POINTS ? `Mostly in the ${theirs} third` : lean <= -LEAN_POINTS ? `Mostly in the ${ours} third` : "Played evenly between both ends";
+  return <div role="group" aria-label="Where the game was played" className="space-y-3">
+    <p className="text-sm font-semibold">{verdict}</p>
+    <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.04]">
+      {parts.map(p => <span key={p.label} className="h-full border-r border-ink-900 last:border-r-0" style={{ width: `${p.pct}%`, background: p.fill }} />)}
+    </div>
+    <div className="grid grid-cols-3 gap-2 text-xs">
+      {parts.map((p, i) => <div key={p.label} className={i === 1 ? "text-center" : i === 2 ? "text-right" : ""}>
+        <p className="text-lg font-semibold tabular-nums">{p.pct}%</p><p className="text-fg-subtle">{p.label}</p>
+      </div>)}
+    </div>
+  </div>;
 }
 
 function columns<T>(list: T[], n: number): T[][] {

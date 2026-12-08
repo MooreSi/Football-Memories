@@ -1,3 +1,13 @@
+## Match stats: where the game was played (8 December 2026)
+
+Owner asked whether the Hudl tags show where most of a game was played, then "add it". The Hudl
+match page's Match stats tab now has a "Where the game was played" card: the share of time the
+ball was in our third, the middle third and theirs, with a one-line verdict (8-point lean rule).
+Built from the third-entry tags (`lib/territory.ts`, notes in the interface domain README). Seen
+on 5173 against the real U11 v Manchester City (A) tags at 1440 and 375 px: 50 / 27 / 23,
+"Mostly in the Aston Villa third". Veo matches get no card (no third-entry tags). Thirds only,
+never halves; figures not checked against the video.
+
 ## Hudl pitch placed automatically from the painted lines (spec 1150 stages 1 to 3, 8 December 2026)
 
 Owner answered decision 031 with "try both". PnLCalib (already on the mini, benchmark only) against

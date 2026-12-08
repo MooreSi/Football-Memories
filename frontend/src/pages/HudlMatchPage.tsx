@@ -23,6 +23,7 @@ import { BroadcastOverlay, useMatchGraphics } from '../components/match/Broadcas
 import { GoalsPanel } from '../components/match/GoalsPanel';
 import { QuickReels } from '../components/match/QuickReels';
 import { hudlTeamStats } from '../lib/hudlTeamStats';
+import { territory } from '../lib/territory';
 import { MatchDrawing } from '../components/match/MatchDrawing';
 import { GraphicsDownload } from '../components/match/GraphicsDownload';
 import { looksLikePlayer } from '../lib/hudlPlayer';
@@ -311,7 +312,8 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         ours={ours} theirs={theirs} now={now} onSeek={seekTo}
         moments={<><QuickReels match={match} club={club} />{momentsPanel}</>}
         matchStats={teamRows.length ? <MatchStatsPanel rows={teamRows} events={hudlStatEvents(moments, club)} duration={match.duration_s ?? 0}
-          ours={ours} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl" /> : null}
+          ours={ours} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl"
+          territory={territory(moments, club)} /> : null}
         goals={<GoalsPanel match={match} club={club} onSeek={seekTo} />}
         record={h2h && <div className="panel p-5"><HeadToHeadRecord record={h2h.record} current={match.id} allLink={h2h.allLink} /></div>} />}
     </div>

@@ -355,6 +355,14 @@ U10 v Stoke City reads 12-9.
   so tests that look the chart up by name find one each.
 - Team stats left the tabs on 4 December 2026 (owner: Match stats already shows every one of
   its numbers); `TeamStatsTable` went with it. The Moments tab carries no count.
+- "Where the game was played" (owner request 8 December 2026, Hudl matches only): a card in
+  Match stats, after Key match stats, from `lib/territory.ts`. Hudl's third-entry tags name the
+  side with the ball and the third from that side's view, so OPPOSITION ATTACKING and <us>
+  DEFENSIVE both mean our third. Time runs from one entry to the next, capped at 30 s, and stops
+  at END HALF. Thirds only: the middle third straddles halfway, so it never claims halves. A lean
+  is called at 8 points or more between the two end thirds. Over 190 cached matches (8 Dec) the
+  average was 32 / 37 / 31; single matches run from about 20% to 50% at either end. Not checked
+  against the video. Bib/colour training codes are neutral, so those matches show no card.
 - `FM_API_PROXY=http://127.0.0.1:8765` (launch entry `frontend-live-api`) runs the dev
   server against the running app's API, to check a layout on real data. Opening a match
   page there starts that match's stream, as in the app.

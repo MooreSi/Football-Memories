@@ -70,3 +70,19 @@ it('shows a Match stats tab from the tags that name a side', async () => {
  expect(within(panel).getByLabelText('Corners: Riverside 2, Rovers 1')).toBeInTheDocument();
  expect(within(panel).getByRole('button',{name:'Rovers goal at 0:50'})).toBeInTheDocument();
 });
+
+// Owner request 2026-12-08: where the game was played, from the third-entry tags.
+it('shows where the game was played in Match stats', async () => {
+ const t=(id:string,category:string,time_s:number)=>({id,category,time_s,duration_s:1});
+ stubFetch({'http://127.0.0.1:8766/library':[{id:'synthetic-a',title:'261108 Riverside v Rovers',age_group:'U10',moments:[
+  t('m1','RIVERSIDE CORNER',5),t('m2','OPPOSITION CORNER',6),
+  t('m3','RIVERSIDE ATTACKING THIRD ENTRY',10),t('m4','OPPOSITION MIDFIELD THIRD ENTRY',40),
+  t('m5','OPPOSITION ATTACKING THIRD ENTRY',50),t('m6','RIVERSIDE MIDFIELD THIRD ENTRY',60)]}],
+  'http://127.0.0.1:8766/account':{configured:true,state:'idle',busy:false},'http://127.0.0.1:8766/account/action':{accepted:true},
+  '/api/settings/home-teams':{hudl:'Riverside',veo:null},'/api/notes':[]});
+ renderWithProviders(<App/>,'/hudl/synthetic-a');
+ await userEvent.setup().click(await screen.findByRole('tab',{name:'Match stats'}));
+ const card=screen.getByRole('group',{name:'Where the game was played'});
+ expect(within(card).getByText('Mostly in the Rovers third')).toBeInTheDocument();
+ expect(within(card).getByText('60%')).toBeInTheDocument();
+});

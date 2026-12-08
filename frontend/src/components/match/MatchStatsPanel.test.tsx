@@ -47,3 +47,26 @@ it("shows nothing when the match has no sided numbers", () => {
   const { container } = render(<MatchStatsPanel {...base} rows={[]} events={[]} previous={[]} onSeek={vi.fn()} />);
   expect(container).toBeEmptyDOMElement();
 });
+
+// Owner request 2026-12-08: where the game was played, from Hudl's third-entry tags.
+it("shows the share of time in each third and says which end the game leaned to", () => {
+  render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()}
+    territory={{ ours: 100, middle: 120, theirs: 230, oursPct: 22, middlePct: 27, theirsPct: 51 }} />);
+  const card = screen.getByRole("group", { name: "Where the game was played" });
+  expect(within(card).getByText("Racing third")).toBeInTheDocument();
+  expect(within(card).getByText("22%")).toBeInTheDocument();
+  expect(within(card).getByText("Middle third")).toBeInTheDocument();
+  expect(within(card).getByText("27%")).toBeInTheDocument();
+  expect(within(card).getByText("Opponent third")).toBeInTheDocument();
+  expect(within(card).getByText("51%")).toBeInTheDocument();
+  expect(within(card).getByText("Mostly in the Opponent third")).toBeInTheDocument();
+});
+
+it("calls an even game even, and draws no territory card without the figures", () => {
+  const { unmount } = render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()}
+    territory={{ ours: 100, middle: 120, theirs: 110, oursPct: 30, middlePct: 36, theirsPct: 34 }} />);
+  expect(screen.getByText("Played evenly between both ends")).toBeInTheDocument();
+  unmount();
+  render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()} />);
+  expect(screen.queryByRole("group", { name: "Where the game was played" })).not.toBeInTheDocument();
+});
