@@ -28,6 +28,7 @@ import { useVeoLibrary, veoExpired } from "../api/veo";
 import { connectionShown } from "../lib/connections";
 import { veoAsHudl } from "../lib/veoAsHudl";
 import { hudlRadar, radarKinds, veoRadar } from "../lib/radarAxes";
+import { territory } from "../lib/territory";
 import { teamSplit } from "../lib/veoTeamSplit";
 import { useVeoCardClubOf } from "../lib/useVeoClub";
 
@@ -147,7 +148,7 @@ function LibraryContent() {
   // Spec 1160: each source's radar shows its telling situations in a fixed order (radarAxes.ts).
   const veoAxes = veoRadar(teamSplit(veoShown?.team_data));
   const hudlTeams = !veoAxes.length && shown ? withPossessionTime(teamProfile(shown.moments ?? [], club), possession(shown.moments ?? [], club)) : null;
-  const profileTeams = veoAxes.length ? { axes: veoAxes, neutral: [] } : hudlTeams && { ...hudlTeams, axes: hudlRadar(hudlTeams.axes) };
+  const profileTeams = veoAxes.length ? { axes: veoAxes, neutral: [] } : hudlTeams && { ...hudlTeams, axes: hudlRadar(hudlTeams.axes, territory(shown?.moments ?? [], club)) };
   const opponent = shown ? fixtureParts(shown.title, club)?.opponent ?? "Opposition" : "Opposition";
 
   const tournamentScores=[

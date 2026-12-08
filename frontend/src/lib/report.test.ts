@@ -154,6 +154,8 @@ it("puts where the game was played on a Hudl match report, and nowhere without t
     t("e1", "ASTON VILLA ATTACKING THIRD ENTRY", 100), t("e2", "OPPOSITION MIDFIELD THIRD ENTRY", 130),
     t("e3", "OPPOSITION ATTACKING THIRD ENTRY", 140), t("e4", "ASTON VILLA MIDFIELD THIRD ENTRY", 150)] };
   expect(matchReport(played, "Aston Villa", {}).territory).toMatchObject({ oursPct: 20, middlePct: 20, theirsPct: 60 });
+  // Owner request 2026-12-08: and on the radar, where Corner was.
+  expect(matchReport(played, "Aston Villa", {}).radar?.find((x) => x.name === "Territory")).toEqual({ name: "Territory", ours: 60, theirs: 20, unit: "%" });
   expect(matchReport(a, "Aston Villa", {}).territory).toBeNull();
   expect(seasonReport([played], "U11", "Aston Villa", {}, null).territory).toBeUndefined();
 });

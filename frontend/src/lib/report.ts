@@ -81,7 +81,7 @@ export function matchReport(match: HudlMatch, club: string | null, corrections: 
   const poss = possession(moments, club);
   const veo = Boolean(veoRows?.length);
   const radar = veo ? veoRadar(veoRows!).map((x) => ({ ...x, name: veoLabel(x.name) }))
-    : hudlRadar(withPossessionTime(teamProfile(moments, club), poss).axes);
+    : hudlRadar(withPossessionTime(teamProfile(moments, club), poss).axes, territory(moments, club));
   return {
     record: null, results: null,
     kind: "match", eyebrow: `MATCH REPORT · ${match.age_group}`, title: `${club || "Us"} v ${opponent}`, subtitle: date ? ukDate(date) : match.title,

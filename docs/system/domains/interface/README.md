@@ -369,6 +369,10 @@ U10 v Stoke City reads 12-9.
   Measured 8 Dec over 197 matches with goals or chances (Spearman against goal difference):
   chances 0.68, on target 0.69, attacking third entries 0.52, territory 0.51, box entries 0.49,
   corners 0.34, possession 0.26. Territory and attacking third entries rank alike (0.85).
+  Owner decision 8 Dec: Territory replaced Corner as Hudl radar point 6 (`lib/radarAxes.ts`,
+  Library and match report): ours = % of time in their third, theirs = % in ours. No third
+  entries: Goal fills the slot. Corner can still appear through the top-up for clubs that code
+  differently.
 - `FM_API_PROXY=http://127.0.0.1:8765` (launch entry `frontend-live-api`) runs the dev
   server against the running app's API, to check a layout on real data. Opening a match
   page there starts that match's stream, as in the app.

@@ -12,7 +12,8 @@ Released 8 December: 8765 rebuilt from a clean worktree at 15b6191 (bundle check
 take it on their own.
 Same day, owner: the shareable match report now draws the same section under Key match stats.
 Owner also asked whether territory should replace Corner on the Match Profile radar: advised
-with the measurements (interface README); radar unchanged until the owner picks.
+with the measurements (interface README). Owner: "replace Corner". Done: radar point 6 is
+Territory on the Library and the match report; seen on the Lincoln City U12 hero (46% v 23%).
 
 ## Hudl pitch placed automatically from the painted lines (spec 1150 stages 1 to 3, 8 December 2026)
 
