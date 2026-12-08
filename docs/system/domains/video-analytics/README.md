@@ -1316,3 +1316,27 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - Stage 4 closeness scorer (`Closeness`, `fill_bridges(closeness=)`) exists but is off: it raised
   accuracy on RCW and Wolves and lowered ring coverage and within-3 m share on Stoke 3 s. Trained on
   two matches only; retry with more training matches before switching it on.
+
+## A few broken poses refused the whole atlas; Hudl half-pitch games (spec 1150, 8 December 2026)
+
+- 261206 U11 v Manchester City (Hudl, 94865476) had a panorama but no atlas: "Camera orientation is
+  ambiguous". 11 of 789 refined views came out turned on their side (each picture wrapping about 350
+  degrees of the cylinder), and the span test read the clip as a full spin. Without an atlas the Lab
+  has no level ground: no line editor, no proposal (no 2D pitch, no bird's-eye), no pitch analytics.
+  Worker 17ce65f drops a view wider than a half turn (`plausible_view`, `registration.dropped_views`).
+  Rebuild d312f4d0: atlas, editor, 16 tags. The page now says when a run has no atlas and which tools
+  that turns off (`PanoramaPanel` `atlasUnavailable`). Rule: `rules/80-veo-hudl-parity.md`.
+- Gotcha: with no pitch model the only line on the video is the per-second turf-colour proposal
+  (`camera_motion.json` `pitch_boundaries`, spec 650). It jumps every second even with the camera
+  still. It is not the homography; seeing it on a run means the run has no atlas or outline.
+- Gotcha (worker main checkout): `~/Football Video Analytics` was on a stale branch from 26 November.
+  Debug and build worker changes in a worktree of origin/main with its own `uv sync --frozen` venv.
+- U11 games are often 9v9 across half a full pitch (owner). On Man City the camera stands high near
+  one 11v11 goal line; the 9v9 runs from that goal line to the halfway line, goals on the 11v11
+  touchlines, so all four 9v9 sides are painted 11v11 lines. The worker's painted-line fit (built for a
+  camera by the halfway line) picked a strip along the far fence.
+- Gotcha: on Hudl the atlas level ground stretches the far field so much that player feet in plan
+  view do not outline any rectangle (the far-touchline crowd becomes a streak longer than the pitch).
+  Do not fit Hudl pitches through `levelGround`; map picture to pitch through painted lines
+  (`planMap`), carried by the measured motion. The automatic route is spec 1150 stages 1 to 3 and
+  owner decision 031.

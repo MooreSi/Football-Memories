@@ -1,3 +1,20 @@
+## Hudl runs get their pitch tools back; half-pitch calibration specced (spec 1150, 8 December 2026)
+
+Owner, on 261206 U11 v Manchester City (Hudl, run 94865476): no pitch editor, bird's-eye, 2D pitch or
+app analytics (Veo runs have them), the boundary moving with the camera still, and the U11 play 9v9
+across half an 11v11 pitch. Veo/Hudl parity is now a rule (`docs/system/rules/80-veo-hudl-parity.md`).
+- Cause: the worker refused the pitch atlas ("Camera orientation is ambiguous") over 11 broken poses
+  of 789; with no atlas every pitch tool is off. The moving line was the per-second turf-colour guess.
+  Worker 17ce65f (both Macs, digest 1951b87c...; MacBook backup `src.c747381`) drops those poses.
+- Man City rebuilt as run d312f4d0 (queued as the "Rebuild stitched pitch" button does). The Lab's
+  code over its files: editor, proposal, 2D pitch, 16 analytics tags. Registration unsteady, so the
+  pitch is carried by measured motion. The automatic outline is still WRONG (a strip along the far
+  fence): set the pitch with "Edit pitch on video" until spec 1150 stage 2 exists.
+- App: a run with no atlas says so and names the tools that are off (`atlasUnavailable`).
+- Not built: automatic half-pitch calibration. Spec 1150 has the findings and stages; owner decision
+  031 (download a pitch keypoint model, or our own fit; half-pitch size).
+- Not checked in the browser (covered by a page test and the Lab's code run over the real files).
+
 ## Ball gap fill: age group passed through, stage 4 scorer off (spec 1140, 8 December 2026)
 
 Owner: "pass the age group through the gateway and keep going". Done and live end to end: app

@@ -20,6 +20,7 @@ below. Current state: [../../HANDOFF.md](../../HANDOFF.md).
 | 5 | [50-workflow.md](50-workflow.md) | how a change gets made, end to end |
 | 6 | [60-handoff.md](60-handoff.md) | **every session**: how to leave the work for the next agent |
 | 7 | [70-file-organisation.md](70-file-organisation.md) | when a file is too big |
+| 8 | [80-veo-hudl-parity.md](80-veo-hudl-parity.md) | before any Video Lab change: Veo and Hudl runs get the same tools |
 
 ## The thirty-second version
 

@@ -9,11 +9,11 @@ import {BASE,csrfToken} from "./useLabData";
 import type {Corners} from "./pitch";
 import type {Panorama,PanoramaReview} from "./panorama";
 
-type Props={jobId:string;sourceHash:string;data?:Panorama;review?:PanoramaReview|null;onAccept:(r:PanoramaReview|null)=>void;onQueued:(id:string)=>void;/** The worker's reason when this run's last build made no panorama. */unavailable?:string;/** Spec 1060: the outline from four goal contacts (decisions.labGoalOutline). */fromGoals?:(posts:Corners)=>{points:Corners;halfway:Corners}|null};
+type Props={jobId:string;sourceHash:string;data?:Panorama;review?:PanoramaReview|null;onAccept:(r:PanoramaReview|null)=>void;onQueued:(id:string)=>void;/** The worker's reason when this run's last build made no panorama. */unavailable?:string;/** The worker's reason when it made a panorama but no pitch atlas: every pitch tool needs the atlas. */atlasUnavailable?:string;/** Spec 1060: the outline from four goal contacts (decisions.labGoalOutline). */fromGoals?:(posts:Corners)=>{points:Corners;halfway:Corners}|null};
 const inside=(p:Corners)=>validBoundary(p)&&p.every(v=>v.every(n=>n>=0&&n<=1));
 
 /** One explicit human review of the observed pitch, reused by registered camera views. */
-export function PanoramaPanel({jobId,sourceHash,data,review,onAccept,onQueued,unavailable,fromGoals}:Props) {
+export function PanoramaPanel({jobId,sourceHash,data,review,onAccept,onQueued,unavailable,atlasUnavailable,fromGoals}:Props) {
  const usable=data?.source_sha256===sourceHash?data:undefined;
  const accepted=usable&&review?.panorama_id===usable.panorama_id&&review.accepted?review:null;
  const [draft,setDraft]=useState<Corners|null>(null),[selected,setSelected]=useState(0);
@@ -54,6 +54,7 @@ export function PanoramaPanel({jobId,sourceHash,data,review,onAccept,onQueued,un
    <p className="text-sm text-fg-muted">Build this once from overlapping views in the saved video. If the camera never pans or views cannot be aligned, preparation reports that a stitched pitch is unavailable.</p>
    {unavailable&&<p role="status" className="text-sm text-warn">The last build made no stitched pitch: {unavailable.replace(/\.$/,"")}.</p>}
   </>}
+  {atlasUnavailable&&<p role="status" className="text-sm text-warn">This run has no pitch atlas ({atlasUnavailable.replace(/\.$/,"")}), so the pitch line editor, bird’s-eye view, live 2D pitch and pitch analytics are off. Rebuild the stitched pitch to get them back.</p>}
   {error&&<p role="alert" className="text-sm text-warn">{error}</p>}
   <Button disabled={busy} onClick={()=>void prepare()}>{busy?"Starting…":usable?"Rebuild stitched pitch":"Build stitched pitch"}</Button>
  </section>;

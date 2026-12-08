@@ -1,3 +1,15 @@
+## Spec 1150: Hudl pitch tools back, half-pitch calibration (8 December 2026)
+
+| Task | Status |
+|---|---|
+| Worker: drop broken poses instead of refusing the atlas (17ce65f, both Macs) | Done |
+| Rebuild 261206 U11 v Manchester City pitch (run d312f4d0) | Done: editor, 2D pitch, 16 tags |
+| App: say when a run has no atlas, which tools are off | Done |
+| Rule: Veo/Hudl parity (rules/80) | Done |
+| Stage 1: format decides the pitch (half pitch across) | Not started |
+| Stage 2: find painted 11v11 lines in the picture | Waiting: owner decision 031 |
+| Stage 3: one checked pitch per clip | Not started |
+
 ## Spec 1140 follow-up: age group through the gateway, stage 4 scorer (8 December 2026)
 
 | Task | Status |
