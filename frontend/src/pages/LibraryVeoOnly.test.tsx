@@ -59,7 +59,8 @@ it("profiles the Veo match from its team events and offers the season report", a
   render([withData, veo[1]]);
   const profile = await screen.findByRole("region", { name: "Match profile" });
   expect(await within(profile).findByRole("img", { name: /Corners 3 v 2/ })).toBeInTheDocument();
-  expect(within(profile).getByRole("img", { name: /Fouls 2 v 8/ })).toBeInTheDocument();
+  // Spec 1160: fouls mirror the other side's free kicks, so the radar leaves them out.
+  expect(within(profile).getByRole("img", { name: /: Goals 4 v 2, Attempts 12 v 10, Corners 3 v 2$/ })).toBeInTheDocument();
   expect(within(profile).getByRole("link", { name: "Share season report" })).toHaveAttribute("href", "/report/season");
 });
 

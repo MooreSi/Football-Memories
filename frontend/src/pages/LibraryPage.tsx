@@ -27,6 +27,7 @@ import { ContinueWatching } from "../components/library/ContinueWatching";
 import { useVeoLibrary, veoExpired } from "../api/veo";
 import { connectionShown } from "../lib/connections";
 import { veoAsHudl } from "../lib/veoAsHudl";
+import { hudlRadar, radarKinds, veoRadar } from "../lib/radarAxes";
 import { teamSplit } from "../lib/veoTeamSplit";
 import { useVeoCardClubOf } from "../lib/useVeoClub";
 
@@ -139,13 +140,14 @@ function LibraryContent() {
   const shown = heroMatches[Math.min(heroIndex, heroMatches.length - 1)];
   // Owner request 2026-11-15: the Veo account films more than one club; name the shown match's.
   const club = shown?.source === "veo" ? veoClubOf(veoLibrary.data?.find(m => m.id === shown.id)) || hudlClub : hudlClub;
-  const profileKinds = shown ? matchProfile(shown.moments ?? []) : s?.top_tags ?? [];
+  const profileKinds = radarKinds(shown ? matchProfile(shown.moments ?? []) : s?.top_tags ?? []);
   // Owner request 2026-11-15: a Veo match's profile is Veo's team events, us v them
   // (its highlights carry no side).
   const veoShown = shown?.source === "veo" ? veoLibrary.data?.find(m => m.id === shown.id) : undefined;
-  const veoAxes = teamSplit(veoShown?.team_data).map(r => ({ name: r.label, ours: r.own, theirs: r.opponent }));
-  const profileTeams = veoAxes.length ? { axes: veoAxes, neutral: [] }
-    : shown ? withPossessionTime(teamProfile(shown.moments ?? [], club), possession(shown.moments ?? [], club)) : null;
+  // Spec 1160: each source's radar shows its telling situations in a fixed order (radarAxes.ts).
+  const veoAxes = veoRadar(teamSplit(veoShown?.team_data));
+  const hudlTeams = !veoAxes.length && shown ? withPossessionTime(teamProfile(shown.moments ?? [], club), possession(shown.moments ?? [], club)) : null;
+  const profileTeams = veoAxes.length ? { axes: veoAxes, neutral: [] } : hudlTeams && { ...hudlTeams, axes: hudlRadar(hudlTeams.axes) };
   const opponent = shown ? fixtureParts(shown.title, club)?.opponent ?? "Opposition" : "Opposition";
 
   const tournamentScores=[

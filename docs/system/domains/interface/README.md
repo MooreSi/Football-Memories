@@ -788,3 +788,12 @@ rendering ran about 14x real time on the M4 (1080p25 test pattern). The proxies 
 uploads at 40 MB (`client_max_body_size` in both nginx configs); the page refuses above 38 MB.
 Score bug names: `fixtureHome` uses the title's first side when no club is set (or the setting
 is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
+
+### Match Profile radar points (spec 1160, 2026-12-08)
+
+- The radar does not take the busiest codes: throw-ins (~38 tags a Hudl match) and the midfield
+  and defensive third entries out-count everything telling. `lib/radarAxes.ts` holds the order
+  per source; a point a match has none of is left off, and fewer than three points falls back to bars.
+- Veo `fouls` and `free_kicks` mirror each other across sides, and `missed_shots` is attempts
+  minus goals, so only one of each pair goes on the radar.
+- Hudl codes "ASTON VILLA FREE KICK" and "OPPOSITION SET PIECE" never pair (different stems).

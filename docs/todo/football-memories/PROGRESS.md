@@ -1,3 +1,11 @@
+## Spec 1160: Match Profile radar points (8 December 2026)
+
+| Task | Status |
+|---|---|
+| Measure radar points on the real tag cache (247 Hudl, 13 Veo) | Done |
+| `lib/radarAxes.ts`: Hudl and Veo fixed orders, low-signal codes out | Done; new tests seen red (module missing, then page showed Throw) |
+| Library page uses it | Done; full frontend suite 1870 passed, typecheck 0, build ok on a clean worktree |
+
 ## Spec 1150: Hudl pitch tools back, half-pitch calibration (8 December 2026)
 
 | Task | Status |

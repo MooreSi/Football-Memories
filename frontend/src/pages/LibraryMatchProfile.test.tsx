@@ -16,6 +16,11 @@ const remote = [
     tag("a", "ROVERS POSSESSION"), tag("b", "ROVERS POSSESSION"), tag("c", "OPPOSITION POSSESSION"),
     tag("d", "ROVERS CHANCE"), tag("e", "OPPOSITION CHANCE"), tag("f", "OPPOSITION CHANCE"),
     tag("g", "ROVERS CORNER"), tag("h", "CONTESTED POSSESSION")] },
+  { id: "forest", title: "261018 U11 v Forest (H)", age_group: "U11", age_groups: ["U11"], season_label: "2026/27", duration_s: 5400, moments: [
+    ...["1", "2", "3", "4"].flatMap((n) => [tag(`ft${n}`, "ROVERS THROW"), tag(`ot${n}`, "OPPOSITION THROW")]),
+    ...["1", "2", "3"].flatMap((n) => [tag(`fm${n}`, "ROVERS MIDFIELD THIRD ENTRY"), tag(`om${n}`, "OPPOSITION MIDFIELD THIRD ENTRY")]),
+    tag("fc", "ROVERS CHANCE"), tag("oc", "OPPOSITION CHANCE"), tag("fp", "ROVERS PENALTY AREA ENTRY"),
+    tag("op", "OPPOSITION PENALTY AREA ENTRY"), tag("fg", "ROVERS GOAL")] },
 ];
 
 function render() {
@@ -56,4 +61,14 @@ it("draws one shape for our team and one for the opposition when the codes say w
   expect(profile.querySelector("[data-side=theirs]")).not.toBeNull();
   expect(within(profile).getByText("Derby County")).toBeInTheDocument();
   expect(within(profile).getByText(/CONTESTED POSSESSION 1/)).toBeInTheDocument();
+});
+
+// Spec 1160: the radar shows the situations that say how the match went, not the busiest codes.
+it("leaves throws and build-up thirds off the radar even when they were tagged most", async () => {
+  render();
+  const hero = await screen.findByRole("region", { name: "Featured match" });
+  await within(hero).findByRole("heading", { name: /Stoke City/ });
+  for (let i = 0; i < 3; i++) await userEvent.click(within(hero).getByRole("button", { name: "Next match" }));
+  expect(within(screen.getByRole("region", { name: "Match profile" })).getByRole("img")).toHaveAccessibleName(
+    "Match profile, Home v Nottingham Forest: Penalty area entry 1 v 1, Chance 1 v 1, Goal 1 v 0");
 });

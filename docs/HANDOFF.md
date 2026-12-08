@@ -1,3 +1,19 @@
+## Match Profile radar: telling points per source (spec 1160, 8 December 2026)
+
+Owner asked what belongs on the Library's Match Profile radar ("not sure Throw is appropriate").
+Measured with the app's own `teamProfile` over 247 Hudl matches and 13 Veo matches: picking the
+six busiest codes put Throw on 195/243 Hudl radars and the midfield and defensive third entries
+on ~192, pushing off goals, corners, on target and box entries. `lib/radarAxes.ts` now picks a
+fixed order per source, keeping the points the match has: Hudl Possession %, Attacking third
+entry, Penalty area entry, Chance, On target, Corner, then Goal (fills in when On target is not
+tagged); Veo Goals, Attempts, Corners, Free kicks, Penalties (fouls mirror free kicks, missed
+shots are attempts minus goals). Clubs with other codings top up with their busiest codes,
+still without throws, kick offs, goal kicks or build-up thirds; the side-less radar drops those
+too. `teamSplit` and `teamProfile` are unchanged (other pages list every row). The Veo page test
+that pinned Fouls on the radar was changed with the owner's go-ahead ("just deploy it").
+Open, not decided: Hudl "ASTON VILLA FREE KICK" never pairs with "OPPOSITION SET PIECE" (~190
+matches); it is unclear whether set piece also covers corners, so they stay apart.
+
 ## Library page: Overview tiles removed (8 December 2026)
 
 Owner request: the Overview block (Matches, Moments, Footage, Players tiles with the age/season
