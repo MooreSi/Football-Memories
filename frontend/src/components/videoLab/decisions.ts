@@ -36,22 +36,43 @@ export function labCamera(motion: CameraMotion | undefined, panorama: Panorama |
   // The pitch line editor works in poses carried by the frame-to-frame camera motion (motionPoses),
   // and once a line mark is saved every pitch mark of the run follows them. Corner marks on a run
   // with no line mark keep the registered poses they were placed and accepted through.
-  const carried = (atlas && panorama && motionPoses(panorama, base)) || undefined, marks = review?.pitch_keyframes ?? [];
+  const carried = (atlas && panorama && motionPoses(panorama, base)) || undefined;
+  // Spec 1150: until you place the pitch, the worker's fit to the painted lines (Hudl) does. Its marks
+  // were fitted in each frame's picture, so like line marks they follow the measured motion.
+  const automatic = automaticMarks(motion, review, sourceSha), marks = automatic ?? review?.pitch_keyframes ?? [];
   // Spec 1020: line marks place each line where it was seen in the picture (lineMarkModel.ts).
-  const markers = atlas ? lineMarkers(carried ?? poses, marks) ?? buildMarkers(carried && marks.some(isLineMark) ? carried : poses, marks) : null;
+  const markers = atlas ? lineMarkers(carried ?? poses, marks) ?? buildMarkers(carried && (automatic || marks.some(isLineMark)) ? carried : poses, marks) : null;
   // Where the registered poses rock against the measured motion (some Hudl footage), the outline set on
   // the atlas, its halfway line and the automatic proposal are carried by the motion too: drawn through
   // the registered poses they jump as the camera moves (261108 U11 v Stoke: up to 364 px between samples
   // 0.2 s apart). They are then as right as the shot's anchor pose; a pitch set on the video corrects them.
   const unsteady = !!(carried && poses && !registrationSteady(panorama!, base)), drawn = unsteady ? carried : poses;
-  return { ...base, panorama: bindPanorama(drawn, review?.pitch_panorama, sourceSha), proposal: pitchProposal(drawn, sourceSha), ...(atlas ? { atlas, poses: carried ?? poses } : {}), ...(markers ? { markers } : {}), ...(unsteady ? { unsteady } : {}) };
+  return { ...base, panorama: bindPanorama(drawn, review?.pitch_panorama, sourceSha), proposal: pitchProposal(drawn, sourceSha), ...(atlas ? { atlas, poses: carried ?? poses } : {}), ...(markers ? { markers } : {}), ...(unsteady ? { unsteady } : {}), ...(automatic ? { automatic: true, automaticMarks: automatic } : {}) };
+}
+
+/** The game's size when the painted lines place it (spec 1150): measured on the full pitch it sits on
+ * (U11 9v9 across half of 105 x 68 is 68 x 52.5 m, not the FA's 73 x 46). */
+export function automaticPitchSize(motion: CameraMotion | undefined, camera: Camera | undefined): PitchSize | undefined {
+  const rect = camera?.automatic ? motion?.pitch_calibration?.game?.rect_m : undefined;
+  if (rect?.length !== 4 || !rect.every(Number.isFinite)) return undefined;
+  const a = Math.abs(rect[2] - rect[0]), b = Math.abs(rect[3] - rect[1]);
+  return a > 0 && b > 0 ? { length_m: Math.max(a, b), width_m: Math.min(a, b) } : undefined;
+}
+
+/** The worker's pitch marks from the painted lines (spec 1150), only for this source and only while
+ * nothing of yours places the pitch: no pitch marks and no outline accepted on the whole-pitch picture. */
+export function automaticMarks(motion: CameraMotion | undefined, review: Review | null | undefined, sourceSha: string | undefined): PitchKeyframe[] | undefined {
+  const keys = motion?.pitch_calibration?.keyframes;
+  if (!keys?.length || !sourceSha || motion?.source_sha256 !== sourceSha) return undefined;
+  if (review?.pitch_keyframes?.length || review?.pitch_panorama?.accepted) return undefined;
+  return keys;
 }
 
 /** The marks that place the pitch. On an atlas run they act only through the atlas; when it can use
  * none of them (a mark whose points cannot fix the pitch), they place nothing, rather than falling
  * back to being carried by camera_motion.json. The marks panel still lists every saved mark. */
 export function usableMarks(camera: Camera | undefined, review: Review | null | undefined): PitchKeyframe[] {
-  const marks = review?.pitch_keyframes ?? [];
+  const marks = camera?.automaticMarks ?? review?.pitch_keyframes ?? [];
   return camera?.atlas && !camera.markers ? [] : marks;
 }
 

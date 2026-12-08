@@ -6,7 +6,9 @@ export { fitLandmarks } from "./landmarks";
 
 /** Worker `camera_motion.json` (spec 600): step i maps normalised points at times[i] to times[i+1].
  * `locked_steps` (app spec 1010): the same motion kept on the painted pitch lines, one per step. */
-export type CameraMotion = { times: number[]; steps: number[][]; cuts: boolean[]; locked_steps?: number[][]; source_sha256?:string; pitch_boundaries?: {time_s:number;points:Corners}[] };
+export type CameraMotion = { times: number[]; steps: number[][]; cuts: boolean[]; locked_steps?: number[][]; source_sha256?:string; pitch_boundaries?: {time_s:number;points:Corners}[]; pitch_calibration?: PitchCalibration };
+/** Spec 1150 (Hudl footage): the worker's pitch fitted to the painted 11v11 lines, as pitch marks of the game area. */
+export type PitchCalibration = { method: string; requires_review?: boolean; keyframes: PitchKeyframe[]; game?: { name: string; rect_m: number[]; play?: number | null }; trusted?: number; frames?: number };
 export type Corners = [number, number][];
 export type PitchKeyframe = { time_s: number; corners: Corners; landmarks?: Landmark[]; fit_corner_indices?: number[] };
 type Matrix = number[];
@@ -37,7 +39,9 @@ function apply(m: Matrix, [x, y]: [number, number]): [number, number] {
  * `unsteady`: the registered poses rock against the camera's measured motion (registrationSteady), so the
  * outline set on the atlas and the proposal are carried by the motion instead, and only a pitch set on
  * the video can put them on the painted lines. */
-export type Camera = { panorama?:BoundPanorama; proposal?:BoundPanorama; markers?:MarkerModel; atlas?:boolean; poses?:Panorama; plan?:Matrix; unsteady?:boolean; times: number[]; segment: number[]; total: Matrix[]; inverse: Matrix[] };
+/** `automatic` (spec 1150): the worker's pitch from the painted lines places it (`automaticMarks`), as
+ * nothing of yours does yet. */
+export type Camera = { panorama?:BoundPanorama; proposal?:BoundPanorama; markers?:MarkerModel; atlas?:boolean; poses?:Panorama; plan?:Matrix; unsteady?:boolean; automatic?:boolean; automaticMarks?:PitchKeyframe[]; times: number[]; segment: number[]; total: Matrix[]; inverse: Matrix[] };
 
 /** The steps the camera follows: the locked ones when the run has a full set (app spec 1010), else
  * the measured motion, as every run analysed before it. */

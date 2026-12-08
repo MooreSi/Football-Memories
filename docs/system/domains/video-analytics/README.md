@@ -1340,3 +1340,23 @@ Offline only; nothing live changed. On the 130 held-out frames:
   Do not fit Hudl pitches through `levelGround`; map picture to pitch through painted lines
   (`planMap`), carried by the measured motion. The automatic route is spec 1150 stages 1 to 3 and
   owner decision 031.
+
+## The pitch from the painted lines on Hudl (spec 1150 stages 1 to 3, 8 December 2026)
+
+- Worker `line_calibration.calibrate` runs on every `hudl-` camera-tracking job and writes
+  `pitch_calibration` into `camera_motion.json` (keyframes in the line mark shape, game area,
+  camera position). The app uses its keyframes as marks only when the review has no
+  `pitch_keyframes` and no accepted panorama pitch, and only for the matching source sha.
+- Hudl's camera stands still and only turns: fit one camera position per clip, then each frame with
+  the position fixed. Free per-frame fits wander (a wrong position fits the near box as well).
+- Hudl pictures are crops of a wider sensor: the picture centre is not the lens centre. A free
+  8-parameter homography polish (four anchors within 25 px) after the camera fit fixes it; keep the
+  homography's sign so ground in view has w > 0, or the score reads 0.
+- Score paint only on the grass (largest green region, holes filled) and multiply by the share of
+  grass the pitch covers: otherwise a pitch shrunk onto the near box scores best.
+- Spectators and substitutes stand a few metres off the lines; the game-area choice counts only feet
+  within 1 m of the pitch.
+- PnLCalib (benchmark only, D-700) finds 2 to 4 keypoints a frame from a mast near the goal line, and
+  its `pnl_inference` can crash on a NaN (`json.dump(allow_nan=False)`); unfixed in the worker.
+- Lens distortion and pitch size were tried and do not matter for these fits (best k1 0, scores flat
+  across sizes).

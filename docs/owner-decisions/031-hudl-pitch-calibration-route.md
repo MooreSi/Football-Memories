@@ -1,6 +1,6 @@
 # 031: How should the lab find the pitch on Hudl footage: a downloaded pitch model, or our own fit?
 
-**Status:** open
+**Status:** answered 2026-12-08
 **Raised by:** spec 1150, 2026-12-08
 
 ## The question
@@ -31,4 +31,8 @@ Neither is built. The editor and the snap are the route; the size is the one you
 - Fixed size: the format table gets a "9v9 across half a pitch" size; measured: taken from the
   markings once stage 2 finds them.
 
-ANSWER:
+ANSWER: "try both" (owner, 2026-12-08). Both were tried on three U11 Hudl clips (spec 1150, "Both
+routes tried"). The keypoint model already on the mini (PnLCalib) fails from a camera near the goal
+line; our own fit from the painted lines was right on most frames of all three, so it is built in.
+Nothing was downloaded; PnLCalib stays benchmark only (D-700). Size: provisionally the game area of a
+105 x 68 pitch; the size picked in the 2D pitch overrides it.

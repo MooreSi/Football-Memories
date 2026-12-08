@@ -32,9 +32,11 @@
 | Rebuild 261206 U11 v Manchester City pitch (run d312f4d0) | Done: editor, 2D pitch, 16 tags |
 | App: say when a run has no atlas, which tools are off | Done |
 | Rule: Veo/Hudl parity (rules/80) | Done |
-| Stage 1: format decides the pitch (half pitch across) | Not started |
-| Stage 2: find painted 11v11 lines in the picture | Waiting: owner decision 031 |
-| Stage 3: one checked pitch per clip | Not started |
+| Decision 031: owner chose "try both"; PnLCalib vs our own fit on 3 clips | Done: own fit wins |
+| Stage 1: game area from where the play is (near/far half, between boxes, full) | Done (worker); tests seen red first |
+| Stage 2: painted 11v11 lines in the picture (`line_calibration.py`) | Done (worker); tests seen red first |
+| Stage 3: keyframes in camera_motion.json, the Lab uses them as automatic marks | Done (worker + app); tests seen red first |
+| Deploy worker, release app, rebuild Man City | See HANDOFF |
 
 ## Spec 1140 follow-up: age group through the gateway, stage 4 scorer (8 December 2026)
 

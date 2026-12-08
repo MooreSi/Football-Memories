@@ -14,7 +14,9 @@ round:
 
 Where the two sources differ underneath (Veo has a whole-pitch view and its own calibration; Hudl
 has a panned stitched picture and its own tags), the difference is in how a tool gets its
-geometry, not in whether the owner gets the tool.
+geometry, not in whether the owner gets the tool. Example: a Hudl run's automatic pitch comes from
+its painted lines (`pitch_calibration` in camera_motion.json, spec 1150); a Veo run's from its own
+whole-pitch calibration. Both end as the same pitch marks in the Lab.
 
 ## What this means for a change
 

@@ -41,7 +41,7 @@ import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNum
 import { mergeDense } from "../components/videoLab/playArea";
 import { buildMoments, filterMoments, type Filter } from "../components/videoLab/moments";
 import { rememberKits } from "../components/videoLab/kits";
-import { labPeople, ASSUMED_PITCH, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
+import { labPeople, ASSUMED_PITCH, automaticPitchSize, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isBallFill } from "../components/videoLab/ballFill";
 import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
@@ -150,7 +150,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const savedMarks = useMemo(() => review?.pitch_keyframes ?? [], [review?.pitch_keyframes]);
   const marks = useMemo(() => usableMarks(camera, review), [camera, review?.pitch_keyframes]);
   // The pitch size in use (the live map's assumption until you set one): it sizes the penalty boxes.
-  const pitchSize = review?.pitch_size ?? ASSUMED_PITCH;
+  const pitchSize = review?.pitch_size ?? automaticPitchSize(motion.data, camera) ?? ASSUMED_PITCH;
   // Shirt numbers: your corrections, else the worker's reading of each tracked stretch.
   const numbers = useMemo(() => shirtNumbers(shirtReads.data, review?.shirt_numbers), [shirtReads.data, review?.shirt_numbers]);
   const boundaries=useMemo(()=>review?.pitch_boundaries ?? [],[review?.pitch_boundaries]);
@@ -313,7 +313,11 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
         <PitchLinesPanel lines={lines} />
         {/* A run whose registered camera poses rock against its measured motion (registrationSteady): an
             outline set on the whole-pitch picture cannot sit on the paint, so say where to set the pitch. */}
-        {camera?.unsteady && canEditLines && !(review?.pitch_keyframes ?? []).some(isLineMark) && <p role="status" className="panel flex flex-wrap items-center gap-2 p-3 text-sm">
+        {/* Spec 1150: a Hudl run's pitch fitted to the painted 11v11 lines, until you place it yourself. */}
+        {camera?.automatic && <p role="status" className="panel flex flex-wrap items-center gap-2 p-3 text-sm">
+          <span>The pitch is placed automatically from the painted lines{automaticGame(motion.data?.pitch_calibration?.game?.name)} ({motion.data?.pitch_calibration?.trusted ?? camera.automaticMarks?.length ?? 0} of {motion.data?.pitch_calibration?.frames ?? "?"} moments fitted; the camera's motion carries it between them). Check it on the video. If it is off, {canEditLines ? "drag the lines onto the paint with Edit pitch on video and save" : "use Mark pitch here below"}: your pitch then replaces it.</span>
+          {canEditLines && <Button onClick={lines.start}>Edit pitch on video</Button>}</p>}
+        {camera?.unsteady && !camera.automatic && canEditLines && !(review?.pitch_keyframes ?? []).some(isLineMark) && <p role="status" className="panel flex flex-wrap items-center gap-2 p-3 text-sm">
           <span>The camera's position in this video could not be fitted to the whole-pitch picture, so a pitch set there will not sit on the painted lines. Set the pitch on the video instead: pause where the lines are clear, drag them onto the paint and save. If it drifts later in the clip, save it again there.</span>
           <Button onClick={lines.start}>Edit pitch on video</Button></p>}
         <div role="group" className="panel flex flex-wrap items-center gap-2 p-2" aria-label="Moment playback">
@@ -389,6 +393,12 @@ function LabTabs({ tab, onTab }: { tab: string; onTab: (tab: string) => void }) 
     {TABS.map(([id, label]) => <button key={id} type="button" role="tab" id={`video-lab-tab-${id}`} aria-selected={tab === id} aria-controls="video-lab-panel" tabIndex={tab === id ? 0 : -1}
       onClick={() => onTab(id)} className={`-mb-px min-h-11 border-b-2 px-4 text-sm font-semibold ${tab === id ? "border-accent text-fg" : "border-transparent text-fg-muted hover:text-fg"}`}>{label}</button>)}
   </div>;
+}
+
+/** Which part of the full-size pitch the worker took the game to use (spec 1150). */
+function automaticGame(name: string | undefined): string {
+  const where: Record<string, string> = { near_half: "the half of the full pitch nearest the camera", far_half: "the far half of the full pitch", between_boxes: "the full pitch between its penalty boxes", full: "the whole full-size pitch" };
+  return name && where[name] ? `, with the game on ${where[name]}` : "";
 }
 
 export default function VideoLabPage() {

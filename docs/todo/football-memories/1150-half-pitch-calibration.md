@@ -1,9 +1,10 @@
 # 1150: Hudl pitch right first time: youth games across half a full pitch
 
 **Status:** Stage 0 shipped 8 December 2026 (atlas no longer refused over a few broken poses; the
-Lab says when a run has no atlas). Stages 1 to 3 proposed, not started.
-**Sensitive:** no. Worker analysis and the Lab's display; no Hudl request, no library file. Stage 2
-needs a model download: ask the owner first (licence and weights).
+Lab says when a run has no atlas). Stages 1 to 3 built 8 December 2026 as "the pitch from the
+painted lines" (owner chose "try both" routes; our own fit won, see "Both routes tried").
+**Sensitive:** no. Worker analysis and the Lab's display; no Hudl request, no library file, no
+download (PnLCalib was already on the mini, benchmark only per D-700).
 
 ## What is wrong
 
@@ -101,8 +102,59 @@ far from any painted box (camera panned to the far touchline) takes the shot's c
 - Judge on every U11 Hudl run with a hand-placed pitch (Stoke 5097091d, Sheffield Wednesday
   5e5ebc6e, Man City d312f4d0 once marked) and on Veo runs (must not change them).
 
+## Both routes tried (8 December 2026)
+
+Owner, answering decision 031: "try both". Judged by eye on sheets of full frames with the fitted
+11v11 drawn over them, on three U11 Hudl clips.
+
+| Clip | PnLCalib (keypoint and line model) alone | Our own fit (clip camera + per-frame polish) |
+|---|---|---|
+| Man City d312f4d0 (camera near a goal line) | fails: 2 to 4 keypoints a frame | about 25 of 30 right; camera within 1 m of a hand estimate |
+| Stoke (camera at the halfway line) | about 7 of 12 | about 11 of 12 |
+| Sheffield Wednesday | about 5 of 12 | about half |
+
+- **PnLCalib** (already on the mini, `models/PnLCalib`; code GPL-2.0-or-later, weights CC BY 4.0;
+  D-700 keeps it benchmark only) is trained on broadcast footage. From a high mast near the goal
+  line it finds too few keypoints. It also crashes on some frames (a NaN reaches
+  `json.dump(allow_nan=False)` in `pnl_inference`; patched only in a scratch copy). Its fits did help
+  seed the Sheffield Wednesday camera position, but are not wired in.
+- **Our own fit** (`line_calibration.py`, worker): a camera model (focal length, pan, tilt, roll,
+  position) scored against the 105 x 68 template over the worker's paint mask kept to the grass
+  (soft precision and recall over a distance transform, times the share of grass the pitch covers).
+  One camera position per clip (Hudl's camera does not move, only turns), found from free fits on
+  sample frames, then every frame refits with the position fixed and a free 8-parameter polish
+  (Hudl pictures are crops, so the centre is off). A frame is trusted at precision 0.45 and score
+  0.35. Ruled out: lens distortion (best k1 was 0) and pitch size (scores flat across sizes).
+- Worker module on the real clips (no PnLCalib): Man City 60 of 60 frames trusted, Stoke 44 of 48,
+  Sheffield Wednesday 19 of 48. About 15 minutes a clip with three at once on the mini.
+
+## What was built (stages 1 to 3)
+
+- **Worker** (`line_calibration.calibrate`, run by `track_camera(pitch_lines=True)`, asked for on
+  every `hudl-` run): fits a frame every 5 s, picks the game area as the smallest of near half, far
+  half, between the boxes or the full pitch holding 80% of the on-pitch feet (people off the lines
+  do not count), and writes `pitch_calibration` into `camera_motion.json` (a new file would need the
+  gateway's file allowlist). Each trusted frame becomes a pitch keyframe in the line mark shape:
+  the game's corners in unit game coordinates and a 3 x 3 grid of picture landmarks, so a frame
+  turned away from the game still places it. A failed fit records `{"error": ...}` and keeps the
+  camera tracking. Veo runs do not run it (they have their own calibration).
+- **App**: when a run has no owner pitch mark and no accepted panorama pitch, the Lab uses those
+  keyframes as its marks (source sha must match), carried between them by the camera motion; the
+  pitch size comes from the game area. The page says the pitch was placed automatically from the
+  painted lines, how many moments fitted, and offers "Edit pitch on video" (or "Mark pitch here");
+  an owner mark replaces all the automatic ones.
+
+## Follow-ups
+
+- Sheffield Wednesday trusts only 19 of 48 frames: its paint is faint at the far side.
+- PnLCalib seeds as an extra start for the camera position search (needs D-700 revisited).
+- An owner mark replaces every automatic keyframe; merging them (keep the automatic ones elsewhere)
+  is possible later.
+- Runtime: 5 to 15 minutes a clip on top of camera tracking (175 s on d312f4d0).
+
 ## Open questions (owner)
 
-1. Half-pitch size: fixed (68 x 52 m) or measured from the painted lines? Provisional: measured once
-   stage 2 exists; until then the pitch size you pick in the 2D pitch.
-2. Stage 2 route: download a pitch keypoint model (licence to check) or build our own fit?
+1. Half-pitch size: fixed (68 x 52 m) or measured from the painted lines? Provisional: the game
+   area of the 105 x 68 template (near half: 68 x 52.5 m); the 2D pitch size you pick overrides it.
+2. Stage 2 route: answered "try both" (8 December 2026); our own fit is built in, PnLCalib stays a
+   benchmark.
