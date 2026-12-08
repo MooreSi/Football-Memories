@@ -1,3 +1,15 @@
+## Ball gap fill: age group passed through, stage 4 scorer off (spec 1140, 8 December 2026)
+
+Owner: "pass the age group through the gateway and keep going". Done and live end to end: app
+f66af0d (Lab clips' info.json carries `age_group`), gateway 52a344a (sample and request; odd values
+dropped, import never blocked), worker c747381 on both Macs (kick cap by age; summary records it).
+Judge: Stoke and Wolves as U11 show 2 to 4 points more gaps, error mixed; kept. Stage 4 (a scorer
+that hides doubtful bridge points) built and judged: sharper on RCW and Wolves, worse on Stoke 3 s,
+so it is off and nothing passes one. Stage 5 (trained correction, offline) not started. Older Lab
+runs keep U13 unless their label names the age (no backfill). The launchd helper on this Mac still
+runs pre-f66af0d code until its next restart (left alone mid-capture risk; hosted imports have it).
+Details: spec 1140 "Stage 4" and the 8 December paragraph at its end.
+
 ## Hudl segment failures name their HTTP status (7 December 2026)
 
 Owner saw "Hudl could not supply a video segment. Capture stopped without retrying." The helper

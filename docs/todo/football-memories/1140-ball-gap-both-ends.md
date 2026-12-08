@@ -2,7 +2,9 @@
 
 **Status:** Shipped 7 December 2026 (owner: "add to spec 1140 1-4 and build it now"): both ends
 live; youth physics, intercept, stories, team shape and the context model built but off after the
-judge. Stages 4 and 5 not started. Cost over budget: owner decision 030.
+judge. Stage 4 built 8 December and off after the judge; stage 5 not started (open question 1 says
+run it as an offline trial). Age group passed through the gateway 8 December. Cost over budget:
+owner decision 030.
 **Sensitive:** no. Worker analysis, offline training and the Lab's display; no Hudl request, no
 library file.
 **Research:** [reports/Ball physics gap fill.md](../../../reports/Ball%20physics%20gap%20fill.md)
@@ -148,6 +150,17 @@ feet to B's; a lofted segment drawn as a dashed ground track. Never the solid ba
 2. **Age group plumbing.** `Match.age_group` exists in the app, but the worker may not receive it with
    a job. Default: pass it with the job if the job payload has room for it without a gateway change;
    otherwise use U13 caps for every run and record that. A run whose age group is empty uses U13.
+   **Answered 8 December (owner: "pass the age group through the gateway").** The app sends the
+   match's age group with each Lab import (Veo and Hudl, app f66af0d; `analysis_age` takes the
+   catalogue's `age_groups`, else `age_group`, else a "U11" in the title); the gateway passes a
+   `U<n>` value into the sample and request and drops anything else without failing the import
+   (gateway 52a344a); the worker reads the sample's field, else a "U11" in its label, and sets the
+   bridges' kick cap (worker c747381; the run summary's `ball_fill` names `age_group` and
+   `kick_cap_mps`). Runs imported before this keep U13 unless their label names the age; no
+   backfill. Judge with Stoke and Wolves as U11 against U13 (seeds 0,1,2, 699 cases): shown share
+   +0.02 to +0.04 in all six spans; Stoke median closer (1 s 4.6 -> 3.3 m paired), Wolves slightly
+   further at 1 s and 3 s (paired closer 0.38 and 0.41, medians up 0.3 to 0.5 m); RCW has no age
+   and is unchanged. Kept: the cap is the physical fact and the mix is not worse overall.
 3. **Which accepted chains are good enough to train on?** Default: chains the Lab accepts as the ball
    (sure, spec 990 SURE 0.4) and at least 3 s long, excluding the three held-out matches entirely.
 4. **Shortest gap the smoother handles.** Default 0.5 s, as 1130.
@@ -253,13 +266,44 @@ Worse than 1130 anywhere: ring coverage on Stoke 2 s (-0.03), Stoke 3 s (-0.01) 
 (-0.04); on Stoke 2 s the Lab-blank fill shows more often but further off (1.6 -> 4.5 m median,
 the 1130 figure from fewer cases). Shipped on the paired gain; recorded here, not hidden.
 
-**Defaults now:** both ends with the trial physics, U13 kick cap, ring x1.6. Off: youth physics,
-intercept, stories, team shape, context model. Stage 4 (the "is this fill close" scorer) and stage 5
-not started.
+**Defaults now:** both ends with the trial physics, kick cap by the match's age group (U13 when
+unknown), ring x1.6. Off: youth physics, intercept, stories, team shape, context model, closeness
+scorer. Stage 5 not started.
+
+### Stage 4: the "is this fill close" scorer (8 December 2026)
+
+`ball_fill.context.Closeness`: a 44 -> 64 -> 64 -> 1 network with a sigmoid output on the same
+features as the context model, in the same npz layout as `Correction`; `fill_bridges(closeness=...)`
+drops each bridge point it scores under its threshold, so the Lab falls back to the 1130 guess
+there. Trained on the 1120 training windows (tfa, sbitc), label "within 3 m of the truth"
+(`~/fm-eval/t990/tools/t1140_close_train.py`; validation AUC 0.70; at 0.1 it keeps 70% of points and
+the share within 3 m rises 0.45 -> 0.55). Exported `out1140/close-1140.npz` (refit on all training
+windows). Judged on the held-out matches with the age on (Stoke, Wolves U11), seeds 0,1,2, 699 cases;
+Lab view (bridge point, else the 1130 guess; `tools/t1140_lab.py out1140/close.json live +close0.1
++close0.2`):
+
+| Match, span | Shown live / 0.1 | Within 3 m live / 0.1 | Ring coverage live / 0.1 | Median m live / 0.1 |
+|---|---|---|---|---|
+| RCW 1 s | 0.90 / 0.84 | 0.26 / 0.27 | 0.65 / 0.68 | 5.8 / 5.4 |
+| RCW 2 s | 0.85 / 0.80 | 0.10 / 0.11 | 0.53 / 0.50 | 8.6 / 7.7 |
+| RCW 3 s | 0.76 / 0.60 | 0.09 / 0.12 | 0.50 / 0.54 | 9.1 / 7.5 |
+| Stoke 1 s | 0.89 / 0.89 | 0.50 / 0.50 | 0.58 / 0.58 | 2.7 / 2.7 |
+| Stoke 2 s | 0.96 / 0.89 | 0.38 / 0.42 | 0.52 / 0.52 | 4.5 / 4.2 |
+| Stoke 3 s | 0.91 / 0.85 | 0.47 / 0.41 | 0.51 / 0.46 | 5.6 / 5.6 |
+| Wolves 1 s | 0.98 / 0.94 | 0.51 / 0.53 | 0.58 / 0.55 | 2.7 / 1.9 |
+| Wolves 2 s | 0.98 / 0.88 | 0.32 / 0.36 | 0.46 / 0.46 | 4.0 / 3.9 |
+| Wolves 3 s | 0.98 / 0.80 | 0.54 / 0.61 | 0.62 / 0.66 | 2.4 / 2.1 |
+
+*Go* (coverage rises, shown share at or above 1130's): shown share stays above 1130 everywhere, but
+coverage rises in 3 spans, falls in 3 (Stoke 3 s -0.05, Wolves 1 s -0.03, RCW 2 s -0.03) and is flat
+in 3; Stoke 3 s also loses within-3 m share (0.47 -> 0.41). Threshold 0.2 is the same picture with
+less shown. **Not met: built, off, nothing passes a scorer.** It sharpens RCW and Wolves; a scorer
+trained on two matches does not know Stoke's misses. More training matches is the likely fix.
 
 ## Verification (filled in when shipped)
 - [x] stage 1 to 3b judge tables recorded above (kept: both ends, ring x1.6; dropped: youth
-      physics, intercept, stories, team shape, context model); stages 4 and 5 not built
+      physics, intercept, stories, team shape, context model); stage 4 built and off after its
+      judge (8 December); stage 5 not built
 - [x] worker suite green: 751 passed, ruff check and format clean (791605b); app frontend 279
       files / 1857 tests, typecheck and build clean (9104b7a); backend untouched
 - [x] one full run with the fill: Wolves clip, fill 279 s (379 bridges) against 103 s for 1130,
@@ -278,3 +322,14 @@ constant 10 m/s for 4.7 s) and the age test's chain start (row 23 to 22) before 
 after the judge turned stories off by default, the pass, carry and age-cap tests ask for
 `stories=True` explicitly (they test the story switch, not the default), and a new test pins the
 live defaults.
+
+8 December: age group plumbing (app f66af0d, gateway 52a344a, worker c747381) and the stage 4
+scorer (off) live. Worker c747381 on both Macs (MacBook backup `src.791605b`; the six changed src
+files' sha256 equal on both; node status local and remote ready). The MacBook copy failed on the
+first try (zsh does not split a `$FILES` list) after the mini had already restarted, so for about a
+minute the two Macs ran different code; no job was running. Tests: the correction test moved to a
+rolling scenario because the old pass scenario drew no points under live defaults and so checked
+nothing; every new test was seen red first. Worker suite green before the commit; gateway 671
+passed. Local flake: `test_veo_analysis.py::test_analysis_reports_measured_clip_progress_and_verification`
+fails on this Mac with and without the change (passes in CI). The worker and gateway suites
+overlapped once.

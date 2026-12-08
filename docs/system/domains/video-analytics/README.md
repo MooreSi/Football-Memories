@@ -1306,5 +1306,13 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - Two merged clouds give a ring too tight for their error: `RING_SCALE` 1.6, calibrated on the
   training windows, brings coverage back to the 1130 level.
 - The Lab draws no guess inside its own `ball_out_of_play` spans and no bridge across one.
-- The job carries no age group, so every run uses U13 caps (26 m/s); passing `Match.age_group`
-  needs a gateway change.
+- Age group (8 December): the app puts the match's `age_group` ("U11") in each Lab clip's
+  info.json (Hudl and Veo; one age only, from the catalogue's saved groups else the title); the
+  gateway copies a `U<n>` value to the sample and request and silently drops anything else; the
+  worker reads the sample's field, else a "U11" in its label, and caps bridge kick speed by it
+  (U9 18, U11 22, U13 26, U15 30, older 33 m/s; none means U13). It touches only the bridges, not
+  the 1130 guess. Older samples are not backfilled. Summary: `ball_fill.age_group`,
+  `ball_fill.kick_cap_mps`.
+- Stage 4 closeness scorer (`Closeness`, `fill_bridges(closeness=)`) exists but is off: it raised
+  accuracy on RCW and Wolves and lowered ring coverage and within-3 m share on Stoke 3 s. Trained on
+  two matches only; retry with more training matches before switching it on.

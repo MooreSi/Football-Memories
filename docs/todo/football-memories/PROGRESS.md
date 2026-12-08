@@ -1,3 +1,13 @@
+## Spec 1140 follow-up: age group through the gateway, stage 4 scorer (8 December 2026)
+
+| Task | Status |
+|---|---|
+| App: Lab clips name the match's age group (`analysis_age`, Veo and Hudl) | live, f66af0d; tests seen red |
+| Gateway: `U<n>` age into sample and request, anything else dropped with a 202 | live, 52a344a (image `age-group-52a344a`); 671 passed |
+| Worker: age from the sample (field, else label) sets the bridges' kick cap | live on both Macs, c747381; judge: shown +0.02..0.04, error mixed, kept |
+| Stage 4 closeness scorer | built, judged, off (Stoke 3 s coverage and within-3 m fell); table in the spec |
+| Stage 5 | not started; open question 1 says run it offline (RCW 3 s still ~7.5 m) |
+
 ## Veo runs: pitch on the video, bird's-eye halfway, Hudl-style tags (7 December 2026)
 
 | Task | Status |
