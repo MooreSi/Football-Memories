@@ -8,6 +8,10 @@ bar (three columns wide, two on tablets, one on phones) and, for Hudl, a slim "w
 played" bar. Veo games show Veo's own rows (no territory). A game without tags says so. Play links
 to the match page. Tests: `pages/OpponentsMatchStats.test.tsx`. Seen on 5173 against the real
 library: U11 v Manchester City (A) shows 33/67%, 3-18, 50/27/23%, matching the match page.
+Released 8 December: 8765 rebuilt from a clean worktree at b4f1da6; updater built `latest` and the
+auto round moved admin (web/backend/capture on hosted-b4f1da6). Families take it on their own.
+Known red, not from this change: backend `test_veo_analysis.py::test_analysis_reports_measured_clip_progress_and_verification`
+fails every run.
 
 ## Match stats: where the game was played (8 December 2026)
 
