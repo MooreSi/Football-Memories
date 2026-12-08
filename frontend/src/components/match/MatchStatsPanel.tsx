@@ -39,9 +39,11 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
     </div>}
 
     {rows.length > 0 && <Card title="Key match stats" sub="Headline numbers for both teams">
-      {/* Three ruled columns on wide screens (reference 04); below that the bars flow two a row. */}
+      {/* Three ruled columns on wide screens (reference 04); below that the bars flow two a row.
+          Owner request 2026-12-08: a legend here too, and rules strong enough to see. */}
+      <div role="group" aria-label="Team colours" className="-mt-2 mb-5"><Legend ours={ours} theirs={theirs} /></div>
       <div role="group" aria-label="Key match stats" className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
-        {columns(rows, 3).map((col, i) => <div key={i} className={`contents xl:block xl:space-y-5 ${i ? "xl:border-l xl:border-line xl:pl-8" : ""}`}>
+        {columns(rows, 3).map((col, i) => <div key={i} className={`contents xl:block xl:space-y-5 ${i ? "xl:border-l xl:border-fg-subtle/40 xl:pl-8" : ""}`}>
           {col.map(r => <VersusBar key={r.label} row={r} ours={ours} theirs={theirs} />)}
         </div>)}
       </div>

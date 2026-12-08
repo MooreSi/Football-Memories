@@ -70,3 +70,15 @@ it("calls an even game even, and draws no territory card without the figures", (
   render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()} />);
   expect(screen.queryByRole("group", { name: "Where the game was played" })).not.toBeInTheDocument();
 });
+
+// Owner request 2026-12-08: the Key match stats card carries its own legend, as on the Stats page.
+it("names each team's colour in the Key match stats card", () => {
+  render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()} />);
+  const heading = screen.getByRole("heading", { name: "Key match stats" });
+  const legend = screen.getByRole("group", { name: "Team colours" });
+  const key = screen.getByRole("group", { name: "Key match stats" });
+  expect(legend).toHaveTextContent("Racing");
+  expect(legend).toHaveTextContent("Opponent");
+  expect(heading.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(legend.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

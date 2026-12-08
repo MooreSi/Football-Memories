@@ -13,6 +13,8 @@ auto round moved admin (web/backend/capture on hosted-b4f1da6). Families take it
 Same day, owner: a legend (our colour, their colour) above each game's stats and a rule between
 the stat columns so one stat's numbers do not run into the next's (two columns on tablets, three
 wide). Seen on 5173 at 1400 and 900 px.
+Then, owner: the same on the match page's Match stats tab. The Key match stats card now has the
+legend under its heading and its column rules use the stronger colour (seen on 5173 at 1400 px).
 Backend `test_analysis_reports_measured_clip_progress_and_verification` failed every run on this
 Mac (green in CI): ffmpeg 9.1 cuts the 5 s test clip in about 0.06 s, before its first 0.5 s
 progress line. Owner chose to test the in-between reports with a scripted fake ffmpeg
