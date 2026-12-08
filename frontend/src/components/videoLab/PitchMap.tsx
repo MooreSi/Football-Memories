@@ -25,6 +25,8 @@ export type VeoPitchView = {
 };
 type Props = {
   rows: Observation[]; camera: Camera | null; marks: PitchKeyframe[]; size: PitchSize | null; at: number;
+  /** Spec 1150: the game's part of the painted pitch, used until you choose a size. */
+  automaticSize?: PitchSize | null;
   /** A whole-pitch Veo run: everyone from the panorama, exact metres from Veo (spec 880). */
   veo?: VeoPitchView;
   teams: Map<number, Assignment>; selected: number | null; onSize: (size: PitchSize | null) => void;
@@ -90,12 +92,13 @@ function Marker({ x, y, r, info, selected, shirt, faint = false }: { x: number; 
 
 /** Spec 610 + live 2D pitch: everyone's position moving with the video, team heat maps and the
  * selected person's running. Builds from the automatic outline as soon as a match is analysed. */
-export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSize, teamAt, onSelect, videoRef, ball, frame, everyone = false, numbers, analytics, hudl, veo }: Props) {
+export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, teams, selected, onSize, teamAt, onSelect, videoRef, ball, frame, everyone = false, numbers, analytics, hudl, veo }: Props) {
   const [view, setView] = useState<View>("live");
   const [custom, setCustom] = useState(false);
   const now = useFrameTime(videoRef ?? NO_REF, at);
-  const drawn = veo?.size ?? size ?? ASSUMED;
-  const known = veo ? veo.size : size;
+  const sized = size ?? automaticSize;
+  const drawn = veo?.size ?? sized ?? ASSUMED;
+  const known = veo ? veo.size : sized;
   const preset = size && PITCH_PRESETS.find(p => p.size.length_m === size.length_m && p.size.width_m === size.width_m);
   const source = useMemo(() => veo?.source ?? (camera ? pitchSource(camera, marks, drawn) : null), [veo, camera, marks, drawn]);
   const allPaths = useMemo(() => veo ? veo.paths : source ? trackPaths(rows, source) : new Map<number, PitchPoint[]>(), [veo, rows, source]);
@@ -119,7 +122,7 @@ export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSiz
     return grid;
   }, [paths, teams, view, drawn, veo]);
   const moved = useMemo(() => veo ? (selectedPitch !== null && veo.paths.get(selectedPitch) ? pathMovement(veo.paths.get(selectedPitch)!) : undefined)
-    : size && camera && source?.exact && selected !== null ? trackMovement(rows.filter(r => r.track_id === selected), camera, marks, size).get(selected) : undefined, [veo, selectedPitch, rows, camera, marks, size, source, selected]);
+    : sized && camera && source?.exact && selected !== null ? trackMovement(rows.filter(r => r.track_id === selected), camera, marks, sized).get(selected) : undefined, [veo, selectedPitch, rows, camera, marks, sized, source, selected]);
   const l = drawn.length_m, w = drawn.width_m, line = Math.max(l, w) / 250, r = Math.max(l, w) / 60;
   const live = view === "live" ? playersAt(paths, now).filter(p => p.x > -2 && p.y > -2 && p.x < l + 2 && p.y < w + 2)
     .map(p => { const v = veo?.infoAt(p.track_id, now); return { ...p, info: v ? v.info : teamAt?.(p.track_id, now) ?? teams.get(p.track_id), basis: v?.basis ?? null }; })
@@ -168,12 +171,12 @@ export function PitchMap({ rows, camera, marks, size, at, teams, selected, onSiz
       </svg>
       <p className="text-xs text-fg-muted">
         {veo ? `Everyone Veo's whole-pitch camera sees, placed ${veo.corrected ? "from your pitch corners and the pitch size, on Veo's camera geometry; a misplaced corner shifts them" : "with Veo's own calibration of this pitch (no marking needed)"}. A fainter marker's team is a guess: from the kit colours you taught, or from the last time the follow-cam showed them. ` : <>
-        {!size && <>Size not set: drawn as a {l} x {w} m pitch until you choose the real size. </>}
-        {source.exact ? "Positions come from your pitch marks and the pitch size; a misplaced corner shifts them." : "Built from the automatic pitch outline, so positions are approximate (the far half most of all). Confirm the pitch corners for exact metres."}</>}
+        {!size && (automaticSize ? <>Size taken from the painted lines: {l} x {w} m; choose the real size if it differs. </> : <>Size not set: drawn as a {l} x {w} m pitch until you choose the real size. </>)}
+        {source.exact ? camera?.automatic ? "Positions come from the pitch placed from the painted lines; check it on the video." : "Positions come from your pitch marks and the pitch size; a misplaced corner shifts them." : "Built from the automatic pitch outline, so positions are approximate (the far half most of all). Confirm the pitch corners for exact metres."}</>}
         {" "}Tracked people are stretches, not whole matches. {sideline.size ? "People standing along the touchlines are left off; tick Show everyone to include them. " : ""}Click a player to follow them.</p>
       {selected !== null && <p className="text-sm">{moved && moved.seconds > 0
         ? <>Selected person: <strong>{Math.round(moved.distance_m)} m covered</strong> over {clock(moved.seconds)} tracked · top speed {moved.top_speed_ms.toFixed(1)} m/s ({Math.round(moved.top_speed_ms * 3.6)} km/h)</>
-        : veo ? "The selected person is not linked to anyone on the whole-pitch camera at this moment." : source.exact && size ? "The selected person has no positions on the marked pitch yet." : "Distance and speed need the pitch size and marked corners."}</p>}
+        : veo ? "The selected person is not linked to anyone on the whole-pitch camera at this moment." : source.exact && sized ? "The selected person has no positions on the marked pitch yet." : "Distance and speed need the pitch size and marked corners."}</p>}
       {analytics && <AnalyticsSummary tags={analytics} hudl={hudl} />}
     </>}
   </section>;

@@ -1,3 +1,22 @@
+## Hudl pitch placed automatically from the painted lines (spec 1150 stages 1 to 3, 8 December 2026)
+
+Owner answered decision 031 with "try both". PnLCalib (already on the mini, benchmark only) against
+our own fit, on Man City, Stoke and Sheffield Wednesday U11 clips, judged by eye on frame sheets: our
+own fit won on all three (spec 1150 "Both routes tried"), so it is built in; nothing downloaded.
+- Worker 83d72b2 live on both Macs (digest 1db1a23f...; MacBook backup `src.17ce65f`):
+  `line_calibration.py` runs inside camera tracking on every `hudl-` run and writes
+  `pitch_calibration` (keyframes, game area, camera position) into camera_motion.json.
+- App 6983766 + the pitch-map size fix after it: with no owner pitch mark, the Lab uses those
+  keyframes as its marks, carried by the camera motion; the game area sets the pitch size (Man City:
+  near half, 68 x 52.5 m); the page says so and offers the editor. Admin moved to 6983766; 8765
+  rebuilt. The size fix commit follows the same release route.
+- Man City rebuilt as run f6036c54 (camera-tracking child of 94865476): 60 of 60 moments fitted,
+  game on the near half. Seen in the browser (read-only harness): outline on the painted lines and
+  the 9v9 goals, 2D pitch, bird's-eye, 105 pitch analytics moments (16 before).
+- Weak spot: Sheffield Wednesday fits 19 of 48 moments (faint far paint). Runtime: about 12 min a
+  clip on top of camera tracking. Other Hudl runs get it only when their camera tracking is rebuilt.
+- PnLCalib's `pnl_inference` can crash on a NaN; not fixed (it is not used by this route).
+
 ## Admin library downloads on the network share (spec 1170, 8 December 2026)
 
 Owner: set where the admin library stores downloaded games and clips (the TrueNAS share the

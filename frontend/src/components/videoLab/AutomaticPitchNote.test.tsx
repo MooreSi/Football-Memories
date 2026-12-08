@@ -38,3 +38,13 @@ it("says nothing about it once you have placed the pitch yourself", async () => 
   await screen.findByRole("group", { name: "Moment playback" });
   expect(screen.queryByText(/placed automatically from the painted lines/i)).toBeNull();
 });
+
+// The 2D pitch draws the players at the size the video and the analytics use: the game's part of the
+// painted pitch (near half of 105 x 68: 68 by 52.5 m), not the assumed 9v9 size.
+it("draws the 2D pitch at the size of the game's part of the painted pitch", async () => {
+  serve({});
+  renderWithProviders(<VideoLabPage />);
+  expect(await screen.findByRole("img", { name: /^Pitch 68 by 52\.5 metres/ })).toBeInTheDocument();
+  expect(screen.queryByText(/Size not set/)).toBeNull();
+  expect(screen.getByText(/Size taken from the painted lines: 68 x 52\.5 m/)).toBeInTheDocument();
+});
