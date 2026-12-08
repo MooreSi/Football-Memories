@@ -373,6 +373,13 @@ U10 v Stoke City reads 12-9.
   Library and match report): ours = % of time in their third, theirs = % in ours. No third
   entries: Goal fills the slot. Corner can still appear through the top-up for clubs that code
   differently.
+- Match report lookup (owner report 8 Dec): `/report/match/:id` looks in Hudl, then Veo,
+  whichever are shown. Before, a Veo match's report said "This match is not cached" unless
+  Hudl was hidden (only "Veo only" searched the Veo library). Season reports unchanged.
+- Futsal Festival (1 Nov 2026, U10) Hudl games: tagged lightly (chance, on target, goal, free
+  kick, kick off, DEF IN FINAL 3RD; no possession, no third or box entries), on this Mac and
+  admin alike. Their radar is Chance, On target, Goal only since spec 1160; before, busiest
+  codes added Kick off and Attacking free kick.
 - `FM_API_PROXY=http://127.0.0.1:8765` (launch entry `frontend-live-api`) runs the dev
   server against the running app's API, to check a layout on real data. Opening a match
   page there starts that match's stream, as in the app.

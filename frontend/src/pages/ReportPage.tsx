@@ -239,21 +239,26 @@ export function ReportPage({ kind }: { kind: "match" | "season" }) {
   for (const m of library.data ?? []) if ((m.season_label || "Unclassified") === shownSeason) { const c = clubOfId.get(m.id) ?? "Other"; counts.set(c, (counts.get(c) ?? 0) + 1); }
   const veoClubs = [...counts.keys()].sort((a, b) => (counts.get(b)! - counts.get(a)!) || a.localeCompare(b));
   const shownClub = counts.has(veoClub) ? veoClub : veoTeam && counts.has(veoTeam) ? veoTeam : veoClubs[0] ?? "";
-  const matchClub = kind === "match" && id ? clubOfId.get(id) : undefined;
-  const club = !veoOnly ? hudlClub
-    : kind === "season" ? shownClub || veoTeam || hudlClub
-    : matchClub && matchClub !== "Other" ? matchClub : veoTeam || hudlClub;
+  // Owner report 2026-12-08: a match report looks in Hudl, then Veo, whichever are shown, so a
+  // Veo match's report works with Hudl shown too (it said "not cached" before).
+  const veoFound = kind === "match" && connectionShown("veo") ? veoLibrary.data?.find((m) => m.id === id) : undefined;
+  const hudlFound = kind === "match" && !veoOnly ? hudl.data?.find((m) => m.id === id) : undefined;
+  const veoMatch = hudlFound ? undefined : veoFound;
+  const matchClub = veoMatch ? clubOfId.get(veoMatch.id) : undefined;
+  const club = kind === "match" ? (veoMatch ? (matchClub && matchClub !== "Other" ? matchClub : veoTeam || hudlClub) : hudlClub)
+    : !veoOnly ? hudlClub : shownClub || veoTeam || hudlClub;
   const card = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
-  const shownMatch = kind === "match" ? library.data?.find((m) => m.id === id) : undefined;
+  const shownMatch = kind === "match" ? hudlFound ?? (veoMatch && veoAsHudl(veoMatch)) : undefined;
   const ours = useCrest(club);
   const theirs = useCrest(shownMatch ? fixtureParts(shownMatch.title, club)?.opponent ?? null : null);
-  if (library.isPending || !ready && !failed || name && goalEntries.isPending) return <Spinner label="Loading matches" />;
-  const match = kind === "match" ? library.data?.find((m) => m.id === id) : undefined;
+  const lookingForVeo = kind === "match" && !hudlFound && connectionShown("veo") && veoLibrary.isPending;
+  if (library.isPending || lookingForVeo || !ready && !failed || name && goalEntries.isPending) return <Spinner label="Loading matches" />;
+  const match = shownMatch;
   if (kind === "match" && !match) return <div className="panel p-6"><Link to="/">← Library</Link><p className="mt-4">This match is not cached.</p></div>;
   const scope = veoOnly ? (library.data ?? []).filter((m) => (m.season_label || "Unclassified") === shownSeason && (clubOfId.get(m.id) ?? "Other") === shownClub)
     : team === null ? library.data ?? [] : (library.data ?? []).filter((m) => inCohort(m, team) && m.season_label === shownSeason);
-  const veoRows = match && veoOnly ? teamSplit(veoLibrary.data?.find((m) => m.id === match.id)?.team_data) : undefined;
+  const veoRows = veoMatch ? teamSplit(veoMatch.team_data) : undefined;
   // Spec 270: each match's goals and keepers (a Veo match counts Veo's own goal events).
   const veoById = new Map((veoLibrary.data ?? []).map((m) => [m.id, m]));
   const goalsOf = (m: (typeof scope)[number]): MatchGoals => matchGoals(m.source === "veo" ? veoById.get(m.id) ?? m : m, club, goalEntries.data?.[m.id]);

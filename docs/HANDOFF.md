@@ -14,6 +14,10 @@ Same day, owner: the shareable match report now draws the same section under Key
 Owner also asked whether territory should replace Corner on the Match Profile radar: advised
 with the measurements (interface README). Owner: "replace Corner". Done: radar point 6 is
 Territory on the Library and the match report; seen on the Lincoln City U12 hero (46% v 23%).
+Owner report: Veo "Share match report" said "not cached" with Hudl shown. Fixed: the report
+looks in Hudl then Veo (seen on Racing Club Warwick v Cropredy, 4-0, Veo stats and radar).
+Owner asked why the Futsal Festival games lack a profile: tags are light (see interface README);
+the radar shows 3 points. Whether to top thin radars up with free kicks is the owner's call.
 
 ## Hudl pitch placed automatically from the painted lines (spec 1150 stages 1 to 3, 8 December 2026)
 

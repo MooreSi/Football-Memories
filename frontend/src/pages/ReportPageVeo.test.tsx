@@ -86,3 +86,34 @@ it("shows Veo's team stats on a Veo match report", async () => {
     ["Goals: 4 v 2", "Shots on goal: 9 v 5", "Corners: 3 v 1", "Fouls: 2 v 4", "Penalties: 0 v 0"]);
   expect(card.querySelector("[data-section=radar]")).toHaveAttribute("aria-label", "Match profile: Goals 4 v 2, Shots on goal 9 v 5, Corners 3 v 1");
 });
+
+// Owner report 2026-12-08: with Hudl and Veo both shown, a Veo match's report said
+// "This match is not cached", because only the Hudl library was searched.
+it("finds a Veo match's report when Hudl is shown too", async () => {
+  const teamData = { stats: { goals: { own: 4, opponent: 2 }, total_attempts: { own: 9, opponent: 5 }, corners: { own: 3, opponent: 1 } }, events: [] };
+  stubFetch({
+    [`${H}/library`]: [{ id: "h1", title: "261101 U11 v Town", age_group: "U11", capture_key: "h1", moments: [] }],
+    [`${H}/account`]: { configured: true, state: "ready", busy: false },
+    [`${H}/veo/library`]: [{ ...veo("v1", "261108 RJ vs Northgate CB", "2026/27", 4, 2), team_data: teamData }],
+    [`${H}/veo/account`]: { configured: true, state: "ready", busy: false, message: "", summary: null },
+    "/api/settings/home-teams": { hudl: "Aston Villa", veo: "RJ" }, "/api/preferences": { primary_player_id: null }, "/api/players": [], "/api/scores": {},
+  });
+  renderWithProviders(<Routes><Route path="/report/match/:id" element={<ReportPage kind="match" />} /></Routes>, "/report/match/v1");
+  const card = await screen.findByRole("img", { name: /RJ v Northgate CB/ });
+  expect(screen.queryByText("This match is not cached.")).toBeNull();
+  expect(card).toHaveTextContent("4 - 2");
+  expect([...card.querySelectorAll("[data-stat]")].map(g => g.getAttribute("aria-label"))).toEqual(
+    ["Goals: 4 v 2", "Shots on goal: 9 v 5", "Corners: 3 v 1", "Penalties: 0 v 0"]);
+});
+
+it("still finds a Hudl match's report when Veo is shown too", async () => {
+  stubFetch({
+    [`${H}/library`]: [{ id: "h1", title: "261101 U11 v Town", age_group: "U11", capture_key: "h1", moments: [] }],
+    [`${H}/account`]: { configured: true, state: "ready", busy: false },
+    [`${H}/veo/library`]: [veo("v1", "261108 RJ vs Northgate CB", "2026/27", 4, 2)],
+    [`${H}/veo/account`]: { configured: true, state: "ready", busy: false, message: "", summary: null },
+    "/api/settings/home-teams": { hudl: "Aston Villa", veo: "RJ" }, "/api/preferences": { primary_player_id: null }, "/api/players": [], "/api/scores": {},
+  });
+  renderWithProviders(<Routes><Route path="/report/match/:id" element={<ReportPage kind="match" />} /></Routes>, "/report/match/h1");
+  expect(await screen.findByRole("img", { name: /Aston Villa v Town/ })).toBeInTheDocument();
+});
