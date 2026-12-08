@@ -41,8 +41,6 @@ it("features the newest Veo match, with its poster and score, when Hudl is hidde
   expect(within(latest).getByRole("link", { name: /Watch now/ })).toHaveAttribute("href", "/veo/veo-a");
   const recent = screen.getByRole("region", { name: "Recent moments" });
   expect(within(recent).getAllByRole("listitem").map(li => li.textContent)).toEqual(["1:04SHOT ON GOAL", "5:00GOAL"]);
-  const overview = screen.getByRole("region", { name: "Overview" });
-  expect(within(overview).getByText("Matches").closest("div")?.parentElement).toHaveTextContent("2");
   expect(screen.queryByText(/Stoke/)).toBeNull();
 });
 
@@ -106,15 +104,13 @@ it("keeps Opponents out of the Library heading and the match profile", async () 
 });
 
 // Owner request 2026-11-26: "for veo don't show expired matches".
-it("leaves expired Veo matches out of the hero, overview and counts", async () => {
+it("leaves expired Veo matches out of the hero and counts", async () => {
   localStorage.setItem("fm.connections.hidden", JSON.stringify(["hudl"]));
   const expired = { ...veo[0], id: "veo-x", title: "261115 RJ vs Lapsed FC", available: false, expiration_status: "expired", moments: [] };
   render([expired, ...veo]);
   const hero = await screen.findByRole("region", { name: "Featured match" });
   expect(await within(hero).findByText(/Northgate/)).toBeInTheDocument();
   expect(screen.queryByText(/Lapsed/)).toBeNull();
-  const overview = screen.getByRole("region", { name: "Overview" });
-  expect(within(overview).getByText("Matches").closest("div")?.parentElement).toHaveTextContent("2");
   expect(await screen.findByText(/· 2 Veo/)).toBeInTheDocument();
 });
 
@@ -132,13 +128,10 @@ function renderBoth(hudlMatches: unknown[]) {
   renderWithProviders(<LibraryPage />);
 }
 
-it("shows Veo matches in the hero, counts and overview while Hudl is shown but empty", async () => {
+it("shows Veo matches in the hero and counts while Hudl is shown but empty", async () => {
   renderBoth([]);
   const hero = await screen.findByRole("region", { name: "Featured match" });
   expect(within(hero).getByText(/Northgate/)).toBeInTheDocument();
-  const overview = screen.getByRole("region", { name: "Overview" });
-  expect(within(overview).getByText("Matches").closest("div")?.parentElement).toHaveTextContent("2");
-  expect(within(overview).getByText("Moments").closest("div")?.parentElement).toHaveTextContent("2");
   expect(screen.getByRole("region", { name: "All matches" })).toHaveTextContent("0 offline · 0 Hudl · 2 Veo");
   expect(screen.queryByText("No matches yet.")).toBeNull();
 });
@@ -146,7 +139,5 @@ it("shows Veo matches in the hero, counts and overview while Hudl is shown but e
 it("counts Hudl and Veo matches together when both are shown", async () => {
   renderBoth(hudl);
   await screen.findByRole("region", { name: "Featured match" });
-  const overview = screen.getByRole("region", { name: "Overview" });
-  await vi.waitFor(() => expect(within(overview).getByText("Matches").closest("div")?.parentElement).toHaveTextContent("3"));
-  expect(screen.getByRole("region", { name: "All matches" })).toHaveTextContent("0 offline · 1 Hudl · 2 Veo");
+  await vi.waitFor(() => expect(screen.getByRole("region", { name: "All matches" })).toHaveTextContent("0 offline · 1 Hudl · 2 Veo"));
 });

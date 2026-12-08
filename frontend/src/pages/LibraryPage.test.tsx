@@ -38,20 +38,6 @@ describe("LibraryPage", () => {
     expect(within(link).getByText("Offline")).toBeInTheDocument();
   });
 
-  it("shows overview tiles from the stats API, not invented numbers", async () => {
-    stubFetch({
-      "/api/matches": { total: 1, page: 1, page_size: 24, items: [match] },
-      "/api/stats": { ...stats, matches: 12, moments: 340, footage_seconds: 5400 },
-      "/api/preferences": { primary_player_id: null },
-      "/api/teams": [],
-      "/api/seasons": [],
-    });
-    renderWithProviders(<LibraryPage />);
-    expect(await screen.findByText("12")).toBeInTheDocument();
-    expect(screen.getByText("340")).toBeInTheDocument();
-    expect(screen.getByText("1.5")).toBeInTheDocument();
-  });
-
   it("links a recent moment straight to that moment in its match", async () => {
     stubFetch({
       "/api/matches": { total: 1, page: 1, page_size: 24, items: [match] },

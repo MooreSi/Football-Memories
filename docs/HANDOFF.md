@@ -1,3 +1,11 @@
+## Library page: Overview tiles removed (8 December 2026)
+
+Owner request: the Overview block (Matches, Moments, Footage, Players tiles with the age/season
+label) is gone from the Library page's left column; those numbers live on the My Player page.
+`StatTile` stays (My Player uses it). Tests that asserted the tiles' counts were removed with the
+feature; the Veo/Hudl count tests still check the "All matches" counts line, and a new test checks
+the Library shows no Overview region. Rebuilt 8765 from a clean worktree.
+
 ## Hudl runs get their pitch tools back; half-pitch calibration specced (spec 1150, 8 December 2026)
 
 Owner, on 261206 U11 v Manchester City (Hudl, run 94865476): no pitch editor, bird's-eye, 2D pitch or

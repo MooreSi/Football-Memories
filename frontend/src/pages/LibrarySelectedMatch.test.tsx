@@ -64,12 +64,11 @@ it("lists the first moments from kick-off and links to the rest", async () => {
   expect(times).toEqual(["0:30Save", "10:00Goal", "15:00Sam Example"]);
 });
 
-it("overview counts only the selected age group and season", async () => {
+// Owner request 2026-12-08: the Overview tiles (matches, moments, footage, players)
+// live on the My Player page and are not shown on the Library page.
+it("does not show the Overview tiles on the Library page", async () => {
   render();
-  const overview = await screen.findByRole("region", { name: "Overview" });
-  expect(await within(overview).findByText("U11 · All seasons")).toBeInTheDocument();
-  expect(within(overview).getByLabelText("Matches")).toHaveTextContent("2");
-  expect(within(overview).getByLabelText("Moments")).toHaveTextContent("5");
-  expect(within(overview).getByLabelText("Footage")).toHaveTextContent("2.5");
-  expect(within(overview).getByLabelText("Players")).toHaveTextContent("1");
+  expect(await screen.findByRole("region", { name: "Match profile" })).toBeInTheDocument(); // negative control
+  expect(screen.queryByRole("region", { name: "Overview" })).toBeNull();
+  expect(screen.queryByLabelText("Footage")).toBeNull();
 });

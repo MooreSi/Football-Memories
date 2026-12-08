@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Clock3, Film, Search, Sparkles, Users } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
@@ -7,7 +7,6 @@ import { FeaturedHero } from "../components/library/FeaturedHero";
 import { LatestMatchPanel } from "../components/library/LatestMatchPanel";
 import { MatchProfile } from "../components/library/MatchProfile";
 import { matchProfile, teamProfile } from "../lib/matchProfile";
-import { StatTile } from "../components/library/StatTile";
 import { YourPlayerCard } from "../components/library/YourPlayerCard";
 import { MatchCard } from "../components/MatchCard";
 import { Button } from "../components/ui/Button";
@@ -23,7 +22,6 @@ import { HudlHero } from "../components/library/HudlHero";
 import { HudlLatestPanel } from "../components/library/HudlLatestPanel";
 import { fixtureDate, fixtureLabel, fixtureParts, latestFirst } from "../lib/hudlFixture";
 import { useHomeClub } from "../lib/useHomeClub";
-import { looksLikePlayer } from "../lib/hudlPlayer";
 import { possession, possessionTotals, withPossessionTime } from "../lib/insights";
 import { ContinueWatching } from "../components/library/ContinueWatching";
 import { useVeoLibrary, veoExpired } from "../api/veo";
@@ -51,12 +49,7 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-function hours(seconds: number): string {
-  const h = seconds / 3600;
-  return h >= 10 ? h.toFixed(0) : h.toFixed(1);
-}
-
-/** Layout follows reference 1: overview tiles left, featured hero + library centre, latest match right. */
+/** Layout follows reference 1: player card and match profile left, featured hero + library centre, latest match right. */
 export function LibraryPage() {
   return <TournamentProvider compact={groupedTournamentsEnabled()}><LibraryContent /></TournamentProvider>;
 }
@@ -140,7 +133,7 @@ function LibraryContent() {
   const hudlClub = useHomeClub();
   const veoClubOf = useVeoCardClubOf();
   // Owner request 2026-11-11: the right panel and the Match Profile follow the match shown
-  // in the hero; the overview counts the selected age group and season.
+  // in the hero.
   const [heroIndex, setHeroIndex] = useState(0);
   useEffect(() => setHeroIndex(0), [ageGroup, seasonLabel]);
   const shown = heroMatches[Math.min(heroIndex, heroMatches.length - 1)];
@@ -154,15 +147,6 @@ function LibraryContent() {
   const profileTeams = veoAxes.length ? { axes: veoAxes, neutral: [] }
     : shown ? withPossessionTime(teamProfile(shown.moments ?? [], club), possession(shown.moments ?? [], club)) : null;
   const opponent = shown ? fixtureParts(shown.title, club)?.opponent ?? "Opposition" : "Opposition";
-  const scoped = Boolean(remote.data?.length);
-  const scopedMoments = heroMatches.reduce((n, m) => n + (m.moments?.length ?? 0), 0) + items.reduce((n, m) => n + m.event_count, 0);
-  const scopedSeconds = heroMatches.reduce((n, m) => n + (m.duration_s ?? 0), 0) + items.reduce((n, m) => n + (m.duration_s ?? 0), 0);
-  const scopedPlayers = new Set(heroMatches.flatMap((m) => (m.moments ?? []).map((t) => t.category)).filter(looksLikePlayer)).size;
-  const overview = scoped
-    ? { matches: heroMatches.length + items.length, moments: scopedMoments, seconds: scopedSeconds, players: scopedPlayers,
-        teams: new Set(items.map((m) => m.team_name)).size + (heroMatches.length ? 1 : 0) }
-    : s && { matches: s.matches, moments: s.moments, seconds: s.footage_seconds, players: s.players, teams: s.teams };
-  const scopeLabel = scoped ? `${ageGroup || "All ages"} · ${seasonLabel || "All seasons"}` : "All time";
 
   const tournamentScores=[
     ...(hudlLibrary.data??[]).filter(m=>tournament.memberships.has(`hudl:${m.id}`)).map(m=>({key:`hudl:${m.id}`,score:matchScore(m,hudlClub,corrections.data)})),
@@ -192,18 +176,7 @@ function LibraryContent() {
       </header>
       <aside className="dashboard-overview space-y-5">
         <YourPlayerCard />
-        <section aria-label="Overview" className="space-y-5">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-semibold">Overview</h2>
-          <span className="text-sm text-fg-subtle">{scopeLabel}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <StatTile label="Matches" icon={Film} value={String(overview?.matches ?? "-")} unit={scoped ? "matches" : "saved"} hint={overview ? `${overview.teams} ${overview.teams === 1 ? "team" : "teams"}` : undefined} />
-          <StatTile label="Moments" icon={Sparkles} value={String(overview?.moments ?? "-")} unit="tagged" />
-          <StatTile label="Footage" icon={Clock3} value={overview ? hours(overview.seconds) : "-"} unit="hours" />
-          <StatTile label="Players" icon={Users} value={String(overview?.players ?? "-")} unit="tagged" />
-        </div>
-        </section>
+        {/* Owner request 2026-12-08: the Overview tiles live on the My Player page, not here. */}
         <MatchProfile kinds={profileKinds} team={profileTeams} ours={club || "Home"} theirs={opponent} scope={shown ? fixtureLabel(shown.title, club, ageGroup || hudlAgeGroups(shown)[0]) : "All matches"}
           possession={shown ? possession(shown.moments ?? [], club) : null}
           seasonPossession={heroMatches.length > 1 ? possessionTotals(heroMatches.map((m) => m.moments ?? []), club) : null}
