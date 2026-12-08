@@ -7,6 +7,9 @@ Built from the third-entry tags (`lib/territory.ts`, notes in the interface doma
 on 5173 against the real U11 v Manchester City (A) tags at 1440 and 375 px: 50 / 27 / 23,
 "Mostly in the Aston Villa third". Veo matches get no card (no third-entry tags). Thirds only,
 never halves; figures not checked against the video.
+Released 8 December: 8765 rebuilt from a clean worktree at 15b6191 (bundle checked); updater built
+`latest` 15b6191 and the auto round moved admin (web/backend/capture on hosted-15b6191). Families
+take it on their own.
 
 ## Hudl pitch placed automatically from the painted lines (spec 1150 stages 1 to 3, 8 December 2026)
 
