@@ -20,7 +20,8 @@ import { useHostedPermissions } from "../api/hostedPermissions";
 const ALL_NAV = [
   { to: "/", label: "Library", icon: Library, end: true },
   // Owner request 2026-11-27: Opponents moved from the Library heading to the top bar.
-  { to: "/opponents", label: "Opponents", icon: Swords, end: false },
+  // Owner request 2026-12-08: renamed Stats; the address stays /opponents.
+  { to: "/opponents", label: "Stats", icon: Swords, end: false },
   { to: "/downloaded", label: "Downloaded", icon: HardDriveDownload, end: false, helper: true },
   { to: "/player", label: "My Player", icon: UserRound, end: false },
   { to: "/import", label: "Import", icon: FolderInput, end: false },

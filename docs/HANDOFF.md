@@ -1,3 +1,14 @@
+## Stats page (was Opponents): each game's match stats in place, Play button (8 December 2026)
+
+Owner asked to rename the top-bar Opponents to Stats, and for a game under a club to show its
+match stats, compact, instead of opening it, with a Play button to the game. Done: nav label and
+page heading say Stats (address still `/opponents`). Each game row is now a button that opens
+`CompactMatchStats` (`components/match/MatchStatsPanel.tsx`): every key stat as a small both-sides
+bar (three columns wide, two on tablets, one on phones) and, for Hudl, a slim "where the game was
+played" bar. Veo games show Veo's own rows (no territory). A game without tags says so. Play links
+to the match page. Tests: `pages/OpponentsMatchStats.test.tsx`. Seen on 5173 against the real
+library: U11 v Manchester City (A) shows 33/67%, 3-18, 50/27/23%, matching the match page.
+
 ## Match stats: where the game was played (8 December 2026)
 
 Owner asked whether the Hudl tags show where most of a game was played, then "add it". The Hudl

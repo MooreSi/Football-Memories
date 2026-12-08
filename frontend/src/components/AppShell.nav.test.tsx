@@ -20,7 +20,8 @@ it("leaves Clips out of the main navigation", () => {
 });
 
 // Owner request 2026-11-27: Opponents sits in the top bar after Library, before Downloaded.
-it("puts Opponents in the main navigation right after Library", () => {
+// Owner request 2026-12-08: renamed to Stats (same page and address).
+it("puts Stats in the main navigation right after Library", () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -29,6 +30,6 @@ it("puts Opponents in the main navigation right after Library", () => {
   );
   const links = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
   const names = links.map(l => l.textContent);
-  expect(names.slice(0, 3)).toEqual(["Library", "Opponents", "Downloaded"]);
+  expect(names.slice(0, 3)).toEqual(["Library", "Stats", "Downloaded"]);
   expect(links[1]).toHaveAttribute("href", "/opponents");
 });

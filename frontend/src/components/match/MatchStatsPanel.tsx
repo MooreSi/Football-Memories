@@ -90,15 +90,34 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
   </section>;
 }
 
+/** Owner request 2026-12-08: one game's key stats and territory, small enough to sit under a
+ *  game in the Stats (head-to-head) list, so a game's numbers are one click from the club. */
+export function CompactMatchStats({ rows, territory, ours, theirs }: { rows: TeamRow[]; territory: Territory | null; ours: string; theirs: string }) {
+  if (!rows.length && !territory) return <p className="text-xs text-fg-subtle">No tagged match stats for this game.</p>;
+  return <div className="space-y-4">
+    {rows.length > 0 && <div role="group" aria-label="Key match stats" className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
+      {rows.map(r => <VersusBar key={r.label} row={r} ours={ours} theirs={theirs} mini />)}
+    </div>}
+    {territory && <TerritoryBar territory={territory} ours={ours} theirs={theirs} compact />}
+  </div>;
+}
+
 /** Owner request 2026-12-08: the pitch end to end, our third on the left. The ends take the colour
  *  of the side the ball being there favours (in their third, ours). */
-function TerritoryBar({ territory: t, ours, theirs }: { territory: Territory; ours: string; theirs: string }) {
+function TerritoryBar({ territory: t, ours, theirs, compact = false }: { territory: Territory; ours: string; theirs: string; compact?: boolean }) {
   const parts = [
     { label: `${ours} third`, pct: t.oursPct, fill: THEIRS_FILL },
     { label: "Middle third", pct: t.middlePct, fill: "rgb(255 255 255 / 0.14)" },
     { label: `${theirs} third`, pct: t.theirsPct, fill: OURS_FILL },
   ];
   const verdict = territoryVerdict(t, ours, theirs);
+  if (compact) return <div role="group" aria-label="Where the game was played" className="space-y-1.5 text-xs">
+    <p className="flex flex-wrap justify-between gap-x-3"><span className="font-semibold">{verdict}</span>
+      <span className="text-fg-subtle tabular-nums">{parts.map(p => `${p.label} ${p.pct}%`).join(" · ")}</span></p>
+    <div className="flex h-1.5 overflow-hidden rounded-full bg-white/[0.04]">
+      {parts.map(p => <span key={p.label} className="h-full border-r border-ink-900 last:border-r-0" style={{ width: `${p.pct}%`, background: p.fill }} />)}
+    </div>
+  </div>;
   return <div role="group" aria-label="Where the game was played" className="space-y-3">
     <p className="text-sm font-semibold">{verdict}</p>
     <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.04]">
@@ -147,12 +166,22 @@ function Headline({ row, theirs, form }: { row: TeamRow; theirs: string; form: F
 }
 
 /** Two bars growing out from the middle, as in reference 04. */
-function VersusBar({ row, ours, theirs, compact = false }: { row: TeamRow; ours: string; theirs: string; compact?: boolean }) {
+function VersusBar({ row, ours, theirs, compact = false, mini = false }: { row: TeamRow; ours: string; theirs: string; compact?: boolean; mini?: boolean }) {
   const max = Math.max(1, row.own, row.opponent);
   const unit = row.label.endsWith("%") ? "%" : "";
   const name = row.label.replace(/ %$/, "");
   const lead = row.own === row.opponent ? null : row.own > row.opponent ? "ours" : "theirs";
-  return <div aria-label={`${name}: ${ours} ${row.own}${unit}, ${theirs} ${row.opponent}${unit}`} role="img">
+  const label = `${name}: ${ours} ${row.own}${unit}, ${theirs} ${row.opponent}${unit}`;
+  // Owner request 2026-12-08: the smallest form, for a game's stats under a club on Stats.
+  if (mini) return <div aria-label={label} role="img">
+    <p className="text-center text-[11px] leading-4 text-fg-subtle">{name}</p>
+    <div className="flex items-center gap-2 text-sm tabular-nums">
+      <span className={`w-10 shrink-0 font-semibold ${lead === "theirs" ? "text-fg-muted" : ""}`}>{row.own}{unit}</span>
+      <VersusBars ours={row.own} theirs={row.opponent} max={max} height="h-1.5" />
+      <span className={`w-10 shrink-0 text-right font-semibold ${lead === "ours" ? "text-fg-muted" : ""}`}>{row.opponent}{unit}</span>
+    </div>
+  </div>;
+  return <div aria-label={label} role="img">
     {!compact && <p className="mb-2 text-center text-sm text-fg-muted">{name}</p>}
     <div className="flex items-center gap-3 tabular-nums">
       <span className={`w-12 shrink-0 font-bold ${compact ? "text-base" : "text-xl"} ${lead === "theirs" ? "text-fg-muted" : ""}`}>{row.own}{unit}</span>

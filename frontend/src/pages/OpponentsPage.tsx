@@ -1,7 +1,12 @@
-import { ChevronDown, Swords } from "lucide-react";
+import { ChevronDown, Play, Swords } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useHudlLibrary } from "../api/hudl";
+import { type HudlMatch, useHudlLibrary } from "../api/hudl";
+import { CompactMatchStats } from "../components/match/MatchStatsPanel";
+import { hudlTeamStats } from "../lib/hudlTeamStats";
+import { fixtureHome } from "../lib/hudlFixture";
+import { type Territory, territory } from "../lib/territory";
+import type { TeamRow } from "../lib/veoTeamSplit";
 import { useVeoLibrary } from "../api/veo";
 import { connectionShown } from "../lib/connections";
 import { veoAsHudl } from "../lib/veoAsHudl";
@@ -12,7 +17,7 @@ import { TeamBadge } from "../components/TeamBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Spinner } from "../components/ui/Spinner";
 import { useTeamChoice } from "../lib/useTeamChoice";
-import { type Record as H2H, bySeason, opponentRecords } from "../lib/headToHead";
+import { type Record as H2H, type Meeting, bySeason, opponentRecords } from "../lib/headToHead";
 import { useScoreCorrections } from "../lib/matchScore";
 import { ageIn, agesIn, allSeasons, cohortOf, inCohort, teamSeasons } from "../lib/teams";
 import { useHomeClub } from "../lib/useHomeClub";
@@ -30,7 +35,34 @@ function Line({ r }: { r: { played: number; scored: number; won: number; drawn: 
 
 const GRID = "grid grid-cols-[minmax(0,1fr)_repeat(4,2rem)_3.5rem] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_repeat(4,2.5rem)_4rem_9rem]";
 
-type RowOptions = { seasonTitle: (season: string) => string; link: (id: string) => string; stats?: (r: H2H) => string | null };
+/** One game's numbers for the compact stats under it. */
+type GameStats = { rows: TeamRow[]; territory: Territory | null; ours: string };
+type RowOptions = {
+  seasonTitle: (season: string) => string; link: (id: string) => string; stats?: (r: H2H) => string | null;
+  game: (id: string) => GameStats;
+};
+
+/** Owner request 2026-12-08: clicking a game shows its match stats here, compact, instead of
+ *  opening it; the Play button opens the game. */
+function GameRow({ m, opponent, options }: { m: Meeting; opponent: string; options: RowOptions }) {
+  const [open, setOpen] = useState(false);
+  const stats = open ? options.game(m.id) : null;
+  return <li className={open ? "rounded-xl bg-white/[0.03]" : ""}>
+    <div className="flex items-center gap-2">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 pl-1 text-left text-fg-muted hover:text-fg">
+        <ChevronDown size={12} aria-hidden className={`shrink-0 text-fg-subtle transition ${open ? "rotate-180" : ""}`} />
+        <span className="w-24 shrink-0 tabular-nums">{m.date ?? "Undated"}</span>
+        <span className="w-14 shrink-0 whitespace-nowrap font-semibold tabular-nums text-fg">{m.score ? `${m.score.ours}-${m.score.theirs}` : "no score"}</span>
+        <span className="truncate">{m.title}</span>
+      </button>
+      <Link to={options.link(m.id)} aria-label={`Play ${m.title}`} title="Watch this game"
+        className="flex shrink-0 items-center gap-1 rounded-full border border-line px-2.5 py-1 font-medium text-fg-muted hover:border-accent hover:text-accent">
+        <Play size={11} aria-hidden className="fill-current" /> Play</Link>
+    </div>
+    {stats && <div className="px-3 pt-2 pb-3 sm:pl-7"><CompactMatchStats rows={stats.rows} territory={stats.territory} ours={stats.ours} theirs={opponent} /></div>}
+  </li>;
+}
 
 function OpponentRow({ r, options }: { r: H2H; options: RowOptions }) {
   const stats = options.stats?.(r);
@@ -49,13 +81,8 @@ function OpponentRow({ r, options }: { r: H2H; options: RowOptions }) {
             <div className={`${GRID} text-xs`}>
               <span className="font-semibold">{options.seasonTitle(s.season)}</span><Line r={s} /><span className="hidden sm:block" />
             </div>
-            <ul className="mt-2 space-y-1 text-xs">
-              {s.meetings.map((m) => (
-                <li key={m.id}><Link to={options.link(m.id)} className="flex gap-3 text-fg-muted hover:text-fg">
-                  <span className="w-24 shrink-0 tabular-nums">{m.date ?? "Undated"}</span>
-                  <span className="w-12 shrink-0 font-semibold tabular-nums text-fg">{m.score ? `${m.score.ours}-${m.score.theirs}` : "no score"}</span>
-                  <span className="truncate">{m.title}</span></Link></li>
-              ))}
+            <ul className="mt-2 space-y-0.5 text-xs">
+              {s.meetings.map((m) => <GameRow key={m.id} m={m} opponent={r.opponent} options={options} />)}
             </ul>
           </section>
         ))}
@@ -123,7 +150,7 @@ function VeoOpponents() {
   return (
     <div className="space-y-5">
       <header className="space-y-4">
-        <div><Link to="/" className="text-sm text-fg-muted">← Library</Link><p className="screen-eyebrow mt-4">HEAD TO HEAD</p><h1 className="text-3xl font-semibold">Opponents</h1></div>
+        <div><Link to="/" className="text-sm text-fg-muted">← Library</Link><p className="screen-eyebrow mt-4">HEAD TO HEAD</p><h1 className="text-3xl font-semibold">Stats</h1></div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs text-fg-muted">Club<select className="field mt-1 w-auto" aria-label="Club" value={club}
             onChange={(e) => setParams({ club: e.target.value }, { replace: true })}>
@@ -134,13 +161,20 @@ function VeoOpponents() {
         </div>
         <p className="text-sm text-fg-muted">
           {club}{shownSeason ? ` in ${shownSeason}` : ", every season"}, from Veo. Results come from Veo's score or your corrected scores;
-          {" "}open a club for Veo's match stats and every game.
+          {" "}open a club for Veo's match stats and every game, then a game for its own stats.
         </p>
       </header>
       {records.length === 0 ? <p className="panel p-6 text-sm text-fg-muted">No fixtures for {club}{shownSeason ? ` in ${shownSeason}` : ""}.</p>
-        : <Table records={records} options={{ seasonTitle: (x) => x, link: (id) => `/veo/${encodeURIComponent(id)}`, stats }} />}
+        : <Table records={records} options={{ seasonTitle: (x) => x, link: (id) => `/veo/${encodeURIComponent(id)}`, stats,
+          game: (id) => ({ rows: byId.get(id) ?? [], territory: null, ours: club }) }} />}
     </div>
   );
+}
+
+/** A Hudl game's numbers, worked out from its tags as on the match page. */
+function hudlGame(match: HudlMatch | undefined, club: string | null): GameStats {
+  const moments = match?.moments ?? [];
+  return { rows: hudlTeamStats(moments, club), territory: territory(moments, club), ours: (match && fixtureHome(match.title, club)) || club || "Us" };
 }
 
 /** Spec 230, owner request 2026-11-13: our record against every club, for one team
@@ -165,12 +199,13 @@ function HudlOpponents() {
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const scope = (library.data ?? []).filter((m) => inCohort(m, team) && (!shownSeason || m.season_label === shownSeason));
   const records = opponentRecords(scope, club, corrections.data);
+  const byId = new Map(scope.map((m) => [m.id, m]));
   const others = mine.filter((s) => s.season !== labelSeason);
 
   return (
     <div className="space-y-5">
       <header className="space-y-4">
-        <div><Link to="/" className="text-sm text-fg-muted">← Library</Link><p className="screen-eyebrow mt-4">HEAD TO HEAD</p><h1 className="text-3xl font-semibold">Opponents</h1></div>
+        <div><Link to="/" className="text-sm text-fg-muted">← Library</Link><p className="screen-eyebrow mt-4">HEAD TO HEAD</p><h1 className="text-3xl font-semibold">Stats</h1></div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs text-fg-muted">Age group<select className="field mt-1 w-auto" aria-label="Age group" value={ageIn(team, labelSeason)}
             onChange={(e) => { const t = cohortOf(e.target.value, labelSeason); if (t !== null) setTeam(t); }}>
@@ -181,11 +216,12 @@ function HudlOpponents() {
         </div>
         <p className="text-sm text-fg-muted">
           {club || "Our team"} {ageIn(team, labelSeason)} in {labelSeason}{others.length > 0 && <>, the same team as {others.map((s) => `${s.age} in ${s.season}`).join(", ")}</>}.
-          {" "}Results come from goal tags or your corrected scores; matches without a score count as played only. Open a club to see each season and every game.
+          {" "}Results come from goal tags or your corrected scores; matches without a score count as played only. Open a club to see each season and every game, then a game for its match stats.
         </p>
       </header>
       {records.length === 0 ? <p className="panel p-6 text-sm text-fg-muted">No matches for this team{shownSeason ? ` in ${shownSeason}` : ""}.</p>
-        : <Table records={records} options={{ seasonTitle: (x) => `${x} · ${ageIn(team, x)}`, link: (id) => `/hudl/${encodeURIComponent(id)}` }} />}
+        : <Table records={records} options={{ seasonTitle: (x) => `${x} · ${ageIn(team, x)}`, link: (id) => `/hudl/${encodeURIComponent(id)}`,
+          game: (id) => hudlGame(byId.get(id), club) }} />}
     </div>
   );
 }
