@@ -450,6 +450,17 @@ moves the download's folder to the Trash with it. The club, player, label and
 score come from the page (`MediaContext`), because the helper cannot see the
 app database or the score corrections.
 
+## The admin library on the network share (spec 1170, 2026-12-08)
+
+- The gateway mounts the owner's share into the admin library's capture container only, at
+  `/data/share` (`FM_SHARE_FOLDER`, display path `FM_SHARE_LABEL`). Docker Desktop shares
+  `/Volumes`; the container's user (1000) can write the SMB share (probed 2026-12-08).
+- A chosen download folder carries `.football-memories-downloads.json`, the list every install
+  saving there shares. The helper's own `downloads-index.json` stays the source of its own
+  downloads; the folder's list is read only when that folder is the chosen one.
+- On the share, Delete moves files to `Football Memories Trash` on the share. On the owner's
+  Mac, Delete from the SMB folder still fails safely ("may be on another drive"), as before.
+
 ## Download folders on a network share (2026-11-12, owner report)
 
 macOS SMB mounts (the owner's TrueNAS share) refuse hard links with `ENOTSUP`;

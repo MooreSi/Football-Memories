@@ -1,3 +1,25 @@
+## Admin library downloads on the network share (spec 1170, 8 December 2026)
+
+Owner: set where the admin library stores downloaded games and clips (the TrueNAS share the
+owner's app already uses, `/Volumes/SMB_Share/Football`) and list everything there on Downloaded,
+as the owner's app does; Video Lab unchanged (stays on the capture volume for fast access).
+- Gateway be3f232: the provisioner bind-mounts one host folder into ONE library's capture
+  container at `/data/share`; folder and library are host settings (`FM_PV_SHARE_HOST_PATH`,
+  `FM_PV_SHARE_OWNER`), never a request. Share not mounted: created/started without it, label
+  `missing:<path>`, not recreated on every check. Live override `~/fm-archive-gateway/images-share.yaml`.
+- Helper: hosted + `FM_SHARE_FOLDER` lets `POST /downloads/folder` take `share`/`reset` only (no
+  picker; 404 without a share, as before). Storage limit ignores the share. Delete on the share
+  goes to `Football Memories Trash` on the share.
+- A chosen folder keeps `.football-memories-downloads.json`, shared by every install saving
+  there; each helper copies its earlier downloads in at start and on folder change. That is how
+  admin's Downloaded lists the owner's app's 63 downloads. Default folders are unchanged.
+- Page: hosted Settings > Storage shows "Downloaded files" (Library storage / Network share) only
+  where a share is mounted. Families see nothing new.
+- Not moved: the admin's 3 earlier games in its `inbox` volume stay there and drop off Downloaded
+  once the share is chosen (golden rule 4). Hosted import still reads only `/inbox`.
+- Pre-existing failure, unrelated, confirmed on a clean HEAD: `test_veo_analysis.py::
+  test_analysis_reports_measured_clip_progress_and_verification`.
+
 ## Match report card: radar, key stats bars, team goalkeeping; flat momentum bars (8 December 2026)
 
 Owner request: the shareable match report (`/report/match/:id`, `ReportCard`) now draws the

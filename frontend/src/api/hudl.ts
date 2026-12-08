@@ -32,7 +32,10 @@ export function hudlBlocked(status?: HudlStatus): boolean {
 }
 
 export type DownloadFile = {name:string; size:number; modified:number};
-export type DownloadFolderInfo = {folder:string; default_folder:string; is_default:boolean; free_bytes:number|null; files:DownloadFile[]};
+/** Spec 1170: the network share the gateway mounted into a hosted library (null elsewhere). */
+export type DownloadShare = {folder:string; label:string; available:boolean; in_use:boolean};
+export type DownloadFolderInfo = {folder:string; default_folder:string; is_default:boolean; free_bytes:number|null; files:DownloadFile[];
+ saved_unavailable?:boolean; share?:DownloadShare|null};
 export function useDownloadFolder(){return useQuery<DownloadFolderInfo>({enabled:useHelperEnabled('hudl'),queryKey:['hudl-downloads'],queryFn:()=>hudlRequest('/downloads'),retry:false});}
 
 /** Spec 190: one completed download recorded by the helper. */

@@ -1,3 +1,12 @@
+## Spec 1170: admin library downloads on the network share (8 December 2026)
+
+| Task | Status |
+|---|---|
+| Gateway provisioner mounts the share into the admin capture container | Done (gateway be3f232); tests seen red first |
+| Helper: share choice, storage limit, Trash on the share, shared download list | Done; tests seen red first |
+| Hosted Settings > Storage: Library storage / Network share | Done; tests seen red first |
+| Deploy: gateway provisioner, app release, admin moved | See HANDOFF |
+
 ## Match report card rework (8 December 2026)
 
 | Task | Status |

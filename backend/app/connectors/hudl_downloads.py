@@ -81,18 +81,41 @@ def choose_folder(current: Path) -> Path | None:
     return Path(chosen) if result.returncode == 0 and chosen else None
 
 
+SHARE_TRASH = "Football Memories Trash"
+
+
 class DownloadFolder:
-    def __init__(self, default: Path, settings: Path) -> None:
+    def __init__(
+        self, default: Path, settings: Path, share: Path | None = None, share_label: str = ""
+    ) -> None:
         self.default = default
         self.settings = settings
         self.trash = Path.home() / ".Trash"
         self.folder = default
+        # Spec 1170: the one host folder the gateway mounted into a hosted library (or None).
+        self.share = share
+        self.share_label = share_label
+        self.saved_unavailable = False
         try:
             saved = Path(json.loads(settings.read_text())["download_folder"])
             if self._usable(saved):
                 self.folder = saved.resolve()
+            else:
+                self.saved_unavailable = True
         except (OSError, ValueError, KeyError, TypeError):
             pass
+
+    def _share_in_use(self) -> bool:
+        return self.share is not None and self.folder == self.share.resolve()
+
+    def use_share(self) -> None:
+        if self.share is None:
+            raise CaptureError("This library has no network share.")
+        if not self._usable(self.share):
+            raise CaptureError(
+                "The network share is not reachable. Downloads still go to the same place."
+            )
+        self.set(self.share)
 
     @staticmethod
     def _usable(path: Path) -> bool:
@@ -112,6 +135,7 @@ class DownloadFolder:
         finally:
             Path(temporary).unlink(missing_ok=True)
         self.folder = target
+        self.saved_unavailable = False
 
     def describe(self) -> dict[str, Any]:
         files: list[dict[str, Any]] = []
@@ -137,6 +161,15 @@ class DownloadFolder:
             "is_default": self.folder == self.default,
             "free_bytes": free,
             "files": files,
+            "saved_unavailable": self.saved_unavailable,
+            "share": None
+            if self.share is None
+            else {
+                "folder": str(self.share.resolve()),
+                "label": self.share_label or str(self.share),
+                "available": self._usable(self.share),
+                "in_use": self._share_in_use(),
+            },
         }
 
     def trash_file(self, name: str) -> str:
@@ -192,11 +225,14 @@ class DownloadFolder:
                     "remove it in File Explorer instead."
                 )
             return name
-        self.trash.mkdir(exist_ok=True)
-        destination = self.trash / name
+        # Spec 1170: on the network share the Trash is a folder on the share itself, so the
+        # move stays a same-volume rename the owner can undo in Finder.
+        trash = self.folder / SHARE_TRASH if self._share_in_use() else self.trash
+        trash.mkdir(exist_ok=True)
+        destination = trash / name
         number = 1
         while destination.exists() or destination.is_symlink():
-            destination = self.trash / f"{path.stem} ({number}){path.suffix}"
+            destination = trash / f"{path.stem} ({number}){path.suffix}"
             number += 1
         try:
             # A same-volume rename is atomic and keeps every byte; never copy-then-delete.

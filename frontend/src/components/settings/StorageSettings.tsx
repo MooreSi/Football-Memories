@@ -8,6 +8,7 @@ import { formatBytes, formatDate } from "../../lib/format";
 import { Badge } from "../ui/Badge";
 import { ArchiveTools } from "./ArchiveTools";
 import { DownloadFolderSettings } from "./DownloadFolder";
+import { HostedDownloadFolder } from "./HostedDownloadFolder";
 import { Button } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
 import { FILL_CLASS } from "../match/statsUi";
@@ -93,8 +94,9 @@ export function StorageSettings() {
         {folders.map((f) => <FolderCard key={f.role} f={f} />)}
       </div>
 
-      {/* The download folder is fixed inside a hosted library (decision 011). */}
-      {!HOSTED && <DownloadFolderSettings />}
+      {/* A hosted library has no folder picker (decision 011); spec 1170 offers the network
+          share its gateway mounted, if any. */}
+      {HOSTED ? <HostedDownloadFolder /> : <DownloadFolderSettings />}
 
       <ArchiveTools />
 

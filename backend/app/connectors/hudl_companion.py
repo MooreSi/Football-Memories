@@ -129,7 +129,7 @@ class BatchRequest(BaseModel):
 
 class FolderAction(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    action: Literal["choose", "reset"]
+    action: Literal["choose", "reset", "share"]
 
 
 class DeleteDownload(BaseModel):
@@ -234,13 +234,23 @@ def _folder_bytes(folder: Path) -> int:
     return total
 
 
-def _hosted_refusal(request: Request, folder: Path) -> Response | None:
+def _share_folder() -> Path | None:
+    """Spec 1170: the host folder the gateway mounted into this hosted library, if any."""
+    configured = os.environ.get("FM_SHARE_FOLDER", "")
+    return Path(configured) if hosted() and configured.startswith("/") else None
+
+
+def _hosted_refusal(request: Request, folders: DownloadFolder) -> Response | None:
     path = request.url.path
-    if path.startswith(HOSTED_ABSENT):
+    # Spec 1170: with a mounted share the folder route exists, for the share and reset only.
+    share_route = path == "/downloads/folder" and folders.share is not None
+    if path.startswith(HOSTED_ABSENT) and not share_route:
         return JSONResponse({"detail": "Not found"}, status_code=404)
     limit = os.environ.get("FM_QUOTA_BYTES")
+    in_share = folders.share is not None and folders.folder == folders.share.resolve()
     if request.method == "POST" and path in DOWNLOADS and limit and limit.isdigit():
-        if _folder_bytes(folder) >= int(limit):
+        # The owner's own share is not this server's disk, so the limit does not count it.
+        if not in_share and _folder_bytes(folders.folder) >= int(limit):
             return JSONResponse(
                 {
                     "detail": "Your library has reached its storage limit, "
@@ -249,6 +259,17 @@ def _hosted_refusal(request: Request, folder: Path) -> Response | None:
                 status_code=409,
             )
     return None
+
+
+def _publish_index(app: FastAPI) -> None:
+    """Spec 1170: copy earlier downloads into a chosen folder's own list, in the background
+    (a network share can be slow; the list is best effort and never blocks the helper)."""
+    folders: DownloadFolder = app.state.downloads
+    if folders.folder.resolve() == folders.default.resolve():
+        return
+    threading.Thread(
+        target=app.state.account.index.publish, args=(folders.folder,), daemon=True
+    ).start()
 
 
 def create_companion(output: Path) -> FastAPI:
@@ -272,7 +293,12 @@ def create_companion(output: Path) -> FastAPI:
     app.state.account = BrowserConnection(
         lambda: app.state.keychain.load(), app.state.catalogue, output
     )
-    app.state.downloads = DownloadFolder(output, cache / "downloads.json")
+    app.state.downloads = DownloadFolder(
+        output,
+        cache / "downloads.json",
+        share=_share_folder(),
+        share_label=os.environ.get("FM_SHARE_LABEL", ""),
+    )
     # Spec 250 (D-035): the Veo account, with its own secret-store entry and cache.
     from app.connectors.veo._connection import VeoConnection
     from app.connectors.veo._routes import router as veo_router
@@ -287,6 +313,12 @@ def create_companion(output: Path) -> FastAPI:
     app.state.veo.cards = app.state.account.cards  # title cards for Veo reels
     app.state.veo_configured = None
     app.state.account.output = app.state.capture.output = app.state.downloads.folder
+    # Spec 1170: a chosen folder keeps its own download list, shared by every install
+    # saving there; this install's earlier downloads in it are added once it starts.
+    app.state.account.index.shared_for = lambda root: (
+        root.resolve() != app.state.downloads.default.resolve()
+    )
+    _publish_index(app)
     app.state.account_configured = None
     app.state.hudl_gate = threading.Lock()
     import secrets
@@ -308,7 +340,7 @@ def create_companion(output: Path) -> FastAPI:
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         if hosted():
-            refused = _hosted_refusal(request, app.state.downloads.folder)
+            refused = _hosted_refusal(request, app.state.downloads)
             if refused is not None:
                 return refused
         origin = request.headers.get("origin")
@@ -434,6 +466,11 @@ def create_companion(output: Path) -> FastAPI:
             folders: DownloadFolder = request.app.state.downloads
             if body.action == "reset":
                 folders.set(None)
+            elif body.action == "share":
+                folders.use_share()
+            elif hosted():
+                # No folder picker in a hosted library: there is no screen and no Finder.
+                raise HTTPException(status_code=404, detail="Not found")
             else:
                 chosen = hudl_downloads.choose_folder(folders.folder)
                 if chosen is None:
@@ -441,6 +478,7 @@ def create_companion(output: Path) -> FastAPI:
                 folders.set(chosen)
             request.app.state.account.output = folders.folder
             request.app.state.capture.output = folders.folder
+            _publish_index(request.app)
             return dict(folders.describe())
 
     @app.post("/downloads/delete")
