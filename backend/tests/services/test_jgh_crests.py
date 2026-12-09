@@ -49,7 +49,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> _Clock:
     return fake
 
 
-def _page(name: str, logo: str | None) -> bytes:
+def _page(name: str, logo: str | None, region: str | None = None) -> bytes:
     club: dict[str, object] = {
         "@context": "https://schema.org",
         "@type": "SportsClub",
@@ -58,6 +58,8 @@ def _page(name: str, logo: str | None) -> bytes:
     }
     if logo:
         club["logo"] = logo
+    if region:
+        club["address"] = {"@type": "PostalAddress", "addressRegion": region}
     crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": []}
     scripts = "".join(
         f'<script type="application/ld+json">{json.dumps(d)}</script>' for d in (club, crumbs)
@@ -70,7 +72,10 @@ class _Site:
     """Wikipedia, TheSportsDB and Commons know nothing; Junior Grassroots Hub knows `clubs`
     (slug -> (name on the page, crest URL or None))."""
 
-    def __init__(self, clubs: dict[str, tuple[str, str | None]]) -> None:
+    def __init__(
+        self, clubs: dict[str, tuple[str, str | None]], regions: dict[str, str] | None = None
+    ) -> None:
+        self.regions = regions or {}
         self.clubs = clubs
         self.asked: list[str] = []
         self.at: list[float] = []
@@ -90,7 +95,7 @@ class _Site:
         if url.startswith(f"{SITE}/clubs/"):
             slug = url.rsplit("/", 1)[-1]
             name, logo = self.clubs[slug]
-            return _page(name, logo)
+            return _page(name, logo, self.regions.get(slug))
         if url.startswith(STORE):
             return PNG if url.endswith(".png") else JPEG
         if "thesportsdb.com" in url:
@@ -105,8 +110,12 @@ class _Site:
         return [u for u in self.asked if "juniorgrassrootshub.com" in u or "supabase.co" in u]
 
 
-def _site(monkeypatch: pytest.MonkeyPatch, clubs: dict[str, tuple[str, str | None]]) -> _Site:
-    site = _Site(clubs)
+def _site(
+    monkeypatch: pytest.MonkeyPatch,
+    clubs: dict[str, tuple[str, str | None]],
+    regions: dict[str, str] | None = None,
+) -> _Site:
+    site = _Site(clubs, regions)
     monkeypatch.setattr(team_logos, "_fetch", site.fetch)
     return site
 
@@ -302,6 +311,70 @@ def test_a_refusal_from_the_site_waits_on_its_own_and_is_not_a_miss(
     clock.now += 301
     site.refuse_jgh = False
     assert team_logos.cached_crest("Norton Lindsey", tmp_path) is not None  # asked again
+
+
+# --- owner report 2026-12-09: Veo teams left blank, or given another club's crest -------
+
+
+def test_a_near_spelling_is_not_used_when_the_site_has_the_word_as_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ "Rushall" is Rushall Olympic, not Rusthall in Kent: the site spells "rushall" for
+    another club, so the name was not a misspelling."""
+    clubs = {
+        "rusthall": ("Rusthall", f"{STORE}/clubs/r1.png"),
+        "rushall-olympic-fc": ("Rushall Olympic FC", f"{STORE}/clubs/r2.png"),
+    }
+    site = _site(monkeypatch, clubs)
+    assert team_logos.cached_crest("Rushall", tmp_path) is None
+    assert site.jgh() == [SITEMAP]
+
+
+def test_a_plural_is_not_taken_as_a_misspelling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ "Strikes" is not Strike JFC (Greater Manchester)."""
+    site = _site(monkeypatch, {"strike-jfc": ("Strike JFC", f"{STORE}/clubs/s1.png")})
+    assert team_logos.cached_crest("Strikes", tmp_path) is None
+    assert site.jgh() == [SITEMAP]
+
+
+def test_two_pages_in_different_regions_are_two_clubs_and_not_guessed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ "Hampton Whites" matched FC Hampton (Cambridgeshire, a crest) and Hampton Junior
+    Football Club (West Midlands, none): two clubs, so neither crest is used."""
+    clubs = {
+        "fc-hampton": ("FC Hampton", f"{STORE}/clubs/h1.png"),
+        "hampton-junior-football-club": ("Hampton Junior Football Club", None),
+    }
+    regions = {"fc-hampton": "Cambridgeshire", "hampton-junior-football-club": "West Midlands"}
+    site = _site(monkeypatch, clubs, regions)
+    assert team_logos.cached_crest("Hampton Whites", tmp_path) is None
+    assert f"{STORE}/clubs/h1.png" not in site.asked
+
+
+def test_a_team_nickname_falls_back_to_the_club(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ "Leafield Athletic Lions" is a Leafield Athletic side: when no club is named with the
+    nickname, the club without it is looked up. The crest is kept under the team's name."""
+    clubs = {"leafield-athletic": ("Leafield Athletic", f"{STORE}/clubs/l1.png")}
+    _site(monkeypatch, clubs)
+    path = team_logos.cached_crest("Leafield Athletic Lions", tmp_path)
+    assert path is not None and path.read_bytes() == PNG
+
+
+def test_a_club_named_with_a_nickname_keeps_its_own_crest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clubs = {
+        "tfa-lions": ("TFA Lions", f"{STORE}/clubs/t1.png"),
+        "tfa": ("TFA", f"{STORE}/clubs/t2.png"),
+    }
+    site = _site(monkeypatch, clubs)
+    assert team_logos.cached_crest("TFA Lions", tmp_path) is not None
+    assert f"{STORE}/clubs/t1.png" in site.asked and f"{STORE}/clubs/t2.png" not in site.asked
 
 
 # --- hosted libraries: the shared crest service passes a JPEG crest on --------------

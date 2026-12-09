@@ -1,3 +1,14 @@
+## Veo crests: blanks and wrong crests (9 December 2026)
+
+Owner: grassroots Veo opponents still had no crest; check the regex and report. Report:
+`reports/veo-crest-blanks-2026-12-09.md` (146 blank identities, dry run of every source). Fixed in
+`backend/app/services/team_logos.py`: "U9s" age groups, lower-case and 4-letter side codes, dates
+and "Cup final"/"pens"/"friendly" dropped from names; trailing nicknames fall back to the club;
+wrong crests stopped (SAFC -> Sunderland redirect, Rushall -> Rusthall, Strikes -> Strike JFC,
+Hampton -> FC Hampton by region). "RCW" alias added. Open: owner decision 032 (Solihull, Sutton
+United, abbreviations). Domain note in connectors README. Cache fill for every Veo team after
+deploy: see below in this entry once done.
+
 ## Match stats: goals and saves by period (9 December 2026)
 
 Follow-up the same day (owner): "Half by half" removed on Hudl and Veo (it repeated the goals);

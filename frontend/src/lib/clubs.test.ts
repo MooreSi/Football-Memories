@@ -15,3 +15,10 @@ it("reads NL as Norton Lindsey", () => {
   expect(resolveClub("NL U11")).toBe("Norton Lindsey");
   expect(resolveClub("Northgate")).toBe("Northgate"); // negative control
 });
+
+// Owner report 2026-12-09: "RCW" in Veo titles (16 games) is Racing Club Warwick, the
+// account's own club; its crest is asked for by name.
+it("reads RCW as Racing Club Warwick", () => {
+  expect(resolveClub("RCW")).toBe("Racing Club Warwick");
+  expect(resolveClub("RCW U10")).toBe("Racing Club Warwick");
+});

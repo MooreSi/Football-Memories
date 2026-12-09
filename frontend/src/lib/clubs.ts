@@ -104,6 +104,7 @@ const ALIASES: Record<string, string> = {
   killie: "Kilmarnock",
   // Grassroots clubs the owner's titles abbreviate (owner request 2026-11-26).
   nl: "Norton Lindsey", "norton lindsay": "Norton Lindsey",
+  rcw: "Racing Club Warwick", // owner report 2026-12-09
 };
 
 /** "Stoke City FC U11" -> "stoke city": drops age groups, "FC", brackets and "the". */

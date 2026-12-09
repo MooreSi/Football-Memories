@@ -92,20 +92,40 @@ _COLOURS = {
     "navy",
     "gold",
     "golds",
+    "navys",
 }
 
 
+def _side_word(word: str) -> bool:
+    """A side's code ("CB", "ab", "MJPL" a league's initials) or its colour ("Navy's")."""
+    plain = re.sub(r"['\u2019]", "", word)
+    return re.fullmatch(r"[A-Z]{1,4}|[a-z]{2}", plain) is not None or plain.casefold() in _COLOURS
+
+
 def _without_side(words: list[str]) -> list[str]:
-    while len(words) > 1 and (
-        re.fullmatch(r"[A-Z]{1,3}", words[-1]) or words[-1].casefold() in _COLOURS
-    ):
+    while len(words) > 1 and _side_word(words[-1]):
         words = words[:-1]
     return words
 
 
+# Owner report 2026-12-09: Veo titles name the occasion or the date after the team
+# ("Boldmere Cup final", "Stratford Town pens", "Worcester city 25/11/23").
+_AGE = r"\b(?:u\s*\d{1,2}s?|under[ -]?\d{1,2}s?|f\.?c\.?)(?=[\s.]|$)"
+_DATE = r"\b\d{1,2}/\d{1,2}/\d{2,4}\b"
+_OCCASION = re.compile(r"\s+(?:(?:cup|semi)\s+)?(?:final|friendly|pens)\s*$", re.I)
+
+
+def _team_words(name: str) -> list[str]:
+    """The team's own words, as typed: no age group, F.C., date, occasion or side."""
+    name = re.sub(_DATE, " ", re.sub(_AGE, " ", name, flags=re.I))
+    name = name.strip(" .")
+    while (shorter := _OCCASION.sub("", name)) != name:
+        name = shorter.strip(" .")
+    return _without_side(name.split())
+
+
 def club_name(name: str) -> str:
-    name = re.sub(r"\b(?:u\s*\d{1,2}|under[ -]?\d{1,2}|f\.?c\.?)\b", "", name, flags=re.I)
-    return " ".join(_without_side(name.strip(" .").split())).casefold()
+    return " ".join(_team_words(name)).casefold()
 
 
 def logo_candidate(name: str) -> str | None:
@@ -192,14 +212,24 @@ def _is_crest(image: str, url: str, strict: bool = False, club_page: bool = Fals
 def _written(name: str) -> str:
     """The name as the page would title it: "AFC Bournemouth" keeps its capitals; a name
     typed all in lower case is title-cased."""
-    name = re.sub(r"\b(?:u\s*\d{1,2}s?|under[ -]?\d{1,2}|f\.?c\.?)(?=\s|$)", "", name, flags=re.I)
-    words = _without_side(name.strip(" .").split())
+    words = _team_words(name)
     # Owner request 2026-11-15: "Bolehall swifts" is the page "Bolehall Swifts F.C.";
     # a word typed in lower case is capitalised, a word with capitals ("AFC") is kept.
     return " ".join(w[0].upper() + w[1:] if w.islower() and w not in _SMALL else w for w in words)
 
 
 _SMALL = {"and", "of", "the", "de", "la"}
+
+
+def _redirect_names_club(name: str, data: dict[str, object]) -> bool:
+    """Owner report 2026-12-09: "SAFC" redirects to Sunderland A.F.C. A redirected title
+    must still carry every word of the club ("Redditch" -> "Redditch United F.C." does)."""
+    query = data.get("query")
+    if not isinstance(query, dict) or not query.get("redirects"):
+        return True
+    club = _words(club_name(name)) - _GENERIC
+    titles = [str(p.get("title", "")) for p in (query.get("pages") or {}).values()]
+    return bool(club) and all(club <= _words(t) for t in titles)
 
 
 def _wikipedia_crest(name: str) -> str | None:
@@ -221,6 +251,8 @@ def _wikipedia_crest(name: str) -> str | None:
         )
         data = json.loads(_paced_fetch(f"https://en.wikipedia.org/w/api.php?{query}"))
         strict = candidate == title
+        if not _redirect_names_club(name, data):
+            continue
         for page in data.get("query", {}).get("pages", {}).values():
             source = page.get("thumbnail", {}).get("source")
             image = page.get("pageimage", "")
@@ -413,26 +445,37 @@ def _jgh_slugs() -> list[str]:
 
 def _jgh_matches(name: str) -> list[str]:
     """Club pages naming exactly this club; a word one letter out only when no page names
-    it exactly and just one page is that close."""
+    it exactly and just one page is that close. Owner report 2026-12-09: not when the site
+    spells the word as typed for another club ("Rushall" Olympic is not Rusthall), and a
+    plural is not a misspelling ("Strikes" is not Strike JFC)."""
     words = _club_words(club_name(name))
     if not words:
         return []
     want = sorted(words)
     exact: list[str] = []
     near: list[str] = []
+    spelled = False  # a club named with every word as typed, and more
     for slug in _jgh_slugs():
         have = sorted(_club_words(slug.replace("-", " ")))
+        spelled = spelled or set(want) <= set(have)
         if have == want:
             exact.append(slug)
         else:
             missing = [w for w in want if w not in have]
             extra = [h for h in have if h not in want]
-            if len(missing) == len(extra) == 1 and _one_letter_out(missing[0], extra[0]):
+            if (
+                len(missing) == len(extra) == 1
+                and _one_letter_out(missing[0], extra[0])
+                and missing[0].rstrip("s") != extra[0].rstrip("s")
+            ):
                 near.append(slug)
-    return exact or (near if len(near) == 1 else [])
+    if exact or spelled:
+        return exact
+    return near if len(near) == 1 else []
 
 
-def _jgh_page_crest(name: str, slug: str) -> str | None:
+def _jgh_page(slug: str) -> tuple[str | None, str | None]:
+    """The club page's crest (or None) and the region its address gives (or None)."""
     html = _paced_fetch(f"{_JGH}/clubs/{slug}").decode("utf-8", "replace")
     for block in _JSON_LD.findall(html):
         try:
@@ -441,18 +484,25 @@ def _jgh_page_crest(name: str, slug: str) -> str | None:
             continue
         if not isinstance(data, dict) or data.get("@type") != "SportsClub":
             continue
+        address = data.get("address")
+        region = address.get("addressRegion") if isinstance(address, dict) else None
         logo = str(data.get("logo") or "")
         page_name = sorted(_club_words(str(data.get("name") or "")))
         named = page_name == sorted(_club_words(slug.replace("-", " ")))
-        if named and _JGH_CREST.fullmatch(logo):
-            return logo
-    return None
+        crest = logo if named and _JGH_CREST.fullmatch(logo) else None
+        return crest, str(region) if region else None
+    return None, None
 
 
 def _jgh_crest(name: str) -> str | None:
     """Two pages for the same club (a duplicate, "colton-juniors-fc") are both read; one
-    crest between them is used, two different ones are not guessed between."""
-    crests = {c for slug in _jgh_matches(name)[:3] if (c := _jgh_page_crest(name, slug))}
+    crest between them is used, two different ones are not guessed between. Owner report
+    2026-12-09: pages in two regions are two clubs ("FC Hampton", Cambridgeshire, and
+    Hampton Junior Football Club, West Midlands), so neither is used."""
+    pages = [_jgh_page(slug) for slug in _jgh_matches(name)[:3]]
+    if len({region for _, region in pages if region}) > 1:
+        return None
+    crests = {crest for crest, _ in pages if crest}
     return crests.pop() if len(crests) == 1 else None
 
 
@@ -528,6 +578,36 @@ def _look_up_later(name: str, directory: Path, key: str) -> None:
     _QUEUE.put((name, directory, key))
 
 
+# Owner report 2026-12-09: Veo titles add a side's nickname ("Sutton United Pumas",
+# "Leafield Athletic Lions"). The name as written is looked up first (TFA Lions is a club);
+# only when nothing is found is the club without its nickname looked up.
+_NICKNAMES = {
+    "bears",
+    "colts",
+    "eagles",
+    "falcons",
+    "hurricanes",
+    "jaguars",
+    "lions",
+    "panthers",
+    "pumas",
+    "rhinos",
+    "sun",
+    "tigers",
+    "titans",
+    "warriors",
+    "wolves",
+}
+
+
+def _lookup_names(name: str) -> list[str]:
+    words = _team_words(name)
+    plain = list(words)
+    while len(plain) > 1 and plain[-1].casefold() in _NICKNAMES:
+        plain = plain[:-1]
+    return [name] if plain == words else [name, " ".join(plain)]
+
+
 def cached_crest(name: str, directory: Path, wait: bool = False) -> Path | None:
     identity = club_name(name)
     key = hashlib.sha256(identity.encode()).hexdigest()
@@ -570,23 +650,24 @@ def _look_up(name: str, directory: Path, key: str, target: Path) -> Path | None:
     skipped = False
     try:
         url = logo_candidate(name)
-        for source, site in (
-            (_wikipedia_crest, "wikimedia"),
-            (_jgh_crest, "jgh"),
-            (_wikipedia_search, "wikimedia"),
-            (_sportsdb_crest, "sportsdb"),
-            (_commons_crest, "wikimedia"),
-        ):
-            if url:
-                break
-            if _SITE_PAUSED.get(site, 0.0) > time.monotonic():
-                skipped = True
-                continue
-            try:
-                url = source(name)
-            except _Refused as refused:
-                _SITE_PAUSED[site] = time.monotonic() + refused.wait_s
-                skipped = True
+        for form in _lookup_names(name):
+            for source, site in (
+                (_wikipedia_crest, "wikimedia"),
+                (_jgh_crest, "jgh"),
+                (_wikipedia_search, "wikimedia"),
+                (_sportsdb_crest, "sportsdb"),
+                (_commons_crest, "wikimedia"),
+            ):
+                if url:
+                    break
+                if _SITE_PAUSED.get(site, 0.0) > time.monotonic():
+                    skipped = True
+                    continue
+                try:
+                    url = source(form)
+                except _Refused as refused:
+                    _SITE_PAUSED[site] = time.monotonic() + refused.wait_s
+                    skipped = True
         if not url:
             raise ValueError("No club crest found")
         image = _paced_fetch(url)

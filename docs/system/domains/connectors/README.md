@@ -346,6 +346,30 @@ matched helper output. Prior archive files unchanged; no new full match capture.
 - The badge's `<img>` cannot tell 503 from 404, so a crest still being looked up shows initials
   until the 8 s retry (owner decision 2026-12-07; it was 30 s).
 
+## Veo teams left blank or given another club's crest (2026-12-09)
+- Owner report: many grassroots Veo opponents still showed initials. Of 166 team identities in
+  the 292 Veo titles only 20 had a cached crest; a dry run of the lookup found crests for 50 of
+  the 146 blanks with no code change (37 from Junior Grassroots Hub). They had never been asked
+  for: the owner app logged about 9 distinct crest names in 72 hours. Wikipedia refused (429,
+  about 45 s) on 44 of 146 lookups from this Mac in one run.
+- `club_name` / `_written` now share `_team_words`: "U9s"/"U10s" are age groups (the s used to
+  keep them in the name); side codes are 1-4 capitals (MJPL, a league) or 2 lower-case letters
+  ("Solihull moors ab"); "Navys"/"Navy's" is a colour; a trailing date ("25/11/23") and an
+  occasion ("Cup final", "semi final", "final", "friendly", "pens") are dropped.
+- A nickname at the end (`_NICKNAMES`: Pumas, Lions, Colts, Sun...) is looked up as written first
+  (TFA Lions is a club), then without it ("Leafield Athletic Lions" -> Leafield Athletic). The
+  crest is cached under the team's own identity.
+- Wrong crests found and stopped: "SAFC" (Wikipedia redirect to Sunderland A.F.C.; a redirect
+  must now land on a title carrying every club word); "Rushall" -> Rusthall in Kent and
+  "Playr pro" -> Player Pro FC (no one-letter guess when the site has a club with every word as
+  typed); "Strikes" -> Strike JFC (a plural is not a misspelling); "Hampton" -> FC Hampton,
+  Cambridgeshire (two matching pages whose JSON-LD `address.addressRegion` differ are two clubs).
+- Still ambiguous, left for the owner (owner decision 032): "Solihull" matches the JGH page
+  `solihull` (Brandon); "Sutton United" matches `sutton-united` (Shipston on Stour), while Sutton
+  United FC (Sutton Coldfield) has no crest on the site. Abbreviations nothing can resolve:
+  SAFC, CTK, KWF, PA, FDC. "RCW" now resolves to Racing Club Warwick in `clubs.ts` aliases.
+- Full blank list with sources: `reports/veo-crest-blanks-2026-12-09.md`.
+
 ## Junior Grassroots Hub crests (2026-11-23)
 - Consent: the site's terms forbid systematic extraction without written consent; the owner
   obtained it (decision 008). robots.txt allows pages for `*` and blocks `/api/`.

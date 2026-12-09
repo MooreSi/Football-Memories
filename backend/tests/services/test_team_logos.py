@@ -249,6 +249,22 @@ def test_a_page_found_as_written_must_show_a_club_crest(tmp_path, monkeypatch) -
         ("AFC Wimbledon", "afc wimbledon"),
         ("PSV", "psv"),
         ("Aston Villa", "aston villa"),
+        # Owner report 2026-12-09: Veo titles still left these as their own "clubs".
+        ("Solihull Moors AB U9s", "solihull moors"),  # "U9s" with its s
+        ("Solihull Moors U10s", "solihull moors"),
+        ("Solihull moors ab", "solihull moors"),  # a side code typed in lower case
+        ("Solihull moors dw", "solihull moors"),
+        ("Redditch United MJPL", "redditch united"),  # a league's initials
+        ("Solihull Navys", "solihull"),
+        ("Solihull Navy\u2019s", "solihull"),
+        ("Boldmere Cup final", "boldmere"),  # the occasion, not the club
+        ("Boldmere JR semi final", "boldmere"),
+        ("Castlevale Spitfires cup final", "castlevale spitfires"),
+        ("Stratford Town pens", "stratford town"),
+        ("SCRAP FC U8 FRIENDLY", "scrap"),
+        ("Worcester city 25/11/23", "worcester city"),  # a date
+        ("TFA Lions", "tfa lions"),  # a nickname stays part of the name
+        ("SAFC", "safc"),  # one word is always the club, whatever its letters
     ],
 )
 def test_a_side_code_or_colour_shares_the_clubs_crest(team: str, club: str) -> None:
@@ -646,3 +662,66 @@ def test_a_club_not_found_while_wikipedia_waits_is_asked_again_later(
     asked.clear()
     cached_crest("Elm Ravens", tmp_path)
     assert "wikipedia" in asked  # not remembered for a day as "no crest"
+
+
+def test_a_wikipedia_redirect_to_another_club_is_not_used(tmp_path, monkeypatch) -> None:
+    """Owner report 2026-12-09: "SAFC Blue" got Sunderland's logo, because Wikipedia's
+    "SAFC" redirects to Sunderland A.F.C. A redirect must land on a page naming the club."""
+    import json
+
+    from app.services.team_logos import cached_crest
+
+    logo = "https://upload.wikimedia.org/wikipedia/en/thumb/7/77/Logo_Sunderland.svg/250px-x.png"
+    asked: list[str] = []
+
+    def fetch(url):
+        asked.append(url)
+        if "wikipedia.org/w/api.php" in url and "titles=SAFC&" in url + "&":
+            page = {
+                "title": "Sunderland A.F.C.",
+                "pageimage": "Logo_Sunderland.svg",
+                "thumbnail": {"source": logo},
+            }
+            body = {
+                "redirects": [{"from": "SAFC", "to": "Sunderland A.F.C."}],
+                "pages": {"1": page},
+            }
+            return json.dumps({"query": body}).encode()
+        if "wikipedia.org" in url or "commons" in url:
+            return b'{"query": {"pages": {"-1": {"missing": ""}}}}'
+        if "thesportsdb" in url:
+            return b'{"teams": null}'
+        return b"\x89PNG\r\n\x1a\nwrong-club"
+
+    monkeypatch.setattr("app.services.team_logos._fetch", fetch)
+    assert cached_crest("SAFC Blue", tmp_path) is None
+    assert logo not in asked
+
+
+def test_a_wikipedia_redirect_that_still_names_the_club_is_used(tmp_path, monkeypatch) -> None:
+    """ "Redditch F.C." redirects to "Redditch United F.C.": the club's words are all there."""
+    import json
+
+    from app.services.team_logos import cached_crest
+
+    logo = "https://upload.wikimedia.org/wikipedia/en/b/b4/RedditchUnitedFC.png"
+
+    def fetch(url):
+        if "wikipedia.org/w/api.php" in url:
+            page = {
+                "title": "Redditch United F.C.",
+                "pageimage": "RedditchUnitedFC.png",
+                "thumbnail": {"source": logo},
+                "pageprops": {"wikibase-shortdesc": "Association football club in England"},
+            }
+            body = {
+                "redirects": [{"from": "Redditch F.C.", "to": "Redditch United F.C."}],
+                "pages": {"1": page},
+            }
+            return json.dumps({"query": body}).encode()
+        assert url == logo
+        return b"\x89PNG\r\n\x1a\nredditch"
+
+    monkeypatch.setattr("app.services.team_logos._fetch", fetch)
+    path = cached_crest("Redditch", tmp_path)
+    assert path is not None and path.read_bytes().endswith(b"redditch")
