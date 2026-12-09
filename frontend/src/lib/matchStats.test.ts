@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HudlMoment } from "../api/hudl";
 import {
-  attemptsOverTime, earlier, formDelta, goalsAndSaves, hudlStatEvents, periodSplit, shotSummary, spells, standouts, veoStatEvents,
+  attemptsOverTime, earlier, formDelta, goalsAndSaves, hudlStatEvents, periodName, periodSplit, shotSummary, spells, standouts, veoStatEvents,
 } from "./matchStats";
 import type { TeamRow } from "./veoTeamSplit";
 
@@ -160,5 +160,21 @@ describe("goalsAndSaves", () => {
   it("is empty without two periods", () => {
     expect(goalsAndSaves(events, [[0, 3000]], { ours: [], theirs: [] })).toEqual([]);
     expect(goalsAndSaves(events, undefined, { ours: [], theirs: [] })).toEqual([]);
+  });
+});
+
+// Owner request 2026-12-09: a four-period game is quarters, never halves and half-time.
+describe("quarters", () => {
+  it("names periods as halves for two and quarters for four", () => {
+    expect([0, 1].map(i => periodName(i, 2))).toEqual(["1st half", "2nd half"]);
+    expect([0, 1, 2, 3].map(i => periodName(i, 4))).toEqual(["1st quarter", "2nd quarter", "3rd quarter", "4th quarter"]);
+    expect(periodName(2, 3)).toBe("Extra time 1");
+  });
+  it("calls the stronger period a quarter in a four-quarter game", () => {
+    const events = [900, 950, 1000].map(time_s => ({ side: "ours" as const, kind: "attempt" as const, time_s }));
+    const out = standouts([], events, [[0, 750], [750, 1500], [1500, 2250], [2250, 3000]], 3000);
+    const note = out.find(s => s.lead.startsWith("Stronger"));
+    expect(note?.lead).toBe("Stronger quarter");
+    expect(note?.parts.join("")).toBe("3 of 3 attempts came in the 2nd quarter.");
   });
 });

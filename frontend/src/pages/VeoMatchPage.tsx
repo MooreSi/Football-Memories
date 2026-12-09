@@ -7,8 +7,8 @@ import { Button } from "../components/ui/Button";
 import { formatClock } from "../lib/format";
 import { fixtureLabel } from "../lib/hudlFixture";
 import { useVeoClubOf } from "../lib/useVeoClub";
+import { periodName } from "../lib/matchStats";
 
-const HALF = ["1st half", "2nd half", "Extra time 1", "Extra time 2"];
 
 /** Spec 260: one cached Veo match at /veo/:id (also used directly by tests). */
 export function VeoMatchPage() {
@@ -69,7 +69,7 @@ export function VeoMatchView({ id, embedded = false }: { id: string; embedded?: 
       {(action.isError || (own && status.data?.state === "error")) && <p role="alert" className="text-sm text-danger">{action.error?.message || status.data?.message}</p>}
       {stream && <video ref={video} aria-label="Veo match video" className="aspect-video w-full rounded-xl bg-black" controls playsInline crossOrigin="anonymous" src={stream} />}
       {(match.halves?.length ?? 0) > 0 && <p className="text-xs text-fg-subtle">
-        {match.halves!.map((h, i) => `${HALF[i] ?? `Period ${i + 1}`} ${formatClock(h[0])}–${formatClock(h[1])}`).join(" · ")}</p>}
+        {match.halves!.map((h, i, all) => `${periodName(i, all.length)} ${formatClock(h[0])}–${formatClock(h[1])}`).join(" · ")}</p>}
       {highlights.length > 0 && <ul aria-label="Veo highlights" className="tile divide-y divide-line">
         {highlights.map(h => {
           const row = <>

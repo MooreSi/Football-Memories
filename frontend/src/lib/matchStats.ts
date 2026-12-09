@@ -105,7 +105,8 @@ export function spells(events: StatEvent[], duration: number): Spell[] {
 const PERIODS = ["1st half", "2nd half", "Extra time 1", "Extra time 2"];
 const QUARTERS = ["1st quarter", "2nd quarter", "3rd quarter", "4th quarter"];
 /** Two periods are halves, four are quarters (youth games); otherwise halves then extra time. */
-const periodLabel = (i: number, count: number) => (count === 4 ? QUARTERS[i] : PERIODS[i]) ?? `Period ${i + 1}`;
+export const periodName = (i: number, count: number) => (count === 4 ? QUARTERS[i] : PERIODS[i]) ?? `Period ${i + 1}`;
+const periodLabel = periodName;
 /** Which period a time falls in; a time in a break counts to the period before it. */
 const periodOf = (t: number, halves: number[][]) => { let i = 0; halves.forEach((h, j) => { if (t >= h[0]) i = j; }); return i; };
 type PeriodTally = { goals: number; attempts: number; corners: number };
@@ -211,7 +212,7 @@ export function standouts(rows: TeamRow[], events: StatEvent[], halves: number[]
     const total = periods.reduce((s, p) => s + p.ours.attempts, 0);
     const top = periods.reduce((a, b) => (b.ours.attempts > a.ours.attempts ? b : a));
     if (total && periods.filter(p => p.ours.attempts === top.ours.attempts).length === 1) {
-      add("Stronger half", "", `${top.ours.attempts} of ${total}`, " attempts came in the ", top.label, ".");
+      add(periods.length === 4 ? "Stronger quarter" : periods.length === 2 ? "Stronger half" : "Stronger period", "", `${top.ours.attempts} of ${total}`, " attempts came in the ", top.label, ".");
     }
   }
   const fouls = row(rows, "Fouls");

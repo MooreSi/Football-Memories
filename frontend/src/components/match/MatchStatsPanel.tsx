@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, BarChart3, Play } from "lucide-react";
 import { formatClock } from "../../lib/format";
 import {
-  type Form, type PeriodGoals, type SaveTimes, type StatEvent, type Step, attemptsOverTime, formDelta, goalsAndSaves, periodSplit, shotSummary,
+  type Form, type PeriodGoals, type SaveTimes, type StatEvent, type Step, attemptsOverTime, formDelta, goalsAndSaves, shotSummary,
   standouts,
 } from "../../lib/matchStats";
 import { OURS, THEIRS } from "../../lib/teamColours";
@@ -29,7 +29,6 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
   if (!rows.length && !events.length) return null;
   const shots = shotSummary(rows);
   const notes = standouts(rows, events, halves, duration);
-  const periods = periodSplit(events, halves);
   const byPeriod = goalsAndSaves(events, halves, saves);
   const heads = HEADLINES.map(labels => rows.find(r => labels.includes(r.label))).filter((r): r is TeamRow => Boolean(r)).slice(0, 4);
   const hasAttempts = events.some(e => e.kind === "attempt" || e.kind === "goal");
@@ -84,17 +83,6 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
       </Card>}
     </div>}
 
-    {periods.length > 0 && <Card title="Half by half" sub="Goals, attempts and corners in each period">
-      <div className={`grid gap-4 md:grid-cols-2 ${periods.length > 2 ? "xl:grid-cols-3" : ""}`}>
-        {periods.map(p => <div key={p.label} className="rounded-2xl border border-line bg-white/[0.02] p-4">
-          <p className="mb-3 text-sm font-semibold">{p.label}</p>
-          <div className="space-y-3">
-            {(["goals", "attempts", "corners"] as const).map(k => <VersusBar key={k} compact ours={ours} theirs={theirs}
-              row={{ label: k[0].toUpperCase() + k.slice(1), own: p.ours[k], opponent: p.theirs[k] }} />)}
-          </div>
-        </div>)}
-      </div>
-    </Card>}
 
     <p className="text-xs text-fg-subtle">From {source}'s sided events and team stats for this match. Recent form compares with the average of this club's earlier dated matches that have the same figure.</p>
   </section>;
@@ -232,9 +220,10 @@ function AttemptsChart({ events, halves, duration, ours, theirs, onSeek }: { eve
       {ticks.map(n => { const y = H - PAD - (n / top) * (H - PAD * 2); return <g key={n}>
         <line x1={PAD} x2={W - PAD} y1={y} y2={y} stroke="rgb(255 255 255 / 0.06)" />
         <text x={PAD - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#64728f">{n}</text></g>; })}
-      {(halves ?? []).slice(0, -1).map(h => { const x = PAD + (h[1] / end) * (W - PAD * 2); return <g key={h[1]}>
+      {/* Owner request 2026-12-09: a four-quarter game marks each break by the quarter it starts. */}
+      {(halves ?? []).slice(0, -1).map((h, i, breaks) => { const x = PAD + (h[1] / end) * (W - PAD * 2); return <g key={h[1]}>
         <line x1={x} x2={x} y1={PAD - 8} y2={base} stroke="rgb(255 255 255 / 0.25)" strokeDasharray="3 4" />
-        <text x={x} y={PAD - 12} textAnchor="middle" fontSize="10" fill="#64728f">HT</text></g>; })}
+        <text x={x} y={PAD - 12} textAnchor="middle" fontSize="10" fill="#64728f">{breaks.length === 3 ? `Q${i + 2}` : "HT"}</text></g>; })}
       {lines.map(([side, colour]) => series[side].length > 0 && <g key={side}>
         <path d={`${stepPath(series[side], end, top)} V ${base} H ${PAD} Z`} fill={`url(#${id}-${side})`} />
         <path d={stepPath(series[side], end, top)} fill="none" stroke={colour} strokeWidth="2.5" strokeLinejoin="round" />

@@ -1,5 +1,10 @@
 ## Match stats: goals and saves by period (9 December 2026)
 
+Follow-up the same day (owner): "Half by half" removed on Hudl and Veo (it repeated the goals);
+a four-period game reads as quarters everywhere in Match stats and the Veo headers (chart
+marks Q2-Q4, "Stronger quarter", "1st quarter ..." instead of "Extra time"). Veo saves: Veo
+sends no sided shots on target (checked across 292 matches), so Veo cards still show goals only.
+
 Owner: replace "Attempts by spell" with goals and saves by period, both teams; periods as the
 momentum chart marks them (halves or quarters). Done in Match stats on Hudl and Veo match pages.
 Hudl matches now get their periods from END HALF tags (they had none in Match stats before, so

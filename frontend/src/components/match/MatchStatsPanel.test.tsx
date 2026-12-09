@@ -106,3 +106,19 @@ it("says saves are not counted when the match has no shot-on-target tags", () =>
   expect(within(card).queryByLabelText(/^Saves: /)).not.toBeInTheDocument();
   expect(card).toHaveTextContent("Saves are not counted: this match has no shots on target tagged.");
 });
+
+// Owner request 2026-12-09: no "Half by half" card (it repeated the goals), and a four-quarter
+// game marks its breaks as quarters on the attempts chart, not half-time.
+it("has no half-by-half card", () => {
+  render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()} />);
+  expect(screen.queryByText("Half by half")).not.toBeInTheDocument();
+});
+
+it("marks the attempts chart's breaks HT for halves and by quarter for quarters", () => {
+  const { container, unmount } = render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()} />);
+  const marks = () => [...container.querySelectorAll("svg text")].map(t => t.textContent).filter(t => /^(HT|Q\d)$/.test(t ?? ""));
+  expect(marks()).toEqual(["HT"]);
+  unmount();
+  const quarters = render(<MatchStatsPanel {...base} halves={[[0, 750], [750, 1500], [1500, 2250], [2250, 3000]]} previous={[]} onSeek={vi.fn()} />);
+  expect([...quarters.container.querySelectorAll("svg text")].map(t => t.textContent).filter(t => /^(HT|Q\d)$/.test(t ?? ""))).toEqual(["Q2", "Q3", "Q4"]);
+});

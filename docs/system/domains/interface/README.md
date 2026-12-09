@@ -359,8 +359,11 @@ U10 v Stoke City reads 12-9.
   beside the attempts chart in Match stats. Periods are the momentum chart's breaks: Hudl's END
   HALF tags (`matchPeriods` in `lib/goals.ts`; a final END HALF that ends with the recording
   closes the game and opens no period), Veo's `halves`. Four periods are labelled quarters, two
-  halves. Hudl matches now pass their periods to Match stats, so they also get "Half by half",
-  half lines on the attempts chart and the "Stronger half" note, as Veo matches already did.
+  halves (`periodName` in `lib/matchStats.ts`, also used by the Veo page headers; three
+  periods still read 1st half, 2nd half, Extra time 1). Hudl matches now pass their periods to
+  Match stats too. "Half by half" was removed (owner, same day: it repeated the goals); the
+  attempts chart marks a four-quarter game's breaks Q2, Q3, Q4 (HT for halves) and the stronger
+  period note says "Stronger quarter".
   Saves are each keeper's: the other side's ON TARGET tags that were not its goals
   (`saveTimesBySide`, the Goals panel's rule; per-period sums equal the keepers' totals on
   Northampton 6 Dec). Veo sends no sided shots on target, so its card shows goals only and says

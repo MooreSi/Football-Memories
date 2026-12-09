@@ -23,6 +23,14 @@ const match = {
 afterEach(() => vi.unstubAllGlobals());
 const open = (id: string) => renderWithProviders(<Routes><Route path="/veo/:id" element={<VeoMatchPage />} /></Routes>, `/veo/${id}`);
 
+// Owner request 2026-12-09: a four-period game is quarters, not halves and extra time.
+it("names four periods as quarters", async () => {
+  stubFetch({ [LIB]: [{ ...match, halves: [[0, 750], [800, 1500], [1600, 2300], [2350, 3000]] }], [STATUS]: idle });
+  open("veo-a");
+  expect(await screen.findByText(/1st quarter 0:00–12:30 · 2nd quarter 13:20–25:00 · 3rd quarter 26:40–38:20 · 4th quarter 39:10–50:00/)).toBeInTheDocument();
+  expect(screen.queryByText(/Extra time/)).not.toBeInTheDocument();
+});
+
 it("shows the match details, halves and Veo highlights by type in match order", async () => {
   stubFetch({ [LIB]: [match], [STATUS]: idle });
   open("veo-a");
