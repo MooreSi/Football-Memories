@@ -384,10 +384,49 @@ what a Veo afternoon looks like and helps the two Veo-like held-out matches; Sto
 unlike anything in training (two Hudl matches). More Hudl training matches is the first thing to
 try before another round; a learned imputer (a) was not tried.
 
+**Round 2: more Hudl matches (8 to 9 December).** Owner direction: whole matches only, never reels
+(a reel jumps between one player's moments; the camera never pans through play), taken straight
+from the Hudl account rather than the few downloaded ones.
+- Data: 12 Hudl matches captured read-only through the desktop helper's analysis window (5 min
+  from 20:00 into each, H.264 1080p 25 fps; Cardiff 9v9, West Brom, Liverpool 9v9, Stevenage,
+  Leicester 9v9, Coventry, Walsall, Derby, Oxford, Peterborough, Derby indoor U10, Man Utd) plus
+  Sheffield W Pitch 1 from the library. None is a Stoke or Wolves match, or either side's opponent.
+  Mined, posed and labelled on the MacBook as before. Training now holds 283,986 real rows in 64
+  windows (was 212,816 in 51) with 15 Hudl windows (was 2).
+- Validation unchanged (tfa, sbitc, Hudl Man City): the picked variant is again sim then real,
+  x0.75, within 3 m 0.360 -> 0.404 (round 1 best 0.396); Hudl Man City 0.295 -> 0.321 (round 1
+  0.307). Pretraining now helps a little, as it did not in round 1. Exported as `correct-1150h.npz`;
+  the worker loader matches torch.
+- Judge as round 1 (699 cases, seeds 0,1,2, Stoke and Wolves U11). Columns: live / round 2
+  correction / round 1 real-only correction (rerun; its numbers match round 1's table).
+
+| Match, span | Within 3 m | Ring coverage | Median m |
+|---|---|---|---|
+| RCW 1 s | 0.26 / 0.35 / 0.30 | 0.65 / 0.70 / 0.64 | 5.8 / 5.8 / 5.3 |
+| RCW 2 s | 0.10 / 0.11 / 0.12 | 0.53 / 0.57 / 0.57 | 8.6 / 7.9 / 8.2 |
+| RCW 3 s | 0.09 / 0.07 / 0.09 | 0.50 / 0.60 / 0.55 | 9.1 / 8.5 / 9.2 |
+| Stoke 1 s | 0.50 / 0.48 / 0.48 | 0.58 / 0.50 / 0.54 | 2.7 / 3.3 / 3.3 |
+| Stoke 2 s | 0.38 / 0.37 / 0.35 | 0.52 / 0.52 / 0.46 | 4.5 / 4.8 / 5.2 |
+| Stoke 3 s | 0.47 / 0.37 / 0.35 | 0.51 / 0.41 / 0.35 | 5.6 / 4.7 / 6.0 |
+| Wolves 1 s | 0.51 / 0.68 / 0.66 | 0.58 / 0.60 / 0.58 | 2.7 / 1.8 / 1.5 |
+| Wolves 2 s | 0.32 / 0.50 / 0.50 | 0.46 / 0.46 / 0.55 | 4.0 / 3.0 / 2.8 |
+| Wolves 3 s | 0.54 / 0.66 / 0.72 | 0.62 / 0.72 / 0.76 | 2.4 / 1.8 / 2.1 |
+
+Paired against live (bridge points), the round 2 correction is closer on 0.55 to 0.61 at RCW and
+0.46 to 0.70 at Wolves. At Stoke it is 0.57 and 0.61 on 1 s and 2 s, but the median gets worse
+(1 s 2.1 -> 4.7 m, 2 s 4.7 -> 5.6 m); 3 s is 0.45 closer, median 5.6 -> 4.5 m.
+
+*Go*, same rule: **no.** Stoke is still worse than live on within 3 m in all three spans (3 s 0.47
+-> 0.37) and on coverage at 1 s and 3 s (0.58 -> 0.50, 0.51 -> 0.41); RCW 3 s within 3 m falls
+0.09 -> 0.07. It is less bad at Stoke than round 1 (3 s coverage 0.41 against 0.35) and better at
+RCW coverage in every span, but 13 more Hudl matches did not close the Stoke gap. **Worker
+defaults unchanged, nothing deployed.** What separates Stoke from the new Hudl windows is not known
+yet; one Stoke match is a thin judge (54 cases a span, about 30 paired).
+
 ## Verification (filled in when shipped)
 - [x] stage 1 to 3b judge tables recorded above (kept: both ends, ring x1.6; dropped: youth
       physics, intercept, stories, team shape, context model); stage 4 built and off after its
-      judge (8 December); stage 5 run offline 8 December, no-go, worker unchanged
+      judge (8 December); stage 5 run offline 8 December, no-go, and round 2 with 13 more Hudl windows 9 December, no-go; worker unchanged
 - [x] worker suite green: 751 passed, ruff check and format clean (791605b); app frontend 279
       files / 1857 tests, typecheck and build clean (9104b7a); backend untouched
 - [x] one full run with the fill: Wolves clip, fill 279 s (379 bridges) against 103 s for 1130,
