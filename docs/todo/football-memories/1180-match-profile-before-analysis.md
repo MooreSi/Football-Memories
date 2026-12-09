@@ -115,4 +115,9 @@ None needed.
 - [x] deploy: `models/correct-1150h.npz` (sha256 0da8d236...) in detector.json `ball_fill.correction`
       (rollback `models/detector.json.before-1180`); worker e7ffe21 on both Macs, code digest
       50f3a793..., MacBook backup `src.83d72b2`
-- [ ] not yet seen: a real Lab run writing match_profile.json (the next run will)
+- [x] real Lab run, 9 December: Hudl "261206 U11 v Manchester City (A)" (5 min) through
+      `process_one` with the live coordinator code (e7ffe21) and models, local execution, in a
+      scratch runtime (removed after). match_profile.json: 1920x1080, 24.7 fps, still share 0.65
+      (`fixed`, as the judge's probe), age U11 from the title, correction off with its reason,
+      person 1.5 m; summary carries the profile; ball fill U11 / 22 m/s, correction none, 1365
+      bridges; job complete.
