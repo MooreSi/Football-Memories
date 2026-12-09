@@ -355,6 +355,16 @@ U10 v Stoke City reads 12-9.
   so tests that look the chart up by name find one each.
 - Team stats left the tabs on 4 December 2026 (owner: Match stats already shows every one of
   its numbers); `TeamStatsTable` went with it. The Moments tab carries no count.
+- "Goals and saves by period" (owner request 9 December 2026) replaced "Attempts by spell"
+  beside the attempts chart in Match stats. Periods are the momentum chart's breaks: Hudl's END
+  HALF tags (`matchPeriods` in `lib/goals.ts`; a final END HALF that ends with the recording
+  closes the game and opens no period), Veo's `halves`. Four periods are labelled quarters, two
+  halves. Hudl matches now pass their periods to Match stats, so they also get "Half by half",
+  half lines on the attempts chart and the "Stronger half" note, as Veo matches already did.
+  Saves are each keeper's: the other side's ON TARGET tags that were not its goals
+  (`saveTimesBySide`, the Goals panel's rule; per-period sums equal the keepers' totals on
+  Northampton 6 Dec). Veo sends no sided shots on target, so its card shows goals only and says
+  saves are not counted.
 - "Where the game was played" (owner request 8 December 2026, Hudl matches only): a card in
   Match stats, after Key match stats, from `lib/territory.ts`. Hudl's third-entry tags name the
   side with the ball and the third from that side's view, so OPPOSITION ATTACKING and <us>

@@ -103,6 +103,11 @@ export function spells(events: StatEvent[], duration: number): Spell[] {
 }
 
 const PERIODS = ["1st half", "2nd half", "Extra time 1", "Extra time 2"];
+const QUARTERS = ["1st quarter", "2nd quarter", "3rd quarter", "4th quarter"];
+/** Two periods are halves, four are quarters (youth games); otherwise halves then extra time. */
+const periodLabel = (i: number, count: number) => (count === 4 ? QUARTERS[i] : PERIODS[i]) ?? `Period ${i + 1}`;
+/** Which period a time falls in; a time in a break counts to the period before it. */
+const periodOf = (t: number, halves: number[][]) => { let i = 0; halves.forEach((h, j) => { if (t >= h[0]) i = j; }); return i; };
 type PeriodTally = { goals: number; attempts: number; corners: number };
 export type Period = { label: string; ours: PeriodTally; theirs: PeriodTally };
 
@@ -111,16 +116,34 @@ export type Period = { label: string; ours: PeriodTally; theirs: PeriodTally };
 export function periodSplit(events: StatEvent[], halves: number[][] | undefined): Period[] {
   if (!halves || halves.length < 2) return [];
   const out: Period[] = halves.map((_, i) => ({
-    label: PERIODS[i] ?? `Period ${i + 1}`,
+    label: periodLabel(i, halves.length),
     ours: { goals: 0, attempts: 0, corners: 0 }, theirs: { goals: 0, attempts: 0, corners: 0 },
   }));
   for (const e of events) {
-    let i = 0;
-    halves.forEach((h, j) => { if (e.time_s >= h[0]) i = j; });
-    const t = out[i][e.side];
+    const t = out[periodOf(e.time_s, halves)][e.side];
     if (e.kind === "goal") { t.goals += 1; t.attempts += 1; }
     if (e.kind === "attempt") t.attempts += 1;
     if (e.kind === "corner") t.corners += 1;
+  }
+  return out;
+}
+
+type GoalsSaves = { goals: number; saves: number | null };
+export type PeriodGoals = { label: string; start: number; ours: GoalsSaves; theirs: GoalsSaves };
+export type SaveTimes = { ours: number[] | null; theirs: number[] | null };
+
+/** Owner request 2026-12-09: each period's goals and saves for both teams. `saves.ours` are our
+ *  keeper's saves; a side whose saves are not known (null) stays null. Empty unless the match has
+ *  at least two periods. */
+export function goalsAndSaves(events: StatEvent[], halves: number[][] | undefined, saves: SaveTimes): PeriodGoals[] {
+  if (!halves || halves.length < 2) return [];
+  const out: PeriodGoals[] = halves.map((h, i) => ({
+    label: periodLabel(i, halves.length), start: h[0],
+    ours: { goals: 0, saves: saves.ours ? 0 : null }, theirs: { goals: 0, saves: saves.theirs ? 0 : null },
+  }));
+  for (const e of events) if (e.kind === "goal") out[periodOf(e.time_s, halves)][e.side].goals += 1;
+  for (const side of ["ours", "theirs"] as const) {
+    for (const t of saves[side] ?? []) { const p = out[periodOf(t, halves)][side]; p.saves = (p.saves ?? 0) + 1; }
   }
   return out;
 }

@@ -82,3 +82,27 @@ it("names each team's colour in the Key match stats card", () => {
   expect(heading.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(legend.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+// Owner request 2026-12-09: goals and saves by period, both teams, in place of attempts by spell.
+it("shows each period's goals and saves for both teams instead of attempts by spell", async () => {
+  const onSeek = vi.fn();
+  render(<MatchStatsPanel {...base} halves={[[0, 750], [750, 1500], [1500, 2250], [2250, 3000]]}
+    saves={{ ours: [700, 1800], theirs: [] }} previous={[]} onSeek={onSeek} />);
+  expect(screen.queryByText("Attempts by spell")).not.toBeInTheDocument();
+  const card = screen.getByRole("group", { name: "Goals and saves by period" });
+  const second = within(card).getByRole("group", { name: "2nd quarter" });
+  expect(within(second).getByLabelText("Goals: Racing 1, Opponent 0")).toBeInTheDocument();
+  const third = within(card).getByRole("group", { name: "3rd quarter" });
+  expect(within(third).getByLabelText("Goals: Racing 0, Opponent 1")).toBeInTheDocument();
+  expect(within(third).getByLabelText("Saves: Racing 1, Opponent 0")).toBeInTheDocument();
+  await userEvent.click(within(card).getByRole("button", { name: "Watch from the start of the 3rd quarter" }));
+  expect(onSeek).toHaveBeenCalledWith(1500);
+});
+
+it("says saves are not counted when the match has no shot-on-target tags", () => {
+  render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()} />);
+  const card = screen.getByRole("group", { name: "Goals and saves by period" });
+  expect(within(card).getAllByLabelText(/^Goals: /)).toHaveLength(2);
+  expect(within(card).queryByLabelText(/^Saves: /)).not.toBeInTheDocument();
+  expect(card).toHaveTextContent("Saves are not counted: this match has no shots on target tagged.");
+});

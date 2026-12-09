@@ -4,7 +4,7 @@ import { keeperSpells } from "./keeperInference";
 import { shotsIn, usualLength } from "./shotTags";
 import { codeKey } from "./codes";
 import { looksLikePlayer } from "./hudlPlayer";
-import { codeSides } from "./matchProfile";
+import { codeSides, type Placed } from "./matchProfile";
 import type { VeoTeamData } from "./veoTeamSplit";
 
 /** Spec 270 (owner requests 2026-11-16): who scored, who kept goal, saves and goals
@@ -78,12 +78,12 @@ const inSpell = (s: Spell, t: number) => t >= s.from_s && (s.to_s === null || t 
 /** Saves: the opposition's shots on target less one for each of their goals, which takes the
  *  shot nearest its ball going in from the on-target tags it touches. Null when the match tags
  *  no shots on target at all. */
-function savesFrom(onTarget: { m: HudlMoment; p: { side: string } }[], theirGoals: HudlMoment[]): number[] | null {
+function savesFrom(onTarget: { m: HudlMoment; p: { side: string } }[], shooterGoals: HudlMoment[], shooter: "ours" | "theirs" = "theirs"): number[] | null {
   if (!onTarget.length) return null;
   const usual = usualLength(onTarget.map(({ m }) => m));
-  const shots = onTarget.filter(({ p }) => p.side === "theirs").flatMap(({ m }) => shotsIn(m, usual).map(at => ({ m, at })));
+  const shots = onTarget.filter(({ p }) => p.side === shooter).flatMap(({ m }) => shotsIn(m, usual).map(at => ({ m, at })));
   const scored = new Set<(typeof shots)[number]>();
-  for (const g of [...new Map(theirGoals.map(g => [g.id, g])).values()].sort((a, b) => a.time_s - b.time_s)) {
+  for (const g of [...new Map(shooterGoals.map(g => [g.id, g])).values()].sort((a, b) => a.time_s - b.time_s)) {
     const nearest = shots.filter(s => !scored.has(s) && touches(g, s.m))
       .sort((a, b) => Math.abs(a.at - ballInAt(g)) - Math.abs(b.at - ballInAt(g)))[0];
     if (nearest) scored.add(nearest);
@@ -99,16 +99,56 @@ function distinct(names: string[]): string[] {
 
 type Base = { goals: (Omit<Goal, "scorer" | "confirmed" | "keeper" | "added"> & { ball_in_s?: number })[]; spells: Spell[]; saveTimes: number[] | null; players: string[] };
 
-function fromHudl(moments: HudlMoment[], club: string | null): Base {
+type Sided = { m: HudlMoment; p: Placed };
+
+function sidedTags(moments: HudlMoment[], club: string | null): Sided[] {
   const place = codeSides(moments, club);
-  const players = moments.filter((m) => isPlayer(m.category));
-  const sided = moments.map((m) => ({ m, p: place(m.category) }));
+  return moments.map((m) => ({ m, p: place(m.category) }));
+}
+
+function goalTagsOf(sided: Sided[]): Sided[] {
   let goalTags = sided.filter(({ p }) => p.stem === "GOAL" && p.side !== "neutral");
   // As taggedScore: with no goal of ours placed, one unplaced "<side> GOAL" code is ours.
   if (!goalTags.some(({ p }) => p.side === "ours")) {
     const unplaced = [...new Set(sided.filter(({ m, p }) => p.side === "neutral" && / GOAL$/i.test(m.category.trim())).map(({ m }) => codeKey(m.category)))];
     if (unplaced.length === 1) goalTags = [...goalTags, ...sided.filter(({ m }) => codeKey(m.category) === unplaced[0]).map(({ m }) => ({ m, p: { side: "ours" as const, stem: "GOAL" } }))];
   }
+  return goalTags;
+}
+
+const recordingEndOf = (moments: HudlMoment[]) => Math.max(0, ...moments.map(m => m.time_s + m.duration_s));
+
+/** The END HALF tags between periods. A final END HALF ending with the recording closes the
+ *  game, rather than opening an empty period. Its padded tail can overlap a final shot. */
+function breaksOf(moments: HudlMoment[]): number[] {
+  const end = recordingEndOf(moments);
+  return moments.filter(m => /^END HALF$/i.test(m.category.trim()) && m.time_s + m.duration_s < end - 0.001)
+    .map(m => m.time_s).sort((a, b) => a - b);
+}
+
+/** Owner request 2026-12-09: the match's periods (two halves, four quarters) from its END HALF
+ *  tags, as [start, end] seconds; none when the match tags no break. */
+export function matchPeriods(moments: HudlMoment[]): number[][] {
+  const breaks = breaksOf(moments);
+  if (!breaks.length) return [];
+  const starts = [0, ...breaks], end = recordingEndOf(moments);
+  return starts.map((s, i) => [s, starts[i + 1] ?? end]);
+}
+
+/** When each keeper likely made a save: the other side's shots on target that were not one of
+ *  its goals. `ours` are our keeper's saves. Null when the match tags no shots on target. */
+export function saveTimesBySide(moments: HudlMoment[], club: string | null): { ours: number[] | null; theirs: number[] | null } {
+  const sided = sidedTags(moments, club);
+  const goalTags = goalTagsOf(sided);
+  const onTarget = [...new Map(sided.filter(({ p }) => p.stem === "ON TARGET").map(s => [s.m.id, s])).values()];
+  const goalsBy = (side: "ours" | "theirs") => goalTags.filter(({ p }) => p.side === side).map(({ m }) => m);
+  return { ours: savesFrom(onTarget, goalsBy("theirs"), "theirs"), theirs: savesFrom(onTarget, goalsBy("ours"), "ours") };
+}
+
+function fromHudl(moments: HudlMoment[], club: string | null): Base {
+  const players = moments.filter((m) => isPlayer(m.category));
+  const sided = sidedTags(moments, club);
+  const goalTags = goalTagsOf(sided);
   const goals = goalTags.map(({ m, p }) => {
     const ballIn = ballInAt(m);
     const near = players.map((pl) => ({ name: pl.category, gap: ballIn - touchAt(pl) }))
@@ -142,11 +182,8 @@ function fromHudl(moments: HudlMoment[], club: string | null): Base {
   };
   const shotVotes = [...theirShots.flatMap(m => windowVote(m, SAVE_FROM, SAVE_TO)), ...bareGoals.flatMap(m => windowVote(m, BEATEN_FROM, BEATEN_TO))];
   votes.push(...shotVotes);
-  const recordingEnd = Math.max(0, ...moments.map(m => m.time_s + m.duration_s));
-  // A final END HALF ending with the recording closes the game, rather than
-  // opening an empty period. Its padded tail can overlap a final shot.
-  const breaks = moments.filter(m => /^END HALF$/i.test(m.category.trim())
-    && m.time_s + m.duration_s < recordingEnd - 0.001).map(m => m.time_s);
+  const recordingEnd = recordingEndOf(moments);
+  const breaks = breaksOf(moments);
   votes.push(...contextVotes(sided, players, breaks, recordingEnd));
   // Likely saves: their shots on target that were not one of their goals.
   const onTarget = [...new Map(sided.filter(({ p }) => p.stem === "ON TARGET").map(s => [s.m.id, s])).values()];

@@ -1,3 +1,14 @@
+## Match stats: goals and saves by period (9 December 2026)
+
+Owner: replace "Attempts by spell" with goals and saves by period, both teams; periods as the
+momentum chart marks them (halves or quarters). Done in Match stats on Hudl and Veo match pages.
+Hudl matches now get their periods from END HALF tags (they had none in Match stats before, so
+"Half by half" now appears on Hudl too and repeats the goals). Saves are estimates from shots on
+target, as in the Goals panel; Veo has no sided shots on target, so its card shows goals only.
+Checked on Hudl Northampton (four quarters; totals equal the score and keepers' saves) and Veo
+RCW v Cropredy (two halves, 4-0) through `frontend-live-api`. Frontend 1914 tests, typecheck,
+build green; backend untouched.
+
 ## Match profile before analysis, ball gap correction on moving cameras (9 December 2026)
 
 Owner asked for the analysis to tune itself to each match before it runs, then "deploy the

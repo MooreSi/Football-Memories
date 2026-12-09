@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HudlMoment } from "../api/hudl";
 import {
-  attemptsOverTime, earlier, formDelta, hudlStatEvents, periodSplit, shotSummary, spells, standouts, veoStatEvents,
+  attemptsOverTime, earlier, formDelta, goalsAndSaves, hudlStatEvents, periodSplit, shotSummary, spells, standouts, veoStatEvents,
 } from "./matchStats";
 import type { TeamRow } from "./veoTeamSplit";
 
@@ -137,5 +137,28 @@ describe("standouts", () => {
   });
   it("says nothing it cannot back with numbers", () => {
     expect(standouts([{ label: "Fouls", own: 1, opponent: 1 }], [], [], 0)).toEqual([]);
+  });
+});
+
+// Owner request 2026-12-09: goals and saves in each period, both teams; halves or quarters.
+describe("goalsAndSaves", () => {
+  const events = [{ side: "ours" as const, kind: "goal" as const, time_s: 100 }, { side: "theirs" as const, kind: "goal" as const, time_s: 800 },
+    { side: "ours" as const, kind: "attempt" as const, time_s: 900 }, { side: "ours" as const, kind: "goal" as const, time_s: 2400 }];
+  it("counts each side's goals and saves in each half", () => {
+    expect(goalsAndSaves(events, [[0, 1500], [1500, 3000]], { ours: [200, 1600, 1700], theirs: [1400] })).toEqual([
+      { label: "1st half", start: 0, ours: { goals: 1, saves: 1 }, theirs: { goals: 1, saves: 1 } },
+      { label: "2nd half", start: 1500, ours: { goals: 1, saves: 2 }, theirs: { goals: 0, saves: 0 } },
+    ]);
+  });
+  it("names four periods as quarters", () => {
+    expect(goalsAndSaves(events, [[0, 750], [750, 1500], [1500, 2250], [2250, 3000]], { ours: [], theirs: [] }).map(p => [p.label, p.ours.goals, p.theirs.goals]))
+      .toEqual([["1st quarter", 1, 0], ["2nd quarter", 0, 1], ["3rd quarter", 0, 0], ["4th quarter", 1, 0]]);
+  });
+  it("leaves saves uncounted for a side with no shot-on-target tags", () => {
+    expect(goalsAndSaves(events, [[0, 1500], [1500, 3000]], { ours: null, theirs: null })[0].ours.saves).toBeNull();
+  });
+  it("is empty without two periods", () => {
+    expect(goalsAndSaves(events, [[0, 3000]], { ours: [], theirs: [] })).toEqual([]);
+    expect(goalsAndSaves(events, undefined, { ours: [], theirs: [] })).toEqual([]);
   });
 });

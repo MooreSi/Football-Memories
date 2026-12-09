@@ -1,12 +1,13 @@
-import { ArrowDownRight, ArrowUpRight, BarChart3 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, Play } from "lucide-react";
 import { formatClock } from "../../lib/format";
 import {
-  type Form, type StatEvent, type Step, SPELL_S, attemptsOverTime, formDelta, periodSplit, shotSummary, spells, standouts,
+  type Form, type PeriodGoals, type SaveTimes, type StatEvent, type Step, attemptsOverTime, formDelta, goalsAndSaves, periodSplit, shotSummary,
+  standouts,
 } from "../../lib/matchStats";
 import { OURS, THEIRS } from "../../lib/teamColours";
 import { type Territory, territoryVerdict } from "../../lib/territory";
 import type { TeamRow } from "../../lib/veoTeamSplit";
-import { Card, OURS_COLUMN, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_COLUMN, THEIRS_FILL, useSvgId, VersusBars } from "./statsUi";
+import { Card, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_FILL, useSvgId, VersusBars } from "./statsUi";
 
 /** Owner request 2026-11-26: the match's own numbers as charts, beside Team stats.
  *  References: docs/design/reference/04-07 (key bars, headline tiles, charts, what stood
@@ -18,13 +19,18 @@ const LOWER_IS_BETTER = new Set(["Fouls"]);
 type Props = {
   rows: TeamRow[]; events: StatEvent[]; halves?: number[][]; duration: number; ours: string; theirs: string;
   previous: TeamRow[][]; onSeek: (time: number) => void; source: string; territory?: Territory | null;
+  /** When each keeper likely saved (ours: our keeper's); null where the match tags no shots on target. */
+  saves?: SaveTimes;
 };
 
-export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, previous, onSeek, source, territory = null }: Props) {
+const NO_SAVES: SaveTimes = { ours: null, theirs: null };
+
+export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, previous, onSeek, source, territory = null, saves = NO_SAVES }: Props) {
   if (!rows.length && !events.length) return null;
   const shots = shotSummary(rows);
   const notes = standouts(rows, events, halves, duration);
   const periods = periodSplit(events, halves);
+  const byPeriod = goalsAndSaves(events, halves, saves);
   const heads = HEADLINES.map(labels => rows.find(r => labels.includes(r.label))).filter((r): r is TeamRow => Boolean(r)).slice(0, 4);
   const hasAttempts = events.some(e => e.kind === "attempt" || e.kind === "goal");
   return <section aria-label="Match stats" className="panel space-y-6 p-5">
@@ -67,13 +73,15 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
       </div>
     </Card>}
 
-    {hasAttempts && <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
-      <Card title="Attempts through the match" sub="Running total, goals marked · click one to watch">
+    {/* Owner request 2026-12-09: goals and saves by period (halves or quarters, as the
+        momentum chart marks them), both teams, in place of attempts by 15-minute spell. */}
+    {(hasAttempts || byPeriod.length > 0) && <div className={`grid gap-5 ${hasAttempts && byPeriod.length ? "xl:grid-cols-[3fr_2fr]" : ""}`}>
+      {hasAttempts && <Card title="Attempts through the match" sub="Running total, goals marked · click one to watch">
         <AttemptsChart events={events} halves={halves} duration={duration} ours={ours} theirs={theirs} onSeek={onSeek} />
-      </Card>
-      <Card title="Attempts by spell" sub="Each 15 minutes of the recording">
-        <SpellBars events={events} duration={duration} ours={ours} theirs={theirs} onSeek={onSeek} />
-      </Card>
+      </Card>}
+      {byPeriod.length > 0 && <Card title="Goals and saves by period" sub={`Each ${byPeriod.length === 4 ? "quarter" : "period"}, both teams`}>
+        <PeriodGoalsSaves periods={byPeriod} ours={ours} theirs={theirs} onSeek={onSeek} wide={!hasAttempts} />
+      </Card>}
     </div>}
 
     {periods.length > 0 && <Card title="Half by half" sub="Goals, attempts and corners in each period">
@@ -244,26 +252,28 @@ function AttemptsChart({ events, halves, duration, ours, theirs, onSeek }: { eve
   </div>;
 }
 
-function SpellBars({ events, duration, ours, theirs, onSeek }: { events: StatEvent[]; duration: number; ours: string; theirs: string; onSeek: (t: number) => void }) {
-  const list = spells(events, duration);
-  const top = Math.max(1, ...list.flatMap(s => [s.ours.attempts, s.theirs.attempts]));
-  return <div>
-    <div role="group" aria-label="Attempts by 15-minute spell" className="flex h-48 items-end gap-2 border-b border-line pb-px">
-      {list.map(s => {
-        const label = `${formatClock(s.start)} to ${formatClock(s.start + SPELL_S)}: ${ours} ${s.ours.attempts}, ${theirs} ${s.theirs.attempts}`;
-        return <button key={s.start} type="button" aria-label={label} title={label} onClick={() => onSeek(s.start)}
-          className="group flex h-full min-w-0 flex-1 items-end justify-center gap-1 rounded-t-md hover:bg-white/[0.03]">
-          {(["ours", "theirs"] as const).map(side => <span key={side} className="relative flex w-full max-w-7 flex-col items-center justify-end" style={{ height: "100%" }}>
-            {s[side].attempts > 0 && <span className="mb-1 text-[11px] font-semibold tabular-nums text-fg-muted">{s[side].attempts}</span>}
-            <span className="block w-full rounded-t-md transition-[height] duration-700 group-hover:brightness-110"
-              style={{ height: `${(s[side].attempts / top) * 80}%`, minHeight: s[side].attempts ? 4 : 0,
-                background: side === "ours" ? OURS_COLUMN : THEIRS_COLUMN }} />
-            {s[side].goals > 0 && <span aria-hidden className="absolute bottom-1 h-1.5 w-1.5 rounded-full bg-white" />}
-          </span>)}
-        </button>;
-      })}
+/** Beside the attempts chart the card is narrow: one period a row, so the bars keep their width. */
+function PeriodGoalsSaves({ periods, ours, theirs, onSeek, wide }: { periods: PeriodGoals[]; ours: string; theirs: string; onSeek: (t: number) => void; wide: boolean }) {
+  const counted = periods.some(p => p.ours.saves !== null && p.theirs.saves !== null);
+  return <div role="group" aria-label="Goals and saves by period" className="space-y-3">
+    <div className={`grid gap-3 ${wide && periods.length > 1 ? "md:grid-cols-2" : ""}`}>
+      {periods.map(p => <div key={p.label} role="group" aria-label={p.label} className="rounded-2xl border border-line bg-white/[0.02] p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold">{p.label}</p>
+          <button type="button" aria-label={`Watch from the start of the ${p.label}`} title={`Watch from ${formatClock(p.start)}`} onClick={() => onSeek(p.start)}
+            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] tabular-nums text-fg-muted hover:bg-white/[0.06] hover:text-fg">
+            <Play size={11} aria-hidden />{formatClock(p.start)}
+          </button>
+        </div>
+        <div className="space-y-2">
+          <VersusBar compact ours={ours} theirs={theirs} row={{ label: "Goals", own: p.ours.goals, opponent: p.theirs.goals }} />
+          {p.ours.saves !== null && p.theirs.saves !== null
+            && <VersusBar compact ours={ours} theirs={theirs} row={{ label: "Saves", own: p.ours.saves, opponent: p.theirs.saves }} />}
+        </div>
+      </div>)}
     </div>
-    <div className="mt-2 flex gap-2 text-center text-[11px] text-fg-subtle">{list.map(s => <span key={s.start} className="min-w-0 flex-1 truncate">{Math.round(s.start / 60)}'</span>)}</div>
-    <p className="mt-3 text-[11px] text-fg-subtle">White dot: the spell had a goal. Click a spell to watch from its start.</p>
+    <p className="text-[11px] text-fg-subtle">{counted
+      ? "Saves are each keeper's: the other side's shots on target that were not goals, so they are estimates."
+      : "Saves are not counted: this match has no shots on target tagged."}</p>
   </div>;
 }

@@ -17,7 +17,7 @@ import { showPlayer } from '../lib/showPlayer';
 import { markHudlMomentWatched } from '../lib/hudlWatched';
 import { HeadToHeadRecord, hudlHeadToHead } from '../components/match/MatchInsights';
 import { matchScore, useScoreCorrections } from '../lib/matchScore';
-import { matchGoals, useGoalEntries } from '../lib/goals';
+import { matchGoals, useGoalEntries, matchPeriods, saveTimesBySide } from '../lib/goals';
 import { broadcastCallAt, broadcastGraphic, hudlBroadcastTags, hudlPeriods, matchClock, scoreAt } from '../lib/broadcast';
 import { BroadcastOverlay, useMatchGraphics } from '../components/match/BroadcastOverlay';
 import { GoalsPanel } from '../components/match/GoalsPanel';
@@ -312,6 +312,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         ours={ours} theirs={theirs} now={now} onSeek={seekTo}
         moments={<><QuickReels match={match} club={club} />{momentsPanel}</>}
         matchStats={teamRows.length ? <MatchStatsPanel rows={teamRows} events={hudlStatEvents(moments, club)} duration={match.duration_s ?? 0}
+          halves={matchPeriods(moments)} saves={saveTimesBySide(moments, club)}
           ours={ours} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl"
           territory={territory(moments, club)} /> : null}
         goals={<GoalsPanel match={match} club={club} onSeek={seekTo} />}

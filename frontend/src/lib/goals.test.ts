@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HudlMoment } from "../api/hudl";
-import { matchGoals, matchGoalLines, topScorers, type GoalsEntry } from "./goals";
+import { matchGoals, matchGoalLines, matchPeriods, saveTimesBySide, topScorers, type GoalsEntry } from "./goals";
 
 // Spec 270: goals and keepers per match. Made-up names only.
 const t = (id: string, category: string, time_s: number, duration_s = 0): HudlMoment => ({ id, category, time_s, duration_s });
@@ -466,5 +466,35 @@ describe("saves from the opposition's shots on target", () => {
       t("a", "OPPOSITION ON TARGET", 600, 25), t("b", "OPPOSITION ON TARGET", 1100, 46),
     ] }, CLUB);
     expect(keepers).toEqual([{ name: "Sam Gloves", saves: 2, conceded: 0, confirmed: false }]);
+  });
+});
+
+// Owner request 2026-12-09: goals and saves in each period, both teams, on the Match stats page.
+describe("periods and saves by side, from Hudl tags", () => {
+  it("splits the match at each END HALF tag, two halves or four quarters", () => {
+    const end = t("z", "Sam Example", 2990, 10);
+    expect(matchPeriods([t("h1", "END HALF", 1500, 1), end])).toEqual([[0, 1500], [1500, 3000]]);
+    expect(matchPeriods([t("h3", "END HALF", 2250, 1), t("h1", "END HALF", 750, 1), t("h2", "END HALF", 1500, 1), end]))
+      .toEqual([[0, 750], [750, 1500], [1500, 2250], [2250, 3000]]);
+  });
+
+  it("does not open an empty period at an END HALF that closes the recording, and has none without one", () => {
+    expect(matchPeriods([t("h1", "END HALF", 1500, 1), t("z", "Sam Example", 2990, 10), t("h2", "END HALF", 2995, 5)]))
+      .toEqual([[0, 1500], [1500, 3000]]);
+    expect(matchPeriods([t("z", "Sam Example", 2990, 10)])).toEqual([]);
+  });
+
+  it("gives each keeper the other side's shots on target that were not goals", () => {
+    const { ours, theirs } = saveTimesBySide(hudl.moments, CLUB);
+    // Ours: their on-target tags at 800 and 850 (the one at 498 is their goal).
+    expect(ours).toHaveLength(2);
+    expect(ours![0]).toBeGreaterThanOrEqual(800); expect(ours![0]).toBeLessThanOrEqual(810);
+    expect(ours![1]).toBeGreaterThanOrEqual(850); expect(ours![1]).toBeLessThanOrEqual(860);
+    // Theirs: our only on-target tag is our goal.
+    expect(theirs).toEqual([]);
+  });
+
+  it("counts no saves when the match tags no shots on target", () => {
+    expect(saveTimesBySide([t("g1", "ASTON VILLA GOAL", 100, 25)], CLUB)).toEqual({ ours: null, theirs: null });
   });
 });
