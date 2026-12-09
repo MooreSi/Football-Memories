@@ -367,7 +367,8 @@ U10 v Stoke City reads 12-9.
   Saves are each keeper's: the other side's ON TARGET tags that were not its goals
   (`saveTimesBySide`, the Goals panel's rule; per-period sums equal the keepers' totals on
   Northampton 6 Dec). Veo sends no sided shots on target, so its card shows goals only and says
-  saves are not counted.
+  saves are not counted. Owner rule (9 Dec): saves where the source has them, else goals only; Video
+  Lab analytics are not used for match stats yet (a later stage), so no Lab on-target counts.
 - "Where the game was played" (owner request 8 December 2026, Hudl matches only): a card in
   Match stats, after Key match stats, from `lib/territory.ts`. Hudl's third-entry tags name the
   side with the ball and the third from that side's view, so OPPOSITION ATTACKING and <us>
