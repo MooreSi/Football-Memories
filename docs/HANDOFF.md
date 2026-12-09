@@ -1,3 +1,15 @@
+## Match profile before analysis, ball gap correction on moving cameras (9 December 2026)
+
+Owner asked for the analysis to tune itself to each match before it runs, then "deploy the
+recommendations including the auto tuning". Spec 1180. A Lab run now measures the clip first
+(picture, frame rate, camera still or following play) and writes `match_profile.json` plus
+`summary.match_profile`. The spec 1140 round 2 correction (`models/correct-1150h.npz`, detector.json
+`ball_fill.correction`, rollback `detector.json.before-1180`) runs only on moving cameras; fixed
+cameras (Stoke) keep the live fill. Person height by age was judged and rejected (1.5 m kept).
+Worker e7ffe21 live on both Macs (MacBook backup `src.83d72b2`). Video Lab shows a "Match profile"
+panel. Not yet seen on a real run: the next Lab run writes the first profile. Known deviation:
+RCW 3 s within 3 m 0.09 -> 0.07 (noise by bootstrap), shipped on the owner's ask.
+
 ## Stats page (was Opponents): each game's match stats in place, Play button (8 December 2026)
 
 Owner asked to rename the top-bar Opponents to Stats, and for a game under a club to show its

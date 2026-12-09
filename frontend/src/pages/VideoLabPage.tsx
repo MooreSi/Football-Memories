@@ -44,6 +44,7 @@ import { rememberKits } from "../components/videoLab/kits";
 import { labPeople, ASSUMED_PITCH, automaticPitchSize, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isBallFill } from "../components/videoLab/ballFill";
+import { MatchProfilePanel } from "../components/videoLab/MatchProfile";
 import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
 import { isMatchMoments, momentsAsAnalytics, withReaderPlay } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
@@ -339,6 +340,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
         {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? ball : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} onSize={size => update(r => ({ ...r, pitch_size: size }))} />}
         {summary && <RanPlacement summary={summary} />}
+        {summary && <MatchProfilePanel summary={summary} />}
         {!tools && <p className="panel p-3 text-sm text-fg-muted">This run uses Veo's own pitch calibration.</p>}
         {summary && <PreAnalysisCheck veo={summary.veo_calibration} summary={summary} atlas={atlasData} accepted={outlineAccepted} play={play} groups={appearance.data?.groups.length ?? 0} trackLabels={review?.track_labels ?? []} groupLabels={review?.group_labels ?? []} rememberedKits={remembered} />}
         {veoData && summary?.source_sha256 && review && <VeoPitchReview key={job.id} jobId={job.id} sourceHash={summary.source_sha256} data={veoData} ground={veoGround} goals={veoGoals} video={`${BASE}/jobs/${job.id}/files/panorama_view.mp4`} at={at} review={review.pitch_panorama} onAccept={value=>update(r=>({...r,pitch_panorama:value}))} onQueued={onQueued}/>}

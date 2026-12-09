@@ -423,6 +423,31 @@ RCW coverage in every span, but 13 more Hudl matches did not close the Stoke gap
 defaults unchanged, nothing deployed.** What separates Stoke from the new Hudl windows is not known
 yet; one Stoke match is a thin judge (54 cases a span, about 30 paired).
 
+**Why Stoke (9 December, `tools/t1150_why_stoke.py`, `_report.py`, `out1150/why-stoke.json`).**
+- The Stoke losses are mostly noise. Stoke has 18 labelled frames a span (three seeds each).
+  Resampled by frame (2,000 draws, 90% range), round 2 against live is: within 3 m -0.03
+  [-0.19, +0.12], -0.02 [-0.19, +0.13], -0.12 [-0.27, 0.00]; coverage -0.11 [-0.32, +0.09],
+  0.00 [-0.18, +0.17], -0.12 [-0.35, +0.10]. Wolves, also 18 frames, gains within 3 m clear of
+  zero at 1 s (+0.18 [+0.06, +0.33]). The go rule ("no span worse") cannot tell a real Stoke loss
+  from chance on 18 frames.
+- In steadied metres the correction helps Stoke about as often as elsewhere: closer on 0.65 of
+  the cases (RCW 0.65, Wolves 0.59), median 5.7 -> 5.2 m. It still loses within-3 m share
+  (0.35 -> 0.33) because it pushes cases near 3 m just over.
+- What is different about Stoke's footage:
+  - The camera is nearly fixed: zoom 1.00 throughout, camera travel over a gap a median 0.03 m
+    (Wolves 1.2 m, RCW 6.1 m), with sub-pixel steps and occasional jumps.
+  - Gaps are harder: the last sighting before the gap is a median 9.2 m from the truth (Wolves
+    4.8 m), and the shown place starts further off (5.7 m against 2.7 m).
+  - Fewer players are near the ball (0.18 against 0.31 in training).
+- The cases the correction hurts are mostly one grid (stoke2, 6 of 8). There the carry and track
+  candidates lie 3 to 5 m down the picture from the shown place. The correction's features carry
+  nothing about camera style, so it cannot learn that a fixed wide camera behaves differently.
+- Before another go/no-go: label more Stoke-like frames (fixed wide Hudl camera), at least 100
+  per span, or judge with a rule that allows for noise.
+- Shipped (9 December, owner: "deploy the recommendations including the auto tuning"): the
+  round 2 correction runs on moving-camera matches only, chosen per match by the match profile
+  (spec 1180). Fixed cameras such as Stoke keep the live fill.
+
 ## Verification (filled in when shipped)
 - [x] stage 1 to 3b judge tables recorded above (kept: both ends, ring x1.6; dropped: youth
       physics, intercept, stories, team shape, context model); stage 4 built and off after its
