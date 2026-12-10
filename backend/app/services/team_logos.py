@@ -14,6 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
+from app.services.crest_image import shrink_crest
 from app.services.paths import safe_join
 
 _OFFICIAL = {
@@ -162,6 +163,25 @@ def _paced_fetch(url: str) -> bytes:
         raise _Refused(60.0) from None
 
 
+# The clubs sitemap (about 1.6 MB, 2026-11-23) is the one larger answer allowed; a crest image
+# may be up to 8 MB and is shrunk to fit the store (owner report 2026-12-09: Bustleholme's
+# crest is 2.9 MB). Every other answer (the sites' JSON and pages) stays within 2 MB.
+_IMAGE_HOSTS = {
+    "images.gc.avfcservices.co.uk",
+    "images.gc.stokecityfcservices.co.uk",
+    "upload.wikimedia.org",
+    "thumb.wikimedia.org",
+    "r2.thesportsdb.com",
+    "cfkzqicresplbojnqrej.supabase.co",
+}
+
+
+def _read_limit(url: str) -> int:
+    if url == _JGH_SITEMAP:
+        return _SITEMAP_LIMIT
+    return 8_000_000 if urlsplit(url).hostname in _IMAGE_HOSTS else 2_000_000
+
+
 def _fetch(url: str) -> bytes:
     parsed = urlsplit(url)
     if parsed.scheme != "https" or parsed.hostname not in _HOSTS:
@@ -172,8 +192,7 @@ def _fetch(url: str) -> bytes:
     with urlopen(request, timeout=8) as response:  # noqa: S310 (validated HTTPS hosts)
         if urlsplit(response.url).hostname not in _HOSTS:
             raise ValueError("Unapproved crest redirect")
-        # The clubs sitemap (about 1.6 MB, 2026-11-23) is the one larger answer allowed.
-        limit = _SITEMAP_LIMIT if url == _JGH_SITEMAP else 2_000_000
+        limit = _read_limit(url)
         data = response.read(limit + 1)
     if len(data) > limit:
         raise ValueError("Crest exceeds size limit")
@@ -675,6 +694,10 @@ def _look_up(name: str, directory: Path, key: str, target: Path) -> Path | None:
         # (the file keeps its .png name, as an uploaded JPEG does; it is served by type).
         if crest_type(image) is None:
             raise ValueError("Expected a crest image")
+        if len(image) > CREST_LIMIT:
+            image = shrink_crest(image) or b""
+            if crest_type(image) is None:
+                raise ValueError("Crest too large to shrink")
         _write_whole(target, image)
         _UNSETTLED.discard(key)
         return target

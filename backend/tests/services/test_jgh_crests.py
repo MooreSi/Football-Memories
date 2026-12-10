@@ -400,3 +400,28 @@ def test_a_hosted_library_keeps_a_jpeg_crest_from_the_service(
     monkeypatch.setattr(team_logos, "_shared_get", lambda url: (200, JPEG))
     path = team_logos.cached_crest("Norton Lindsey", tmp_path)
     assert path is not None and path.read_bytes() == JPEG
+
+
+def test_a_crest_over_two_megabytes_is_shrunk_not_dropped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Owner report 2026-12-09: Bustleholme's crest on the site is a 2.9 MB PNG, over the
+    2 MB the crest store takes, so the club was remembered as having no crest. A crest up to
+    8 MB is now read and shrunk to fit 512 x 512, as Veo's own crest is."""
+    big = PNG + b"\0" * 2_900_000
+    small = PNG + b"512"
+    site = _site(monkeypatch, {"bustleholme": ("Bustleholme", f"{STORE}/clubs/b1.png")})
+    real = site.fetch
+    monkeypatch.setattr(
+        team_logos, "_fetch", lambda url: big if url.endswith("b1.png") else real(url)
+    )
+    given: list[bytes] = []
+    monkeypatch.setattr(team_logos, "shrink_crest", lambda data: given.append(data) or small)
+    path = team_logos.cached_crest("Bustleholme", tmp_path)
+    assert path is not None and path.read_bytes() == small
+    assert given == [big]
+
+
+def test_a_crest_image_may_be_read_up_to_eight_megabytes() -> None:
+    assert team_logos._read_limit(f"{STORE}/clubs/b1.png") == 8_000_000
+    assert team_logos._read_limit("https://en.wikipedia.org/w/api.php?x=1") == 2_000_000

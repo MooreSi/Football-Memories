@@ -369,6 +369,11 @@ matched helper output. Prior archive files unchanged; no new full match capture.
   United FC (Sutton Coldfield) has no crest on the site. Abbreviations nothing can resolve:
   SAFC, CTK, KWF, PA, FDC. "RCW" now resolves to Racing Club Warwick in `clubs.ts` aliases.
 - Full blank list with sources: `reports/veo-crest-blanks-2026-12-09.md`.
+- A crest image over the store's 2 MB used to be dropped and the club remembered as having no
+  crest for a day (Bustleholme's JGH crest is a 2.9 MB PNG). Crest images (`_IMAGE_HOSTS`) may
+  now be read up to 8 MB and are shrunk to fit 512 x 512 with ffmpeg (`services/crest_image.py`).
+- A crest cached before a matching fix stays in the cache: fixing the rule does not remove an
+  already-saved wrong crest (seen: "Strikes" kept Strike JFC's in the shared service).
 
 ## Junior Grassroots Hub crests (2026-11-23)
 - Consent: the site's terms forbid systematic extraction without written consent; the owner

@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.hudl_metadata import capture_key
+from app.services.crest_image import shrink_crest
 
 from ._client import VeoRefused
 from ._parse import ACTIVE, best_video, library_item, next_page, team_data, team_totals
@@ -952,45 +953,6 @@ def _unread(count: int) -> str:
 
 def _mapping(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
-
-
-CREST_SIZE = 512
-CREST_BYTES = 2_000_000  # the app's crest store takes up to 2 MB
-
-
-def shrink_crest(data: bytes) -> bytes | None:
-    """A crest scaled to fit 512 x 512 as PNG (Veo's is about 2000 px, 2.4 MB)."""
-    try:
-        done = subprocess.run(
-            [
-                "ffmpeg",
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-nostdin",
-                "-i",
-                "pipe:0",
-                "-frames:v",
-                "1",
-                "-vf",
-                f"scale={CREST_SIZE}:{CREST_SIZE}:force_original_aspect_ratio=decrease",
-                "-f",
-                "image2pipe",
-                "-c:v",
-                "png",
-                "pipe:1",
-            ],
-            input=data,
-            capture_output=True,
-            timeout=60,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    out = done.stdout
-    if done.returncode or not out.startswith(b"\x89PNG\r\n\x1a\n") or len(out) > CREST_BYTES:
-        return None
-    return bytes(out)
 
 
 def _probe_duration(path: Path) -> float | None:

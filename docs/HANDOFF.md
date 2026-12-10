@@ -6,8 +6,15 @@ Owner: grassroots Veo opponents still had no crest; check the regex and report. 
 and "Cup final"/"pens"/"friendly" dropped from names; trailing nicknames fall back to the club;
 wrong crests stopped (SAFC -> Sunderland redirect, Rushall -> Rusthall, Strikes -> Strike JFC,
 Hampton -> FC Hampton by region). "RCW" alias added. Open: owner decision 032 (Solihull, Sutton
-United, abbreviations). Domain note in connectors README. Cache fill for every Veo team after
-deploy: see below in this entry once done.
+United, abbreviations). Domain note in connectors README.
+Deployed 29affa9: 8765 (backend+frontend from a clean worktree), updater built `latest`, the auto
+round moved admin, crest service restarted on it. Cache filled on 8765 for all 229 Veo team names
+(paced through the app's own queue, ~100 min): 77 of 150 identities have a crest (was 20 of 166).
+Shared crest service filled the same way (136 of 229 names). "Bustlehome" missed in both: its
+crest on the site is a 2.9 MB PNG, over the store's 2 MB, so it was dropped as "no crest". Fixed in
+a follow-up commit: crest images up to 8 MB are read and shrunk to 512 px (`services/crest_image.py`,
+moved from the Veo connector). Stale wrong crest left in place, pending the owner: "Strikes"
+(Strike JFC) in the shared crest service's /crests and in library fm-u-699e9be75c5e's TeamLogos.
 
 ## Match stats: goals and saves by period (9 December 2026)
 
