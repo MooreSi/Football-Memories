@@ -71,6 +71,8 @@ async function get<T,>(path: string): Promise<T> {
     const detail = await response.json().then((b: { detail?: unknown }) => b?.detail, () => undefined);
     if (typeof detail === "string" && detail) throw new Error(detail);
   }
+  // Owner, 10 Dec 2026: a refusal is about access (signed out, no grant), not a missing worker.
+  if (response.status === 401 || response.status === 403) throw new Error("Video Lab refused this request. Sign in again, then reload the page.");
   if (!response.ok) throw new Error("Local video analysis is unavailable. Please retry when the worker is connected.");
   return response.json() as Promise<T>;
 }

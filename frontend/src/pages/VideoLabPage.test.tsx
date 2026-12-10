@@ -30,6 +30,13 @@ it("reports API refusal without inventing a finished analysis",async()=>{
  expect(await screen.findByRole("alert")).toHaveTextContent(/unavailable/i);
  expect(screen.queryByRole("link",{name:/Download/})).toBeNull();
 });
+it("says a refusal is about access, not a missing worker",async()=>{
+ vi.stubGlobal("fetch",vi.fn(async()=>new Response("",{status:403})));
+ renderWithProviders(<VideoLabPage/>);
+ const alert=await screen.findByRole("alert");
+ expect(alert).toHaveTextContent(/refused/i);
+ expect(alert).not.toHaveTextContent(/worker/i);
+});
 it("says where an archived run is when the MacBook share is away",async()=>{
  const away="b".repeat(32);
  vi.stubGlobal("fetch",vi.fn(async(url:string)=>{

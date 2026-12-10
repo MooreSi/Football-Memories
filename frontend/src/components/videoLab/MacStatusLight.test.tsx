@@ -36,3 +36,17 @@ it("stays hidden and never calls the admin API for a granted non-admin user",asy
   expect(screen.queryByRole("status")).toBeNull();
  }finally{selectVideoLabEndpoint("admin");}
 });
+it("still shows the light for the admin once the lab uses the portal route",async()=>{
+ const {selectVideoLabEndpoint}=await import("../../api/videoLabEndpoint");
+ selectVideoLabEndpoint("admin");
+ serve({mode:"local",local_ready:true,remote_ready:true});
+ renderWithProviders(<MacStatusLight/>);
+ expect(await screen.findByRole("status",{name:"MacBook Pro connected"})).toBeInTheDocument();
+});
+it("says home network only, not red, when the edge refuses the admin status away from home",async()=>{
+ vi.stubGlobal("fetch",vi.fn(async()=>new Response("The admin console is only available on the home network.",{status:403})));
+ renderWithProviders(<MacStatusLight/>);
+ const light=await screen.findByRole("status",{name:"MacBook Pro status: home network only"});
+ expect(light.querySelector("[data-light]")).toHaveAttribute("data-light","away");
+ expect(screen.queryByRole("status",{name:"MacBook Pro status unavailable"})).toBeNull();
+});

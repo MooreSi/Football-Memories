@@ -1,3 +1,12 @@
+## Video Lab away from home (10 December 2026)
+
+Owner: the hosted Video Lab said "Local video analysis is unavailable" and the MacBook light was
+red when away from home. Cause: the edge refuses `/_admin` outside the home network (owner rule
+2026-11-20) and the admin's lab used `/_admin/api/video-analytics`; the worker was fine. Owner
+approved: the admin's lab now uses `/_portal/api/video-analytics` (same gateway checks), the
+MacBook light says "home network only" in grey on a 403, and a 401/403 reads as a refusal, not
+a missing worker. Admin Settings stay home-network only. Frontend only; no gateway change.
+
 ## Veo crests: blanks and wrong crests (9 December 2026)
 
 Owner: grassroots Veo opponents still had no crest; check the regex and report. Report:

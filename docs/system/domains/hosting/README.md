@@ -114,8 +114,12 @@ Legacy operator samples remain admin-only; new imported samples carry owner IDs.
 
 The public edge deliberately blocks `/_admin` outside the home network. Granted
 users therefore call the matching `/_portal/api/video-analytics` routes, with the
-same entitlement/owner/CSRF checks. Admin keeps the existing route. Never open the
-admin console at the edge as a workaround for granting lab access.
+same entitlement/owner/CSRF checks. Since 10 Dec 2026 (owner) the admin's Video Lab
+uses the portal route too, so it works away from home: with the admin route, every lab
+call got the edge's 403 and the page read it as "worker unavailable". Admin Settings
+(where analysis runs, models, the MacBook status at `/_admin/api/video-nodes`) stay
+home-network only; away, the Video Lab's MacBook light says "home network only" in a
+neutral colour. Never open the admin console at the edge as a workaround for lab access.
 
 The updater records full Git ancestry for its latest release, resolving shallow
 history first; the provisioner passes the validated hashes to the gateway. Manual,
