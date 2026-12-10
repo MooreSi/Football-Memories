@@ -1,6 +1,6 @@
 # 027: May the match moments model read more Veo matches than the 19 it has, and how many?
 
-**Status:** open
+**Status:** answered 2026-12-10
 **Raised by:** spec 900 (match moments aligned with Veo's events), 2026-12-03
 
 ## The question
@@ -44,4 +44,11 @@ training; the model retrained and deployed only if it scores better on unseen ma
 model against the other on the same clips. "List only": steps 1 and 2, then I report how many
 matches with team events there are and ask which.
 
-ANSWER:
+ANSWER: 2026-12-10 (in the session): "train on other Veo matches and use 15mins of a game and keep
+training until it's as close to parity as possible, if you need to improve the ball physics,
+detection to help with this look for new models/training/weights and do it". Taken as: read only,
+15 minutes of each further match, through the helper's own whole-pitch window (range reads, two
+7.5-minute windows, one per half; nothing downloaded in full, nothing on Veo changed). The cached
+list (292 recordings, 57 still available) holds only 2 unread matches with team events: RCW v
+Cropredy (30 Nov) and Norton Lindsey v Sutton United Tigers (6 Dec). The other 36 available have
+Veo's AI highlights only (GOAL, SHOT ON GOAL; no team, no other kinds). Spec 1200.
