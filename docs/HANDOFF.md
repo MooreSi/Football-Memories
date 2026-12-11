@@ -1,3 +1,11 @@
+## Whole-match player identity on Veo: spec 1220 drafted (11 December 2026)
+
+Owner asked whether Veo matches can follow each player all match for individual stats. Answer:
+not yet (10-minute windows never linked, pitch tracks swap at crossings, shirt numbers not voted
+over a person, no owner ground truth). Spec `docs/todo/football-memories/1220-whole-match-player-identity.md`
+is Draft and awaits the owner's go-ahead; nothing built. Open: owner decision 033 (whose stats get
+names; provisional: our team named, opponents by number).
+
 ## Admin Security card: failed sign-ins and probes (spec 1210, 11 December 2026)
 
 Owner: a Security box on the gateway admin page that opens failed sign-ins (login address, IP,

@@ -1,3 +1,9 @@
+## Spec 1220: whole-match player identity on Veo, spec only (11 December 2026)
+
+| Task | Status |
+|---|---|
+| Spec written (`1220-whole-match-player-identity.md`), owner decision 033 raised | Done; Draft, nothing built |
+
 ## Spec 1170: admin library downloads on the network share (8 December 2026)
 
 | Task | Status |
