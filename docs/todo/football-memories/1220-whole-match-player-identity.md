@@ -1,6 +1,6 @@
 # 1220: One player, whole match: identity across a Veo match for individual stats
 
-**Status:** Draft
+**Status:** Building (step 0 measured 11 Dec 2026; see "Step 0 findings")
 **Sensitive:** no account or credential surface. Veo reads only, through the app's normal
 whole-pitch analysis path. Builds per-child statistics, so who gets named stats is an owner
 question ([decision 033](../../owner-decisions/033-whose-player-stats.md)).
@@ -37,7 +37,8 @@ Built in order; each step is measured on the truth set (step 0) before the next 
 2. **Numbers voted over a person.** On whole-pitch runs the shirt-number child runs by default.
    Readings are voted over the whole repaired identity with a confidence; one number per team at
    any moment (two people cannot both be our 8 at once).
-3. **Across windows.** The pre-analysis plan overlaps consecutive windows by 30 s. People are
+3. **Across windows.** (Step 0: windows already overlap by 12 s and that is enough; no plan
+   change.) Was: the pre-analysis plan overlaps consecutive windows by 30 s. People are
    linked across a seam by pitch position in the overlap (metres from Veo's calibration), then
    checked by number and look. Half-time has no overlap: linked by number and label only.
    A new derived run, "Match identities" (gateway child job like `read-shirt-numbers`), reads
@@ -84,6 +85,66 @@ Built in order; each step is measured on the truth set (step 0) before the next 
    about three times the detection (spec 880); a full match is ~7 windows plus shirt numbers, an
    overnight job on both Macs. To be measured on the truth-set match. Provisional: acceptable as
    an owner-started run.
+
+## Step 0 findings (11 December 2026, assistant measurements, not owner truth)
+- **No new Veo reads needed.** 23 matches already have whole-pitch windows covering the match on
+  the mini (`runtime/train-moments-*`, spec 1200), e.g. RCW v NL: six windows, 231-3503 s, each
+  ~508 s, and **consecutive windows already overlap by 12 s** (`match.json` `windows`). These
+  runs keep `pitch_tracks.json`, `track_links.json`, `detections.jsonl`, `team_assignments.json`,
+  but not the follow-cam video, ReID views or shirt numbers (renders are on the MacBook under
+  `fm-store/`). Live runs (`runtime/jobs`, 4-5 min) keep everything.
+- **Seams link well by position alone.** RCW v NL, pitch tracks alive in the 12 s overlap matched
+  one to one by median distance under 1 m: 42/45, 33/39, 45/47, 41/45 (half-time 0/0, as
+  expected). So the 30 s overlap is not needed; 12 s is enough (step 3 changed). But the app
+  itself has no whole-match run: Video Lab analyses one window the owner picks (pre-analysis scans
+  one 600 s window, `preAnalysis.ts`); the full-match windows above came from spec 1200's scratch
+  scripts. A "Analyse whole match" action (windows of at most 600 s, 12 s overlap, per Veo half)
+  is added to step 3.
+- **Team-mates meet often.** Live whole-pitch runs (RCW v Cropredy, RCW v Leamington, RCW v
+  Wolves, 4-5 min each): if every close same-team meeting (under 1.5 m) cut a track, 53-68% of
+  player time lies in pieces of a minute or more and 5-16% in pieces of three minutes or more.
+  So whole-match identity rests on re-joining evidence (numbers, labels) roughly every minute per
+  player, or on showing that the tracker keeps people through most meetings.
+- **People filter and teams are prerequisites.** "On the pitch and moving" still lets in coaches
+  and substitutes in dark coats along the near touchline; a two-colour split of pitch tracks
+  mixed them into the teams. The worker writes no team for whole-pitch runs (`team_assignments`
+  teams empty; the lab decides teams from kit labels). Step 1 therefore takes team, role and
+  sideline per pitch track from the lab's own decisions (`frontend/scripts/export-lab-decisions.mjs`
+  on each window), not from a new colour rule.
+- **Auditing a meeting by eye works only on the follow-cam.** On the 4096x1128 whole-pitch view a
+  far player is ~30 px tall. Follow-cam crops before and after a meeting were available for 50 of
+  67 same-team meetings on Leamington; the crops also showed the follow-cam link itself
+  sometimes points at the wrong person, so the audit judges the pitch track, not the link.
+
+## Step 1 so far (11 December 2026)
+- Worker main 56d6d88 `match_identity.py` (offline, not live): `meetings`, `pieces` (cut at the
+  middle of each meeting), `seam_links` (median distance in the overlap), `people` (pieces chained
+  across seams), `summary` (overlap counted once). 15 tests, each with its negative control;
+  full worker suite green.
+- **Cutting at every meeting is too cautious.** Whole matches RCW v NL, TFA, Wolves (six or eight
+  windows each, movers only): median person 2-7 s; share of time in people followed 60 s or more
+  17-27% with no teams, 20-52% with a rough colour split. Meetings must be settled, not cut.
+- **The follow-cam's look settles most meetings.** Four live whole-pitch runs (427 meetings, any
+  team): for each meeting, mean SportsReID look of each pitch track's linked follow-cam views 0.5-6 s
+  before and after, kept vs swapped by summed cosine distance (margin 0.1): kept 249, swapped 16,
+  unsure 51, no follow-cam view 111. So the tracker keeps people through most meetings, and about
+  a quarter of meetings have no evidence from the follow-cam.
+- **The assistant cannot audit this by eye reliably.** Crops of the 8 "swapped" and 8 "kept"
+  verdicts on Leamington: kept ones mostly show one person each side; swapped ones mostly show
+  crowded crops where the follow-cam link points at a neighbour, so they read as link errors, not
+  tracker swaps. No swap rate is claimed. The truth set needs the owner, or a review tool that
+  shows the pitch track itself (whole-pitch view crop) beside the follow-cam.
+
+## Next (in order)
+1. Resolver in `match_identity`: a meeting is kept, swapped or cut from look evidence (margin and
+   number of views), with the follow-cam link checked (a link whose box holds two people is not
+   evidence). Measured as above plus share of time in people of 60 s / 180 s / 600 s.
+2. Team, role and sideline per pitch track from the lab's decisions per window (export script),
+   so cross-team meetings never count and coaches drop out.
+3. Owner truth: a short review in Video Lab, "same player?" before/after pairs of meetings on one
+   match (about 50), whole-pitch crop and follow-cam crop side by side. Gates every later step.
+4. Shirt numbers voted over people (needs follow-cam video for whole-match windows: MacBook
+   `fm-store/`), then the "Analyse whole match" action, stats and the per-player strip.
 
 ## Test plan
 

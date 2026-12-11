@@ -7,13 +7,18 @@ names in 8765, the admin library and the shared crest service (list in decision 
 the owner: a Brave Search API key for an in-app search source (spec not started; key storage is a
 credentials change, so stop and ask first).
 
-## Whole-match player identity on Veo: spec 1220 drafted (11 December 2026)
+## Whole-match player identity on Veo: spec 1220 building (11 December 2026)
 
-Owner asked whether Veo matches can follow each player all match for individual stats. Answer:
-not yet (10-minute windows never linked, pitch tracks swap at crossings, shirt numbers not voted
-over a person, no owner ground truth). Spec `docs/todo/football-memories/1220-whole-match-player-identity.md`
-is Draft and awaits the owner's go-ahead; nothing built. Open: owner decision 033 (whose stats get
-names; provisional: our team named, opponents by number).
+Owner asked whether Veo matches can follow each player all match for individual stats; owner
+said "start building" spec `docs/todo/football-memories/1220-whole-match-player-identity.md`.
+Done: step 0 measurements (23 matches already have whole-match whole-pitch windows in the mini's
+`runtime/train-moments-*`, windows overlap 12 s, seams link 161/176 by position) and worker main
+56d6d88 `match_identity.py` (offline: meetings, pieces, seam links, people; not live, no deploy).
+Found: cutting at every team-mate meeting leaves 2-7 s people; follow-cam looks settle most
+meetings (kept 249, swapped 16, unsure 51, none 111 on four live runs) but the assistant could not
+audit swaps by eye (crowded crops). Next steps are listed in the spec's "Next"; owner truth
+(a "same player?" review) gates the later ones. Open: owner decision 033. Scratch scripts were in
+the session scratchpad only.
 
 ## Admin Security card: failed sign-ins and probes (spec 1210, 11 December 2026)
 
