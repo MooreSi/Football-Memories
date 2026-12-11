@@ -55,3 +55,29 @@ club that matches, and that page's crest image on the site's own storage
 If the consent is withdrawn, remove `_jgh_crest` from the source list in
 `backend/app/services/team_logos.py` and its hosts from `_HOSTS` and the gateway's
 `egress/crests.filter`.
+
+## Web search authorized (2026-12-11)
+
+Owner, in chat: "i give you approval/authorisation to search google for crests now and for all
+future matches, you need to ensure you use a regex filter as some maybe abbreviated for example
+Cropredy would be Cropredy FC, FDC would be FDC Academy etc."
+
+What this allows, and what it cannot:
+- Google itself: the owner's approval cannot grant Google's. Google's Custom Search JSON API is
+  closed to new customers and ends on 1 January 2027; scraping Google's result pages breaks its
+  terms and meets CAPTCHAs (golden rule: never automate around one). So the app does not call
+  Google.
+- Done now (2026-12-11): the agent searched the web by hand for the 68 clubs still blank, checked
+  each candidate's name, place and image by eye, and saved 11 crests (15 club names) through
+  `save_crest` into the owner app, the admin library and the shared crest service: Cropredy FC,
+  Alcester Town, Kewford Eagles (Kewford, Kewford East/North), Marston Green, Academy Kicks,
+  Coventry Sphinx (SPHINX U8), Castle Vale Town (Castlevale Spitfires), Coalville Town,
+  Inkberrow F.C., FDC Academy (FDC, FDC City, FDC U10s), Pershore Town (Pershore). Left out:
+  FC Elite (white logo only), Rushall Olympic (screenshot only, side unconfirmed), Boldmere
+  (St Michaels or Falcons?), Copsewood (generated placeholder), Northfield and Telford (senior
+  club only, side unconfirmed).
+- Future matches: a search source in the app needs a search API the owner signs up to. Brave
+  Search API (image search, results through Brave's image proxy, $5 per 1,000 requests with $5
+  free credit a month, card required) fits; it needs the owner's own account and key. Names are
+  expanded as the owner described (" FC", " JFC", " Academy", " Juniors", " Football Club") and a
+  result is used only when its title carries every word of the typed name plus such form words.

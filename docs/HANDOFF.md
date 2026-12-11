@@ -1,3 +1,12 @@
+## Crests by web search (11 December 2026)
+
+Owner authorized web search for crests, now and for future matches (owner decision 008, last
+section). Google cannot be called (API closed to new customers, ends 1 Jan 2027; scraping breaks
+its terms). Done by hand: 68 blank clubs searched, 11 crests checked by eye and saved for 15 club
+names in 8765, the admin library and the shared crest service (list in decision 008). Next, needs
+the owner: a Brave Search API key for an in-app search source (spec not started; key storage is a
+credentials change, so stop and ask first).
+
 ## Whole-match player identity on Veo: spec 1220 drafted (11 December 2026)
 
 Owner asked whether Veo matches can follow each player all match for individual stats. Answer:
