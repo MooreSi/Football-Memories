@@ -1,3 +1,15 @@
+## Admin Security card: failed sign-ins and probes (spec 1210, 11 December 2026)
+
+Owner: a Security box on the gateway admin page that opens failed sign-ins (login address, IP,
+location, device) and scans or vulnerability probes. Gateway only (gateway main 71884ee; details in
+the gateway's docs/HANDOFF.md and `docs/todo/football-memories/1210-admin-security-log.md`).
+Deployed 11 Dec: `fm-gateway-gateway:security-71884ee`, override
+`~/fm-archive-gateway/images-security.yaml` (= images-share.yaml with the new gateway image;
+provisioner share and geo-filter kept). Migration 0012 ran; env and mounts unchanged; the 8 family
+networks rejoined; public health 200. A probe from the edge was recorded live, then deleted.
+Provisional choices (typed emails stored, 90 days, 20,000 rows, 300 lookups a day) are in the
+spec. Not covered: requests the edge refuses before the gateway.
+
 ## Video Lab away from home (10 December 2026)
 
 Owner: the hosted Video Lab said "Local video analysis is unavailable" and the MacBook light was
