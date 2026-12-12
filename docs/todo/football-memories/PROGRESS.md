@@ -1,11 +1,14 @@
-## Spec 1220: whole-match player identity on Veo (11 December 2026)
+## Spec 1220: whole-match player identity on Veo (11-12 December 2026)
 
 | Task | Status |
 |---|---|
 | Spec written (`1220-whole-match-player-identity.md`), owner decision 033 raised | Done |
 | Step 0: data on disk, seams, meetings measured | Done (spec "Step 0 findings") |
 | Worker `match_identity.py`: meetings, pieces, seam links, people | Done, worker main 56d6d88; tests seen red first; not live |
-| Meeting resolver, lab teams per pitch track, owner truth review, numbers, whole-match action, stats | Not started (spec "Next") |
+| Meeting resolver (`settle`), teams per pitch track, numbers per person, stats | Done, worker main; tests seen red first |
+| Gateway match-identities run, review fields | Done, gateway 72bdd02, live |
+| App: whole-match action, numbers on whole-pitch runs, players panel, same-player checks | Done; tests seen red first; checked in the browser on a scratch copy of a real run |
+| Owner truth set (answer the 50 checks on a whole match) | Waiting for the owner |
 
 ## Spec 1170: admin library downloads on the network share (8 December 2026)
 

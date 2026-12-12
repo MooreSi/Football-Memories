@@ -72,6 +72,7 @@ export function livePlacement(job: LiveJob): Placement | null {
   if (job.mode === "review-preparation") return { stage: "Player matching", where, compute: reid };
   if (job.mode === "shirt-numbers") return { stage: "Reading shirt numbers", where: MINI, compute: "GPU (Metal) where available (EasyOCR)" };
   if (job.mode === "team-enrichment") return { stage: "Kit colours", where: MINI, compute: "CPU" };
+  if (job.mode === "match-identities") return { stage: "Joining players across the match", where: MINI, compute: "CPU" };
   if (job.mode === "moment-refinement") return { stage: "Refining moments", where: MINI, compute: CORE_ML_ALL };
   // A new analysis: detection and tracking to 70%, camera and pitch to 85%, then player matching (worker.py).
   if (p < 0.7) return { stage: "Detecting and tracking players", where: execution === "split" ? `${MINI} + ${MACBOOK}` : where, compute: `${CORE_ML_ALL}; tracking on the ${where} CPU` };

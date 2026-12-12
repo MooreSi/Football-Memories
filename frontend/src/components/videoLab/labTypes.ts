@@ -37,7 +37,11 @@ export type Review = {
   pitch_size?: PitchSize | null;
   pitch_panorama?: import("./panorama").PanoramaReview | null;
   shirt_numbers?: import("./shirtNumbers").ShirtCorrection[];
+  /** App spec 1220: the owner's "same player?" answers, and squad players tied to our numbers. */
+  meeting_checks?: MeetingCheck[];
+  match_names?: import("./matchIdentities").MatchName[];
 };
+export type MeetingCheck = { job_id: string; a: number; b: number; start_s: number; answer: "same" | "swapped" | "unsure" };
 
 export type Assignment = { team: Team | null; role: Role | null; source: "you" | "kit" | "group" | "similar" | "model" | "none"; confidence: number };
 export type Observation = { track_id: number; time_s: number; team_id: string | null; role: string; image_box?: number[]; central?: boolean };

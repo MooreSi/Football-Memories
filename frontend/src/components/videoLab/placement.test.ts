@@ -63,6 +63,9 @@ describe("livePlacement (a running job, from the mode it was started with)", () 
     expect(livePlacement({ execution: "remote", progress: 0.1 })?.where).toBe("MacBook Pro");
     expect(livePlacement({ execution: "split", mode: "camera-tracking", progress: 0.4 })).toMatchObject({ stage: "Rebuilding camera and pitch", where: "MacBook Pro", compute: "CPU" });
   });
+  it("players across a match are joined on the Mac mini, whatever Mac is chosen (app spec 1220)", () => {
+    expect(livePlacement({ execution: "remote", mode: "match-identities", progress: 0.1 })).toMatchObject({ stage: "Joining players across the match", where: "Mac mini", compute: "CPU" });
+  });
   it("is silent for an older gateway that does not say how the job runs", () => {
     expect(livePlacement({ progress: 0.2 })).toBeNull();
   });

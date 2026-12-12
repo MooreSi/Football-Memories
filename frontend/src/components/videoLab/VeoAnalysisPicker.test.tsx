@@ -1,4 +1,5 @@
-import { screen,waitFor,within } from "@testing-library/react";
+import { act,screen,waitFor,within } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
@@ -295,4 +296,33 @@ it("lists Hudl games with Hudl's extra-wide angle in their own group and analyse
  await waitFor(()=>expect(posts).toEqual([
   {url:expect.stringMatching(/\/account\/action$/),body:{action:'analysis',match_id:'hudl-u10-wide',start_s:0,duration_s:600}}
  ]));
+});
+
+it("analyses a whole match window by window, each after the last finishes (app spec 1220)",async()=>{
+ localStorage.clear();
+ const actions:unknown[]=[];let tickets=0;
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
+  if(url.endsWith('/veo/library'))return Response.json([{id:'veo-whole',title:'Synthetic whole match',available:true,duration_s:1500}]);
+  if(url.endsWith('/veo/action')){tickets++;actions.push(JSON.parse(init!.body as string));return Response.json({accepted:true});}
+  if(url.endsWith('/veo/account'))return Response.json({busy:false,state:'done',match_id:'veo-whole',analysis_ticket:String(tickets).repeat(32)});
+  if(url.endsWith('/veo-jobs'))return Response.json({id:'a'.repeat(32)});
+  return Response.json([]);
+ }));
+ const {VeoAnalysisPicker}=await import('./VeoAnalysisPicker');
+ const queued:string[]=[];
+ let setBusy:(b:boolean)=>void=()=>undefined;
+ function Harness(){const [busy,set]=useState(false);setBusy=set;return <VeoAnalysisPicker busy={busy} onQueued={id=>queued.push(id)}/>;}
+ renderWithProviders(<Harness/>);
+ await userEvent.selectOptions(await screen.findByRole('combobox',{name:'Match'}),'veo-whole');
+ await userEvent.click(screen.getByRole('button',{name:'Analyse whole match'}));
+ await waitFor(()=>expect(queued.length).toBe(1));
+ expect(actions).toEqual([{action:'analysis',match_id:'veo-whole',start_s:0,duration_s:600,panorama:true}]);
+ // The worker runs the first window; nothing more starts until it is done.
+ act(()=>setBusy(true));
+ expect(actions.length).toBe(1);
+ act(()=>setBusy(false));
+ await waitFor(()=>expect(actions.length).toBe(2));
+ expect(actions[1]).toEqual({action:'analysis',match_id:'veo-whole',start_s:588,duration_s:600,panorama:true});
+ expect(screen.getByRole('status',{name:'Whole match progress'})).toHaveTextContent('window 2 of 3');
 });

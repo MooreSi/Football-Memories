@@ -6,7 +6,7 @@ export type Run = {
   created_at?: string; artifacts?: string[]; summary?: { source_sha256?: string };
 };
 
-const KIND: Record<string, string> = { "team-enrichment": "shirt colours", "review-preparation": "player grouping", "moment-refinement": "refined moments", "camera-tracking": "pitch rebuild", "shirt-numbers": "shirt numbers" };
+const KIND: Record<string, string> = { "team-enrichment": "shirt colours", "review-preparation": "player grouping", "moment-refinement": "refined moments", "camera-tracking": "pitch rebuild", "shirt-numbers": "shirt numbers", "match-identities": "players across the match" };
 
 /**
  * A finished run's name in the Training tab's pickers: the Analysis tab's naming (a derived run takes

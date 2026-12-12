@@ -1,6 +1,6 @@
 # 1220: One player, whole match: identity across a Veo match for individual stats
 
-**Status:** Building (step 0 measured 11 Dec 2026; see "Step 0 findings")
+**Status:** Built, awaiting the owner's truth check (12 Dec 2026; see "Built" and "Left for the owner")
 **Sensitive:** no account or credential surface. Veo reads only, through the app's normal
 whole-pitch analysis path. Builds per-child statistics, so who gets named stats is an owner
 question ([decision 033](../../owner-decisions/033-whose-player-stats.md)).
@@ -135,16 +135,45 @@ Built in order; each step is measured on the truth set (step 0) before the next 
   tracker swaps. No swap rate is claimed. The truth set needs the owner, or a review tool that
   shows the pitch track itself (whole-pitch view crop) beside the follow-cam.
 
-## Next (in order)
-1. Resolver in `match_identity`: a meeting is kept, swapped or cut from look evidence (margin and
-   number of views), with the follow-cam link checked (a link whose box holds two people is not
-   evidence). Measured as above plus share of time in people of 60 s / 180 s / 600 s.
-2. Team, role and sideline per pitch track from the lab's decisions per window (export script),
-   so cross-team meetings never count and coaches drop out.
-3. Owner truth: a short review in Video Lab, "same player?" before/after pairs of meetings on one
-   match (about 50), whole-pitch crop and follow-cam crop side by side. Gates every later step.
-4. Shirt numbers voted over people (needs follow-cam video for whole-match windows: MacBook
-   `fm-store/`), then the "Analyse whole match" action, stats and the per-player strip.
+## Built (12 December 2026)
+Owner, 12 Dec: "keep going until complete and don't ask me any questions". Built end to end;
+what only the owner can do is listed under "Left for the owner".
+
+- **Worker** (main d0ed234, live on both Macs): `match_identity.settle` (kept / swapped /
+  unknown from the follow-cam look; crowded crops left out) and `people(judge=...)`;
+  `match_teams` (lab rules, one two-kit split per match when nothing is taught); `match_numbers`
+  (vote over a person, owner number wins, one number per team at a time); `match_stats` (the lab's
+  `trackMovement` rules, sprints); `match_build` and the `match-identities` mode (mini only).
+- **Gateway** (main 72bdd02, live as `match-ids-72bdd02`): `POST /jobs/{id}/match-identities`;
+  `match_identities.json` served; review fields `meeting_checks` and `match_names`.
+- **App**: "Analyse whole match" in the Veo picker (windows of at most 600 s, 12 s overlap, one
+  after another); shirt numbers on whole-pitch runs; "Build match players"; a players table (time
+  followed, coverage, distance, top speed, sprints), a per-player strip of where they were followed,
+  "who wore which number" for our players, and the "same player?" checks with the app's agreement.
+- **Changed from the plan**: no separate step 0 truth set built by the assistant (its eye audit was
+  unreliable, see above); the owner's "same player?" answers in the run are the truth set. Stats show
+  in Video Lab only, not yet on the match page's Player stats section. Players come only from numbers
+  or the owner's labels; a person with neither is "unassigned".
+
+## Checked on real footage (12 December 2026, assistant, not owner truth)
+A scratch copy of RCW v Leamington's whole-pitch window (4 min; no owner run or file touched):
+shirt numbers read through the normal child run (14 follow-cam tracks numbered, 15,882 reads),
+then a match-identities run, then the panel in the browser through a read-only harness.
+- First result: one player. The window's only labels were the two goalkeepers, whose kits taught
+  the teams, so 210 of 259 people had no team and numbers could not join anyone. Fixed: keepers do
+  not teach a team's kit; one two-kit split per match, named by any labelled player. Now 6 players
+  (2 in kit 1, 4 in kit 2), 50 checks listed; meetings 27 kept, 2 swapped, 112 cut.
+- First top speed 9.4 m/s for an under-11: a track jumping 9 m sideways to someone else. Fixed (median
+  of three positions; a lone fast step between slow ones is a jump, not running). Now 4.9-7.6 m/s.
+- Full matches without follow-cam views (training windows of RCW v NL, Wolves): the kit split
+  works (two kits per match), every meeting is unknown, so players there rest on numbers alone.
+
+## Left for the owner
+1. Run "Analyse whole match" on one Veo match (overnight), read shirt numbers on each window, then
+   "Build match players".
+2. Answer the 50 "same player?" checks in that run. That is the truth set: the panel reports how
+   often the app agreed; the 90% / 2% targets are scored from it.
+3. Decision 033 (whose stats get names) is still open; the provisional default is in force.
 
 ## Test plan
 

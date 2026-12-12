@@ -36,6 +36,7 @@ import { isLineMark } from "../components/videoLab/pitchLines";
 import { DEFAULT_CORNERS, landmarksToSave, markingStart } from "../components/videoLab/markingStart";
 import { PitchMap } from "../components/videoLab/PitchMap";
 import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
+import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPanel";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
 import { mergeDense } from "../components/videoLab/playArea";
@@ -87,7 +88,7 @@ const madeAt = (iso?: string) => {
  *  Nothing for Hudl (no whole pitch offered), unfinished runs or a run's follow-on steps. */
 const runView = (j: Job) => j.state !== "complete" || j.mode || !j.sample_id?.startsWith("veo-") ? null
   : j.artifacts?.includes("veo_geometry.json") && j.artifacts.includes("pitch_tracks.json") ? "whole pitch" : "follow-cam only";
-const runLabel = (j: Job) => `${j.id.slice(0, 8)} · ${j.state}${j.mode === "team-enrichment" && j.parent_job_id ? ` · jersey tagging of ${j.parent_job_id.slice(0, 8)}` : j.mode === "review-preparation" && j.parent_job_id ? ` · player grouping of ${j.parent_job_id.slice(0, 8)}` : j.mode === "moment-refinement" && j.parent_job_id ? ` · refined moments of ${j.parent_job_id.slice(0, 8)}` : j.mode === "camera-tracking" && j.parent_job_id ? ` · pitch tracking of ${j.parent_job_id.slice(0, 8)}` : ""}`;
+const runLabel = (j: Job) => `${j.id.slice(0, 8)} · ${j.state}${j.mode === "team-enrichment" && j.parent_job_id ? ` · jersey tagging of ${j.parent_job_id.slice(0, 8)}` : j.mode === "review-preparation" && j.parent_job_id ? ` · player grouping of ${j.parent_job_id.slice(0, 8)}` : j.mode === "moment-refinement" && j.parent_job_id ? ` · refined moments of ${j.parent_job_id.slice(0, 8)}` : j.mode === "camera-tracking" && j.parent_job_id ? ` · pitch tracking of ${j.parent_job_id.slice(0, 8)}` : j.mode === "shirt-numbers" && j.parent_job_id ? ` · shirt numbers of ${j.parent_job_id.slice(0, 8)}` : j.mode === "match-identities" ? " · players across the match" : ""}`;
 
 /** sample: the run's row in the sample catalogue (undefined while it loads, null when it has none). */
 function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void }) {
@@ -361,7 +362,9 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
           onCancel={() => setMarking(null)} onDelete={time => update(r => ({ ...r, pitch_keyframes: (r.pitch_keyframes ?? []).filter(k => k.time_s !== time) }))}
           onSeek={time => { if (video.current) { video.current.pause(); video.current.currentTime = time; setAt(time); } }} showOutline={showOutline} setShowOutline={setShowOutline} onVideo={!!(camera?.panorama || camera?.proposal || camera?.markers)} />}
         {has("team_assignments.json") && has("detections.jsonl") && has("sample.mp4") && summary?.source_sha256 && <RefreshColours jobId={job.id} sourceHash={summary.source_sha256} kits={kits} onQueued={onQueued} />}
-        {has("team_assignments.json") && has("detections.jsonl") && summary?.source_sha256 && camera && !wholePitch && <ReadShirtNumbers jobId={job.id} sourceHash={summary.source_sha256} again={has("jersey_candidates.json")} onQueued={onQueued} />}
+        {has("team_assignments.json") && has("detections.jsonl") && summary?.source_sha256 && (camera || wholePitch) && <ReadShirtNumbers jobId={job.id} sourceHash={summary.source_sha256} again={has("jersey_candidates.json")} onQueued={onQueued} />}
+        {/* App spec 1220: players across every whole-pitch window of the match. */}
+        {(wholePitch || has("match_identities.json")) && <MatchIdentitiesPanel job={job} others={others} onQueued={onQueued} review={review} update={update} />}
         {has("team_assignments.json") && !has("dense_tracks.json") && moments.length > 0 && summary?.source_sha256 && <RefineMoments jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {appearance.data && review ? <TeamSetup jobId={job.id} appearance={appearance.data} review={review} update={update} teams={teams} kits={kits} remembered={remembered} />
           : !has("track_appearance.json") && summary?.source_sha256 && <PrepareGrouping jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}

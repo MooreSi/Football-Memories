@@ -4,7 +4,7 @@ import { useHomeClub } from "../../lib/useHomeClub";
 import { hudlWindowTags, type HudlRun } from "./hudlTags";
 
 /** One row of the lab's sample catalogue. A Hudl clip's row names the Hudl match it was cut from. */
-export type LabSample = { id: string; label: string; duration_s: number; source_offset_s: number; hudl_match_id?: string };
+export type LabSample = { id: string; label: string; duration_s: number; source_offset_s: number; hudl_match_id?: string; veo_match_id?: string };
 
 /** Hudl's tags for a run made from a Hudl match: undefined for any other run. `sample` is the run's
  *  catalogue row (undefined while the catalogue loads, null when it has none). The tags come from the

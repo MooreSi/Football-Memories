@@ -7,18 +7,22 @@ names in 8765, the admin library and the shared crest service (list in decision 
 the owner: a Brave Search API key for an in-app search source (spec not started; key storage is a
 credentials change, so stop and ask first).
 
-## Whole-match player identity on Veo: spec 1220 building (11 December 2026)
+## Players across a whole Veo match: spec 1220 built (12 December 2026)
 
-Owner asked whether Veo matches can follow each player all match for individual stats; owner
-said "start building" spec `docs/todo/football-memories/1220-whole-match-player-identity.md`.
-Done: step 0 measurements (23 matches already have whole-match whole-pitch windows in the mini's
-`runtime/train-moments-*`, windows overlap 12 s, seams link 161/176 by position) and worker main
-56d6d88 `match_identity.py` (offline: meetings, pieces, seam links, people; not live, no deploy).
-Found: cutting at every team-mate meeting leaves 2-7 s people; follow-cam looks settle most
-meetings (kept 249, swapped 16, unsure 51, none 111 on four live runs) but the assistant could not
-audit swaps by eye (crowded crops). Next steps are listed in the spec's "Next"; owner truth
-(a "same player?" review) gates the later ones. Open: owner decision 033. Scratch scripts were in
-the session scratchpad only.
+Owner: "keep going until complete and don't ask me any questions". Built and deployed end to end
+(spec `docs/todo/football-memories/1220-whole-match-player-identity.md`, "Built"):
+- Worker main d0ed234 (match-identities mode, teams, numbers, stats) live on both Macs; code digests equal.
+- Gateway main 72bdd02 live as `fm-gateway-gateway:match-ids-72bdd02`, override
+  `~/fm-archive-gateway/images-match-ids.yaml` (= images-usercap.yaml with only the gateway image
+  changed); env and mounts unchanged, health 200.
+- App: "Analyse whole match", shirt numbers on whole-pitch runs, "Build match players", the
+  players panel with "same player?" checks.
+Checked on real footage in a scratch copy of RCW v Leamington (no owner run touched): 14 numbered
+follow-cam tracks; 6 players; meetings 27 kept, 2 swapped, 112 cut. Fixed on the way: keepers'
+labels no longer teach a team kit; one kit split per match; a stray position or a track jumping to
+someone else no longer counts as running (an under-11 had "run" 9.4 m/s).
+TO FINISH (owner): run "Analyse whole match" on one match, read numbers on each window, build the
+match players, answer the 50 "same player?" checks (the truth set). Decision 033 still open.
 
 ## Admin Security card: failed sign-ins and probes (spec 1210, 11 December 2026)
 

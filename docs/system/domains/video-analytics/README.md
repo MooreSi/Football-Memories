@@ -1360,3 +1360,37 @@ Offline only; nothing live changed. On the 130 held-out frames:
   its `pnl_inference` can crash on a NaN (`json.dump(allow_nan=False)`); unfixed in the worker.
 - Lens distortion and pitch size were tried and do not matter for these fits (best k1 0, scores flat
   across sizes).
+
+## One player across a whole Veo match (spec 1220, 12 December 2026)
+
+- **A match is windows; nothing used to link them.** "Analyse whole match" (Veo picker) queues
+  whole-pitch windows of at most 600 s that overlap by 12 s, one after another: the worker takes one
+  analysis at a time, so the page starts the next window only after it has seen the last one running
+  and then idle (queue kept in `localStorage`, key `video-lab-whole-match`). The page must stay open.
+- **"Build match players"** on any whole-pitch window queues a `match-identities` run (gateway
+  `POST /jobs/{first}/match-identities` with `window_job_ids`, first window first). Windows are the
+  owner's finished runs of samples with the same `samples.json` `veo_match_id`; a window's
+  shirt-number run counts as the window (it has the same sample). Worker: mini only, a copy of the
+  first window plus `match_identities.json`.
+- **Teams on the worker side** follow the lab's rules (`match_teams.py` = `teamFromKit` +
+  `sidelineByPitch`) from kits taught by the owner's labels through each pitch sample's
+  `follow_track`; with nothing taught, one two-kit split over the whole match ("kit 1" = darker),
+  and one kit on the pitch gives no teams. Pitch-track `L, a, b` are OpenCV Lab (0-255 scale).
+- **Where team-mates meet (within 1.5 m) the tracker may hand tracks over.** `settle` calls each
+  meeting kept, swapped or unknown from the follow-cam ReID look 0.5-6 s either side (margin 0.1,
+  summed cosine distance); unknown cuts the person there. Four live runs, every person, no teams:
+  time in people followed 60 s or more went from 27-53% (cut at every meeting) to 46-64% (settled,
+  crowded crops left out) or 57-82% (crowded crops kept). Training full-match windows have no
+  follow-cam views, so every meeting there is unknown.
+- **Players are joined only by evidence**: the owner's player identity on a follow-cam track, or one
+  known team's shirt number (voted over the person with the reader's own consensus; an owner number
+  wins; two people of one team holding one number at the same time keep it only for the one with
+  more votes). Everyone else stays unassigned and adds nothing to anyone's stats. Coverage is the
+  share of the analysed match time, not of minutes on the pitch.
+- **Movement stats** use Video Lab's `trackMovement` rules (steps of at least 0.45 s, steps over
+  10 m/s dropped, top speed over at least 1 s) and count a seam's overlap once (each window owns up to
+  the middle of its overlap). Sprints: over 5.5 m/s for 1 s, provisional for U11.
+- **Truth comes from the owner**: the run lists 50 sampled same-team meetings; the owner's "same
+  player?" answers are saved in the run's review (`meeting_checks`) and the panel reports how often
+  the app agreed. Our numbers are named from the squad's usual shirt numbers or the owner's
+  `match_names`; opponents and unnamed kits only by number (decision 033, provisional).

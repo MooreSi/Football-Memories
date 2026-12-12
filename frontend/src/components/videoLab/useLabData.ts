@@ -45,6 +45,9 @@ function body(review: Review) {
     ...(review.label_moments?.length ? { label_moments: review.label_moments.map(({ track_id, time_s }) => ({ track_id, time_s })) } : {}),
     // Sent only once you set one, so reviews without numbers still save against an older gateway.
     ...(review.shirt_numbers !== undefined ? { shirt_numbers: review.shirt_numbers.map(({ track_id, number }) => ({ track_id, number })) } : {}),
+    // App spec 1220: sent only once set, like the shirt numbers above.
+    ...(review.meeting_checks?.length ? { meeting_checks: review.meeting_checks.map(({ job_id, a, b, start_s, answer }) => ({ job_id, a, b, start_s, answer })) } : {}),
+    ...(review.match_names?.length ? { match_names: review.match_names.map(({ number, player_id }) => ({ number, player_id })) } : {}),
   };
 }
 
