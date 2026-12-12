@@ -402,6 +402,27 @@ def test_the_follow_cam_cut_declares_a_level_iphones_play(tmp_path, clips):
     assert h264_level(panorama) != 42  # negative control: the setting is the follow-cam's own
 
 
+@pytest.mark.parametrize("audio", [False, True], ids=["panorama", "follow-cam"])
+def test_a_cut_keeps_every_frame_without_an_edit_list(tmp_path, clips, audio):
+    """12 Dec 2026, Cropredy window 31:57: the follow-cam held 17,982 frames but decoded 17,981.
+    Its last frame had no duration and one frame of Veo's source came a tick early, so the mp4
+    edit list ended on the last frame's own start time and players dropped it; the worker then
+    refused the window. With no edit list every stored frame plays, whatever the last one's
+    duration; negative composition offsets keep the first frame at 0."""
+    from fractions import Fraction
+
+    from app.connectors.veo._whole_pitch import _cut
+
+    source = tmp_path / "source.mp4"
+    source.write_bytes(clips["follow"])
+    target = tmp_path / "cut.mp4"
+    _cut(str(source), 7, 31, Fraction(30000, 1001), target,
+         audio=audio, crf="18", progress=lambda done: None)  # fmt: skip
+    assert b"elst" not in target.read_bytes()
+    assert video_start(target) == 0.0
+    assert frame_numbers(target, (160, 120)) == list(range(7, 38))
+
+
 def test_a_cut_that_starts_late_is_refused_not_published(tmp_path, clips, monkeypatch):
     from app.connectors.veo import _whole_pitch
 

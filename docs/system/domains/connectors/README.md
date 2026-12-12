@@ -815,6 +815,14 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   before this keep the 6.2 tag. Not reproduced with synthetic clips (they come out at a low
   level either way), so the exact trigger in Veo's source is unknown; not yet confirmed on an
   iPhone with a new window.
+- **Every frame of a window plays (12 Dec 2026):** the Cropredy window at 31:57 stored 17,982
+  frames but decoded 17,981, and the worker refused it ("The follow-cam has 17981 frames, not
+  17982"). Its last frame had no duration and one Veo source frame was a tick early (a 1000-tick
+  step at 1/30000), so the mp4 edit list ended on the last frame's own start. Not reproducible
+  with synthetic clips (their re-cut timestamps come out regular). Cuts now write no edit list
+  (`-use_editlist 0`, `WHOLE_FRAMES`) with `+negative_cts_offsets`, so B-frames stay and the first
+  frame is still at 0; no B-frames instead cost about 40% more size (over the 1 GB import cap).
+  The worker's OpenCV read gives the same frames and times for both forms.
 - **Whole-pitch analysis windows (spec 880, 29 Nov 2026):** the `analysis` action with
   `panorama: true` runs `veo/_whole_pitch.prepare`: one video-list read (`_video_list`, the
   same read `_read_video` now uses), the two small files, then both renders' frame counts

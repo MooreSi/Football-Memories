@@ -126,6 +126,11 @@ def _start(path: Path) -> float | None:
 # (frames keep their own times), which the owner's iPhone refused (12 Dec 2026). 4.2 covers
 # 1080p60, Veo's follow-cam is 1080p.
 PLAYABLE_LEVEL = ["-level:v", "4.2"]
+# Every stored frame plays (12 Dec 2026, Cropredy 31:57 decoded one frame short): the last frame of
+# a cut can have no duration, and a source frame a tick early then put the edit list's end on the
+# last frame's own start. No edit list is written; negative composition offsets keep the first
+# frame at 0 with B-frames (no B-frames made the files about 40% larger).
+WHOLE_FRAMES = ["-use_editlist", "0"]
 
 
 def _cut(
@@ -156,7 +161,8 @@ def _cut(
         *(sound + ["-shortest"] if audio else ["-an"]),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-pix_fmt", "yuv420p",
         *(PLAYABLE_LEVEL if audio else []),
-        "-movflags", "+faststart",
+        *WHOLE_FRAMES,
+        "-movflags", "+faststart+negative_cts_offsets",
         str(target),
     ]  # fmt: skip
     if not encode(arguments, float(count / fps), progress) or not target.is_file():
