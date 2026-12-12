@@ -16,6 +16,28 @@ HOSTED_CHECK = (
     "Hudl or Veo asked for a check this library cannot show. Sign in once in your own browser "
     "and complete it there, then try again."
 )
+# What a hosted Hudl sign-in says when the page it stopped on is recognised (12 Dec 2026).
+# Each is one attempt, already stopped: the user acts in their own browser, then tests once.
+HOSTED_STOPS = {
+    "rejected": (
+        "Hudl did not accept the email or password saved here. Sign in at hudl.com in your "
+        "own browser with exactly the same details; if that works, save them here again and "
+        "Test once. Please don't keep retrying: Hudl may lock the account."
+    ),
+    "code": (
+        "Hudl asked for a code (usually sent to your email) that this library cannot enter. "
+        "Sign in at hudl.com in your own browser, approve any email from Hudl, then Test once."
+    ),
+    "third_party": (
+        "This Hudl account signs in with Google, Apple or another service, which this library "
+        "cannot use. Set a Hudl password with Forgot password on hudl.com, save it here, then "
+        "Test once."
+    ),
+    "captcha": (
+        "Hudl showed a CAPTCHA, which this library will not answer. Sign in at hudl.com in "
+        "your own browser, then Test again later."
+    ),
+}
 
 
 def hosted() -> bool:

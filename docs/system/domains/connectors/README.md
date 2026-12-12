@@ -227,6 +227,28 @@ never call load on an hls.js MediaSource, which would detach it.
 - Unverified: whether Hudl serves playback/tag responses normally to headless
   Chrome. A playback failure in `_observe` has no automatic visible fallback.
 
+## Hosted sign-in says why it stopped (2026-12-12)
+
+- A hosted user tried four times in seven minutes, re-saving the password between
+  tries, and each time read "Hudl or Veo asked for a check": the hosted path showed that for
+  ANY `authenticate` failure, wrong password included. Three of the four ended 48 s after
+  Test: about 3 s to the password step, then `wait_for_url`'s 45 s timeout. That timing means
+  the password was submitted and Hudl never opened the account (wrong password, or a check
+  the page selectors do not know). The capture log keeps no browser errors, by design.
+- `_capture.sign_in_stop(page)` now reads the stopped page before the browser closes (host,
+  visible elements, visible text; never a value, never a click) and names it: `rejected`,
+  `code`, `captcha`, `third_party` (Google/Apple/Microsoft host or only a "Continue with ..."
+  button), else `unknown`. `browser_launch.HOSTED_STOPS` holds the message for each;
+  `unknown` keeps `HOSTED_CHECK`. Hosted only; the owner's install still falls back to a
+  visible window. Still one attempt and no retry.
+- The text patterns are guesses at Hudl's wording, not recorded from Hudl: if Hudl's own
+  error text differs, a wrong password still reads as the general check. Record the real
+  wording here when a user reports it.
+- To read a hosted user's helper state without a browser: `docker exec <fm-u-...-web> wget
+  -qO- --header="Host: 127.0.0.1:8766" --header="Origin: http://127.0.0.1:8765"
+  http://capture:8766/account` (the capture container itself answers 403 without those).
+  Hide user and secret fields when printing it.
+
 ## Segment-only moment exports (D-023)
 
 - `export_from_segments` takes the helper's local media playlist (asset-N.bin

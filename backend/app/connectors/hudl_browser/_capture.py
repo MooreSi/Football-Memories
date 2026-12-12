@@ -339,3 +339,57 @@ def authenticate(page: Page, credentials: Any) -> None:
         timeout=45_000,
     )
     check()
+
+
+# Hosts that mean the account signs in through another service, which a saved Hudl password
+# cannot complete.
+_OTHER_SIGN_IN_HOSTS = {
+    "accounts.google.com",
+    "appleid.apple.com",
+    "login.microsoftonline.com",
+    "login.live.com",
+    "www.facebook.com",
+}
+_CODE_FIELDS = 'input[autocomplete="one-time-code"], input[name="otp"], input[name="code"]'
+_CODE_TEXT = re.compile(
+    r"(enter|type)( the| your)? (\d+.digit |verification |security )?code"
+    r"|check your (email|inbox)|we sent (you )?a code",
+    re.I,
+)
+_REJECTED_TEXT = re.compile(
+    r"(wrong|incorrect|invalid)( email| username)?( or|/| and)? "
+    r"(password|email|username|credentials)"
+    r"|password (is )?(incorrect|wrong|invalid)|(doesn.t|does not|didn.t) match",
+    re.I,
+)
+_OTHER_SIGN_IN = re.compile(
+    r"^(continue|sign in|log in) with (google|apple|microsoft|facebook)", re.I
+)
+
+
+def sign_in_stop(page: Any) -> str:
+    """Name the kind of page a failed Hudl sign-in stopped on: rejected, code, captcha,
+    third_party or unknown. Reads only the page's host, which elements are visible and their
+    visible text: never a field's value, and it never navigates, clicks or types. Any error
+    reading the page is "unknown"."""
+
+    def seen(locator: Any) -> bool:
+        return bool(locator.count()) and bool(locator.first.is_visible())
+
+    try:
+        host = urlsplit(str(page.url)).hostname or ""
+        if host in _OTHER_SIGN_IN_HOSTS:
+            return "third_party"
+        if seen(page.locator(_CODE_FIELDS)) or seen(page.get_by_text(_CODE_TEXT)):
+            return "code"
+        if seen(page.locator('iframe[src*="captcha"]')):
+            return "captcha"
+        if seen(page.get_by_text(_REJECTED_TEXT)):
+            return "rejected"
+        if not seen(page.locator('input[type="password"]')) and seen(
+            page.get_by_role("button", name=_OTHER_SIGN_IN)
+        ):
+            return "third_party"
+    except Exception:
+        return "unknown"
+    return "unknown"

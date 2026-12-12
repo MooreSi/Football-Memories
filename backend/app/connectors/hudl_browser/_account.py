@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Response, sync_playwright
 
-from app.connectors.browser_launch import HOSTED_CHECK, hosted, launch
+from app.connectors.browser_launch import HOSTED_CHECK, HOSTED_STOPS, hosted, launch
 from app.connectors.hudl_batch import CardStore
 from app.connectors.hudl_capture import (
     CaptureError,
@@ -44,6 +44,7 @@ from ._capture import (
     Observation,
     authenticate,
     fetch_media,
+    sign_in_stop,
 )
 from ._timing import recorded_duration
 
@@ -357,10 +358,16 @@ class BrowserConnection:
                     "Hudl asked for verification or terms. The Hudl window is open: complete "
                     "it there, then select Test again."
                 ) from error
+            # Read what Hudl showed while the page is still open (structure only, never a
+            # value), so the message says what to fix. Still one attempt: no retry.
+            stop = "unknown"
+            if hosted():
+                with contextlib.suppress(Exception):
+                    stop = sign_in_stop(self._page)
             self._close()
             if hosted():
                 # A hosted library has no window to fall back to (phase 2, task 020).
-                raise HudlBlocked(HOSTED_CHECK) from error
+                raise HudlBlocked(HOSTED_STOPS.get(stop, HOSTED_CHECK)) from error
             self._visible_next = True
             raise HudlBlocked(
                 "Hudl sign-in did not finish in the hidden browser. Select Test again to sign "
