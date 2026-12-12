@@ -1401,3 +1401,21 @@ Offline only; nothing live changed. On the 130 held-out frames:
   player?" answers are saved in the run's review (`meeting_checks`) and the panel reports how often
   the app agreed. Our numbers are named from the squad's usual shirt numbers or the owner's
   `match_names`; opponents and unnamed kits only by number (decision 033, provisional).
+
+## Whole match on the server; playable follow-cam copies (spec 1230, 12 December 2026)
+
+- The whole-match queue now lives on the gateway (`app/whole_match.py`, gateway d202e31):
+  `<runtime>/whole-match/<user id>.json`, one step every 10 s in a daemon thread. It calls the
+  person's helper through their web container (`/helper/veo/account`, `/helper/veo/action`) and
+  imports with `import_ticket`, the same verified path as `POST /veo-jobs`. Only the oldest active
+  match may start a window; nothing starts while any run is queued/running or an import is staged.
+  A run with no `status.json` yet counts as queued, as the run list reads it. The page only posts
+  the plan, shows `message`, and can stop after the current window. Spec 1220's `localStorage` key
+  is removed on load.
+- Gotcha: the helper keeps showing the last `done` state and ticket after a window is imported,
+  so the queue remembers imported tickets and never imports one twice.
+- `sample.mp4` of a run is the worker's source identity: `action_dataset.py` checks its SHA-256
+  against `summary.source_sha256`, so it is never rewritten. The six Veo runs cut at H.264 level 6.2
+  (012b0233, 42d55088, 509f48bd, 5bd200ff, 6b52834e, 7be8e377) have `result/sample.play.mp4`
+  beside it: `-c copy -bsf:v h264_metadata=level=4.2`, every video and audio packet identical
+  (stream hashes equal except the header). The gateway serves it for `sample.mp4`.

@@ -1,13 +1,16 @@
-## Video Lab on iPhone and whole-match stalls (12 December 2026)
+## Video Lab on iPhone; whole match on the server: spec 1230 (12 December 2026)
 
-Owner: analysed video will not play on mobile; a whole-match run analysed only part of the game.
-- Video: whole-pitch follow-cam windows were tagged H.264 level 6.2; the iPhone read the header
-  and gave up. New windows are cut at level 4.2 (`veo/_whole_pitch.py`). Older Veo runs keep 6.2
-  (owner to decide whether to retag them; a copy-only stream change, no re-encode).
-- Whole match: the queue lives in the browser page (spec 1220). The run list and the window
-  check stopped polling in a hidden tab, so the 12 Dec Cropredy match stopped after window 1.
-  Both now poll in the background; a phone still pauses it when locked. A server-side queue
-  would remove the page dependency (not built).
+Owner: analysed video will not play on mobile; a whole-match run analysed only part of the game;
+then "retag them and build the server-side queue too".
+- Video: whole-pitch follow-cams were tagged H.264 level 6.2 and the iPhone refused them. New
+  windows are cut at 4.2 (app a0481d5). The six older Veo runs got a retagged
+  `result/sample.play.mp4` (originals untouched, training checks their digest), served by the
+  gateway in place of `sample.mp4`. Not yet confirmed on the owner's iPhone.
+- Whole match: the gateway now runs the queue (gateway d202e31, live as
+  `fm-gateway-gateway:whole-match-d202e31`, override `~/fm-archive-gateway/images-whole-match.yaml`).
+  The page posts the plan and shows progress. Spec `docs/todo/football-memories/1230-whole-match-server-queue.md`.
+- The Cropredy match (261130 RCW vs Cropredy) had window 1 of 6 done; the rest was queued on the
+  server after release (see the spec 1230 entry in PROGRESS.md).
 
 ## Match moments parity round: spec 1200 done, nothing deployed (12 December 2026)
 

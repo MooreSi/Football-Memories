@@ -1,5 +1,4 @@
-import { act,screen,waitFor,within } from "@testing-library/react";
-import { useState } from "react";
+import { screen,waitFor,within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { focusManager } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
@@ -299,33 +298,46 @@ it("lists Hudl games with Hudl's extra-wide angle in their own group and analyse
  ]));
 });
 
-it("analyses a whole match window by window, each after the last finishes (app spec 1220)",async()=>{
- localStorage.clear();
- const actions:unknown[]=[];let tickets=0;
+it("hands a whole match to the server, which runs it with no page open (app spec 1230)",async()=>{
+ localStorage.setItem('video-lab-whole-match',JSON.stringify({match:'old',title:'Old',windows:[{start_s:0,duration_s:600}],next:0}));
+ const helperActions:unknown[]=[];const plans:unknown[]=[];let saved:unknown=null;
  vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
   if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
   if(url.endsWith('/veo/library'))return Response.json([{id:'veo-whole',title:'Synthetic whole match',available:true,duration_s:1500}]);
-  if(url.endsWith('/veo/action')){tickets++;actions.push(JSON.parse(init!.body as string));return Response.json({accepted:true});}
-  if(url.endsWith('/veo/account'))return Response.json({busy:false,state:'done',match_id:'veo-whole',analysis_ticket:String(tickets).repeat(32)});
-  if(url.endsWith('/veo-jobs'))return Response.json({id:'a'.repeat(32)});
+  if(url.endsWith('/veo/action')){helperActions.push(JSON.parse(init!.body as string));return Response.json({accepted:true});}
+  if(url.endsWith('/whole-match')&&init?.method==='POST'){const body=JSON.parse(init.body as string);plans.push(body);saved={...body,next:0,phase:'waiting',stop:false,jobs:[],message:'Waiting to start the first window.'};return Response.json(saved,{status:202});}
+  if(url.endsWith('/whole-match'))return Response.json(saved);
   return Response.json([]);
  }));
  const {VeoAnalysisPicker}=await import('./VeoAnalysisPicker');
- const queued:string[]=[];
- let setBusy:(b:boolean)=>void=()=>undefined;
- function Harness(){const [busy,set]=useState(false);setBusy=set;return <VeoAnalysisPicker busy={busy} onQueued={id=>queued.push(id)}/>;}
- renderWithProviders(<Harness/>);
+ renderWithProviders(<VeoAnalysisPicker busy={false} onQueued={()=>undefined}/>);
+ await waitFor(()=>expect(localStorage.getItem('video-lab-whole-match')).toBeNull());
  await userEvent.selectOptions(await screen.findByRole('combobox',{name:'Match'}),'veo-whole');
  await userEvent.click(screen.getByRole('button',{name:'Analyse whole match'}));
- await waitFor(()=>expect(queued.length).toBe(1));
- expect(actions).toEqual([{action:'analysis',match_id:'veo-whole',start_s:0,duration_s:600,panorama:true}]);
- // The worker runs the first window; nothing more starts until it is done.
- act(()=>setBusy(true));
- expect(actions.length).toBe(1);
- act(()=>setBusy(false));
- await waitFor(()=>expect(actions.length).toBe(2));
- expect(actions[1]).toEqual({action:'analysis',match_id:'veo-whole',start_s:588,duration_s:600,panorama:true});
- expect(screen.getByRole('status',{name:'Whole match progress'})).toHaveTextContent('window 2 of 3');
+ await waitFor(()=>expect(plans).toEqual([{match_id:'veo-whole',title:'Synthetic whole match',windows:[{start_s:0,duration_s:600},{start_s:588,duration_s:600},{start_s:1176,duration_s:324}]}]));
+ expect(helperActions).toEqual([]);  // the server asks the helper, not the page
+ expect(await screen.findByRole('status',{name:'Whole match progress'})).toHaveTextContent('Waiting to start the first window.');
+ expect(screen.getByRole('button',{name:'Analyse whole match'})).toBeDisabled();
+});
+
+it("shows the server's progress and stops after the current window",async()=>{
+ const stops:string[]=[];let saved:Record<string,unknown>={match_id:'veo-whole',title:'Synthetic whole match',windows:[{start_s:0,duration_s:600},{start_s:588,duration_s:600},{start_s:1176,duration_s:324}],next:2,phase:'analysing',stop:false,jobs:['a','b'],message:'Analysing window 2 of 3.'};
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
+  if(url.endsWith('/veo/library'))return Response.json([]);
+  if(url.endsWith('/whole-match/stop')){stops.push(String((init?.headers as Record<string,string>)['X-CSRF-Token']));saved={...saved,stop:true,message:'Stopping after the current window.'};return Response.json(saved);}
+  if(url.endsWith('/whole-match'))return Response.json(saved);
+  return Response.json([]);
+ }));
+ const {VeoAnalysisPicker}=await import('./VeoAnalysisPicker');
+ renderWithProviders(<VeoAnalysisPicker busy={false} onQueued={()=>undefined}/>);
+ const status=await screen.findByRole('status',{name:'Whole match progress'});
+ expect(status).toHaveTextContent('Synthetic whole match');
+ expect(status).toHaveTextContent('Analysing window 2 of 3.');
+ await userEvent.click(within(status).getByRole('button',{name:'Stop after this window'}));
+ await waitFor(()=>expect(stops).toEqual(['fake']));
+ expect(await screen.findByText('Stopping after the current window.')).toBeInTheDocument();
+ expect(within(screen.getByRole('status',{name:'Whole match progress'})).queryByRole('button',{name:'Stop after this window'})).toBeNull();
 });
 
 it("keeps checking a window being prepared while the tab is hidden (12 Dec 2026)",async()=>{
