@@ -1,3 +1,10 @@
+## Spec 1250: one ball from both Veo views (12 December 2026)
+
+| Task | Status |
+|---|---|
+| Spec written (`1250-ball-from-both-veo-views.md`) | Done; Draft, waiting for the owner's go |
+| Step 0: measure panorama ball recall, agreement, gap cover | Not started |
+
 ## Spec 1220: whole-match player identity on Veo (11-12 December 2026)
 
 | Task | Status |
