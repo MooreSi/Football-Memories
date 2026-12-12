@@ -51,6 +51,7 @@ import { isMatchMoments, momentsAsAnalytics, withReaderPlay } from "../component
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
+import { keeperView, pitchKeepers, type PitchSeen } from "../components/videoLab/keepers";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
 import { markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
 import { VeoPitchReview } from "../components/videoLab/VeoPitchReview";
@@ -176,8 +177,14 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const kits = useMemo(() => labKits(rows, review, remembered, undefined, persons), [rows, review?.track_labels, remembered, persons]);
   const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, people]);
   const teams = timeline.tracks;
+  // Spec 1260: at most one goalkeeper at each goal, found by where the pitch tracks stand.
+  const keepers = useMemo(() => {
+    const size = pitchTracks.data?.pitch ?? geometry.data?.pitch;
+    return size && people.length ? keeperView(pitchKeepers(people, size, kits, review?.track_labels ?? []), people) : undefined;
+  }, [people, pitchTracks.data, geometry.data, kits, review?.track_labels]);
   // A pitch track's team: its follow-cam person's decision at that moment, else the one it was last
-  // linked to, else the kit colour you taught (both shown fainter), else none.
+  // linked to, else the kit colour you taught (both shown fainter), else none. A keeper by position
+  // shows as goalkeeper unless you labelled that person (spec 1260).
   const veoView = useMemo<VeoPitchView | undefined>(() => {
     if (!geometry.data || !pitchTracks.data) return undefined;
     // Your confirmed corners or pitch marks place everyone (at the size you choose); else Veo's calibration.
@@ -185,9 +192,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
     const size = corrected ? review?.pitch_size ?? veoSize : veoSize;
     const byId = new Map(people.map(p => [p.id, p]));
     const followOf = (id: number, t: number) => { const p = byId.get(id); return p ? linkAt(p, t).follow : null; };
-    const infoAt = (id: number, t: number): ReturnType<VeoPitchView["infoAt"]> => {
-      const p = byId.get(id);
-      if (!p) return { basis: null };
+    const seenAt = (p: (typeof people)[number], t: number): PitchSeen => {
       const link = linkAt(p, t);
       if (link.follow !== null) {
         const info = timeline.at(link.follow, t) ?? teams.get(link.follow);
@@ -196,10 +201,16 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
       const kit = teamFromKit(labAt(p, t), kits);
       return kit ? { info: { team: kit.team, role: kit.role, source: "kit", confidence: 0.5 }, basis: "kit" } : { basis: null };
     };
+    const infoAt = (id: number, t: number): ReturnType<VeoPitchView["infoAt"]> => {
+      const p = byId.get(id);
+      if (!p) return { basis: null };
+      const seen = seenAt(p, t);
+      return keepers ? keepers(id, t, seen) : seen;
+    };
     const pitchOf = (follow: number, t: number) => { for (const p of people) { const link = linkAt(p, t); if (link.now && link.follow === follow) return p.id; } return null; };
     const source = (veoData && camera && pitchSource(camera, marks, size)) || veoSource(geometry.data);
     return { source, paths: veoData ? placePeople(people, geometry.data, camera, size) : pitchPaths(people), size, corrected, veoSize, infoAt, followOf, pitchOf };
-  }, [geometry.data, pitchTracks.data, people, timeline, teams, kits, veoData, camera, marks, review?.pitch_size]);
+  }, [geometry.data, pitchTracks.data, people, timeline, teams, kits, keepers, veoData, camera, marks, review?.pitch_size]);
   // The whole-pitch view draws your corrected pitch and accepted boundary; Veo's lines until you correct it.
   const viewLines = useMemo(() => {
     const m = veoData && camera && veoView?.corrected ? markedPitch(camera, veoView.size, at) : null;

@@ -1,3 +1,19 @@
+## Goalkeepers by position: spec 1260 (12 December 2026)
+
+Owner: at most two goalkeepers on the pitch, moving around the goal area and sometimes running
+out; don't mix them up with outfield players. Built on whole-pitch (Veo) runs, worker and app,
+same rule both sides (spec `docs/todo/football-memories/1260-goalkeepers-by-position.md`):
+- Worker main 4b07265: `match_keepers.py`; "Build match players" keeps keepers out of the kit split
+  and out of outfield meetings, joins a split keeper within a window, and marks people/players
+  `role: goalkeeper`. Deploy state: see the PROGRESS row for spec 1260.
+- App: the whole-pitch view and 2D pitch show a keeper by position as GK of the team defending that
+  goal (your labels still win) and show no third keeper while both goals have one; the players
+  panel adds " · GK".
+Checked read-only on 8 live windows: one keeper per goal everywhere, agreeing with every owner
+keeper label; app and worker give identical keepers on 7 windows. Not covered: a keeper the
+tracker swaps with a striker inside one track; a keeper out of the area most of a window (needs a
+label); dark keepers next to a dark team kit (needs a label).
+
 ## Security list: edge refusals and malformed sign-ins: spec 1240 (12 December 2026)
 
 Owner: "include the not covered" (spec 1210's list). Gateway main 1b12f59, live ~16:40 UTC as

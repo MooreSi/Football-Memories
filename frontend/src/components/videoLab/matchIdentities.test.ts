@@ -100,5 +100,9 @@ describe("playerLabel", () => {
   });
   it("names the owner's own player identity", () => {
     expect(playerLabel({ ...player, number: null, player_id: "13" }, squad, [])).toBe("Alex");
+  });  it("says when the player kept goal (spec 1260)", () => {
+    expect(playerLabel({ ...player, role: "goalkeeper" }, squad, [])).toBe("Sam (8) · GK");
+    expect(playerLabel({ ...player, team: "opponent", role: "goalkeeper" }, squad, [])).toBe("Opponent 8 · GK");
+    expect(playerLabel({ ...player, role: "player" }, squad, [])).toBe("Sam (8)");
   });
 });

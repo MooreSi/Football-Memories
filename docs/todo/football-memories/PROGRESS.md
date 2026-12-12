@@ -1,3 +1,13 @@
+## Spec 1260: goalkeepers by position (12 December 2026)
+
+| Task | Status |
+|---|---|
+| Spec written (`1260-goalkeepers-by-position.md`) | Done |
+| Worker `match_keepers.py` + `match_build` (kit split, meetings, join, role) | Done, worker main 4b07265; tests seen red first and against broken constants |
+| App `keepers.ts` in the whole-pitch view; " · GK" in the players panel | Done; tests seen red first; parity with the worker on 7 real windows |
+| Read-only check on 8 live windows | Done (spec "Checked on real footage") |
+| Deploy worker (both Macs) and app (admin `_move`) | See below |
+
 ## Spec 1250: one ball from both Veo views (12 December 2026)
 
 | Task | Status |

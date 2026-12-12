@@ -55,12 +55,13 @@ export function matchWindows<J extends RunLike>(job: J, jobs: J[], samples: Samp
 }
 
 export type Stretch = { job_id: string; track: number; from_s: number; to_s: number; match_from_s: number; match_to_s: number };
-export type MatchPerson = { id: number; team: string | null; number: number | null; number_votes: number; number_source: string | null; player_id: string | null; seconds: number; stretches: Stretch[] };
-export type MatchPlayer = { people: number[]; player_id: string | null; number: number | null; team: string | null; distance_m: number; top_speed_ms: number; sprints: number; seconds: number; coverage: number; heat: number[][]; average_position: [number, number] | null };
+/** Spec 1260 added `role` and `end` (the window's goal a keeper kept); older documents have neither. */
+export type MatchPerson = { id: number; team: string | null; role?: "player" | "goalkeeper"; end?: "low" | "high" | null; number: number | null; number_votes: number; number_source: string | null; player_id: string | null; seconds: number; stretches: Stretch[] };
+export type MatchPlayer = { people: number[]; player_id: string | null; number: number | null; team: string | null; role?: "player" | "goalkeeper"; keeper_s?: number; distance_m: number; top_speed_ms: number; sprints: number; seconds: number; coverage: number; heat: number[][]; average_position: [number, number] | null };
 export type MeetingToCheck = { job_id: string; a: number; b: number; start_s: number; end_s: number; verdict: string };
 export type MatchIdentities = {
   version: 1; pitch: { length_m: number; width_m: number }; analysed_s: number;
-  windows: { job_id: string; offset_s: number; duration_s: number; own_from_s: number; own_to_s: number; sideline_tracks: number }[];
+  windows: { job_id: string; offset_s: number; duration_s: number; own_from_s: number; own_to_s: number; sideline_tracks: number; keepers?: { track: number; end: "low" | "high"; team: string | null }[] }[];
   kits: { team: string; lab: number[] }[]; meetings: Record<string, number>;
   summary: { people: number; seconds: number; median_s: number; share_at_least: Record<string, number> };
   people: MatchPerson[]; players: MatchPlayer[]; checks: MeetingToCheck[]; limitations: string[];
@@ -77,7 +78,12 @@ export type MatchName = { number: number; player_id: number };
 
 /** How a player is shown (owner decision 033, provisional): only the owner's own identity or our
  *  team's number names a child; opponents and unknown kits go by number only. */
-export function playerLabel(player: Pick<MatchPlayer, "player_id" | "team" | "number">, squad: SquadMember[], names: MatchName[]): string {
+export function playerLabel(player: Pick<MatchPlayer, "player_id" | "team" | "number" | "role">, squad: SquadMember[], names: MatchName[]): string {
+  const name = baseLabel(player, squad, names);
+  return player.role === "goalkeeper" ? `${name} · GK` : name;
+}
+
+function baseLabel(player: Pick<MatchPlayer, "player_id" | "team" | "number">, squad: SquadMember[], names: MatchName[]): string {
   if (player.player_id) {
     const named = squad.find(s => String(s.id) === player.player_id);
     if (named) return player.number !== null && player.team === "own" ? `${named.display_name} (${player.number})` : named.display_name;

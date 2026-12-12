@@ -1419,3 +1419,19 @@ Offline only; nothing live changed. On the 130 held-out frames:
   (012b0233, 42d55088, 509f48bd, 5bd200ff, 6b52834e, 7be8e377) have `result/sample.play.mp4`
   beside it: `-c copy -bsf:v h264_metadata=level=4.2`, every video and audio packet identical
   (stream hashes equal except the header). The gateway serves it for `sample.mp4`.
+
+## Goalkeepers by position (spec 1260, 12 December 2026)
+
+- At most two keepers, one at each goal at any moment. Worker `match_keepers.py` and app
+  `videoLab/keepers.ts` share the rule and constants (keep them equal); spec 1260 has the rule.
+- Gotcha: youth games are played inside bigger pitches, so Veo's painted goal line is not the
+  game's goal line. One keeper stood a median 14 m out on a 68 m pitch. "Rearmost person at that
+  end, small spread" finds keepers wherever the goals are: real keepers were rearmost 92-100% of
+  the time with x std 2-4 m; roaming last defenders have std 5 m and more.
+- Gotcha: a pitch track's follow-cam links stray. A keeper label reached the far goal's keeper
+  through 1 of 404 links, which made both keepers "own". Labels now count only on 5%+ of a
+  track's links (9+ samples) and one labelled team keeps one goal.
+- A keeper in black sits within kit reach of a navy/dark team kit, so the outfield-kit check
+  drops them; the owner's keeper label still finds them (7be8e377).
+- `match_identities.json` stays version 1 with additive `role`/`end`/`keeper_s`/`keepers`
+  fields: the app's reader accepts only `version === 1`.
