@@ -373,6 +373,35 @@ def test_every_cut_starts_on_its_first_frame_at_time_zero(tmp_path, clips, audio
     assert late == []
 
 
+def h264_level(path: Path) -> int:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=level",
+         "-of", "json", str(path)],
+        capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    return int(json.loads(out)["streams"][0]["level"])
+
+
+def test_the_follow_cam_cut_declares_a_level_iphones_play(tmp_path, clips):
+    """12 Dec 2026: whole-pitch follow-cam windows came out tagged H.264 level 6.2 (libx264
+    picks the level itself when frames keep their own times), and the owner's iPhone read the
+    file's header and stopped. Level 4.2 is Apple's ceiling for broad playback and covers 1080p60.
+    The panorama cut is only read by the worker, so it is left to libx264."""
+    from fractions import Fraction
+
+    from app.connectors.veo._whole_pitch import _cut
+
+    source = tmp_path / "source.mp4"
+    source.write_bytes(clips["follow"])
+    follow, panorama = tmp_path / "follow.mp4", tmp_path / "panorama.mp4"
+    _cut(str(source), 5, 30, Fraction(30000, 1001), follow,
+         audio=True, crf="18", progress=lambda done: None)  # fmt: skip
+    _cut(str(source), 5, 30, Fraction(30000, 1001), panorama,
+         audio=False, crf="20", progress=lambda done: None)  # fmt: skip
+    assert h264_level(follow) == 42
+    assert h264_level(panorama) != 42  # negative control: the setting is the follow-cam's own
+
+
 def test_a_cut_that_starts_late_is_refused_not_published(tmp_path, clips, monkeypatch):
     from app.connectors.veo import _whole_pitch
 

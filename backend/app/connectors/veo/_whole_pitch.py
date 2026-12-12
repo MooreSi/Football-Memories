@@ -122,6 +122,12 @@ def _start(path: Path) -> float | None:
         return None
 
 
+# The follow-cam is what people watch: left to itself libx264 tagged these windows level 6.2
+# (frames keep their own times), which the owner's iPhone refused (12 Dec 2026). 4.2 covers
+# 1080p60, Veo's follow-cam is 1080p.
+PLAYABLE_LEVEL = ["-level:v", "4.2"]
+
+
 def _cut(
     source: str,
     first: int,
@@ -149,6 +155,7 @@ def _cut(
         "-map", "0:v:0", "-fps_mode:v", "passthrough", "-vf", "setpts=PTS-STARTPTS",
         *(sound + ["-shortest"] if audio else ["-an"]),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-pix_fmt", "yuv420p",
+        *(PLAYABLE_LEVEL if audio else []),
         "-movflags", "+faststart",
         str(target),
     ]  # fmt: skip

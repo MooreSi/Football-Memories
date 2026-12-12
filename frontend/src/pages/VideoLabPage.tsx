@@ -439,7 +439,9 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
   const [checked, setChecked] = useState(false);
   const samples = useQuery({ queryKey: ["video-lab-samples"], queryFn: () => get<Sample[]>("/samples"), retry: false });
   const jobs = useQuery({ queryKey: ["video-lab-jobs"], queryFn: () => get<Job[]>("/jobs"), retry: false,
-    refetchInterval: q => q.state.data?.some(j => ["queued", "running"].includes(j.state)) ? 2000 : false });
+    // A whole match starts its next window when this list shows the last one finished; a hidden tab
+    // must keep checking or the match stops after one window (12 Dec 2026).
+    refetchInterval: q => q.state.data?.some(j => ["queued", "running"].includes(j.state)) ? 2000 : false, refetchIntervalInBackground: true });
   const job = useQuery({ queryKey: ["video-lab-job", selected], queryFn: () => get<Job>(`/jobs/${selected}`), enabled: !!selected, retry: false,
     refetchInterval: q => ["queued", "running"].includes(q.state.data?.state ?? "") ? 2000 : false });
   useEffect(() => {

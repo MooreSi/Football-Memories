@@ -1,6 +1,7 @@
 import { act,screen,waitFor,within } from "@testing-library/react";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
+import { focusManager } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import VideoLabPage from "../../pages/VideoLabPage";
@@ -326,3 +327,26 @@ it("analyses a whole match window by window, each after the last finishes (app s
  expect(actions[1]).toEqual({action:'analysis',match_id:'veo-whole',start_s:588,duration_s:600,panorama:true});
  expect(screen.getByRole('status',{name:'Whole match progress'})).toHaveTextContent('window 2 of 3');
 });
+
+it("keeps checking a window being prepared while the tab is hidden (12 Dec 2026)",async()=>{
+ localStorage.clear();
+ let checks=0;const posts:string[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+  if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
+  if(url.endsWith('/veo/library'))return Response.json([{id:'veo-hidden',title:'Synthetic hidden tab',available:true,duration_s:1500}]);
+  if(url.endsWith('/veo/action'))return Response.json({accepted:true});
+  if(url.endsWith('/veo/account')){checks++;return Response.json(checks<2?{busy:true,state:'preparing',match_id:'veo-hidden'}:{busy:false,state:'done',match_id:'veo-hidden',analysis_ticket:'e'.repeat(32)});}
+  if(url.endsWith('/veo-jobs')){posts.push(url);return Response.json({id:'a'.repeat(32)});}
+  return Response.json([]);
+ }));
+ const {VeoAnalysisPicker}=await import('./VeoAnalysisPicker');
+ const queued:string[]=[];
+ renderWithProviders(<VeoAnalysisPicker busy={false} onQueued={id=>queued.push(id)}/>);
+ await userEvent.selectOptions(await screen.findByRole('combobox',{name:'Match'}),'veo-hidden');
+ focusManager.setFocused(false);
+ try {
+  await userEvent.click(screen.getByRole('button',{name:'Analyse selected match'}));
+  await waitFor(()=>expect(queued).toEqual(['a'.repeat(32)]),{timeout:5000});
+  expect(posts.length).toBe(1);
+ } finally { focusManager.setFocused(undefined); }
+},10000);

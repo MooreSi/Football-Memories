@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { focusManager } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../test/render";
 import VideoLabPage from "./VideoLabPage";
@@ -71,3 +72,20 @@ it("shows the connected Mac's status light in the page header",async()=>{
  const light=await screen.findByRole("status",{name:"MacBook Pro connected"});
  expect(light.closest("header")).not.toBeNull();
 });
+it("keeps checking a running analysis while the tab is hidden, so a whole match moves on (12 Dec 2026)",async()=>{
+ const running="d".repeat(32);let listed=0;
+ vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+  if(url.endsWith("/samples"))return Response.json([]);
+  if(url.endsWith("/jobs")){listed++;return Response.json([{id:running,state:"running",progress:0.5}]);}
+  if(url.endsWith(`/jobs/${running}`))return Response.json({id:running,state:"running",progress:0.5});
+  return Response.json([]);
+ }));
+ renderWithProviders(<VideoLabPage/>);
+ await screen.findByRole("button",{name:/dddddddd/});
+ focusManager.setFocused(false);
+ try {
+  const hidden=listed;
+  await new Promise(r=>setTimeout(r,4500));
+  expect(listed-hidden).toBeGreaterThanOrEqual(1);
+ } finally { focusManager.setFocused(undefined); }
+},10000);

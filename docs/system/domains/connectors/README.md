@@ -807,6 +807,14 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   `.det` <= 32 MB, Veo's video host only) and both MP4s (`media_download`). Nothing is
   published unless the path has one row per frame of both renders. Leamington took ~3 min
   for 5.9 GB on 2026-11-28 (into `~/Football Video Analytics/runtime/panorama-trial-870/`).
+- **Whole-pitch follow-cam level (12 Dec 2026):** with `-fps_mode:v passthrough` libx264 picked
+  H.264 level 6.2 for every whole-pitch follow-cam window (Hudl windows came out 4.0). The
+  owner's iPhone fetched the header of such a `sample.mp4` and stopped within a second, on Wi-Fi
+  and 5G alike, while desktop Safari played it. The follow-cam cut now passes `-level:v 4.2`
+  (`PLAYABLE_LEVEL`); the panorama cut, read only by the worker, is left alone. Windows cut
+  before this keep the 6.2 tag. Not reproduced with synthetic clips (they come out at a low
+  level either way), so the exact trigger in Veo's source is unknown; not yet confirmed on an
+  iPhone with a new window.
 - **Whole-pitch analysis windows (spec 880, 29 Nov 2026):** the `analysis` action with
   `panorama: true` runs `veo/_whole_pitch.prepare`: one video-list read (`_video_list`, the
   same read `_read_video` now uses), the two small files, then both renders' frame counts

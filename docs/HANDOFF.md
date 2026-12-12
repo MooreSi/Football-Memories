@@ -1,3 +1,14 @@
+## Video Lab on iPhone and whole-match stalls (12 December 2026)
+
+Owner: analysed video will not play on mobile; a whole-match run analysed only part of the game.
+- Video: whole-pitch follow-cam windows were tagged H.264 level 6.2; the iPhone read the header
+  and gave up. New windows are cut at level 4.2 (`veo/_whole_pitch.py`). Older Veo runs keep 6.2
+  (owner to decide whether to retag them; a copy-only stream change, no re-encode).
+- Whole match: the queue lives in the browser page (spec 1220). The run list and the window
+  check stopped polling in a hidden tab, so the 12 Dec Cropredy match stopped after window 1.
+  Both now poll in the background; a phone still pauses it when locked. A server-side queue
+  would remove the page dependency (not built).
+
 ## Match moments parity round: spec 1200 done, nothing deployed (12 December 2026)
 
 Owner: train on more Veo matches, 15 minutes each, improve the ball if needed, until as close to
