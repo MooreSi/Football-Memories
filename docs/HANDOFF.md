@@ -6,11 +6,11 @@ then "retag them and build the server-side queue too".
   windows are cut at 4.2 (app a0481d5). The six older Veo runs got a retagged
   `result/sample.play.mp4` (originals untouched, training checks their digest), served by the
   gateway in place of `sample.mp4`. Not yet confirmed on the owner's iPhone.
-- Whole match: the gateway now runs the queue (gateway d202e31, live as
-  `fm-gateway-gateway:whole-match-d202e31`, override `~/fm-archive-gateway/images-whole-match.yaml`).
+- Whole match: the gateway now runs the queue (gateway 573be9b, live as
+  `fm-gateway-gateway:whole-match-573be9b`, override `~/fm-archive-gateway/images-whole-match.yaml`).
   The page posts the plan and shows progress. Spec `docs/todo/football-memories/1230-whole-match-server-queue.md`.
 - The Cropredy match (261130 RCW vs Cropredy) had window 1 of 6 done; the rest was queued on the
-  server after release (see the spec 1230 entry in PROGRESS.md).
+  server at 15:45 UTC (windows 2-6); window 2 ran with no page open.
 
 ## Match moments parity round: spec 1200 done, nothing deployed (12 December 2026)
 
