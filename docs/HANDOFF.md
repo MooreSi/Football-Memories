@@ -1,3 +1,15 @@
+## Security list: edge refusals and malformed sign-ins: spec 1240 (12 December 2026)
+
+Owner: "include the not covered" (spec 1210's list). Gateway main 1b12f59, live ~16:40 UTC as
+`fm-gateway-gateway:edge-log-1b12f59` with override `~/fm-archive-gateway/images-edge-log.yaml`,
+which also recreates the edge with the pinned `~/fm-archive-gateway/Caddyfile.public-1b12f59` and
+the host folder `~/Football Memories Gateway/edge-logs` (edge writes, gateway reads read-only).
+The admin console from outside home, plain-HTTP probes, refused TLS handshakes and malformed
+sign-ins now reach the Security list; each was checked live through the router (test rows
+deleted). Bad PROXY headers stay uncovered (unreachable from the internet). A later override must
+keep the edge block and the gateway's edge-logs mount. Spec
+`docs/todo/football-memories/1240-security-edge-and-malformed.md`.
+
 ## Video Lab on iPhone; whole match on the server: spec 1230 (12 December 2026)
 
 Owner: analysed video will not play on mobile; a whole-match run analysed only part of the game;

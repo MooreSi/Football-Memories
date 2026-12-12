@@ -48,9 +48,9 @@ Code: gateway repo (`MooreSi/football-memories-frontend`), `gateway/app/security
   are shown only on the admin page and never written to a log line.
 - 90 days, 20,000 rows, 300 lookups a day, one-hour grouping.
 
-## Not covered
+## Not covered (at first; now covered by spec 1240)
 
 - Requests the edge refuses before the gateway (`/_admin` from outside the home network, bad TLS,
-  bad PROXY headers) are not in this list; they would need Caddy's access log.
-- Malformed sign-in bodies (not an email, too long) are refused by validation before the sign-in
-  code and are not listed.
+  bad PROXY headers) were not in this list. Spec 1240 adds them, except bad PROXY headers.
+- Malformed sign-in bodies (not an email, too long) were refused by validation before the
+  sign-in code. Spec 1240 lists them as "malformed".
