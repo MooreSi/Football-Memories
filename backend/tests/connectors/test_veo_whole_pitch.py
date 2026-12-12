@@ -423,6 +423,39 @@ def test_a_cut_keeps_every_frame_without_an_edit_list(tmp_path, clips, audio):
     assert frame_numbers(target, (160, 120)) == list(range(7, 38))
 
 
+def test_a_follow_cam_cut_with_sound_lasts_as_long_as_its_frames(tmp_path, clips):
+    """12 Dec 2026: with no edit list the AAC encoder's 1,024 priming samples stayed in the
+    sound track, so the sound ran 13 ms past the last frame. The worker reads the clip's length
+    from the container (the longer track), found a frame rate that was not the camera file's
+    and refused five Cropredy windows. The clip lasts count or count - 1 frame times (the
+    worker's own test), and the sound is kept."""
+    from fractions import Fraction
+
+    from app.connectors.veo._whole_pitch import _cut
+
+    plain = tmp_path / "plain.mp4"
+    plain.write_bytes(clips["follow"])
+    source = tmp_path / "source.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", str(plain), "-f", "lavfi", "-i",
+         "sine=frequency=440:sample_rate=44100", "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+         "-c:a", "aac", "-shortest", str(source)],
+        check=True,
+    )  # fmt: skip
+    fps = Fraction(30000, 1001)
+    target = tmp_path / "cut.mp4"
+    _cut(str(source), 7, 31, fps, target, audio=True, crf="18", progress=lambda done: None)
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type",
+         "-of", "json", str(target)],
+        capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    probe = json.loads(out)
+    assert [s["codec_type"] for s in probe["streams"]] == ["video", "audio"]
+    length = float(probe["format"]["duration"])
+    assert any(abs(length - n / fps) <= 0.25 / fps for n in (31, 30)), length
+
+
 def test_a_cut_that_starts_late_is_refused_not_published(tmp_path, clips, monkeypatch):
     from app.connectors.veo import _whole_pitch
 

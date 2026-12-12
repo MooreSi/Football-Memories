@@ -131,6 +131,7 @@ PLAYABLE_LEVEL = ["-level:v", "4.2"]
 # last frame's own start. No edit list is written; negative composition offsets keep the first
 # frame at 0 with B-frames (no B-frames made the files about 40% larger).
 WHOLE_FRAMES = ["-use_editlist", "0"]
+AAC_PRIMING = 1024  # samples the AAC encoder puts before the sound
 
 
 def _cut(
@@ -150,7 +151,16 @@ def _cut(
     the default constant-rate output put every third start one frame late (0.033 s; found on
     real Leamington windows by the analytics-engine session, 29 Nov 2026)."""
     remote = RELAY_TIMEOUT if source.startswith("http://127.0.0.1:") else []
-    sound = ["-map", "0:a:0?", "-af", "asetpts=PTS-STARTPTS",
+    # No edit list (WHOLE_FRAMES) keeps the AAC encoder's 1,024 priming samples in the sound,
+    # 21 ms at 48 kHz. The first 21 ms of sound is dropped so it stays in step with the
+    # pictures, and it ends one priming block before the frames do (a block's worth of padding
+    # at most), so the clip is never longer than its frames: the worker checks its length
+    # against the camera file's rate (five Cropredy windows refused, 12 Dec 2026).
+    prime = AAC_PRIMING / 48000
+    end = float((count - 1) / fps) - prime
+    sound = ["-map", "0:a:0?",
+             "-af", f"aresample=48000,asetpts=PTS-STARTPTS,atrim=start={prime:.6f}:end={end:.6f},"
+                    "asetpts=PTS-STARTPTS",
              "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]  # fmt: skip
     arguments = [
         *remote,
@@ -158,7 +168,7 @@ def _cut(
         "-i", source,
         "-frames:v", str(count),
         "-map", "0:v:0", "-fps_mode:v", "passthrough", "-vf", "setpts=PTS-STARTPTS",
-        *(sound + ["-shortest"] if audio else ["-an"]),
+        *(sound if audio else ["-an"]),  # the sound is trimmed to the frames above
         "-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-pix_fmt", "yuv420p",
         *(PLAYABLE_LEVEL if audio else []),
         *WHOLE_FRAMES,

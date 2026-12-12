@@ -823,6 +823,13 @@ Learned from a read-only look at the owner's account (owner signed in, 2026-11-1
   (`-use_editlist 0`, `WHOLE_FRAMES`) with `+negative_cts_offsets`, so B-frames stay and the first
   frame is still at 0; no B-frames instead cost about 40% more size (over the 1 GB import cap).
   The worker's OpenCV read gives the same frames and times for both forms.
+- **No edit list means the sound needs trimming (12 Dec 2026, evening):** without an edit list
+  the AAC encoder's 1,024 priming samples stay in the sound, so it ran about 13 ms past the
+  last frame. The worker takes the clip's length from the container (the longer track), read a
+  frame rate that was not the camera file's and refused five Cropredy windows. The cut now drops
+  the first 21 ms of sound (keeping it in step) and ends it one priming block before the frames;
+  `-shortest` is gone because it cut frames off. Test: a cut with sound lasts count or count - 1
+  frame times, the worker's own check.
 - **Whole-pitch analysis windows (spec 880, 29 Nov 2026):** the `analysis` action with
   `panorama: true` runs `veo/_whole_pitch.prepare`: one video-list read (`_video_list`, the
   same read `_read_video` now uses), the two small files, then both renders' frame counts
