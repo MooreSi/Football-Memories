@@ -6,7 +6,8 @@
 | Worker `match_keepers.py` + `match_build` (kit split, meetings, join, role) | Done, worker main 4b07265; tests seen red first and against broken constants |
 | App `keepers.ts` in the whole-pitch view; " · GK" in the players panel | Done; tests seen red first; parity with the worker on 7 real windows |
 | Read-only check on 8 live windows | Done (spec "Checked on real footage") |
-| Deploy worker (both Macs) and app (admin `_move`) | See below |
+| App release | Done: `latest` 6af9f04 built, admin moved 19:25 UTC (families update on their own); checked on real run 940a70d4 through a read-only harness: the 2D pitch shows exactly "Our team goalkeeper" and "Opponent goalkeeper (goalkeeper by position)" |
+| Worker deploy (both Macs) | WAITING: the Cropredy whole-match queue was running (window 2 at 30%); deploy 4b07265 to the mini coordinator and the MacBook src once no job is queued or running |
 
 ## Spec 1250: one ball from both Veo views (12 December 2026)
 
