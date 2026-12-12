@@ -1,3 +1,12 @@
+## Match moments parity round: spec 1200 done, nothing deployed (12 December 2026)
+
+Owner: train on more Veo matches, 15 minutes each, improve the ball if needed, until as close to
+parity as possible. Done read-only through the helper: 2 new team-event matches and 7 highlight-only
+matches (29 more have no whole-pitch video). No ball or data change beat v9 beyond the 0.015 noise
+(best 0.726 / 0.649 vs baseline 0.712 / 0.647), so v9 stays live and no worker code changed.
+Results table in `docs/todo/football-memories/1200-moments-parity-round.md`. The next real gain
+needs more Veo matches with team events (none left cached).
+
 ## Crests by web search (11 December 2026)
 
 Owner authorized web search for crests, now and for future matches (owner decision 008, last

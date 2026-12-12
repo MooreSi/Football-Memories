@@ -1,6 +1,6 @@
 # 1200: closer to Veo on match moments: new matches, better ball
 
-**Status:** Building
+**Status:** Done, nothing deployed (12 December 2026): no candidate beat v9 beyond the noise; v9 stays live.
 **Sensitive:** Veo reads (read only, owner decision 027 answered 10 Dec 2026). No Hudl, no library file.
 
 Owner, 10 December 2026: "train on other Veo matches and use 15mins of a game and keep training
@@ -39,3 +39,34 @@ help with this look for new models/training/weights and do it".
 | ball trials | held-out 130 frames found/false, and moments F1 with the new ball | ball-v2 path |
 
 ## Results (filled in as it runs)
+
+All scores: unseen 4-minute clips, centred grouped folds (5), 4,000 steps, 6 seeds, kits taught,
+thresholds tuned on the other matches (honest), kind / team. Fold noise is about 0.015.
+
+| Run | Data | Ball path | All matches | Same 17 vs baseline |
+|---|---|---|---|---|
+| s4000kt (baseline) | 17 | ball-v2 path | 0.712 / 0.647 | - |
+| e1carry | 17 | nearest player carries the hidden ball | 0.711 / 0.632 | worse team |
+| e2wide | 17 | fainter and off-aim sightings kept | 0.721 / 0.638 | +0.009 / -0.009 |
+| s19 | 19 (+ Cropredy, Tigers) | ball-v2 path | 0.723 / 0.647 | +0.010 / -0.002 |
+| s19wide | 19 | e2wide | 0.726 / 0.649 | +0.014 / +0.002 |
+| s19hl | 19 + 7 highlight-only matches | e2wide | 0.727 / 0.645 | same as s19wide |
+
+- New team-event matches, unseen by v9 (honest): Cropredy (U11) 0.578 / 0.578, Tigers
+  0.706 / 0.676. Held out of s19's training: Cropredy 0.558, Tigers 0.703 / 0.676.
+- Veo AI highlights (GOAL, SHOT ON GOAL) match Veo's team SHOT and GOAL events one to one on the
+  21 matches with both (782 / 782 shots, 171 / 171 goals; every goal is also a shot); event time
+  = highlight start + 15.45 s (quartiles 15.20 to 15.71). So highlight-only matches give exact
+  shot and goal times with no team and no other kinds. Trained with the other kinds, the team and
+  the live flag masked (unknown, not "nothing"); never scored.
+- Of the 36 highlight-only matches, 29 have no whole-pitch video on Veo (the helper says so) and
+  cannot be used. The 7 that have (14 windows, 2 per match picked for most shots) changed nothing:
+  shots 0.682 / 0.631 without them, 0.682 / 0.634 with; every kind within 0.025.
+- Per kind with s19wide: kick-off 0.90, goal 0.85, goal kick 0.82, out of play 0.76, corner 0.75,
+  shot 0.68, throw-in 0.33 (n 168, 134, 302, 1094, 202, 596, 211).
+- Not done: a new ball detector (two retrains never beat ball-v2; one would mean re-analysing all
+  106 training windows, about 80 hours) and a static-object map.
+- Conclusion: data from more team-event matches is the only lever left that moved anything
+  (+0.010 for 2 matches); highlight-only labels and ball-path changes stay inside the noise. Kept
+  in scratch only (MacBook `~/fm-eval/src-ball`, `src-hl`, `src-hlball`; runs `train-moments-hl-NN`,
+  `train-moments-rcw-cropredy`, `train-moments-nl-sutton-tigers`), not in the worker repo.

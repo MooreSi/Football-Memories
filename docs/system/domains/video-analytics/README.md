@@ -760,6 +760,13 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - The MacBook (18 GB) holds three analyses at once; six filled its swap and windows passed the
   node's three hour bound.
 
+- Parity round (spec 1200, 12 December 2026): nothing beat v9 beyond the 0.015 fold noise. Two
+  more team-event matches +0.010 kind; ball path changes (hidden ball carried by the nearest
+  player; fainter and off-aim sightings) within noise; 7 Veo highlight-only matches (SHOT and
+  GOAL labels only, other kinds masked) changed nothing, shots included. Veo's AI highlights are
+  exact: event = highlight start + 15.45 s, one to one with team SHOT and GOAL events. Most
+  highlight-only matches (29 of 36) have no whole-pitch video on Veo, so they cannot be analysed.
+
 ## Pitch calibration on whole-pitch Veo runs (spec 910, 29 November 2026)
 
 - Veo's calibration still needs adjusting (owner: "manual adjustment is always needed"). On RCW vs
