@@ -85,4 +85,5 @@ What this allows, and what it cannot:
   Search API key. The St Michaels crest (250 px, from Junior Grassroots Hub) was saved as
   "Boldmere" (also covers "Boldmere Cup final" and "Boldmere JR semi final") in the owner app,
   the admin library and the shared crest service. The shared service's own cached "Boldmere St
-  Michaels" crest is a 50 px copy; it was left as it is.
+  Michaels" crest was a 50 px copy; at the owner's request it was replaced with the 250 px one
+  (no family library held its own copy).
