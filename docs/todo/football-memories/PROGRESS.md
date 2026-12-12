@@ -7,7 +7,7 @@
 | App `keepers.ts` in the whole-pitch view; " · GK" in the players panel | Done; tests seen red first; parity with the worker on 7 real windows |
 | Read-only check on 8 live windows | Done (spec "Checked on real footage") |
 | App release | Done: `latest` 6af9f04 built, admin moved 19:25 UTC (families update on their own); checked on real run 940a70d4 through a read-only harness: the 2D pitch shows exactly "Our team goalkeeper" and "Opponent goalkeeper (goalkeeper by position)" |
-| Worker deploy (both Macs) | WAITING: the Cropredy whole-match queue was running (window 2 at 30%); deploy 4b07265 to the mini coordinator and the MacBook src once no job is queued or running |
+| Worker deploy (both Macs) | Done 19:49 UTC: worker main 4b07265 on the mini coordinator and the MacBook src (backup `src.d0ed234`); code digests equal (ea83dfef...), local and remote ready. The Cropredy window it waited for had ended failed (ValueError, that queue's own issue) |
 
 ## Spec 1250: one ball from both Veo views (12 December 2026)
 

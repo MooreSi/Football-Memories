@@ -5,7 +5,7 @@ out; don't mix them up with outfield players. Built on whole-pitch (Veo) runs, w
 same rule both sides (spec `docs/todo/football-memories/1260-goalkeepers-by-position.md`):
 - Worker main 4b07265: `match_keepers.py`; "Build match players" keeps keepers out of the kit split
   and out of outfield meetings, joins a split keeper within a window, and marks people/players
-  `role: goalkeeper`. Deploy state: see the PROGRESS row for spec 1260.
+  `role: goalkeeper`. Live on both Macs since 19:49 UTC (MacBook backup `src.d0ed234`).
 - App: the whole-pitch view and 2D pitch show a keeper by position as GK of the team defending that
   goal (your labels still win) and show no third keeper while both goals have one; the players
   panel adds " · GK".
