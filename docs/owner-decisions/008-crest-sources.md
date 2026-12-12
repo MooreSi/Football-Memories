@@ -81,3 +81,8 @@ What this allows, and what it cannot:
   free credit a month, card required) fits; it needs the owner's own account and key. Names are
   expanded as the owner described (" FC", " JFC", " Academy", " Juniors", " Football Club") and a
   result is used only when its title carries every word of the typed name plus such form words.
+- 2026-12-12: the owner said Boldmere is Boldmere St Michaels and agreed to sign up for a Brave
+  Search API key. The St Michaels crest (250 px, from Junior Grassroots Hub) was saved as
+  "Boldmere" (also covers "Boldmere Cup final" and "Boldmere JR semi final") in the owner app,
+  the admin library and the shared crest service. The shared service's own cached "Boldmere St
+  Michaels" crest is a 50 px copy; it was left as it is.
