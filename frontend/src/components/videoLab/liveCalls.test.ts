@@ -16,32 +16,33 @@ describe("the app's call at the playhead", () => {
     tag("ball_out_of_play", null, 10, 16), tag("throw", "opponent", 16), tag("possession", "opponent", 16, 30),
   ];
 
-  it("is the possession while nothing else is happening, with its team", () => {
-    expect(appCallAt(tags, 1)).toMatchObject({ source: "app", type: "possession", team: "own", label: "Possession" });
-    expect(appCallAt(tags, 25)).toMatchObject({ type: "possession", team: "opponent" });
+  it("never calls possession: it is a statistic, not a moment (spec 1270)", () => {
+    expect(appCallAt(tags, 1)).toBeNull();
+    expect(appCallAt(tags, 25)).toBeNull();
+    expect(appCallAt([tag("contested_possession", null, 0, 5)], 2)).toBeNull();
   });
 
-  it("is the pass while the ball travels and for a moment after it arrives, then the entry, then possession again", () => {
+  it("is the pass while the ball travels and for a moment after it arrives, then the entry, then nothing", () => {
     expect(appCallAt(tags, 2.4)).toMatchObject({ type: "pass", team: "own", label: "Pass" });
     expect(appCallAt(tags, 3.9)).toMatchObject({ type: "pass" });           // arrived at 3.0, still up at 3.9
     expect(appCallAt(tags, 4.5)).toMatchObject({ type: "midfield_third_entry", label: "Midfield third entry" });  // a moment tag stays 2.5 s
-    expect(appCallAt(tags, 5.5)).toMatchObject({ type: "possession", team: "own" });
+    expect(appCallAt(tags, 5.5)).toBeNull();
   });
 
   it("is ball out of play with no team, then the restart with the team taking it", () => {
     expect(appCallAt(tags, 12)).toMatchObject({ type: "ball_out_of_play", team: null, label: "Ball out of play" });
     expect(appCallAt(tags, 17)).toMatchObject({ type: "throw", team: "opponent", label: "Throw-in" });
-    expect(appCallAt(tags, 20)).toMatchObject({ type: "possession", team: "opponent" });
+    expect(appCallAt(tags, 20)).toBeNull();
   });
 
   it("puts a goal above a shot above a pass, and counts what else is in force", () => {
     const busy = [tag("possession", "own", 0, 20), tag("pass", "own", 5, 6), tag("chance", "own", 5.5, 6.5), tag("goal", "own", 6)];
-    expect(appCallAt(busy, 5.2)).toMatchObject({ type: "pass", also: 1 });
-    expect(appCallAt(busy, 5.8)).toMatchObject({ type: "chance", also: 2 });
-    expect(appCallAt(busy, 6.2)).toMatchObject({ type: "goal", label: "Goal", also: 3 });
+    expect(appCallAt(busy, 5.2)).toMatchObject({ type: "pass", also: 0 });
+    expect(appCallAt(busy, 5.8)).toMatchObject({ type: "chance", also: 1 });
+    expect(appCallAt(busy, 6.2)).toMatchObject({ type: "goal", label: "Goal", also: 2 });
     // A goal from a single moment stays up 6 s.
     expect(appCallAt(busy, 11.5)).toMatchObject({ type: "goal" });
-    expect(appCallAt(busy, 12.5)).toMatchObject({ type: "possession" });
+    expect(appCallAt(busy, 12.5)).toBeNull();
   });
 
   it("says nothing when nothing is in force", () => {

@@ -93,17 +93,10 @@ describe("the scene for a call", () => {
     expect(scene.rings).toHaveLength(1);
   });
 
-  it("possession: a ring and pointer under whoever is on the ball now", () => {
+  it("never draws a possession: it is a statistic beside the pitch (spec 1270)", () => {
     const spell = tag("possession", 0, 10, { carriers: [{ time_s: 0, track_id: 3 }, { time_s: 4, track_id: 5 }] });
-    const early = sceneAt({ tag: spell, now: 1, w: W, h: H, people: [passer, receiver], ball: null })!;
-    const late = sceneAt({ tag: spell, now: 6, w: W, h: H, people: [passer, receiver], ball: null })!;
-    expect(early.rings).toMatchObject([{ pointer: true }]);
-    expect(early.rings[0].cx).toBeCloseTo(feet(passer)[0], 6);
-    expect(late.rings[0].cx).toBeCloseTo(feet(receiver)[0], 6);
-    expect(early.arrow).toBeNull();
-    expect(early.strap).toBeNull();
-    // The player on the ball is out of the picture: nothing is ringed.
-    expect(sceneAt({ tag: spell, now: 6, w: W, h: H, people: [passer], ball: null })!.rings).toEqual([]);
+    expect(sceneAt({ tag: spell, now: 1, w: W, h: H, people: [passer, receiver], ball: null })).toBeNull();
+    expect(sceneAt({ tag: tag("contested_possession", 0, 4), now: 1, w: W, h: H, people: [passer, receiver], ball: null })).toBeNull();
   });
 
   it("a chance: an arrow from the shooter to the ball, and a strap with its speed", () => {

@@ -80,11 +80,11 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-it("the pill on the video follows the playhead: the entry, then our possession, then nothing", async () => {
+it("the pill on the video follows the playhead: the entry, then nothing while only possession runs (spec 1270)", async () => {
   serve("pitch"); renderWithProviders(<VideoLabPage />);
   expect(await screen.findByLabelText("Analytics now: Our team, Midfield third entry")).toBeInTheDocument();
   seek(3);
-  expect(screen.getByLabelText("Analytics now: Our team, Possession")).toBeInTheDocument();
+  expect(screen.getByLabelText("Analytics now: no call")).toBeInTheDocument();
   seek(100);
   expect(screen.getByLabelText("Analytics now: no call")).toBeInTheDocument();
   // No club tags on this run: nothing under the app's pill.
@@ -94,19 +94,18 @@ it("the pill on the video follows the playhead: the entry, then our possession, 
 it("the switch draws the call on the video and takes it off again, leaving the pill", async () => {
   serve("pitch"); renderWithProviders(<VideoLabPage />);
   await screen.findByLabelText("Analytics now: Our team, Midfield third entry");
-  seek(3);
   const toggle = screen.getByRole("switch", { name: "Analytics graphics" });
   expect(toggle).toBeChecked();
-  const drawn = screen.getByRole("img", { name: "Analytics graphic: Our team, Possession" });
-  // Our player on the ball is ringed, with a pointer over him.
-  expect(drawn.querySelectorAll("[data-graphic='ring']")).toHaveLength(1);
-  expect(drawn.querySelectorAll("[data-graphic='pointer']")).toHaveLength(1);
+  expect(screen.getByRole("img", { name: "Analytics graphic: Our team, Midfield third entry" })).toBeInTheDocument();
   await userEvent.click(toggle);
   expect(toggle).not.toBeChecked();
   expect(screen.queryByRole("img", { name: /^Analytics graphic/ })).toBeNull();
-  expect(screen.getByLabelText("Analytics now: Our team, Possession")).toBeInTheDocument();
+  expect(screen.getByLabelText("Analytics now: Our team, Midfield third entry")).toBeInTheDocument();
   await userEvent.click(toggle);
-  expect(screen.getByRole("img", { name: "Analytics graphic: Our team, Possession" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Analytics graphic: Our team, Midfield third entry" })).toBeInTheDocument();
+  // Spec 1270: while only possession runs, nothing is drawn.
+  seek(3);
+  expect(screen.queryByRole("img", { name: /^Analytics graphic/ })).toBeNull();
 });
 
 it("an entry is drawn as its zone on the placed pitch", async () => {

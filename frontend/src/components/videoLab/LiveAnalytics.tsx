@@ -10,8 +10,8 @@ import type { PitchSize } from "./metres";
 
 /* Spec 980: the app's analytics on the video. Top right, a pill with the call at the playhead and,
  * under it, the club's own tag for the same moment (Hudl's or Veo's, in their words) while there is
- * one. With the graphics switched on, the call is also drawn: an arrow for a pass, a ring under the
- * player on the ball, a shaded zone for an entry, a strap for a restart or a goal. The geometry is
+ * one. With the graphics switched on, the call is also drawn: an arrow for a pass, a shaded zone for
+ * an entry, a strap for a restart or a goal. Possession is never called (spec 1270). The geometry is
  * analyticsGraphic.ts; this file only paints it. Sizes follow the player's width (container units). */
 
 /** What a video player needs to show the calls: the app's tags, the club's tags, and for the

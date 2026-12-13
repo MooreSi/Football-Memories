@@ -1435,3 +1435,22 @@ Offline only; nothing live changed. On the 130 held-out frames:
   drops them; the owner's keeper label still finds them (7be8e377).
 - `match_identities.json` stays version 1 with additive `role`/`end`/`keeper_s`/`keepers`
   fields: the app's reader accepts only `version === 1`.
+
+## Possession is a statistic, not a moment (spec 1270, 13 December 2026)
+
+- Owner: possession from the analytics must not show on the video or be a selectable moment, and
+  must be counted the way professional providers count it. `possession.ts` holds the rule:
+  `isMoment` is false for `possession` and `contested_possession`, and `appCallAt`, `sceneAt`
+  and `buildMoments` drop them. Hudl's and Veo's own tags are untouched (Hudl's possession still
+  shows under the app's pill, in Hudl's words).
+- Counting (`possessionShare`): the tracking providers' time method (DFL/Bundesliga; Link and
+  Hoernig, PLOS ONE 2017), not Opta's pass ratio, because we have positions, not passes. A team
+  holds the ball from its first confirmed control until the other team's first confirmed control
+  (loose, unseen and contested ball stays with the holder); a stoppage closes the spell at its
+  start and nobody holds the ball until a team controls it after the restart. Possession % is each
+  team's held seconds over both teams' held seconds.
+- Two bugs fixed on the way in `analyticsTags.ts`: spells under `min_possession_s` were dropped
+  (their time vanished from the %), and a spell closed by a stoppage under `pass_max_s` (4 s) was
+  stretched across it, counting dead-ball time. `min_possession_s` now only gates thirds entries.
+- A run whose opponent is never labelled (no opponent kit taught) reads 100/0: every opponent
+  count is 0 too. That is the labels, not the counting.

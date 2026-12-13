@@ -2,6 +2,7 @@ import type { Assignment, Review, Suggestion, Team, VeoTags } from "./labTypes";
 import { typeName } from "./labTypes";
 import { estimateActionTeam } from "./teams";
 import type { AnalyticsTag } from "./analyticsTags";
+import { isMoment } from "./possession";
 import type { HudlTag } from "./hudlTags";
 
 /** analytics: read from the live 2D pitch (analyticsTags.ts), never a Hudl, Veo or person's tag.
@@ -36,7 +37,8 @@ export function buildMoments({ veo, suggestions, review, teams, analytics, hudl 
   }
   for (const e of review?.events ?? []) if (!suggested.has(e.id) && ok(e.time_s))
     list.push({ key: `you-${e.id}`, id: e.id, source: "you", type: typeName(e.type), time: e.time_s, team: e.team ?? null, teamBasis: e.team ? "approved" : "none", evidence: null, status: "approved" });
-  for (const t of analytics ?? []) if (ok(t.time_s))
+  // Spec 1270: possession is a statistic beside the pitch (AnalyticsSummary), never a moment.
+  for (const t of analytics ?? []) if (ok(t.time_s) && isMoment(t))
     list.push({ key: t.id, id: t.id, source: "analytics", type: typeName(t.type), time: t.time_s, end: t.end_s, team: t.team, teamBasis: t.team ? "estimated" : "none", evidence: t.evidence, status: "estimated" });
   for (const t of hudl ?? []) if (ok(t.time_s))
     list.push({ key: t.id, id: t.id, source: "hudl", type: t.label, time: t.time_s, sourceTime: t.source_time_s, end: t.end_s, team: t.team, teamBasis: t.team ? "hudl" : "none", evidence: t.code, status: "hudl" });

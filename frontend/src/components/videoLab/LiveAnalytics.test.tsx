@@ -37,8 +37,14 @@ const graphic = () => screen.queryByRole("img", { name: /^Analytics graphic/ });
 
 describe("the call on the video (spec 980)", () => {
   it("says what the app has at the playhead, with the team", () => {
+    show(2.5);
+    expect(within(pills()).getByLabelText("Analytics now: Our team, Pass")).toHaveTextContent(/App.*Our team.*Pass/);
+  });
+
+  it("never calls possession on the video: it is a statistic beside the pitch (spec 1270)", () => {
     show(1);
-    expect(within(pills()).getByLabelText("Analytics now: Our team, Possession")).toHaveTextContent(/App.*Our team.*Possession/);
+    expect(within(pills()).getByLabelText("Analytics now: no call")).toHaveTextContent(/No call/);
+    expect(screen.queryByText(/Possession/i)).toBeNull();
   });
 
   it("changes as the playhead moves: a pass, out of play with no team, a throw to the opponent, then nothing", () => {
@@ -55,11 +61,11 @@ describe("the call on the video (spec 980)", () => {
   it("puts Hudl's tag under it only while Hudl has one, in Hudl's team and words", () => {
     const view = show(1, { hudl: HUDL });
     expect(within(pills()).getByLabelText("Hudl tag now: Opponent, Possession")).toHaveTextContent(/Hudl.*Opponent.*Possession/);
-    // The app's pill comes first, Hudl's under it.
-    expect(within(pills()).getAllByRole("group").map(p => p.getAttribute("aria-label"))).toEqual(["Analytics now: Our team, Possession", "Hudl tag now: Opponent, Possession"]);
+    // The app's pill comes first, Hudl's under it. Hudl's possession is the club's own tag, kept (spec 1270).
+    expect(within(pills()).getAllByRole("group").map(p => p.getAttribute("aria-label"))).toEqual(["Analytics now: no call", "Hudl tag now: Opponent, Possession"]);
     view.unmount(); const none = show(9, { hudl: HUDL });
     expect(screen.queryByLabelText(/^Hudl tag now/)).toBeNull();
-    expect(screen.getByLabelText("Analytics now: Our team, Possession")).toBeInTheDocument();
+    expect(screen.getByLabelText("Analytics now: no call")).toBeInTheDocument();
     none.unmount(); show(17, { hudl: HUDL });
     expect(screen.getByLabelText("Hudl tag now: Opponent, Throw")).toBeInTheDocument();
   });
@@ -88,12 +94,9 @@ describe("the graphic of the call (spec 980)", () => {
     expect(svg).toHaveTextContent(/PASS.*15 m/);
   });
 
-  it("rings the player on the ball during a possession, with a pointer", () => {
+  it("draws nothing while only a possession is in force (spec 1270)", () => {
     show(1);
-    const svg = graphic()!;
-    expect(svg.querySelectorAll("[data-graphic='ring']")).toHaveLength(1);
-    expect(svg.querySelectorAll("[data-graphic='pointer']")).toHaveLength(1);
-    expect(svg.querySelectorAll("[data-graphic='arrow']")).toHaveLength(0);
+    expect(graphic()).toBeNull();
   });
 
   it("gives a restart a strap with the team and the call", () => {

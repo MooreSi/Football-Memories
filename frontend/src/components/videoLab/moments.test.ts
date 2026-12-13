@@ -65,6 +65,12 @@ describe("pitch analytics tags", () => {
     expect(moments.find(m => m.id === "analytics-pass-own-1500")).toMatchObject({ source: "analytics", type: "pass", team: "own", teamBasis: "estimated", status: "estimated", evidence: "Ball from one player to a team-mate, 14 m", time: 15 });
     expect(moments.find(m => m.id === "analytics-ball_out_of_play-none-2000")).toMatchObject({ source: "analytics", type: "ball out of play", team: null, teamBasis: "none" });
   });
+  it("leave possession out: it is a statistic beside the pitch, not a moment (spec 1270)", () => {
+    const withSpells = buildMoments({ veo, suggestions, review, teams, analytics: [...analytics,
+      { id: "analytics-possession-own-0", type: "possession" as const, team: "own" as const, time_s: 0, end_s: 15, track_id: 3, evidence: "" },
+      { id: "analytics-contested_possession-none-1600", type: "contested_possession" as const, team: null, time_s: 16, end_s: 19, track_id: null, evidence: "" }] });
+    expect(withSpells.map(m => m.id)).toEqual(moments.map(m => m.id));
+  });
   it("never replace or hide Veo tags, suggestions or your actions", () => {
     expect(moments.filter(m => m.source !== "analytics").map(m => m.id)).toEqual(buildMoments({ veo, suggestions, review, teams }).map(m => m.id));
   });

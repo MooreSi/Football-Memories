@@ -1,6 +1,7 @@
 import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
 import { TEAM_COLOUR } from "./LabVideo";
 import { hudlPossession, type HudlRun } from "./hudlTags";
+import { possessionShare } from "./possession";
 
 /* Per-team counts of the pitch analytics tags, under the 2D pitch: Hudl's team-stat rows (possession,
  * entries, restarts, chances) plus passing. Rows with nothing for either team are left out. */
@@ -12,14 +13,15 @@ const ROWS: [AnalyticsType, string][] = [
   ["shot", "Shots"], ["kick_off", "Kick-offs"], ["foul", "Fouls"], ["penalty", "Penalties"],
 ];
 
+/** Spec 1270: how the app's possession % is counted (the tracking providers' method). */
+const POSSESSION_NOTE = "App possession % is the share of the time either team had the ball: it stays with a team until the other team takes control, and while it is out of play nobody has it.";
 const share = (held: { own: number; opponent: number }) => { const total = held.own + held.opponent; return total > 0 ? [Math.round((100 * held.own) / total), Math.round((100 * held.opponent) / total)] : null; };
 
 /** hudl: set for a run made from a Hudl match (owner request, 3 December 2026). Hudl's own counts for the
  *  analysed minutes then sit beside the app's for each team, so the two can be compared row by row. */
 export function AnalyticsSummary({ tags, hudl }: { tags: AnalyticsTag[]; hudl?: HudlRun }) {
-  const held = { own: 0, opponent: 0 };
-  for (const t of tags) if (t.type === "possession" && t.team) held[t.team] += Math.max(0, t.end_s - t.time_s);
-  const app = share(held);
+  // Spec 1270: the share of the time either team held the ball (the tracking providers' method).
+  const shared = possessionShare(tags), app = shared ? [shared.own, shared.opponent] : null;
   const count = (type: AnalyticsType, team: "own" | "opponent") => tags.filter(t => t.type === type && t.team === team).length;
   const stoppages = tags.filter(t => t.type === "ball_out_of_play").length;
   // App spec 900: a whole-pitch run's tags come from the match moments model (matchMoments.ts).
@@ -50,6 +52,7 @@ export function AnalyticsSummary({ tags, hudl }: { tags: AnalyticsTag[]; hudl?: 
             {cells.map((n, i) => <td key={i} className={`tabular-nums ${i % 2 ? "" : "text-fg-muted"}`}>{n}</td>)}</tr>)}</tbody>
         </table>}
       <p className="text-xs text-fg-muted">{hudlStoppages || stoppages ? `Ball out of play: Hudl ${hudlStoppages}, app ${stoppages}. ` : ""}Hudl's columns are the club's own tags for these minutes, as Hudl recorded them. The App columns are {model ? "the match moments model's unconfirmed suggestions" : "estimated from tracked positions on this pitch"}, so they follow the pitch outline, the ball and the team labels: correct those and the App columns move. Both are listed in the moments.</p>
+      {app && <p className="text-xs text-fg-muted">{POSSESSION_NOTE}</p>}
       {other.size > 0 && <p className="text-xs text-fg-muted">Hudl also tagged, with nothing to compare in the app: {[...other].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([label, n]) => `${label} ${n}`).join(", ")}.</p>}
     </section>;
   }
@@ -68,6 +71,7 @@ export function AnalyticsSummary({ tags, hudl }: { tags: AnalyticsTag[]; hudl?: 
       <p className="text-xs text-fg-muted">{stoppages ? `Ball out of play ${stoppages} times. ` : ""}{model
         ? "From the match moments model, trained on Veo's own match events: unconfirmed suggestions beside Veo's tags, not Veo's tags. They are listed under Pitch analytics in the moments."
         : "Estimated from tracked positions on this pitch, in addition to the match's tags: these are not Hudl or Veo tags. They are listed under Pitch analytics in the moments."}</p>
+      {app && <p className="text-xs text-fg-muted">{POSSESSION_NOTE}</p>}
     </>}
     {hudl?.note && <p className="text-xs text-fg-muted">{hudl.note}</p>}
   </section>;

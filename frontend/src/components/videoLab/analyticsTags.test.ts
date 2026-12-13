@@ -64,6 +64,33 @@ describe("analyticsTags", () => {
     expect(possession[0].end_s).toBeCloseTo(possession[1].time_s, 6);
   });
 
+  // Spec 1270: possession the way tracking providers count it: the ball stays with a team until the
+  // other team takes control, and no team holds it while it is out of play.
+  it("keeps a short spell (under a second) so its time still counts, and the spells meet end to start", () => {
+    // The ball rolls along at 2 m/s (play is on). Our 3 on it 0-2.8 s; their 4 takes it 3.0-3.6 s;
+    // our 5 wins it back from 3.8 s.
+    const ball = move([0, 8, 20, 20, 36, 20]);
+    const tags = run({ 3: move([0, 2.8, 20, 20.4, 25.6, 20.4], [3, 8, 45, 10, 55, 10]), 4: move([0, 2.8, 40, 30, 45.6, 30], [3, 3.6, 26, 20.4, 27.2, 20.4], [3.8, 8, 47.6, 30, 56, 30]),
+      5: move([0, 3.6, 40, 10, 47.2, 10], [3.8, 8, 27.6, 20.4, 36, 20.4]) }, ball, { 3: ["own", "player"], 4: ["opponent", "player"], 5: ["own", "player"] }, 8);
+    const possession = of(tags, "possession");
+    expect(possession.map(t => t.team)).toEqual(["own", "opponent", "own"]);
+    expect(possession[1].end_s - possession[1].time_s).toBeLessThan(1);
+    expect(possession[0].end_s).toBeCloseTo(possession[1].time_s, 6);
+    expect(possession[1].end_s).toBeCloseTo(possession[2].time_s, 6);
+  });
+
+  it("gives nobody the ball while it is out of play, however short the stoppage", () => {
+    // Our 3 runs it over the far touchline (out from about 1.6 s); their 4 throws it in at 4 s.
+    const ball = [...move([0, 1, 30, 30, 30, 36]), ...move([1.2, 2.4, 30, 37, 30, 44]), ...move([4, 6, 30, 39.5, 30, 32])];
+    const tags = run({ 3: move([0, 1, 30, 30.4, 30, 36.4], [1.2, 6, 30, 36.4, 30, 36.4]), 4: move([0, 3.8, 25, 30, 30, 39.6], [4, 6, 30, 39.6, 30, 32.1]) }, ball, { 3: ["own", "player"], 4: ["opponent", "player"] }, 6);
+    const [out] = of(tags, "ball_out_of_play");
+    const possession = of(tags, "possession");
+    expect(out.end_s - out.time_s).toBeLessThan(4);
+    expect(possession.map(t => t.team)).toEqual(["own", "opponent"]);
+    expect(possession[0].end_s).toBeLessThanOrEqual(out.time_s + 1e-6);
+    expect(possession[1].time_s).toBeGreaterThanOrEqual(out.end_s - 1e-6);
+  });
+
   it("never gives possession to a referee or an unassigned person beside the ball", () => {
     const ball = still(0, 6, 30, 20);
     const tags = run({ 7: still(0, 6, 30, 20.3), 8: still(0, 6, 30.3, 20) }, ball, { 7: [null, "referee"], 8: [null, "player"] });

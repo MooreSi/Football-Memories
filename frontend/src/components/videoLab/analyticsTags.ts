@@ -9,7 +9,8 @@ import type { BoxShare } from "./penaltyBox";
  * always labelled as analytics, never as Hudl tags: estimates from tracked positions, not a person's
  * tagging. Pitch coordinates follow livePitch: x along the near touchline (0..length), y across.
  *
- * Possession goes to the team with a player within reach of the ball; everything else (passes,
+ * Possession goes to the team with a player within reach of the ball and stays with it until the
+ * other team takes control (spec 1270, possession.ts: a statistic, never a moment); everything else (passes,
  * entries into thirds and the box, the ball going out and how play restarts, chances) is read from
  * how possession and the ball move. Scored against Hudl's tags on the same footage with
  * scripts/score-analytics-tags.mjs; the parameters below were tuned there (see the domain notes). */
@@ -42,7 +43,7 @@ export const DEFAULT_PARAMS = {
   contest_margin_m: 0.4,
   /** Checks in a row a team must have the ball before possession changes. */
   confirm_checks: 4,
-  /** Shortest possession tagged, seconds. */
+  /** Shortest possession whose thirds entries are read, seconds (every spell counts for possession %). */
   min_possession_s: 1,
   /** Shortest contested spell tagged, seconds. */
   min_contested_s: 2,
@@ -284,14 +285,15 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
   for (const [a, b] of contested) if (b - a >= p.min_contested_s) add("contested_possession", null, a, b, null, `Both teams within ${p.reach_m} m of the ball`);
 
   const where = (q: PitchPoint) => `${Math.round(q.x)} m along, ${Math.round(q.y)} m in`;
-  for (const [n, s] of spells.entries()) {
-    if (s.end - s.start < p.min_possession_s) continue;
-    const next = spells[n + 1];
-    const end = next && next.start - s.end < p.pass_max_s ? Math.max(s.end, next.start) : s.end;
+  for (const s of spells) {
+    // Spec 1270: a spell runs until the other team takes control or the ball goes dead (a stoppage
+    // closes it at its start), and every one counts towards possession %, however short.
+    const end = s.end;
     // Who is on the ball as it moves between team-mates: one entry each time that changes.
     const carriers: Carrier[] = [];
     for (const c of s.touches) if (c.track !== null && carriers[carriers.length - 1]?.track_id !== c.track) carriers.push({ time_s: round(c.time), track_id: c.track });
-    add("possession", s.team, s.start, end, s.touches[0]?.track ?? null, `Player within ${p.reach_m} m of the ball`, carriers.length ? { carriers } : undefined);
+    add("possession", s.team, s.start, end, s.touches[0]?.track ?? null, `Player within ${p.reach_m} m of the ball until the other team takes it`, carriers.length ? { carriers } : undefined);
+    if (s.end - s.start < p.min_possession_s) continue;
     // Entries: the third it starts in, then each third further forward the ball holds.
     const first = ballAt.get(s.start);
     if (!first) continue;

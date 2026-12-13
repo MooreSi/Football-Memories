@@ -3,6 +3,7 @@ import type { BallPoint } from "./ball";
 import type { Observation } from "./labTypes";
 import { fitLandmarks } from "./landmarks";
 import { CALL_LABEL, callWindow } from "./liveCalls";
+import { isMoment } from "./possession";
 import type { PitchSource } from "./livePitch";
 import type { PitchSize } from "./metres";
 
@@ -157,7 +158,8 @@ const SHOTS = new Set(["chance", "on_target", "shot"]);
 /** What to draw for a tag at the playhead; null outside the time it is called. */
 export function sceneAt({ tag, now, w, h, people, ball, toImage }: SceneInput): Scene | null {
   const [from, until] = callWindow(tag);
-  if (now < from || now >= until) return null;
+  // Spec 1270: possession is a statistic beside the pitch, never drawn.
+  if (now < from || now >= until || !isMoment(tag)) return null;
   const opacity = Math.min(clamp((now - from) / FADE_IN_S, 0.25, 1), clamp((until - now) / FADE_OUT_S, 0, 1));
   const scene: Scene = { opacity, rings: [], arrow: null, chip: null, zone: null, halo: null, strap: null };
   const person = (track: number | null | undefined) => (track === null || track === undefined ? undefined : people.find(o => o.track_id === track && usable(o)));
@@ -183,13 +185,7 @@ export function sceneAt({ tag, now, w, h, people, ball, toImage }: SceneInput): 
       : { x: Math.min(...a.outline.map(p => p[0])) - h / 70, y: a.mid[1], align: "right", label: CALL_LABEL[tag.type], value };
   };
 
-  if (tag.type === "possession") {
-    const on = [...(tag.carriers ?? [])].reverse().find(c => c.time_s <= now + 1e-9)?.track_id ?? tag.track_id;
-    const who = person(on);
-    if (who) scene.rings.push(ringOf(who, w, h, true)); else halo();
-  } else if (tag.type === "contested_possession") {
-    halo();
-  } else if (tag.type === "pass" || tag.type === "cross") {
+  if (tag.type === "pass" || tag.type === "cross") {
     const passer = person(tag.track_id), receiver = person(tag.to_track_id);
     if (passer) scene.rings.push(ringOf(passer, w, h, false));
     if (receiver) scene.rings.push(ringOf(receiver, w, h, false));

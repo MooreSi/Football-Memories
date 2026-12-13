@@ -15,6 +15,8 @@ const TAGS = [
   tag("pass", "own", 2), tag("pass", "own", 5), tag("pass", "opponent", 32),
   tag("attacking_third_entry", "own", 10), tag("throw", "opponent", 45), tag("ball_out_of_play", null, 40, 45),
 ];
+/** Spec 1270: possession is summed beside the pitch, never a moment. */
+const MOMENT_TAGS = TAGS.filter(t => t.type !== "possession");
 const review: Review = { revision: 1, source_sha256: "a".repeat(64), events: [], identities: [], reviewed_intervals: [], review_complete: false, track_labels: [], group_labels: [], rejected_suggestions: [] };
 
 describe("AnalyticsSummary", () => {
@@ -31,6 +33,7 @@ describe("AnalyticsSummary", () => {
     const table = screen.getByRole("table", { name: "Pitch analytics by team" });
     const row = (label: string) => within(table).getByRole("row", { name: new RegExp(`^${label}`) });
     expect(within(row("Possession %")).getAllByRole("cell").map(c => c.textContent)).toEqual(["75", "25"]);
+    expect(screen.getByText(/stays with a team until the other team takes control/)).toBeInTheDocument();
     expect(within(row("Passes")).getAllByRole("cell").map(c => c.textContent)).toEqual(["2", "1"]);
     expect(within(row("Attacking third entries")).getAllByRole("cell").map(c => c.textContent)).toEqual(["1", "0"]);
     expect(within(row("Throw-ins")).getAllByRole("cell").map(c => c.textContent)).toEqual(["0", "1"]);
@@ -50,8 +53,8 @@ describe("analytics tags in the moment list and inspector", () => {
   it("are listed under their own source, Pitch analytics", () => {
     render(<MomentRail moments={moments} visible={moments} filter={{ source: null, team: null, type: null }} setFilter={() => undefined} cursor={null} onPlay={() => undefined} />);
     const chip = screen.getByRole("button", { name: /^Pitch analytics/ });
-    expect(chip).toHaveTextContent(String(TAGS.length));
-    expect(screen.getAllByText("Analytics").length).toBe(TAGS.length);
+    expect(chip).toHaveTextContent(String(MOMENT_TAGS.length));
+    expect(screen.getAllByText("Analytics").length).toBe(MOMENT_TAGS.length);
   });
   it("are shown as estimates with their evidence and cannot be approved", () => {
     const pass = moments.find(m => m.type === "pass")!;
@@ -107,7 +110,7 @@ describe("Hudl tags in the moment list and inspector", () => {
   it("are listed under their own source, Hudl tags, in place of the empty Veo row", () => {
     rail({ hudl: { tags: hudl, note: null } });
     expect(screen.getByRole("button", { name: /^Hudl tags/ })).toHaveTextContent("2");
-    expect(screen.getByRole("button", { name: /^Pitch analytics/ })).toHaveTextContent(String(TAGS.length));
+    expect(screen.getByRole("button", { name: /^Pitch analytics/ })).toHaveTextContent(String(MOMENT_TAGS.length));
     expect(screen.queryByRole("button", { name: /^Veo tags/ })).toBeNull();
     expect(screen.getAllByText("Hudl").length).toBe(2);
   });

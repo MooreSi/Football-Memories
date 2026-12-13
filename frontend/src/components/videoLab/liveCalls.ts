@@ -1,6 +1,7 @@
 import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
 import type { HudlTag } from "./hudlTags";
 import { typeName, type Team, type VeoTags } from "./labTypes";
+import { isMoment } from "./possession";
 
 /* Spec 980: what is being called at the playhead. The app's pitch analytics give many tags that
  * overlap (a pass inside a possession, an entry as the pass arrives), so the video shows one: the
@@ -69,7 +70,8 @@ const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The app's call at the playhead, or null when no tag is in force. */
 export function appCallAt(tags: AnalyticsTag[], t: number): LiveCall | null {
-  return pick(tags.map(tag => { const [from, until] = callWindow(tag); return { source: "app" as const, id: tag.id, label: CALL_LABEL[tag.type], team: tag.team, type: tag.type, time_s: tag.time_s, end_s: tag.end_s, tag, from, until }; }), t);
+  // Spec 1270: possession is a statistic beside the pitch, never a call on the video.
+  return pick(tags.filter(isMoment).map(tag => { const [from, until] = callWindow(tag); return { source: "app" as const, id: tag.id, label: CALL_LABEL[tag.type], team: tag.team, type: tag.type, time_s: tag.time_s, end_s: tag.end_s, tag, from, until }; }), t);
 }
 
 /** Hudl's tag at the playhead: each lasts as long as Hudl recorded it (its event tags are clips with
