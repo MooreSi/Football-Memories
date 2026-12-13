@@ -7,7 +7,7 @@
 | Checked on real runs (read-only harness, Cropredy afa1b06e): "No call" pill, no possession moments, Possession % row with its note | Done |
 | App release | Done: `latest` 376e692 built, admin moved 13 Dec (families update on their own) |
 | Follow-up: Hudl's possession tags off the video too | Done; tests seen red first |
-| Follow-up release | Pending |
+| Follow-up release | Done: `latest` a76d802 built, admin moved 13 Dec |
 
 ## Spec 1260: goalkeepers by position (12 December 2026)
 
