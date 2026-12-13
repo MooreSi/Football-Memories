@@ -19,7 +19,7 @@ import { markHudlMomentWatched } from '../lib/hudlWatched';
 import { HeadToHeadRecord, hudlHeadToHead } from '../components/match/MatchInsights';
 import { matchScore, useScoreCorrections } from '../lib/matchScore';
 import { matchGoals, useGoalEntries, matchPeriods, saveTimesBySide } from '../lib/goals';
-import { broadcastCallAt, broadcastGraphic, hudlBroadcastTags, hudlPeriods, matchClock, scoreAt } from '../lib/broadcast';
+import { broadcastCallAt, broadcastGraphic, kickOffOf, hudlBroadcastTags, hudlPeriods, matchClock, scoreAt } from '../lib/broadcast';
 import { BroadcastOverlay, useMatchGraphics } from '../components/match/BroadcastOverlay';
 import { GoalsPanel } from '../components/match/GoalsPanel';
 import { QuickReels } from '../components/match/QuickReels';
@@ -247,7 +247,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const teamRows = hudlTeamStats(moments, club);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from the goals.
   const goals = matchGoals(match, club, goalEntries.data?.[id]).goals;
-  const call = broadcastCallAt({ hudl: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
+  const call = broadcastCallAt({ hudl: strapTags }, now, kickOffOf(periods)), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
     final={matchScore(match, club, corrections.data)} clock={clock} call={call} graphics={graphics} />;
   const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;

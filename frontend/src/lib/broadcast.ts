@@ -70,8 +70,30 @@ export function veoBroadcastTags(match: Pick<VeoMatch, "team_data" | "moments">)
   };
 }
 
-/** The moment to show at t, from Hudl's tags or Veo's. */
-export function broadcastCallAt(tags: { hudl?: HudlTag[]; veo?: VeoTags }, t: number): LiveCall | null {
+/* Owner rule 13 December 2026: analytics start at kick-off. Before it the score bug stays up
+ * (its clock reads "Pre-match") but nothing is called or drawn: no strap, no pass, shot or zone,
+ * on Hudl and Veo matches alike. Kick-off is the first period's start (hudlPeriods, veoPeriods);
+ * where it is not known nothing is held back. Rule: docs/system/rules/90-kick-off.md. */
+
+/** The match's first kick-off; null when its periods are not known. */
+export function kickOffOf(periods: number[][] | null | undefined): number | null {
+  const first = periods?.[0]?.[0];
+  return first !== undefined && Number.isFinite(first) ? first : null;
+}
+
+/** Before a known kick-off. */
+export function preMatch(t: number, kickOff: number | null | undefined): boolean {
+  return kickOff !== null && kickOff !== undefined && t < kickOff;
+}
+
+/** The tags that start at or after kick-off (all of them when kick-off is not known). */
+export function fromKickOff<T extends { time_s: number }>(tags: T[], kickOff: number | null | undefined): T[] {
+  return kickOff === null || kickOff === undefined ? tags : tags.filter(t => t.time_s >= kickOff);
+}
+
+/** The moment to show at t, from Hudl's tags or Veo's; nothing before kick-off. */
+export function broadcastCallAt(tags: { hudl?: HudlTag[]; veo?: VeoTags }, t: number, kickOff?: number | null): LiveCall | null {
+  if (preMatch(t, kickOff)) return null;
   return tags.hudl ? hudlCallAt(tags.hudl, t) : veoCallAt(tags.veo, t);
 }
 

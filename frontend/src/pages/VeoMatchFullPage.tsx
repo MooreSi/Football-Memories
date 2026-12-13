@@ -26,7 +26,7 @@ import { fixtureHome, fixtureParts } from "../lib/hudlFixture";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useNotes, useSaveNote } from "../lib/viewerState";
 import { matchGoals, useGoalEntries } from "../lib/goals";
-import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
+import { broadcastCallAt, broadcastGraphic, kickOffOf, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 
 
@@ -216,7 +216,7 @@ export function VeoMatchFull({ id }: { id: string }) {
   const teamRows = teamSplit(match.team_data);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
   const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
-  const call = broadcastCallAt({ veo: strapTags }, now), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
+  const call = broadcastCallAt({ veo: strapTags }, now, kickOffOf(periods)), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
   // Owner report 4 December 2026: with no Veo team set, the title's home side ("NL"), not "Us".
   const ours = team || fixtureHome(match.title, null) || "Us", theirs = opponent ?? "Opponent";
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}

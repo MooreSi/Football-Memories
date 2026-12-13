@@ -5,6 +5,7 @@ import type { HudlTag } from "./hudlTags";
 import { TEAM_COLOUR } from "./LabVideo";
 import { teamName, type Team, type VeoTags } from "./labTypes";
 import { appCallAt, referenceCallAt, type LiveCall } from "./liveCalls";
+import { preMatch } from "../../lib/broadcast";
 import type { PitchSource } from "./livePitch";
 import type { PitchSize } from "./metres";
 
@@ -16,25 +17,29 @@ import type { PitchSize } from "./metres";
 
 /** What a video player needs to show the calls: the app's tags, the club's tags, and for the
  *  graphic the switch and the pitch placement the tags were read with. */
-export type Live = { analytics: AnalyticsTag[]; hudl?: HudlTag[] | null; veo?: VeoTags; graphics: boolean; source?: PitchSource | null; size?: PitchSize };
-export type Calls = { app: LiveCall | null; reference: LiveCall | null };
+export type Live = { analytics: AnalyticsTag[]; hudl?: HudlTag[] | null; veo?: VeoTags; graphics: boolean; source?: PitchSource | null; size?: PitchSize;
+  /** The match's kick-off in this run's time; before it the app calls and draws nothing (owner rule,
+   *  13 December 2026). Null or absent when it is not known. */
+  kickOff?: number | null };
+export type Calls = { app: LiveCall | null; reference: LiveCall | null; preMatch?: boolean };
 
 /** The calls at the playhead; null on a run with no analytics and no club tags (nothing to show at all). */
 export function liveAt(live: Live, now: number): Calls | null {
   if (!live.analytics.length && !live.hudl?.length && !live.veo?.events.length && !live.veo?.highlights.length) return null;
-  const app = appCallAt(live.analytics, now);
-  return { app, reference: referenceCallAt(live.hudl, live.veo, now, app?.type ?? null) };
+  const early = preMatch(now, live.kickOff);
+  const app = early ? null : appCallAt(live.analytics, now);
+  return { app, reference: referenceCallAt(live.hudl, live.veo, now, app?.type ?? null), ...(early ? { preMatch: true } : {}) };
 }
 
 const colourOf = (team: Team | null) => (team ? TEAM_COLOUR[team] : TEAM_COLOUR.none);
 const said = (call: LiveCall | null) => (call ? [call.team ? teamName(call.team) : null, call.label].filter(Boolean).join(", ") : "no call");
 
-function Pill({ call, badge, name }: { call: LiveCall | null; badge: "App" | "Hudl" | "Veo"; name: string }) {
-  return <div role="group" aria-label={`${name}: ${said(call)}`} className="flex items-center gap-[0.5em] rounded-full border border-white/15 bg-ink-950/80 py-[0.28em] pl-[0.32em] pr-[0.9em] font-semibold leading-none text-white shadow-lg shadow-black/40 backdrop-blur-sm">
+function Pill({ call, badge, name, idle = "No call" }: { call: LiveCall | null; badge: "App" | "Hudl" | "Veo"; name: string; idle?: string }) {
+  return <div role="group" aria-label={`${name}: ${call ? said(call) : idle === "No call" ? "no call" : idle}`} className="flex items-center gap-[0.5em] rounded-full border border-white/15 bg-ink-950/80 py-[0.28em] pl-[0.32em] pr-[0.9em] font-semibold leading-none text-white shadow-lg shadow-black/40 backdrop-blur-sm">
     <span className={`rounded-full px-[0.65em] py-[0.34em] text-[0.72em] uppercase tracking-[0.14em] ${badge === "App" ? "bg-accent/20 text-accent" : "bg-white/10 text-fg-muted"}`}>{badge}</span>
     {call?.team && <span className="flex items-center gap-[0.4em] text-white/85"><span aria-hidden className="h-[0.62em] w-[0.62em] rounded-full" style={{ background: TEAM_COLOUR[call.team] }} />{teamName(call.team)}</span>}
     {call?.team && <span aria-hidden className="h-[1em] w-px bg-white/25" />}
-    <span className={`uppercase tracking-wide ${call ? "" : "text-fg-muted"}`}>{call ? call.label : "No call"}</span>
+    <span className={`uppercase tracking-wide ${call ? "" : "text-fg-muted"}`}>{call ? call.label : idle}</span>
     {call && badge !== "App" && call.also > 0 && <span className="text-[0.8em] font-normal text-fg-muted" title={`${call.also} more ${badge} ${call.also === 1 ? "tag is" : "tags are"} in force at this moment`}>+{call.also}</span>}
   </div>;
 }
@@ -69,7 +74,7 @@ export function LiveCallouts({ calls, scene }: { calls: Calls | null; scene: Sce
 function Pills({ calls }: { calls: Calls }) {
   const club = calls.reference?.source === "hudl" ? "Hudl" : "Veo";
   return <>
-    <Pill call={calls.app} badge="App" name="Analytics now" />
+    <Pill call={calls.app} badge="App" name="Analytics now" idle={calls.preMatch ? "Pre-match" : undefined} />
     {calls.reference && <Pill call={calls.reference} badge={club} name={`${club} tag now`} />}
   </>;
 }

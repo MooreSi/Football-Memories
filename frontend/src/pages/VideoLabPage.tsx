@@ -62,6 +62,8 @@ import type { VeoPitchView } from "../components/videoLab/PitchMap";
 import type { VeoCheck } from "../components/videoLab/preAnalysis";
 import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../components/videoLab/labTypes";
 import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
+import { useRunKickOff } from "../components/videoLab/runKickOff";
+import { fromKickOff } from "../lib/broadcast";
 
 type Sample = LabSample;
 type Summary = { source_offset_s?: number; veo_calibration?: VeoCheck; camera_tracking?: { panorama?: { status?: string; reason?: string }; atlas?: { status?: string; reason?: string } }; source_sha256?: string; sampled_frames: number; person_detections: number; ball_detections: number; unique_tracklets: number; ball_observation_coverage: number; football_events_confirmed: number; elapsed_s?: number; quality?: string };
@@ -261,19 +263,23 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   // taught), and the reader, placed by Veo's calibration, still gives the passes and who is on the ball.
   const ownKit = useMemo(() => kits.find(k => k.team === "own" && k.role === "player")?.lab, [kits]);
   const opponentKit = useMemo(() => kits.find(k => k.team === "opponent" && k.role === "player")?.lab, [kits]);
-  const analytics = useMemo(() => {
+  // Owner rule 13 December 2026: analytics start at kick-off; nothing from the warm-up is called,
+  // drawn or listed (the pill says "Pre-match"). Kick-off unknown: nothing is held back.
+  const kickOff = useRunKickOff(job, sample);
+  const readAnalytics = useMemo(() => {
     const frame = { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 };
     const reader = wholePitch
       ? (veoView ? labAnalytics({ rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline }) : [])
       : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline });
     return matchMoments.data ? withReaderPlay(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), reader) : reader;
   }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView]);
+  const analytics = useMemo(() => fromKickOff(readAnalytics, kickOff), [readAnalytics, kickOff]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
   // placement the pitch reader used: on a whole-pitch run Veo's (or your corrected) placement, in its metres.
   const liveSource = useMemo(() => wholePitch ? veoView?.source ?? null : camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, veoView, camera, marks, pitchSize]);
-  const live: Live = { analytics, hudl: hudl?.tags, veo: veo.data, graphics, source: liveSource, size: wholePitch && veoView ? veoView.size : pitchSize };
+  const live: Live = { analytics, hudl: hudl?.tags, veo: veo.data, graphics, source: liveSource, size: wholePitch && veoView ? veoView.size : pitchSize, kickOff };
   const moments = useMemo(() => buildMoments({ veo: veo.data, suggestions: suggestions.data, review, teams, analytics, hudl: hudl?.tags }), [veo.data, suggestions.data, review, teams, analytics, hudl?.tags]);
   const visible = useMemo(() => filterMoments(moments, filter), [moments, filter]);
   const current = cursor !== null ? visible[cursor] ?? null : visible.find(m => Math.abs(m.time - at) <= LEAD) ?? null;

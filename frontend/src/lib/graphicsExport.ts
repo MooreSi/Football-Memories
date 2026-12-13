@@ -1,7 +1,7 @@
 import type { HudlTag } from "../components/videoLab/hudlTags";
 import type { VeoTags } from "../components/videoLab/labTypes";
 import { activeNotes } from "../components/match/NoteLayer";
-import { broadcastCallAt, broadcastPieces, clockSlabWidth, matchClock, pieceSvg, scoreAt, type BroadcastGraphic } from "./broadcast";
+import { broadcastCallAt, broadcastPieces, clockSlabWidth, kickOffOf, matchClock, pieceSvg, scoreAt, type BroadcastGraphic } from "./broadcast";
 import { drawingSvg } from "./drawing";
 import type { Goal } from "./goals";
 import type { MomentNote } from "./viewerState";
@@ -67,7 +67,8 @@ export function graphicsPlan(input: ExportInput): ExportPlan {
   const scores = spansOf(duration, (t) => scoreAt(goals, t), (v) => `${v.ours}-${v.theirs}`);
   layer(scores, (score) => ({ key: `${score.ours}-${score.theirs}`, svg: pieceSvg(pieces({ score }).bug, fixed.bugBox), w: fixed.bugBox.w, h: fixed.bugBox.h }), fixed.bugBox);
   layer(clocks, (clock) => ({ key: clock, svg: pieceSvg(pieces({ clock }).clock, fixed.clockBox), w: fixed.clockBox.w, h: fixed.clockBox.h }), fixed.clockBox);
-  const calls = spansOf(duration, (t) => broadcastCallAt(tags, t), (c) => (c ? `${c.team}|${c.label}` : ""));
+  const kickOff = kickOffOf(halves);
+  const calls = spansOf(duration, (t) => broadcastCallAt(tags, t, kickOff), (c) => (c ? `${c.team}|${c.label}` : ""));
   layer(calls, (c) => {
     const call = c && { label: c.label, team: c.team, name: c.team === "own" ? ours : c.team === "opponent" ? theirs : undefined };
     return { key: c ? `${c.team}|${c.label}` : "", svg: pieceSvg(pieces({ call }).strap, fixed.strapBox), w: fixed.strapBox.w, h: fixed.strapBox.h };

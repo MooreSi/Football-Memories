@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HudlMoment } from "../api/hudl";
 import { matchGoals } from "./goals";
-import { broadcastCallAt, broadcastSvg, hudlBroadcastTags, hudlPeriods, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "./broadcast";
+import { broadcastCallAt, broadcastSvg, fromKickOff, hudlBroadcastTags, hudlPeriods, kickOffOf, matchClock, preMatch, scoreAt, veoBroadcastTags, veoPeriods } from "./broadcast";
 
 // Owner request 3 December 2026: broadcast graphics on a Hudl or Veo match. A strap with the
 // moment at the playhead (toggled) and a score bug with the score at that point (always).
@@ -61,6 +61,39 @@ describe("Veo calls on the strap", () => {
     expect(broadcastCallAt({ veo }, 902)).toMatchObject({ label: "Goal", team: "own" });
     expect(broadcastCallAt({ veo }, 501)).toMatchObject({ label: "Corner", team: null });
     expect(broadcastCallAt({ veo }, 700)).toBeNull();
+  });
+});
+
+describe("no analytics before kick-off (owner rule, 13 December 2026)", () => {
+  const veo = veoBroadcastTags({
+    team_data: { stats: {}, events: [{ type: "SHOT", side: "opponent", time_s: 30, period: 1 }, { type: "SHOT", side: "own", time_s: 200, period: 1 }] },
+    moments: [{ id: "h1", category: "Corner", time_s: 40, duration_s: 10 }],
+  });
+
+  it("takes kick-off from the first period, and knows none without periods", () => {
+    expect(kickOffOf([[60, 1500], [1800, 3300]])).toBe(60);
+    expect(kickOffOf([])).toBeNull();
+    expect(kickOffOf(undefined)).toBeNull();
+  });
+
+  it("is pre-match only before a known kick-off", () => {
+    expect(preMatch(59.9, 60)).toBe(true);
+    expect(preMatch(60, 60)).toBe(false);
+    expect(preMatch(10, null)).toBe(false);
+  });
+
+  it("puts nothing on the strap before kick-off, the same call after it", () => {
+    expect(broadcastCallAt({ veo }, 31, 60)).toBeNull();
+    expect(broadcastCallAt({ veo }, 41, 60)).toBeNull();
+    expect(broadcastCallAt({ veo }, 201, 60)).toMatchObject({ label: "Shot", team: "own" });
+    // Kick-off unknown: nothing to hold back on.
+    expect(broadcastCallAt({ veo }, 31, null)).toMatchObject({ label: "Shot", team: "opponent" });
+  });
+
+  it("drops tags that start before kick-off, keeps them all when kick-off is unknown", () => {
+    const tags = [{ time_s: 5 }, { time_s: 60 }, { time_s: 90 }];
+    expect(fromKickOff(tags, 60)).toEqual([{ time_s: 60 }, { time_s: 90 }]);
+    expect(fromKickOff(tags, null)).toBe(tags);
   });
 });
 

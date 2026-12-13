@@ -1,3 +1,16 @@
+## Analytics start at kick-off (13 December 2026)
+
+Owner rule: no analytics before kick-off on Hudl or Veo matches; the score bug may stay up
+reading "Pre-match". New rule file `docs/system/rules/90-kick-off.md` (listed in CLAUDE.md and
+00-start-here). One kick-off source in `lib/broadcast.ts` (`kickOffOf`, `preMatch`, `fromKickOff`):
+- match pages (Hudl and Veo): no strap before the first kick-off; score bug and "Pre-match" clock stay;
+- graphics download: the same (strap layer blank before kick-off);
+- Video Lab: the run's app analytics are cut to kick-off onward (video, moments, stats, exports);
+  the App pill reads "Pre-match". Kick-off in run time is `runKickOff` (videoLab/runKickOff.ts),
+  the library match's first period less `source_offset_s`.
+Provisional default: kick-off unknown (no KICK OFF tag, no Veo halves, match not in this computer's
+library) holds nothing back. Half-time is not gated. Not seen live on a run that holds the warm-up.
+
 ## Compact highlight panels: broadcast bugs (13 December 2026)
 
 Owner picked mockup B of three: Veo highlights and Hudl tagged moments as compact broadcast

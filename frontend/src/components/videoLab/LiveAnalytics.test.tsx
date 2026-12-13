@@ -58,6 +58,15 @@ describe("the call on the video (spec 980)", () => {
     expect(screen.getByLabelText("Analytics now: no call")).toHaveTextContent(/No call/);
   });
 
+  it("calls nothing and draws nothing before kick-off: the pill says Pre-match (owner rule, 13 December 2026)", () => {
+    const view = show(2.5, { kickOff: 5 });
+    expect(within(pills()).getByLabelText("Analytics now: Pre-match")).toHaveTextContent(/App.*Pre-match/);
+    expect(graphic()).toBeNull();
+    expect(screen.queryByText(/Pass/)).toBeNull();
+    view.unmount(); show(17, { kickOff: 5 });
+    expect(screen.getByLabelText("Analytics now: Opponent, Throw-in")).toBeInTheDocument();
+  });
+
   it("puts Hudl's tag under it only while Hudl has one, in Hudl's team and words", () => {
     const view = show(13, { hudl: HUDL });
     expect(within(pills()).getByLabelText("Hudl tag now: Opponent, Throw")).toHaveTextContent(/Hudl.*Opponent.*Throw/);

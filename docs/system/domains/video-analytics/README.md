@@ -1484,3 +1484,13 @@ and Hudl runs are byte-identical.
 - Measured on 24 windows: seen ball points +2.3%; 23/24 gap fills a ball by eye; one window -8.4%
   (c87fee89, a ball resting on a spare spot among players; clip gone, unconfirmed).
 - No height: both views come from one optical centre, so a lofted ball lands "beyond" in both.
+
+## Nothing before kick-off (owner rule, 13 December 2026)
+
+Rule `rules/90-kick-off.md`. A Lab run's app analytics are cut to `time_s >= kickOff` in
+`VideoLabPage` (so the moments list, stats and exports agree with the video), and `liveAt` gives no
+app call before kick-off, with the pill reading "Pre-match". Kick-off in run time is
+`runKickOff`: the Hudl/Veo library match's first period less the run's `source_offset_s`. Gotcha:
+a Veo run's library match is looked up by the sample's `veo_match_id`; a run whose sample has no
+match id, or whose match is not in this computer's library, has no kick-off and nothing is held
+back. Not checked live on a run that contains the warm-up (none of the current runs was opened).

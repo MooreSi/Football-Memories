@@ -52,6 +52,16 @@ describe("graphicsPlan", () => {
     expect(plan.images[clock.spans[75][2]].svg).toContain(">1:15<");
   });
 
+  it("draws no strap before kick-off but keeps the score bug and its Pre-match clock (owner rule, 13 December 2026)", () => {
+    const early: HudlMoment[] = [{ id: "c0", category: "OPPOSITION CHANCE", time_s: 10, duration_s: 25 }, ...hudl];
+    const p = graphicsPlan(input({ tags: { hudl: hudlBroadcastTags(early, "Aston Villa") }, halves: [[200, 900]] }));
+    const [, clocks, straps] = p.layers;
+    expect(clocks.spans[0].slice(0, 2)).toEqual([0, 200]);
+    expect(p.images[clocks.spans[0][2]].svg).toContain(">Pre-match<");
+    expect(straps.spans.filter((s) => s[0] < 200).every((s) => !p.images[s[2]].svg.includes("<polygon"))).toBe(true);
+    expect(straps.spans.some((s) => p.images[s[2]].svg.includes(">CHANCE<") && s[0] >= 600)).toBe(true);
+  });
+
   it("shows a moment's strap only while it is up, and a blank strap otherwise", () => {
     const up = strap.spans.find((s) => plan.images[s[2]].svg.includes(">CHANCE<"))!;
     expect(up[0]).toBeCloseTo(620, 0);
