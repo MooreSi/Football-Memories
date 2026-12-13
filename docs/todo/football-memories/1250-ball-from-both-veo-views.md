@@ -1,6 +1,7 @@
 # 1250: One ball from both Veo views (follow-cam and whole pitch)
 
-**Status:** Draft (12 December 2026). Owner asked for the spec; not yet approved to build.
+**Status:** Built (13 December 2026). Owner's go: "make the ball use the whole pitch view too".
+Built app-side from files every whole-pitch run already has; no worker change (see "As built").
 **Sensitive:** no. Worker analysis and the Lab's display on runs already imported; no Hudl or Veo
 request, no credential, no library file.
 
@@ -86,6 +87,67 @@ detector runs at the chain search times (cost in the summary).
 - Follow-cam view: a whole-pitch sighting that is outside the picture shows as an edge marker
   pointing towards it, labelled "seen on whole pitch". A guessed point keeps its guessed style.
 
+## As built (13 December 2026)
+
+**Design change: no worker `ball_pitch.json`.** Everything step 1 planned is computed in the app from
+`veo_geometry.json` and `pitch_tracks.json`, which every whole-pitch run already has. So it works on
+every existing whole-pitch run at once, with no rebuild, no worker deploy and no new artifact
+version. Step 0 said the 3/s panorama samples are enough, so no extra detection was needed.
+Module: `frontend/src/components/videoLab/ballWhole.ts`.
+
+**Step 0 (24 whole-pitch windows: Cropredy runs + four train-moments runtimes; the Lab's ball as
+pseudo-truth; the labelled rcw/stoke/wolves sets have no whole-pitch run, open question 4 stays):**
+- Both views see a ball: median 1.33 m apart (p25 0.76, p75 2.54).
+- A non-spare panorama ball within 1.5 m of the Lab ball 44.8% of the time (63% within 3 m);
+  0.59 false panorama balls a step.
+- In follow-cam gaps, a non-spare on-pitch panorama ball 25.3% of the time: **go**.
+- Held-out anchors (hide 1-4 s of a seen path, fill from the panorama): 0.915 within 3 m at
+  20 m/s reach, against 0.67 for a straight line.
+- Chosen chains 59% seen in both views, unchosen 11%. By eye, unchosen chains with both-view
+  support and no chosen overlap were about 22/24 the real match ball; chosen chains with none were
+  still mostly real (balls in the air), so **absence never rejects**.
+
+**What it does (parameters):**
+- `readWhole`: panorama balls by step. A spot holding a ball in over 45% of steps within ±30 s
+  (1.5 m cells) is a spare (the worker's `static_mask`). A spot visited 3+ times more than 5 s apart
+  within 0.3 m is a **painted mark** (centre spot, penalty spots: Cropredy's centre mark recurred
+  10 times), ignored entirely. A ball is `moving` if its track spans 3 m within ±1 s.
+- Chain choice (`ballChains.ts`, whole-pitch runs only): a point is "both" when a non-spare panorama
+  ball is within 3 m (AGREE_M) at that step. A chain with at least half its checked points "both"
+  (`seenBoth`) skips the sideline-only, body and played-elsewhere rules and gains on its both-view
+  points. A still chain resting on a spare spot more than on a both-view one is a spare. The lone
+  rule (ball lying still with no one near) still applies to both-view chains: a spare seen by both
+  views is still a spare.
+- Gaps (`wholeSightings`): between two follow-cam sightings more than 1 s apart, at each panorama
+  step 0.5 s inside the gap, the moving, non-spare, on-pitch ball reachable at 20 m/s (+3 m) from
+  the sighting before (the gap's start or the last one taken) and from the gap's end, nearest the
+  straight way. A ball the Lab only carries at a player's feet or holds over (spec 1080) is a guess,
+  so its stretch is a gap too, and the sighting beats it.
+- **Steady disagreement between Veo's two calibrations:** the follow-cam ground homography and the
+  whole-pitch camera model are 0.9-1.0 m apart across the pitch, none along it, on Cropredy
+  a7e69fa6 / 42d55088 / 012b0233, best at zero time shift. `viewBias` takes the run's median
+  (follow-cam minus whole pitch, from 8+ both-view moments) and removes it both ways: the
+  follow-cam ball drawn on the whole view, and whole-pitch sightings drawn on the follow-cam.
+- Display: follow-cam view draws a sighting as a dashed ring "Ball seen on the whole pitch", or off
+  the picture an edge marker "Ball off the picture: seen on the whole pitch" (beats the guess);
+  the whole-pitch view draws the ball (solid where the follow-cam saw it, dashed where only the
+  whole pitch did); the 2D pitch merges the sightings in.
+- **Open question 3 default kept:** the analytics reader (passes, possession) still reads the
+  follow-cam ball only. Sightings are display and gap fills.
+
+**Results (24 windows, `scripts/lab-ball-path.mjs`, before vs after):**
+- Seen ball points 48,753 to 49,881 (+2.3%); most windows +0.4% to +5.6%; 196 whole-pitch gap fills.
+- c87fee89 -8.4%: chain 201, a ball resting 40 s on a whole-pitch spare spot with players about
+  while other balls are played. Its clip is gone, so **unconfirmed**.
+- By eye: gained chains about 22/24 the ball (one leaf or grass, one offset); 24 random gap fills on
+  the whole-pitch video 23 the ball, one possibly in a player's hands.
+- Follow-cam-only output byte-identical before and after (two Cropredy runs with their whole-pitch
+  files taken away).
+- On the whole view the drawn follow-cam ball is within about 1 m of the panorama's own ball
+  (15-40 px when moving fast): the views' spread, not a bias.
+- `lab-ball-path.mjs` now mirrors the page on whole-pitch runs (`ballCamera` undefined there); it
+  passed the follow-cam camera before, so its older whole-pitch numbers differ slightly from the page.
+
 ## What must NOT change
 
 - Follow-cam-only runs and every Hudl run: ball path identical, byte for byte on
@@ -141,6 +203,8 @@ Every test is written first and seen red.
 None needed. Everything runs on runs already imported; no Veo or Hudl request.
 
 ## Verification (filled in when shipped)
+- [x] Unit and page tests first, seen red: `ballWhole.test.ts` (39), `ballChains.test.ts` (whole-pitch
+  block), `BallBothViews.test.tsx` (8), `BallBothViewsPage.test.tsx` (1)
 - [ ] suite green: <numbers>
 - [ ] no credential, cookie or token written to the repo, a log or a fixture
 - [ ] nothing on Hudl or Veo modified; no existing library file deleted or overwritten

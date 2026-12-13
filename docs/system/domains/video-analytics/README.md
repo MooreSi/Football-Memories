@@ -1455,3 +1455,32 @@ Offline only; nothing live changed. On the 130 held-out frames:
   stretched across it, counting dead-ball time. `min_possession_s` now only gates thirds entries.
 - A run whose opponent is never labelled (no opponent kit taught) reads 100/0: every opponent
   count is 0 too. That is the labels, not the counting.
+
+## The ball from both Veo views (spec 1250, 13 December 2026)
+
+On whole-pitch Veo runs the Lab's ball now uses the panorama's ball sightings
+(`pitch_tracks.json`, `kind: "ball"`, 3/s) as well as the follow-cam chains. Built in the app
+(`ballWhole.ts`), so it applies to every existing whole-pitch run with no rebuild. Follow-cam-only
+and Hudl runs are byte-identical.
+
+- **Corroboration picks the chain.** A follow-cam chain with half its points seen by the panorama
+  within 3 m is moving play: the sideline, body and played-elsewhere rules no longer drop it. A still
+  chain on a panorama spare spot is a spare. Not seeing a chain in the panorama never rejects it
+  (balls in the air are often missed there).
+- **Gaps.** Where the follow-cam has no ball for over 1 s, or only carries it at a player's feet,
+  moving panorama balls reachable from both ends fill it as "seen on the whole pitch".
+  Off the picture they show as an edge marker.
+- **Painted marks are balls to the panorama.** The centre spot and penalty spots show up as resting
+  "balls" again and again. A spot visited 3+ times more than 5 s apart within 0.3 m is a mark and is
+  ignored; it must not be a spare either, or a kick-off ball on it is lost.
+- **A ball in hands.** A ball held by a coach or a keeper is still. Gap fills need a ball that
+  moves 3 m within ±1 s.
+- **Veo's two calibrations disagree by about 1 m.** The follow-cam ground homography and the
+  whole-pitch camera model are a steady 0.9-1.0 m apart across the pitch, none along it, best at
+  zero time shift. People are unaffected (drawn from panorama pixels). For the ball, the run's
+  median gap is removed before drawing on the other view (`viewBias`, 8+ both-view moments).
+- **The analytics reader still reads the follow-cam ball only** (spec 1250 open question 3):
+  sightings are display and gap fills until judged against tags.
+- Measured on 24 windows: seen ball points +2.3%; 23/24 gap fills a ball by eye; one window -8.4%
+  (c87fee89, a ball resting on a spare spot among players; clip gone, unconfirmed).
+- No height: both views come from one optical centre, so a lofted ball lands "beyond" in both.

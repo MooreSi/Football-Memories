@@ -13,6 +13,7 @@
  * touchline, is a spare however it moves. The path is the best run of chains, one ball at a time.
  */
 import type { BallPoint } from "./ball";
+import type { WholeCheck } from "./ballWhole";
 
 /** A point is [time_s, centre x, centre y, width, height, score, steady x, steady y]: fractions of
  * the picture; the steady place has the camera's movement since the start of the shot taken out,
@@ -34,6 +35,8 @@ export type ChainContext = {
   /** Is a picture point outside the pitch outline at that moment (null: no outline then)? The
    * caller allows for a ball on the line. */
   offPitch?: (time_s: number, x: number, y: number) => boolean | null;
+  /** Spec 1250, a whole-pitch Veo run: is a sighting (its ground point) seen on the whole pitch too? */
+  whole?: WholeCheck;
 };
 
 export function isBallChains(value: unknown): value is BallChains {
@@ -73,14 +76,20 @@ const TOUCH_S = 0.5;     // a rest shorter than this between moves is a touch, n
 const HEAD = 3;          // sightings at the start of a chain that a path may join it at
 const LINK = 0.3;        // cost of carrying on along the next chain of the same ball
 const SHAPE = [0.55, 1.7], SIZE_W = [4 / 1920, 70 / 1920];
+// Spec 1250: seen in both Veo views at half a chain's sightings or more, it is the match ball though
+// it barely moves or nobody is beside it (step 0: 22+ of 24 such left-out chains were the match ball);
+// resting on a whole-pitch spare's spot at half or more (and more often than seen as play), it is a spare.
+const BOTH_SHARE = 0.5, BOTH = 0.5;
 
 type Node = { chain: BallChain; p: number[]; k: number; i: number; gain: number; prev: number; best: number; back: number };
 /** Why a chain is or is not the match ball (for scoring runs and for tests). */
-export type ChainReading = { id: number; start_s: number; end_s: number; points: number; moved: number; players: number; sideline: number; beyond: number; placed: number; onBody: number; outside: number; outlined: number; value: number | null; chosen: boolean };
+export type ChainReading = { id: number; start_s: number; end_s: number; points: number; moved: number; players: number; sideline: number; beyond: number; placed: number; onBody: number; outside: number; outlined: number; value: number | null; chosen: boolean;
+  /** Spec 1250, whole-pitch runs only: sightings the whole pitch saw too, and on a spare's spot. */ both?: number; spare?: number };
 
 const middle = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
 
-type Read = { reading: Omit<ChainReading, "chosen">; gains: number[]; /** When the ball is on the move with a player's chain: see `choose`. */ played: number[] };
+type Read = { reading: Omit<ChainReading, "chosen">; gains: number[]; /** When the ball is on the move with a player's chain: see `choose`. */ played: number[];
+  /** Spec 1250: seen in both Veo views (see BOTH_SHARE). */ seenBoth?: boolean };
 
 /** One chain's reading, and what each of its sightings is worth on a path (0: not the match ball there). */
 function read(chain: BallChain, ctx: ChainContext): Read {
@@ -88,6 +97,8 @@ function read(chain: BallChain, ctx: ChainContext): Read {
   const out = { id: chain.id, start_s: pts[0]?.[0] ?? 0, end_s: pts[n - 1]?.[0] ?? 0, points: n, moved: 0, players: 0, sideline: 0, beyond: 0, placed: 0, onBody: 0, outside: 0, outlined: 0, value: null as number | null };
   const none: Read = { reading: out, gains: pts.map(() => 0), played: [] };
   if (n < MIN_POINTS || Math.max(...pts.map(p => p[5])) < SURE) return none;
+  // Spec 1250: what the whole pitch saw at each sighting (whole-pitch runs only).
+  const whole = ctx.whole ? pts.map(p => ctx.whole!(p[0], p[1], p[2] + p[4] / 2)) : null;
   const w = middle(pts.map(p => p[3])), h = middle(pts.map(p => p[4])) * aspect;
   if (w < SIZE_W[0] || w > SIZE_W[1] || w / Math.max(h, 1e-9) < SHAPE[0] || w / Math.max(h, 1e-9) > SHAPE[1]) return none;
   // How far the ball travels around each sighting, over the ground, within MOVE_S: the distance between
@@ -131,15 +142,26 @@ function read(chain: BallChain, ctx: ChainContext): Read {
   }
   const duration = pts[n - 1][0] - pts[0][0];
   Object.assign(out, { moved, players, sideline, beyond, placed, onBody, outside, outlined });
+  const checked = whole ? whole.filter(v => v !== null).length : 0;
+  const both = whole ? whole.filter(v => v === "both").length : 0, spare = whole ? whole.filter(v => v === "spare").length : 0;
+  if (whole) Object.assign(out, { both, spare });
+  const seenBoth = checked >= MIN_POINTS && both >= BOTH_SHARE * checked;
   out.value = -n;
   // Beyond the far touchline: a spare, unless players (and no sideline people) are on it there; the
   // far side of the pitch measure is the least exact (NL vs Boldmere 3:43, a dribble read 2 m past the line).
   if (placed >= MIN_POINTS && beyond >= FAR_SHARE * placed && !(players >= ON_IT && !sideline)) return none;
   if (outlined >= MIN_POINTS && outside >= OUTLINE_SHARE * outlined) return none;  // outside the pitch outline
-  if (!players && sideline >= SIDELINE_POINTS) return none;                    // among sideline people only
-  if (duration < BODY_S && onBody && onBody >= players + sideline) return none; // a moment on someone's body
-  if (sampled >= MIN_POINTS && onBody >= BODY_SHARE * sampled) return none;      // rides on someone's body: a head, a badge
-  if (sampled && !players && !sideline && duration > LONE_S) return none;      // nobody near it for seconds: not this match
+  // Where the whole pitch sees a spare lie, a ball that never moves is that spare. Not one that moves: the
+  // resting map also fills where play stays for most of a minute (step 0: chains moving among players
+  // in goalmouth scrambles were lost, 850 sightings on one window).
+  if (moved < MOVE_W && checked >= MIN_POINTS && spare >= BOTH_SHARE * checked && spare > both) return none;
+  // Seen in both views, it is a real ball, not a badge, a head or a far speck; not yet the match ball.
+  if (!seenBoth) {
+    if (!players && sideline >= SIDELINE_POINTS) return none;                    // among sideline people only
+    if (duration < BODY_S && onBody && onBody >= players + sideline) return none; // a moment on someone's body
+    if (sampled >= MIN_POINTS && onBody >= BODY_SHARE * sampled) return none;      // rides on someone's body: a head, a badge
+  }
+  if (sampled && !players && (!sideline || seenBoth) && duration > LONE_S) return none; // no player near it for seconds: not this match's ball
   // Stretches: where the ball moves and where it rests. A rest shorter than a touch is part of the move.
   const moving = local.map(d => d >= MOVE_W);
   for (let i = 0; i < n;) {
@@ -164,12 +186,12 @@ function read(chain: BallChain, ctx: ChainContext): Read {
     const attended = byPlayer.slice(Math.max(0, i - 1), j + 1).some(Boolean);
     const rate = moving[i] ? central * near * travel
       : attended && round && (lasted <= REST_S || off < MIDDLE) && !(off > SIDE && lasted > SIDE_S) ? REST * central : 0;
-    for (let k = i; k < j; k++) gains[k] = rate * (0.3 + pts[k][5]);
+    for (let k = i; k < j; k++) gains[k] = Math.max(rate, seenBoth && whole![k] === "both" ? BOTH * central : 0) * (0.3 + pts[k][5]);
     i = j;
   }
   const total = gains.reduce((a, b) => a + b, 0);
   out.value = total > 0 ? total : -0.5 * n;
-  return { reading: out, gains, played: players ? pts.filter((_, k) => moving[k] && gains[k] > 0).map(p => p[0]) : [] };
+  return { reading: out, gains, played: players ? pts.filter((_, k) => moving[k] && gains[k] > 0).map(p => p[0]) : [], seenBoth };
 }
 
 /** The best run of sightings, one ball at a time. Each sighting is worth its chain's value shared
@@ -182,11 +204,11 @@ function choose(doc: BallChains, ctx: ChainContext): Node[] {
   const reads = doc.chains.map(chain => read(chain, ctx));
   const played = reads.map(r => r.played).filter(times => times.length >= MIN_POINTS);
   for (const [c, chain] of doc.chains.entries()) {
-    const { gains, reading } = reads[c];
+    const { gains, reading, seenBoth } = reads[c];
     // One ball is in play at a time. A ball that never moves while another is being played by
     // players is a spare, for as long as it lies there: spare balls beside a goal with the keeper
     // by them read like a ball waiting for a goal kick (U11 v Sheffield Wednesday 1:14 to 1:30).
-    if (reading.moved < MOVE_W && played.some(times => times.filter(t => t >= reading.start_s && t <= reading.end_s).length >= MIN_POINTS)) continue;
+    if (!seenBoth && reading.moved < MOVE_W && played.some(times => times.filter(t => t >= reading.start_s && t <= reading.end_s).length >= MIN_POINTS)) continue;
     // A stretch that is not the match ball (gain 0) breaks the chain: the next stretch starts afresh.
     let prev = -1, head = 0;
     chain.points.forEach((p, k) => {

@@ -6,7 +6,8 @@
  */
 export type BallSample = { time_s: number; balls: { box: number[]; score: number }[] };
 export type BallPoint = { time_s: number; x: number; y: number; r: number; /** reached across a few unseen seconds in the same spot */ held?: boolean;
-  /** spec 1080: unseen, placed at the feet of the player who has it */ carried?: boolean };
+  /** spec 1080: unseen, placed at the feet of the player who has it */ carried?: boolean;
+  /** spec 1250: not seen by the follow-cam; the whole-pitch view saw it (x, y may be off the picture) */ whole?: boolean };
 
 export function parseBalls(text: string): BallSample[] {
   const out: BallSample[] = [];

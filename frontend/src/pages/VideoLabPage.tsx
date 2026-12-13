@@ -50,6 +50,7 @@ import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
 import { isMatchMoments, momentsAsAnalytics, withReaderPlay } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
+import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../components/videoLab/ballWhole";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
 import { keeperView, pitchKeepers, type PitchSeen } from "../components/videoLab/keepers";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
@@ -244,7 +245,15 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
   const ballWho = useMemo(() => labBallWho(assignments.data?.observations, timeline, offPitch, ballCamera, review, automaticBoundaries), [assignments.data, timeline, offPitch, ballCamera, review?.pitch_keyframes, review?.pitch_boundaries, review?.pitch_size, automaticBoundaries]);
   // Spec 1080 (Advanced tab): an unseen ball stays with the player who has it, unless turned off.
   const carry = useDetection().settings.ball_follows_player;
-  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho, undefined, { carry }), [dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho, carry]);
+  // Spec 1250: on a whole-pitch run each chain sighting is checked against the whole pitch's balls,
+  // and the whole pitch fills the follow-cam's gaps where one ball could have got there.
+  const whole = useMemo(() => wholePitch && geometry.data && pitchTracks.data ? readWhole(pitchTracks.data) : null, [wholePitch, geometry.data, pitchTracks.data]);
+  const check = useMemo(() => whole && geometry.data ? wholeCheck(geometry.data, whole) : undefined, [whole, geometry.data]);
+  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho, undefined, { carry, ...(check ? { whole: check } : {}) }), [dense.data, detections.data, assignments.data, ballCamera, ballChains.data, ballWho, carry, check]);
+  const wholeBall = useMemo(() => whole && geometry.data ? { sfps: whole.sfps, sightings: wholeSightings(ball, geometry.data, whole) } : null, [whole, geometry.data, ball]);
+  // Drawn only: the 2D pitch and both videos show the whole-pitch sightings; the pitch reader's tags keep the follow-cam ball.
+  const shownBall = useMemo(() => wholeBall ? withWhole(ball, wholeBall.sightings) : ball, [ball, wholeBall]);
+  const viewBallAt = useMemo(() => geometry.data && wholePitch ? viewBall(ball, wholeBall, geometry.data, whole) : null, [geometry.data, wholePitch, ball, wholeBall, whole]);
   const [showBall, setShowBall] = useState(true);
   const [missed, setMissed] = useState(false); // spec 970: the Mark missed balls panel
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
@@ -321,9 +330,9 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
           <span className="text-xs text-fg-muted">{videoView === "whole" ? "Veo's fixed whole-pitch camera, the same moment. Click a marker to select that player." : "Veo's follow-cam: label and review here."}</span></div>}
         {runView(job) === "follow-cam only" && <p className="text-xs text-fg-muted"><span className="font-semibold text-fg">Follow-cam only.</span> This window was analysed without Veo's whole pitch. To see it here, analyse the window again with Whole pitch (Veo panorama) ticked.</p>}
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><WholePitchVideo src={`${BASE}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><WholePitchVideo src={`${BASE}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} /></div>
           : clip
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><LabVideo src={`${BASE}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} live={live} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}><LabVideo src={`${BASE}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
         <PitchLinesPanel lines={lines} />
         {/* A run whose registered camera poses rock against its measured motion (registrationSteady): an
@@ -352,7 +361,7 @@ function Workspace({ job, others, sample, onQueued }: { job: Job; others: Job[];
         </div>
         {missed && <MissedBallPanel jobId={job.id} ball={ball} onClose={() => setMissed(false)} />}
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
-        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? ball : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} onSize={size => update(r => ({ ...r, pitch_size: size }))} />}
+        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} onSize={size => update(r => ({ ...r, pitch_size: size }))} />}
         {summary && <RanPlacement summary={summary} />}
         {summary && <MatchProfilePanel summary={summary} />}
         {!tools && <p className="panel p-3 text-sm text-fg-muted">This run uses Veo's own pitch calibration.</p>}

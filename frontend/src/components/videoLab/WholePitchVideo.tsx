@@ -17,15 +17,18 @@ type Props = {
   boundary?: number[][] | null; halfway?: number[][] | null;
   /** Spec 980: the app's call at the playhead and the club's tag under it; the strap when graphics are on. */
   live?: Live;
+  /** Spec 1250: the ball at a moment in view pixels (`whole`: only the whole pitch saw it), or null. */
+  ballAt?: (now: number) => { x: number; y: number; whole: boolean } | null;
 };
 
 /** Spec 880: the whole-pitch view (both panorama lenses unwrapped, the same frames as the
  * follow-cam) with Veo's pitch lines and a marker for everyone on the pitch, in the pitch map's
  * colours. A marker's team is the follow-cam decision it is linked to, else a fainter guess. */
-export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoAt, followOf, selected, onSelect, lines = view.pitch_lines, boundary, halfway, live }: Props) {
+export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoAt, followOf, selected, onSelect, lines = view.pitch_lines, boundary, halfway, live, ballAt }: Props) {
   const now = useFrameTime(videoRef, at);
   const points = viewPointsAt(people, now).map(p => ({ ...p, ...infoAt(p.id, now), follow: followOf(p.id, now) })).filter(p => p.info?.role !== "other");
   const r = view.width / 260;
+  const ball = ballAt?.(now) ?? null;
   // Spec 980: the call's graphic on the whole pitch. The tags name follow-cam players, so each marker
   // linked to one stands in as that player: a box over its feet, about as tall as a player here.
   const calls = live ? liveAt(live, now) : null;
@@ -49,6 +52,10 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
           <circle cx={p.x} cy={p.y - r} r={r} fill={colourFor(p.info)} stroke={picked ? "white" : "#0b1220"} strokeWidth={r * 0.3} />
         </g>;
       })}
+      {ball && <g aria-label={ball.whole ? "Ball seen on the whole pitch" : "Ball"} role="img">
+        <circle cx={ball.x} cy={ball.y} r={r * 0.9} fill="none" stroke="black" strokeOpacity={0.45} strokeWidth={r * 0.45} />
+        <circle cx={ball.x} cy={ball.y} r={r * 0.9} fill="#fde047" fillOpacity={0.2} stroke="#fde047" strokeWidth={r * 0.28} strokeDasharray={ball.whole ? `${r * 0.5} ${r * 0.3}` : undefined} />
+      </g>}
     </svg>
     {scene && calls?.app && <AnalyticsGraphic scene={scene} call={calls.app} w={view.width} h={view.height} now={now} fill />}
     <LiveStrap calls={calls} scene={scene} top />

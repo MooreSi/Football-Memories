@@ -11,6 +11,7 @@ import { BoundaryLayer } from "./BoundaryEditor";
 import { MarkLayer, PAD } from "./MarkLayer";
 import { ballAt, type BallPoint } from "./ball";
 import { guessAt, type BallFill, type BallGuess, type OutOfPlay } from "./ballFill";
+import { wholeNow, type WholeSighting } from "./ballWhole";
 import { marksBox, type BoxShare } from "./penaltyBox";
 import { markerBoxesAt } from "./pitchMarkers";
 import type { PitchSize } from "./metres";
@@ -155,6 +156,8 @@ type Props = {
   /** Team at a moment (spec 660: the kit can change on one tracklet when the tracker swaps people). */
   teamAt?: (track: number, time: number) => Assignment | undefined;
   ball?: BallPoint[]; showBall?: boolean; fill?: BallFill; showGuess?: boolean;
+  /** Spec 1250: a whole-pitch Veo run's whole-pitch sightings in the follow-cam's gaps. */
+  whole?: { sightings: WholeSighting[]; sfps: number };
   markLandmarks?: Landmark[]; onMarkLandmarks?: (points: Landmark[]) => void;
   boundaries?: Boundary[]; automaticBoundaries?: Boundary[]; boundaryEditing?:Corners|null; onBoundaryEditing?:(p:Corners)=>void; boundarySelected?:number; onBoundarySelect?:(n:number)=>void;
   camera?: Camera; marks?: PitchKeyframe[]; size?: PitchSize; showOutline?: boolean; marking?: Corners | null; onMarking?: (corners: Corners) => void;
@@ -164,14 +167,21 @@ type Props = {
   live?: Live;
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
   const now = useFrameTime(videoRef, at);
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   // Spec 1140: the Lab's own out-of-play reading (never Hudl's or Veo's) keeps guesses off stoppages.
   const outOfPlay = useMemo<OutOfPlay>(() => (live?.analytics ?? []).filter(t => t.type === "ball_out_of_play").map(t => [t.time_s, t.end_s]), [live?.analytics]);
-  const { outline, halfway, boxes = [], people: ordered, ball: ballNow, guess } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, fill, showGuess, outOfPlay, camera, marks, boundaries, automaticBoundaries, size }, now);
+  const { outline, halfway, boxes = [], people: ordered, ball: shownNow, guess: guessed } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, fill, showGuess, outOfPlay, camera, marks, boundaries, automaticBoundaries, size }, now);
+  // Spec 1250: where the follow-cam has no ball, the whole pitch's sighting (in the picture, or off it:
+  // a marker at the edge pointing towards it). A sighting beats a guess.
+  // A ball the Lab only carries at a player's feet (spec 1080) is a guess, and gives way to a sighting.
+  const sighting = showBall ? wholeNow(ball ?? [], whole, now) : null;
+  const ballNow = sighting ? null : shownNow;
+  const guess = sighting ? null : guessed;
+  const edge = sighting && !sighting.inFrame ? edgeToward(sighting.u, sighting.v, w, h) : null;
   const glows = Object.entries(TEAM_COLOUR);
   // While the corner or outline editor is open the picture shrinks to leave a margin for corners off it.
   // The line editor keeps it at full size (owner, 3 December 2026: shrunk, the pitch was too small to place),
@@ -183,7 +193,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={shrunk ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
     <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime)} onSeeked={e => onTime(e.currentTarget.currentTime)} className="aspect-video w-full" controls={!lines} preload="metadata" src={src} aria-label="Match video" />
-    {((showBoxes && assignments) || ballNow || guess) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
+    {((showBoxes && assignments) || ballNow || guess || sighting) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
       <defs>{glows.map(([key, colour]) => <linearGradient key={key} id={`lab-glow-${key}`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor={colour} stopOpacity="0" /><stop offset="0.55" stopColor={colour} stopOpacity="0.22" /><stop offset="1" stopColor={colour} stopOpacity="0.55" />
       </linearGradient>)}</defs>
@@ -216,6 +226,15 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
         <circle cx={guess.x * w} cy={guess.y * h} r={Math.max(guess.spread * w, h / 70)} fill="none" stroke="black" strokeOpacity={0.4} strokeWidth={h / 300} strokeDasharray={`${h / 90} ${h / 120}`} />
         <circle cx={guess.x * w} cy={guess.y * h} r={Math.max(guess.spread * w, h / 70)} fill="none" stroke="#fde047" strokeOpacity={0.8} strokeWidth={h / 450} strokeDasharray={`${h / 90} ${h / 120}`} />
       </g>}
+      {sighting?.inFrame && <g aria-label="Ball seen on the whole pitch" role="img">
+        <circle cx={sighting.u * w} cy={sighting.v * h} r={h / 80} fill="none" stroke="black" strokeOpacity={0.4} strokeWidth={h / 250} />
+        <circle cx={sighting.u * w} cy={sighting.v * h} r={h / 80} fill="#fde047" fillOpacity={0.1} stroke="#fde047" strokeWidth={h / 360} strokeDasharray={`${h / 120} ${h / 200}`} />
+      </g>}
+      {edge && <g aria-label="Ball off the picture: seen on the whole pitch" role="img">
+        <circle cx={edge.x} cy={edge.y} r={h / 70} fill="#0b1220" fillOpacity={0.75} stroke="#fde047" strokeWidth={h / 360} strokeDasharray={`${h / 120} ${h / 200}`} />
+        <polygon points={edge.arrow.map(([x, y]) => `${x},${y}`).join(" ")} fill="#fde047" />
+        <text x={edge.label[0]} y={edge.label[1]} textAnchor={edge.anchor} dominantBaseline="central" fill="white" stroke="#0b1220" strokeWidth={h / 500} paintOrder="stroke" fontSize={h / 50} fontWeight={600}>Seen on whole pitch</text>
+      </g>}
       {ballNow && <g aria-label="Ball" role="img">
         <circle cx={ballNow.x * w} cy={ballNow.y * h} r={Math.max(ballNow.r * w * 1.7, h / 80)} fill="none" stroke="black" strokeOpacity={0.4} strokeWidth={h / 250} />
         <circle cx={ballNow.x * w} cy={ballNow.y * h} r={Math.max(ballNow.r * w * 1.7, h / 80)} fill="#fde047" fillOpacity={0.15} stroke="#fde047" strokeWidth={h / 360} />
@@ -228,4 +247,16 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
     {marking && onMarking && <MarkLayer corners={marking} onChange={onMarking} landmarks={markLandmarks} onLandmarks={onMarkLandmarks} />}
     {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} box={lines.box} />}
   </div>;
+}
+
+/** Spec 1250: a marker at the picture's edge (pixels) on the line from the middle towards a point
+ * off the picture (fractions), an arrow pointing out at it, and where its label goes, inside. */
+export function edgeToward(u: number, v: number, w: number, h: number) {
+  const m = h / 30, dx = (u - 0.5) * w, dy = (v - 0.5) * h;
+  const k = Math.min(dx ? (w / 2 - m) / Math.abs(dx) : Infinity, dy ? (h / 2 - m) / Math.abs(dy) : Infinity);
+  const x = w / 2 + dx * k, y = h / 2 + dy * k, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, a = h / 40;
+  const tip: [number, number] = [x + ux * a * 1.6, y + uy * a * 1.6];
+  const arrow: [number, number][] = [tip, [x + ux * a * 0.6 - uy * a * 0.6, y + uy * a * 0.6 + ux * a * 0.6], [x + ux * a * 0.6 + uy * a * 0.6, y + uy * a * 0.6 - ux * a * 0.6]];
+  const label: [number, number] = [x - ux * a * 2.2, y - uy * a * 2.2 + (Math.abs(uy) > 0.7 ? -Math.sign(uy) * a : 0)];
+  return { x, y, arrow, label, anchor: (ux > 0.3 ? "end" : ux < -0.3 ? "start" : "middle") as "end" | "start" | "middle" };
 }

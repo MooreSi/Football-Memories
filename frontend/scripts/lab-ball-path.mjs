@@ -1,11 +1,13 @@
 // Spec 940: the lab's match ball for one completed run, at every sighting (not only the sampled
 // moments), with each ball chain's reading. Read-only: it reads the job folder and writes one new file.
 //
-//   node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels] [--no-carry]
+//   node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels] [--no-carry] [--no-whole]
 //
 // --no-carry: the ball only where it was seen (spec 1080's "Ball stays with its player" off).
+// --no-whole: a whole-pitch Veo run read without its whole-pitch balls (spec 1250 off).
 //
-// Output: { ball: [{time_s, x, y}] in picture pixels, chains: [reading...] }.
+// Output: { ball: [{time_s, x, y}] in picture pixels, chains: [reading...] }; on a whole-pitch run
+// with spec 1250 on, also whole: [whole-pitch sightings taken into follow-cam gaps].
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createServer } from "vite";
@@ -18,7 +20,8 @@ const json = name => (existsSync(join(result, name)) ? JSON.parse(readFileSync(j
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 try {
   const { labTeams, labBall, labBallWho } = await server.ssrLoadModule("/src/components/videoLab/decisions.ts");
-  const { isPitchTracks, pitchPeople } = await server.ssrLoadModule("/src/components/videoLab/veoPitch.ts");
+  const { isPitchTracks, isVeoGeometry, pitchPeople } = await server.ssrLoadModule("/src/components/videoLab/veoPitch.ts");
+  const { readWhole, wholeCheck, wholeSightings } = await server.ssrLoadModule("/src/components/videoLab/ballWhole.ts");
   const review = existsSync(join(job, "review.json")) ? JSON.parse(readFileSync(join(job, "review.json"), "utf8")) : null;
   if (review && flags.includes("--no-labels")) review.track_labels = [];
   const request = existsSync(join(job, "request.json")) ? JSON.parse(readFileSync(join(job, "request.json"), "utf8")) : undefined;
@@ -33,10 +36,16 @@ try {
   const { camera, timeline, offPitch, automaticBoundaries } = labTeams(f);
   const w = f.assignments.image_width, h = f.assignments.image_height;
   const readings = [];
-  const who = labBallWho(f.assignments.observations, timeline, offPitch, camera, review, automaticBoundaries);
-  const ball = labBall(f.dense, f.detections, f.assignments, camera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry") });
-  writeFileSync(out, JSON.stringify({ ball: ball.map(b => ({ time_s: b.time_s, x: b.x * w, y: b.y * h, r: b.r * w, ...(b.carried ? { carried: true } : {}), ...(b.held ? { held: true } : {}) })), chains: readings }), { flag: "wx" });
-  console.log(JSON.stringify({ ball: ball.length, chains: readings.length, chosen: readings.filter(r => r.chosen).length }));
+  // As the page: a whole-pitch run's ball keeps no camera-steadied placement (VideoLabPage ballCamera).
+  const geometry = json("veo_geometry.json"), tracks = json("pitch_tracks.json");
+  const wholePitch = isVeoGeometry(geometry) && isPitchTracks(tracks), ballCamera = wholePitch ? undefined : camera;
+  const who = labBallWho(f.assignments.observations, timeline, offPitch, ballCamera, review, automaticBoundaries);
+  // Spec 1250: a whole-pitch Veo run checks the chains against the whole pitch, as the page does.
+  const whole = wholePitch && !flags.includes("--no-whole") ? readWhole(tracks) : null;
+  const ball = labBall(f.dense, f.detections, f.assignments, ballCamera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry"), ...(whole ? { whole: wholeCheck(geometry, whole) } : {}) });
+  const gaps = whole ? wholeSightings(ball, geometry, whole) : null;
+  writeFileSync(out, JSON.stringify({ ball: ball.map(b => ({ time_s: b.time_s, x: b.x * w, y: b.y * h, r: b.r * w, ...(b.carried ? { carried: true } : {}), ...(b.held ? { held: true } : {}) })), chains: readings, ...(gaps ? { whole: gaps } : {}) }), { flag: "wx" });
+  console.log(JSON.stringify({ ball: ball.length, chains: readings.length, chosen: readings.filter(r => r.chosen).length, ...(gaps ? { whole: gaps.length } : {}) }));
 } finally {
   await server.close();
 }

@@ -24,8 +24,11 @@
 
 | Task | Status |
 |---|---|
-| Spec written (`1250-ball-from-both-veo-views.md`) | Done; Draft, waiting for the owner's go |
-| Step 0: measure panorama ball recall, agreement, gap cover | Not started |
+| Spec written (`1250-ball-from-both-veo-views.md`) | Done; owner's go 13 Dec |
+| Step 0: measure panorama ball recall, agreement, gap cover | Done (spec "As built"): go |
+| App: chain choice from both views, painted marks, gap fills, view bias (`ballWhole.ts`) | Done; tests seen red first; no worker change needed |
+| App: ball drawn on the whole-pitch view, edge marker on the follow-cam, 2D pitch | Done; checked on real run a7e69fa6 through a read-only harness |
+| Release | See HANDOFF |
 
 ## Spec 1220: whole-match player identity on Veo (11-12 December 2026)
 

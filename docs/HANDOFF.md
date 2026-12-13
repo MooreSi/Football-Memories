@@ -1,3 +1,15 @@
+## The ball from both Veo views: spec 1250 (13 December 2026)
+
+Owner: "make the ball use the whole pitch view too". Done in the app only (`ballWhole.ts`), from
+files every whole-pitch run already has, so every existing whole-pitch run gets it with no rebuild
+and no worker or gateway change. The follow-cam chain the panorama also sees is preferred, spares
+and painted marks seen on the panorama are dropped, and gaps (or carried guesses) are filled
+with the panorama's moving ball. The ball is drawn on the whole-pitch view, on the 2D pitch, and on
+the follow-cam (an edge marker when off the picture). Veo's two calibrations disagree by a steady
+~1 m across the pitch; removed per run. Analytics (passes, possession) still read the follow-cam
+ball only. 24 windows: seen ball +2.3%, gap fills 23/24 a ball by eye; one window -8.4%
+unconfirmed (c87fee89, clip gone). Spec `docs/todo/football-memories/1250-ball-from-both-veo-views.md`.
+
 ## Possession as a statistic: spec 1270 (13 December 2026)
 
 Owner: possession from the analytics should not appear on screen or be a selectable moment, and

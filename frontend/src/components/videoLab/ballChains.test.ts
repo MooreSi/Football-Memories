@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chainBall, isBallChains, type BallChains, type BallPerson } from "./ballChains";
+import { chainBall, isBallChains, readChains, type BallChains, type BallPerson } from "./ballChains";
 
 const W = 1920, H = 1080, STEP = 1 / 15;
 /** One chain: a ball seen every step from `t0`, at pixel (x(i), y(i)), 30 px wide. */
@@ -288,5 +288,57 @@ describe("chainBall: a cone is not a ball", () => {
   it("something flat that never moves is a disc cone, even with a player beside it (NL vs Boldmere 1:29)", () => {
     const cone = { id: 1, shot: 0, points: Array.from({ length: 30 }, (_, i) => [i * STEP, 900 / W, 600 / H, 14 / W, 10 / H, 0.6, 900 / W, 600 / H]) };
     expect(chainBall({ version: 1, step_s: STEP, chains: [cone] }, { ...frame, peopleAt: () => [player(910, 610)] })).toEqual([]);
+  });
+});
+
+describe("chainBall on a whole-pitch run: the ball from both Veo views (spec 1250)", () => {
+  const both = () => "both" as const, none = () => "none" as const, spare = () => "spare" as const;
+  it("a short stretch the whole pitch sees too is the match ball, though it barely moves and nobody is beside it", () => {
+    const rest = chain(1, 0, 8, () => [900, 600]);
+    const ctx = { ...frame, peopleAt: () => [player(300, 300)] };
+    expect(chainBall(doc(rest), ctx)).toEqual([]);
+    expect(chainBall(doc(rest), { ...ctx, whole: both })).toHaveLength(8);
+    expect(chainBall(doc(rest), { ...ctx, whole: none })).toEqual([]);
+  });
+  it("a ball among sideline people in the picture is kept when the whole pitch sees it there (people by the rail behind play)", () => {
+    const ball = chain(1, 0, 14, i => [900 + i * 2, 300]);
+    const ctx = { ...frame, peopleAt: () => [spectator(910, 310)] };
+    expect(chainBall(doc(ball), ctx)).toEqual([]);
+    expect(chainBall(doc(ball), { ...ctx, whole: both })).toHaveLength(14);
+  });
+  it("a ball both views see lying alone for many seconds is still not the match ball (a second ball on the pitch, Cropredy 010e2a30 6:20)", () => {
+    const lying = chain(1, 0, 105, () => [400, 500]);
+    const played = chain(2, 6, 12, i => [900 + i * 3, 600]);
+    const ctx = { ...frame, peopleAt: (t: number) => (t >= 6 ? [player(910, 610)] : [player(1500, 900)]), whole: both };
+    const path = chainBall(doc(lying, played), ctx);
+    expect(path.length).toBeGreaterThan(0);
+    expect(path.every(p => p.x > 800 / W)).toBe(true);
+  });
+  it("needs both views on at least half its sightings", () => {
+    const rest = chain(1, 0, 8, () => [900, 600]);
+    const some = (t: number) => (t < 3 * STEP ? "both" as const : "none" as const);
+    expect(chainBall(doc(rest), { ...frame, peopleAt: () => [player(300, 300)], whole: some })).toEqual([]);
+  });
+  it("a ball resting on a spot where the whole pitch sees a spare lie is a spare, even beside a player", () => {
+    const rest = chain(1, 0, 60, () => [900, 600]);
+    const ctx = { ...frame, peopleAt: () => [player(910, 610)] };
+    expect(chainBall(doc(rest), { ...ctx, whole: none })).toHaveLength(60);
+    expect(chainBall(doc(rest), { ...ctx, whole: spare })).toEqual([]);
+  });
+  it("a ball played among players is not a spare however often the whole pitch sees a ball on that spot (a goalmouth scramble)", () => {
+    const scramble = chain(1, 0, 45, i => [900 + (i % 10) * 12, 600]);
+    expect(chainBall(doc(scramble), { ...frame, peopleAt: () => [player(950, 610)], whole: spare })).toHaveLength(45);
+  });
+  it("both views do not overrule the far touchline", () => {
+    const ground = (_t: number, x: number, y: number): [number, number] => [x * 60, 40 + (0.25 - y) * 80];
+    const beyond = chain(1, 0, 45, i => [400 + i * 10, 150], () => 0.9);
+    expect(chainBall(doc(beyond), { ...frame, ground, size: { length_m: 60, width_m: 40 }, whole: both })).toEqual([]);
+  });
+  it("readings say how many sightings both views saw, and only on a whole-pitch run", () => {
+    const rest = chain(1, 0, 8, () => [900, 600]);
+    const [withWhole] = readChains(doc(rest), { ...frame, whole: (t: number) => (t < 2 * STEP ? "spare" as const : "both" as const) });
+    expect(withWhole).toMatchObject({ both: 6, spare: 2, chosen: true });
+    const [without] = readChains(doc(rest), frame);
+    expect("both" in without || "spare" in without).toBe(false);
   });
 });
