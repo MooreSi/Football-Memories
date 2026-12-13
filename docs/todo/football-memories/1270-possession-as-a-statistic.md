@@ -47,8 +47,10 @@ description: the ball stays with one team until the other team takes control of 
 
 - Only as "Possession %" in the pitch analytics table (and beside Hudl's own on a Hudl run).
 - Not in the video pill, not drawn, not a moment, not counted in moments. Contested spells go the
-  same way. Hudl's and Veo's own tags are the club's and are unchanged (Hudl's possession tags
-  still show under the app's pill and in the moments, in Hudl's words).
+  same way. Hudl's and Veo's other tags are the club's and are unchanged.
+- Follow-up (owner, 13 Dec 2026): Hudl's possession and contested possession tags are off the
+  video too (`hudlCallAt` drops them with `isMoment`). They still count in Hudl's Possession %
+  and still appear in the moments list in Hudl's words. The broadcast view already left them off.
 - Thirds entries are still read from spells of `min_possession_s` or more, as before.
 
 ## Not covered

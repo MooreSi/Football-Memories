@@ -71,13 +71,14 @@ describe("the club's tag at the playhead", () => {
   ];
 
   it("is Hudl's tag for as long as Hudl recorded it, in Hudl's words and team", () => {
-    expect(hudlCallAt(tags, 5)).toMatchObject({ source: "hudl", label: "Possession", team: "own" });
-    expect(hudlCallAt(tags, 40)).toMatchObject({ label: "Throw", team: "opponent", type: "throw", also: 1 });
-    expect(hudlCallAt(tags, 55)).toMatchObject({ label: "Possession", team: "opponent" });
+    expect(hudlCallAt(tags, 40)).toMatchObject({ source: "hudl", label: "Throw", team: "opponent", type: "throw", also: 0 });
+    expect(hudlCallAt(tags, 25)).toMatchObject({ label: "Pressing", team: null, type: null, also: 0 });
   });
 
-  it("shows a code the app has no tag for above plain possession", () => {
-    expect(hudlCallAt(tags, 25)).toMatchObject({ label: "Pressing", team: null, type: null });
+  it("never shows Hudl's possession or contested possession: a statistic, not a moment (owner, 13 Dec 2026)", () => {
+    expect(hudlCallAt(tags, 5)).toBeNull();
+    expect(hudlCallAt(tags, 55)).toBeNull();
+    expect(hudlCallAt([hudl("contested possession", "contested_possession", null, 0, 10)], 5)).toBeNull();
   });
 
   it("is nothing where Hudl has no tag", () => {
@@ -101,8 +102,9 @@ describe("the club's tag at the playhead", () => {
   });
 
   it("prefers the club's tag of the same kind as the app's call, so like is compared with like", () => {
-    // At 40 s Hudl has a throw clip and the opponent's possession in force.
-    expect(referenceCallAt(tags, undefined, 40, "possession")).toMatchObject({ label: "Possession", team: "opponent", also: 1 });
+    // At 26 s Hudl has a pressing code and the opponent's possession in force; the throw starts at 35 s.
+    const clips = [...tags, hudl("pass", "pass", "own", 24, 28)];
+    expect(referenceCallAt(clips, undefined, 26, "pass")).toMatchObject({ label: "Pass", team: "own", also: 1 });
     expect(referenceCallAt(tags, undefined, 40, "throw")).toMatchObject({ label: "Throw", team: "opponent" });
     // Nothing of the app's kind in force: the most telling tag, as without a call.
     expect(referenceCallAt(tags, undefined, 40, "pass")).toMatchObject({ label: "Throw" });
@@ -110,7 +112,7 @@ describe("the club's tag at the playhead", () => {
   });
 
   it("is Hudl's on a run made from a Hudl match, else Veo's", () => {
-    expect(referenceCallAt(tags, veo, 30)).toMatchObject({ source: "hudl" });
+    expect(referenceCallAt(tags, veo, 25)).toMatchObject({ source: "hudl", label: "Pressing" });
     expect(referenceCallAt(null, veo, 29.5)).toMatchObject({ source: "veo", label: "Shot" });
     expect(referenceCallAt(undefined, undefined, 30)).toBeNull();
     // A Hudl run whose tags could not be read never falls back to an empty Veo file's silence as a tag.

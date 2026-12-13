@@ -4,8 +4,8 @@ Owner: possession from the analytics should not appear on screen or be a selecta
 should be counted like the professionals do. Done in the app (`possession.ts`): no possession or
 contested call on the video, nothing drawn, not in the moments; "Possession %" under the 2D pitch
 is now the tracking providers' time share (ball stays with a team until the other team takes
-control; out-of-play time counts for nobody; every spell counts). Hudl's own possession tags are
-unchanged. Spec `docs/todo/football-memories/1270-possession-as-a-statistic.md`. Not covered: no
+control; out-of-play time counts for nobody; every spell counts). Follow-up: Hudl's possession
+and contested possession tags are off the video too (still in Hudl's % and the moments list). Spec `docs/todo/football-memories/1270-possession-as-a-statistic.md`. Not covered: no
 ball height, so a lofted ball over a player can still give them the ball.
 
 ## Goalkeepers by position: spec 1260 (12 December 2026)

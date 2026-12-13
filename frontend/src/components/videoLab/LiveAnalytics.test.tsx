@@ -59,11 +59,14 @@ describe("the call on the video (spec 980)", () => {
   });
 
   it("puts Hudl's tag under it only while Hudl has one, in Hudl's team and words", () => {
-    const view = show(1, { hudl: HUDL });
-    expect(within(pills()).getByLabelText("Hudl tag now: Opponent, Possession")).toHaveTextContent(/Hudl.*Opponent.*Possession/);
-    // The app's pill comes first, Hudl's under it. Hudl's possession is the club's own tag, kept (spec 1270).
-    expect(within(pills()).getAllByRole("group").map(p => p.getAttribute("aria-label"))).toEqual(["Analytics now: no call", "Hudl tag now: Opponent, Possession"]);
-    view.unmount(); const none = show(9, { hudl: HUDL });
+    const view = show(13, { hudl: HUDL });
+    expect(within(pills()).getByLabelText("Hudl tag now: Opponent, Throw")).toHaveTextContent(/Hudl.*Opponent.*Throw/);
+    // The app's pill comes first, Hudl's under it.
+    expect(within(pills()).getAllByRole("group").map(p => p.getAttribute("aria-label"))[1]).toBe("Hudl tag now: Opponent, Throw");
+    view.unmount(); const held = show(1, { hudl: HUDL });
+    // Hudl's possession is a statistic too, never shown on the video (owner, 13 Dec 2026).
+    expect(screen.queryByLabelText(/^Hudl tag now/)).toBeNull();
+    held.unmount(); const none = show(9, { hudl: HUDL });
     expect(screen.queryByLabelText(/^Hudl tag now/)).toBeNull();
     expect(screen.getByLabelText("Analytics now: no call")).toBeInTheDocument();
     none.unmount(); show(17, { hudl: HUDL });

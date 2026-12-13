@@ -77,7 +77,8 @@ export function appCallAt(tags: AnalyticsTag[], t: number): LiveCall | null {
 /** Hudl's tag at the playhead: each lasts as long as Hudl recorded it (its event tags are clips with
  *  a lead-in, its possessions and entries true spans); one with no length is shown as a moment. */
 export function hudlCallAt(tags: HudlTag[], t: number, like?: AnalyticsType | null): LiveCall | null {
-  return pick(tags.map(tag => ({ source: "hudl" as const, id: tag.id, label: sentence(tag.label), team: tag.team, type: tag.type, time_s: tag.time_s, end_s: tag.end_s,
+  // Owner, 13 Dec 2026: Hudl's possession is a statistic too, never shown on the video.
+  return pick(tags.filter(isMoment).map(tag => ({ source: "hudl" as const, id: tag.id, label: sentence(tag.label), team: tag.team, type: tag.type, time_s: tag.time_s, end_s: tag.end_s,
     from: tag.time_s, until: tag.end_s > tag.time_s ? tag.end_s : tag.time_s + MOMENT_S })), t, like);
 }
 

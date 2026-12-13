@@ -1441,8 +1441,9 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - Owner: possession from the analytics must not show on the video or be a selectable moment, and
   must be counted the way professional providers count it. `possession.ts` holds the rule:
   `isMoment` is false for `possession` and `contested_possession`, and `appCallAt`, `sceneAt`
-  and `buildMoments` drop them. Hudl's and Veo's own tags are untouched (Hudl's possession still
-  shows under the app's pill, in Hudl's words).
+  and `buildMoments` drop them. Owner follow-up the same day: Hudl's possession and contested
+  possession are off the video too (`hudlCallAt` filters with `isMoment`); they still feed
+  Hudl's Possession % and the moments list. The broadcast view had its own filter already.
 - Counting (`possessionShare`): the tracking providers' time method (DFL/Bundesliga; Link and
   Hoernig, PLOS ONE 2017), not Opta's pass ratio, because we have positions, not passes. A team
   holds the ball from its first confirmed control until the other team's first confirmed control

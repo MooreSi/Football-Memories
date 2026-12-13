@@ -121,11 +121,12 @@ it("an entry is drawn as its zone on the placed pitch", async () => {
 
 it("on a run made from a Hudl match, Hudl's tag sits under the app's pill and follows the playhead", async () => {
   serve("hudl"); renderWithProviders(<VideoLabPage />);
-  expect(await screen.findByLabelText("Hudl tag now: Our team, Possession")).toBeInTheDocument();
   // This synthetic run has no pitch, so the app has nothing to call: it says so above Hudl's tag.
-  expect(screen.getByLabelText("Analytics now: no call")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Analytics now: no call")).toBeInTheDocument();
+  // Hudl's possession is a statistic, never shown on the video (owner, 13 Dec 2026).
+  expect(screen.queryByLabelText(/^Hudl tag now/)).toBeNull();
   seek(25);
-  expect(screen.getByLabelText("Hudl tag now: Opponent, Possession")).toBeInTheDocument();
+  expect(screen.queryByLabelText(/^Hudl tag now/)).toBeNull();
   seek(45);
   expect(screen.getByLabelText("Hudl tag now: Opponent, Throw")).toBeInTheDocument();
   seek(70);
