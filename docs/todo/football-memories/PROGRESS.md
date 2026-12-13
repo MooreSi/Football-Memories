@@ -28,7 +28,7 @@
 | Step 0: measure panorama ball recall, agreement, gap cover | Done (spec "As built"): go |
 | App: chain choice from both views, painted marks, gap fills, view bias (`ballWhole.ts`) | Done; tests seen red first; no worker change needed |
 | App: ball drawn on the whole-pitch view, edge marker on the follow-cam, 2D pitch | Done; checked on real run a7e69fa6 through a read-only harness |
-| Release | See HANDOFF |
+| Release | Done: `latest` a85a64b built, admin moved 16:57 UTC (families update on their own); admin web serves the new Video Lab |
 
 ## Spec 1220: whole-match player identity on Veo (11-12 December 2026)
 
