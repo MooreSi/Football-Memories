@@ -5,6 +5,7 @@
 | Research and spec (`1270-possession-as-a-statistic.md`) | Done |
 | App: possession off the video and out of the moments; tracking-method possession %; short spells kept; dead-ball time excluded | Done; new tests seen red first; old tests that pinned possession on the video changed with the owner's request |
 | Checked on real runs (read-only harness, Cropredy afa1b06e): "No call" pill, no possession moments, Possession % row with its note | Done |
+| App release | Done: `latest` 376e692 built, admin moved 13 Dec (families update on their own) |
 
 ## Spec 1260: goalkeepers by position (12 December 2026)
 
