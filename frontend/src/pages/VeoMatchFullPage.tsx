@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Clapperboard, Download, ListVideo, Play, SkipBack, SkipForward, Sparkles, Square } from "lucide-react";
+import { Clapperboard, Download, Info, ListVideo, Play, SkipBack, SkipForward, Sparkles, Square } from "lucide-react";
+import { MomentBug } from "../components/match/MomentBug";
 import { type VeoHighlight, useVeoLibrary, useVeoStatus, veoExpiry, veoRequest } from "../api/veo";
 import { Button } from "../components/ui/Button";
 import { MatchDrawing } from "../components/match/MatchDrawing";
@@ -28,6 +29,9 @@ import { matchGoals, useGoalEntries } from "../lib/goals";
 import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 
+
+/** Veo event chips shown before "+n more events" (the rail always lists every one). */
+const EVENT_CHIPS = 6;
 
 export function VeoMatchFullPage() {
   const id = useParams().id!;
@@ -76,6 +80,8 @@ export function VeoMatchFull({ id }: { id: string }) {
   // its time is still the old position, which must not count as the highlight ending.
   const [queue, setQueue] = useState<{ list: VeoHighlight[]; index: number; landed?: boolean }>();
   const [asking, setAsking] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [moreEvents, setMoreEvents] = useState(false);
   const started = useRef(false);
   const list = useRef<HTMLUListElement>(null);
   const navigate = useNavigate();
@@ -110,7 +116,7 @@ export function VeoMatchFull({ id }: { id: string }) {
   const stem = (c: string) => c.replace(/^(OUR|OPPONENT) /, "");
   const teamTypes = counted(teamMoments).sort((a, b) => stem(a[0]).localeCompare(stem(b[0])) || (a[0].startsWith("OUR") ? -1 : 1));
   const allEvents = teamTypes.length > 0 && teamTypes.every(([t]) => picked.includes(t));
-  const chip = (on: boolean) => `rounded-full border px-3 py-1 text-xs uppercase ${on ? `border-blue-500 ${ACTIVE_ROW}` : "border-line text-fg-muted hover:bg-white/5"}`;
+  const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-[11px] uppercase ${on ? `border-blue-500 ${ACTIVE_ROW}` : "border-line text-fg-muted hover:bg-white/5"}`;
   const shown = picked.length ? everything.filter(h => picked.includes(h.category)) : highlights;
   const chosen = selected.length ? everything.filter(h => selected.includes(h.id)) : shown;
   const current = queue?.list[queue.index];
@@ -216,39 +222,39 @@ export function VeoMatchFull({ id }: { id: string }) {
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
     final={match.score} clock={clock} call={call} graphics={graphics} />;
   const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;
-  const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Veo highlight moments">
-        <div className="flex flex-wrap items-center gap-3"><h2 className="mr-auto text-xl font-semibold">Veo highlights</h2>
-          {chosen.length > 0 && <Button variant="primary" disabled={!stream} title={stream ? undefined : "Available once the video is ready"} onClick={playTagged}><Play size={16} /> Play Tagged ({chosen.length})</Button>}
-          {match.available && chosen.length > 0 && <Button disabled={busy} onClick={() => setAsking(true)}><Download size={16} /> Download {selected.length ? "selected moments" : picked.length > 1 ? "chosen types" : type ? `${type.toLowerCase()} moments` : "all moments"}</Button>}
-          {match.available && chosen.length > 0 && <Button disabled={busy} onClick={() => navigate("/clips/reel/new", { state: {
+  // Owner request 13 December 2026 (mockup B): a compact panel of broadcast bugs; the help
+  // text folds behind "How this works" and a long list of Veo events behind "+n more".
+  const shownTeamTypes = teamTypes.length <= EVENT_CHIPS || moreEvents ? teamTypes : teamTypes.filter(([t], i) => i < EVENT_CHIPS || picked.includes(t));
+  const hiddenEvents = teamTypes.length - shownTeamTypes.length;
+  const downloadName = `Download ${selected.length ? "selected moments" : picked.length > 1 ? "chosen types" : type ? `${type.toLowerCase()} moments` : "all moments"}`;
+  const momentsPanel = <section className="panel space-y-3 p-4" aria-label="Veo highlight moments">
+        <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">Veo highlights</h2>
+          <span className="mr-auto text-xs text-fg-subtle">{shown.length} shown{selected.length ? ` · ${selected.length} ticked` : ""}
+            {selected.length > 0 && <> · <button type="button" className="text-accent underline" onClick={() => setSelected([])}>Clear ticks</button></>}</span>
+          <button type="button" className="rounded-lg p-2 text-fg-muted hover:bg-white/5 hover:text-fg" aria-expanded={help} onClick={() => setHelp(v => !v)} title="How this works"><Info size={16} aria-hidden /><span className="sr-only">How this works</span></button>
+          {chosen.length > 0 && <Button variant="primary" className="py-1.5" disabled={!stream} title={stream ? undefined : "Available once the video is ready"} onClick={playTagged}><Play size={15} /> Play Tagged ({chosen.length})</Button>}
+          {match.available && chosen.length > 0 && <Button className="px-2.5 py-1.5" disabled={busy} title={downloadName} onClick={() => setAsking(true)}><Download size={15} aria-hidden /><span className="sr-only">{downloadName}</span></Button>}
+          {match.available && chosen.length > 0 && <Button className="px-2.5 py-1.5" disabled={busy} title={`Make highlight reel (${chosen.length})`} onClick={() => navigate("/clips/reel/new", { state: {
             source: "veo", name: label ? `${label}${picked.length && !selected.length ? ` · ${picked.join(" + ").toLowerCase()}` : ""}` : undefined,
-            items: [{ match_id: id, moment_ids: chosen.map(h => h.id) }] } })}><Clapperboard size={16} /> Make highlight reel ({chosen.length})</Button>}</div>
-        <p className="text-xs text-fg-muted">{shown.length} highlights{picked.length ? ` of ${picked.length === 1 ? `type ${type}` : `${picked.length} types`}` : ""}{selected.length ? ` · ${selected.length} ticked` : ""}. Pick several highlight types or Veo events, here or on the left, to see them together. Tick highlights to play, download or make a reel of just those. Click one to watch it; N and B step through them. Downloads are cut from the full match if it is saved on this computer; otherwise only the parts needed are read from Veo.</p>
+            items: [{ match_id: id, moment_ids: chosen.map(h => h.id) }] } })}><Clapperboard size={15} aria-hidden /><span className="sr-only">Make highlight reel ({chosen.length})</span></Button>}</div>
+        {help && <p className="text-xs text-fg-muted">{shown.length} highlights{picked.length ? ` of ${picked.length === 1 ? `type ${type}` : `${picked.length} types`}` : ""}. Pick several highlight types or Veo events, here or on the left, to see them together. Tick highlights to play, download or make a reel of just those. Click one to watch it; N and B step through them. Downloads are cut from the full match if it is saved on this computer; otherwise only the parts needed are read from Veo.</p>}
         {/* Owner request 2026-11-15: filter by Veo events here as well as in the rail. */}
-        <div className="space-y-2">
-          <div role="group" aria-label="Highlight types" className="flex flex-wrap items-center gap-2">
-            <span className="w-24 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Highlights</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div role="group" aria-label="Highlight types" className="flex flex-wrap items-center gap-1.5">
             <button type="button" className={chip(!picked.length)} aria-pressed={!picked.length} onClick={playAll}>All highlights <span className="opacity-70">{highlights.length}</span></button>
             {types.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t} <span className="opacity-70">{n}</span></button>)}
           </div>
-          {teamTypes.length > 0 && <div role="group" aria-label="Veo events" className="flex flex-wrap items-center gap-2">
-            <span className="w-24 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Veo events</span>
+          {teamTypes.length > 0 && <div role="group" aria-label="Veo events" className="flex flex-wrap items-center gap-1.5 border-line sm:border-l sm:pl-3">
             <button type="button" className={chip(allEvents)} aria-pressed={allEvents} onClick={pickAllEvents}>All events <span className="opacity-70">{teamMoments.length}</span></button>
-            {teamTypes.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t} <span className="opacity-70">{n}</span></button>)}
+            {shownTeamTypes.map(([t, n]) => <button type="button" key={t} className={chip(picked.includes(t))} aria-pressed={picked.includes(t)} onClick={() => pick(t)}>{t} <span className="opacity-70">{n}</span></button>)}
           </div>}
+          {(hiddenEvents > 0 || moreEvents) && teamTypes.length > EVENT_CHIPS && <button type="button" className="text-xs text-accent hover:underline" aria-expanded={moreEvents} onClick={() => setMoreEvents(v => !v)}>{moreEvents ? "Fewer events" : `+${hiddenEvents} more events`}</button>}
         </div>
-        {selected.length > 0 && <button type="button" className="text-xs text-accent underline" onClick={() => setSelected([])}>Clear ticks</button>}
-        <ul ref={list} aria-label="Veo highlights" className="grid max-h-[600px] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map(h => <li key={h.id} data-moment={h.id} aria-current={active?.id === h.id ? true : undefined}
-            className={`tile flex items-center gap-1 pl-3 ${active?.id === h.id ? "border-ok bg-ok/10 ring-2 ring-inset ring-ok" : ""}`}>
-            <input type="checkbox" aria-label={`Select ${h.category} at ${formatClock(h.time_s)}`} checked={selected.includes(h.id)}
-              onChange={e => setSelected(s => e.target.checked ? [...s, h.id] : s.filter(x => x !== h.id))} />
-            <button type="button" disabled={!stream} onClick={() => start(h)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left disabled:cursor-default">
-              <span className="min-w-0 flex-1"><span className="text-xs text-pin">{formatClock(h.time_s)}</span>
-                <span className="block truncate text-sm uppercase">{h.category}</span>
-                {h.team && <span className="block truncate text-xs text-fg-subtle">Veo team data</span>}
-                {(h.ai || h.note) && <span className="flex items-center gap-1 truncate text-xs text-fg-subtle">{h.ai && <><Sparkles size={11} aria-hidden />Veo AI</>}{h.note && <span className="text-fg-muted">{h.note}</span>}</span>}</span>
-              <Play size={14} aria-hidden /></button></li>)}
+        <ul ref={list} aria-label="Veo highlights" className="grid max-h-[540px] grid-cols-1 gap-1.5 overflow-y-auto min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {shown.map(h => <MomentBug key={h.id} id={h.id} time={formatClock(h.time_s)} label={h.category} active={active?.id === h.id} disabled={!stream} onPlay={() => start(h)}
+            checkLabel={`Select ${h.category} at ${formatClock(h.time_s)}`} checked={selected.includes(h.id)}
+            onCheck={on => setSelected(s => on ? [...s, h.id] : s.filter(x => x !== h.id))}
+            detail={(h.team || h.ai || h.note) ? <>{h.team && <span>Veo team data</span>}{h.ai && <><Sparkles size={10} aria-hidden /><span>Veo AI</span></>}{h.note && <span className="truncate text-fg-muted">{h.note}</span>}</> : undefined} />)}
         </ul>
       </section>;
   return <div className="analysis-workspace">

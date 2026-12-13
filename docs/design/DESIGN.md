@@ -108,3 +108,8 @@ progress, `ACTIVE_ROW` (blue gradient) for the selected rail row or tab, which
 replaces reference 02's solid blue. Momentum bars are vertical gradients, brightest
 at the tip. Use these rather than a new flat colour or another gradient. The match
 rail lists player codes first, then the other moments, each A to Z.
+
+Owner selection 2026-12-13 (mockup B of three in chat): Veo highlights and Hudl tagged moments
+are compact broadcast bugs (`components/match/MomentBug.tsx`): a solid time block (pin yellow;
+accent for goals; ok green while playing) beside an uppercase label, the tick box last. Both
+match pages use it; help text sits behind an info button. Checked at 1440 and 375 px.

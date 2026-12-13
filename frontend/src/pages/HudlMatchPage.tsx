@@ -2,7 +2,8 @@ import { Overlay } from '../components/ui/Overlay';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Clapperboard, Download, Film, FolderArchive, ListVideo, Play, Route, Share2, SkipBack, SkipForward, Square, StickyNote } from 'lucide-react';
+import { Clapperboard, Download, Film, FolderArchive, Info, ListVideo, Play, Route, Share2, SkipBack, SkipForward, Square, StickyNote } from 'lucide-react';
+import { MomentBug } from '../components/match/MomentBug';
 import { type HudlMatch, type HudlMoment, hudlAgeGroups, hudlBlocked, hudlRequest, useHudlLibrary, useHudlStatus } from '../api/hudl';
 import { MatchStatsPanel } from '../components/match/MatchStatsPanel';
 import { earlier, hudlStatEvents } from '../lib/matchStats';
@@ -76,6 +77,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const [picked, setPicked] = useState<string[]>(initialCode ? [initialCode] : []);
   const code = picked.length === 1 ? picked[0] : '';
   const [selected, setSelected] = useState<string[]>([]);
+  const [help, setHelp] = useState(false);
   // Spec 230: "Continue watching" links carry ?t= (seconds) to resume where the owner stopped.
   const [seek, setSeek] = useState<{ time: number; nonce: number } | undefined>(initialTime && !initialMoment ? { time: initialTime, nonce: 1 } : undefined);
   const [now, setNow] = useState(0);
@@ -249,21 +251,31 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
     final={matchScore(match, club, corrections.data)} clock={clock} call={call} graphics={graphics} />;
   const graphic = graphics ? broadcastGraphic(ours, theirs, scoreNow, clock, call) : undefined;
-  const momentsPanel = <section className="panel space-y-4 p-5" aria-label="Hudl tagged moments">
-        <div className="flex flex-wrap items-end gap-3">
-          <h2 className="mr-auto text-xl font-semibold">Tagged moments & players</h2>
-          <label className="text-xs text-fg-muted lg:hidden">Tagged code / player<select className="field mt-1" aria-label="Tagged code / player" value={codes.find(c => sameCode(c, code)) ?? code} onChange={e => (e.target.value ? play([e.target.value]) : playAll())}><option value="">All tagged moments</option>{codes.map(c => <option key={c}>{c}</option>)}</select></label>
-          {phaseList.length > 0 && <Button aria-pressed={phasesOnly} variant={phasesOnly ? 'primary' : 'subtle'} onClick={() => { setPhasesOnly(v => !v); setSelected([]); }}><Route size={16} /> Attacks ending in a chance ({phaseList.length})</Button>}
-          {chosen.length > 0 && <Button variant="primary" disabled={!streamUrl} title={streamUrl ? undefined : 'Available once the stream is ready'} onClick={playTagged}><Play size={16} /> Play Tagged ({chosen.length})</Button>}
-          <Button disabled={busy || !chosen.length} onClick={() => setAsking(true)}><Download size={16} /> Download {selected.length ? 'selected moments' : picked.length ? 'player / code moments' : 'all moments'}</Button>
-          <Button disabled={!chosen.length || match.tag_status === 'unsynced'} onClick={() => navigate('/clips/reel/new', { state: { name: picked.length ? `${picked.join(' + ')} highlights` : undefined, items: [{ match_id: id, moment_ids: chosen }] } })}><Clapperboard size={16} /> Make Highlight Reel</Button>
+  // Owner request 13 December 2026 (mockup B): a compact panel of broadcast bugs, matching the
+  // Veo panel; the help text folds behind "How this works".
+  const downloadName = `Download ${selected.length ? 'selected moments' : picked.length ? 'player / code moments' : 'all moments'}`;
+  const momentLabel = (m: HudlMoment) => phaseOf.has(m.id) ? `${phaseOf.get(m.id)!.outcome === 'goal' ? 'Goal' : 'Chance'}: ${phaseOf.get(m.id)!.steps.join(' → ')}` : m.category;
+  const momentsPanel = <section className="panel space-y-3 p-4" aria-label="Hudl tagged moments">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">Tagged moments & players</h2>
+          <span className="mr-auto text-xs text-fg-subtle">{filtered.length} shown{selected.length ? ` · ${selected.length} ticked` : ''}
+            {selected.length > 0 && <> · <button type="button" className="text-accent underline" onClick={() => setSelected([])}>Clear ticks</button></>}</span>
+          <button type="button" className="rounded-lg p-2 text-fg-muted hover:bg-white/5 hover:text-fg" aria-expanded={help} onClick={() => setHelp(v => !v)} title="How this works"><Info size={16} aria-hidden /><span className="sr-only">How this works</span></button>
+          {phaseList.length > 0 && <Button className="py-1.5" aria-pressed={phasesOnly} variant={phasesOnly ? 'primary' : 'subtle'} onClick={() => { setPhasesOnly(v => !v); setSelected([]); }}><Route size={15} /> Attacks ending in a chance ({phaseList.length})</Button>}
+          {chosen.length > 0 && <Button variant="primary" className="py-1.5" disabled={!streamUrl} title={streamUrl ? undefined : 'Available once the stream is ready'} onClick={playTagged}><Play size={15} /> Play Tagged ({chosen.length})</Button>}
+          <Button className="px-2.5 py-1.5" disabled={busy || !chosen.length} title={downloadName} onClick={() => setAsking(true)}><Download size={15} aria-hidden /><span className="sr-only">{downloadName}</span></Button>
+          <Button className="px-2.5 py-1.5" disabled={!chosen.length || match.tag_status === 'unsynced'} title="Make Highlight Reel" onClick={() => navigate('/clips/reel/new', { state: { name: picked.length ? `${picked.join(' + ')} highlights` : undefined, items: [{ match_id: id, moment_ids: chosen }] } })}><Clapperboard size={15} aria-hidden /><span className="sr-only">Make Highlight Reel</span></Button>
         </div>
+        <label className="block text-xs text-fg-muted lg:hidden">Tagged code / player<select className="field mt-1" aria-label="Tagged code / player" value={codes.find(c => sameCode(c, code)) ?? code} onChange={e => (e.target.value ? play([e.target.value]) : playAll())}><option value="">All tagged moments</option>{codes.map(c => <option key={c}>{c}</option>)}</select></label>
         {moments.length > 0 && <p className="text-xs text-pin">Tags cached locally · No full-match download required</p>}
-        <p className="text-xs text-fg-muted">{filtered.length} tagged ranges. Play Tagged plays each chosen moment back to back. Downloads fetch only the selected moments, keep the original resolution and are encoded as H.264 for easy playback.</p>
-        {code && <Link to={`/player/hudl/${encodeURIComponent(code)}`}><Button>See every match tagged “{code}”</Button></Link>}
+        {help && <p className="text-xs text-fg-muted">{filtered.length} tagged ranges. Play Tagged plays each chosen moment back to back. Click one to watch it; N and B step through them. Downloads fetch only the selected moments, keep the original resolution and are encoded as H.264 for easy playback.</p>}
+        {code && <Link to={`/player/hudl/${encodeURIComponent(code)}`}><Button className="py-1.5">See every match tagged “{code}”</Button></Link>}
         {match.tag_status === 'unsynced' && <p role="note" className="rounded-xl border border-warn/20 bg-warn/5 p-4 text-sm text-fg-muted">Hudl has not marked this tag timeline as synced. You can still stream or download the full match. Tagged moment and player downloads are unavailable until verified timings are available.</p>}
         {!moments.length && match.tag_status !== 'unsynced' && <p className="text-sm text-fg-muted">Tags load and cache when you open this match, independently of full-match downloads. Videos without supported tags can still stream.</p>}
-        <ul ref={list} className="grid max-h-[600px] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{filtered.map(m => <li data-moment={m.id} aria-current={active?.id === m.id ? true : undefined} className={`tile flex items-center gap-3 p-3 ${active?.id === m.id ? 'border-ok bg-ok/10 ring-2 ring-inset ring-ok' : ''}`} key={m.id}><input type="checkbox" aria-label={`Select ${m.category} at ${formatClock(m.time_s)}`} checked={selected.includes(m.id)} onChange={e => setSelected(s => e.target.checked ? [...s, m.id] : s.filter(x => x !== m.id))} /><button className="min-w-0 flex-1 text-left" onClick={() => start(m)}><span className="text-xs text-pin">{formatClock(m.time_s)}</span><span className="block truncate text-sm">{phaseOf.has(m.id) ? `${phaseOf.get(m.id)!.outcome === 'goal' ? 'Goal' : 'Chance'}: ${phaseOf.get(m.id)!.steps.join(' → ')}` : m.category}</span>{noted.get(m.id)?.text && <span className="block truncate text-xs text-fg-muted">{noted.get(m.id)!.text}</span>}</button>{noted.has(m.id) && <StickyNote size={14} aria-label="Has a note" className="text-pin" />}<Play size={14} /></li>)}</ul>
+        <ul ref={list} aria-label="Hudl moments" className="grid max-h-[540px] grid-cols-1 gap-1.5 overflow-y-auto min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{filtered.map(m => <MomentBug key={m.id} id={m.id} time={formatClock(m.time_s)} label={momentLabel(m)} active={active?.id === m.id} onPlay={() => start(m)}
+          checkLabel={`Select ${m.category} at ${formatClock(m.time_s)}`} checked={selected.includes(m.id)} onCheck={on => setSelected(s => on ? [...s, m.id] : s.filter(x => x !== m.id))}
+          detail={noted.get(m.id)?.text ? <span className="truncate text-fg-muted">{noted.get(m.id)!.text}</span> : undefined}
+          extra={noted.has(m.id) ? <StickyNote size={13} aria-label="Has a note" className="text-pin" /> : undefined} />)}</ul>
       </section>;
   return <div className="analysis-workspace">
     <aside className="analysis-rail moments-rail panel flex flex-col overflow-hidden">

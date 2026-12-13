@@ -1,3 +1,15 @@
+## Compact highlight panels: broadcast bugs (13 December 2026)
+
+Owner picked mockup B of three: Veo highlights and Hudl tagged moments as compact broadcast
+"bugs" (`components/match/MomentBug.tsx`, used by both match pages). The time sits in a solid
+block (yellow; the accent colour for goals, from `isGoalMoment`; green while playing), the moment
+beside it, the tick box at the end; 1 column under 420 px, then 2/3/4. The long help paragraph
+folds behind an info button ("How this works"); Download and Make highlight reel are icon buttons
+(full names for screen readers and as tooltips); more than 6 Veo event chips fold behind "+n more
+events" (the rail still lists them all). Checked at 1440 and 375 px on a cached Veo match (148
+events) and a cached Hudl match (2785 moments) through a read-only helper stand-in; no Veo or
+Hudl request was made. Video playback and the playing (green) state were not seen live.
+
 ## The ball from both Veo views: spec 1250 (13 December 2026)
 
 Owner: "make the ball use the whole pitch view too". Done in the app only (`ballWhole.ts`), from
