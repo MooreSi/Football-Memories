@@ -6,6 +6,8 @@ same rule both sides (spec `docs/todo/football-memories/1260-goalkeepers-by-posi
 - Worker main 4b07265: `match_keepers.py`; "Build match players" keeps keepers out of the kit split
   and out of outfield meetings, joins a split keeper within a window, and marks people/players
   `role: goalkeeper`. Live on both Macs since 19:49 UTC (MacBook backup `src.d0ed234`).
+- 13 Dec: Cropredy rebuilt with keepers as run 93081b43 over 7 windows (PROGRESS has the numbers).
+  Worker 606a9f8 (follow-cam sound past the last frame) live on both Macs 01:40.
 - App: the whole-pitch view and 2D pitch show a keeper by position as GK of the team defending that
   goal (your labels still win) and show no third keeper while both goals have one; the players
   panel adds " · GK".
