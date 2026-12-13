@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BASE, csrfToken } from "../useLabData";
+import { BASE, csrfToken, useLabBase } from "../useLabData";
 
 /** Spec 1080: the Video Lab's Advanced switches, saved by the gateway. Everything is on by default. */
 export type Detection = { ball_follows_player: boolean; new_ball_model: boolean; new_detector: boolean };
@@ -11,10 +11,11 @@ const isDetection = (v: unknown): v is Detection => !!v && typeof v === "object"
 
 /** The saved switches. Until they load, or where the gateway has none, the defaults (all on). */
 export function useDetection() {
+  const base = useLabBase();
   const query = useQuery({
-    queryKey: KEY, retry: false, staleTime: 60_000,
+    queryKey: base === BASE ? KEY : [...KEY, base], retry: false, staleTime: 60_000,
     queryFn: async () => {
-      const r = await fetch(`${BASE}/detection`, { credentials: "same-origin", cache: "no-store" });
+      const r = await fetch(`${base}/detection`, { credentials: "same-origin", cache: "no-store" });
       if (!r.ok) throw new Error("Detection settings unavailable");
       const value: unknown = await r.json();
       if (!isDetection(value)) throw new Error("Detection settings invalid");

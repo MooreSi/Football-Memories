@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BASE, csrfToken } from "../useLabData";
+import { BASE, csrfToken, useLabBase } from "../useLabData";
 
 /** Spec 1130: whether the Lab draws the worker's guessed ball in gaps. Off until the admin turns it
  * on; saved by the gateway (`/ball-guess`). Unreadable or missing reads as off. */
@@ -7,10 +7,11 @@ const KEY = ["video-lab-ball-guess"];
 const isGuess = (v: unknown): v is { show: boolean } => !!v && typeof v === "object" && typeof (v as { show?: unknown }).show === "boolean";
 
 export function useBallGuess() {
+  const base = useLabBase();
   const query = useQuery({
-    queryKey: KEY, retry: false, staleTime: 60_000,
+    queryKey: base === BASE ? KEY : [...KEY, base], retry: false, staleTime: 60_000,
     queryFn: async () => {
-      const r = await fetch(`${BASE}/ball-guess`, { credentials: "same-origin", cache: "no-store" });
+      const r = await fetch(`${base}/ball-guess`, { credentials: "same-origin", cache: "no-store" });
       if (!r.ok) throw new Error("Guessed ball setting unavailable");
       const value: unknown = await r.json();
       if (!isGuess(value)) throw new Error("Guessed ball setting invalid");

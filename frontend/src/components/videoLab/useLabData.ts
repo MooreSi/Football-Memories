@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Review } from "./labTypes";
 import type { SavedModel } from "./kits";
@@ -6,12 +6,21 @@ import type { SavedModel } from "./kits";
 export { VIDEO_LAB_BASE as BASE } from "../../api/videoLabEndpoint";
 import { VIDEO_LAB_BASE as BASE } from "../../api/videoLabEndpoint";
 
+/** App spec 1280: where the lab's run data is read from. The Video Lab itself uses the lab API; a
+ *  published match (shared read-only) wraps the same views in its own base, which serves the same
+ *  paths for its runs only. Read at render, so the lab's endpoint choice still applies. */
+export const LabBaseContext = createContext<{ base: string; readOnly: boolean } | null>(null);
+export function useLabBase(): string { return useContext(LabBaseContext)?.base ?? BASE; }
+/** A shared, read-only view: nothing is saved (the share has no write routes). */
+export function useLabReadOnly(): boolean { return useContext(LabBaseContext)?.readOnly ?? false; }
+
 /** A fixed-name, manifest-declared artifact of a completed run; absent files are never requested. */
 export function useJobFile<T>(jobId: string, name: string, available: boolean, validate: (value: unknown) => value is T) {
+  const base = useLabBase();
   return useQuery({
-    queryKey: ["video-lab-file", jobId, name], enabled: available, retry: false, staleTime: Infinity,
+    queryKey: ["video-lab-file", base, jobId, name], enabled: available, retry: false, staleTime: Infinity,
     queryFn: async () => {
-      const response = await fetch(`${BASE}/jobs/${jobId}/files/${name}`, { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch(`${base}/jobs/${jobId}/files/${name}`, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error(`${name} unavailable`);
       const value: unknown = await response.json();
       if (!validate(value)) throw new Error(`${name} invalid`);
@@ -78,6 +87,7 @@ function sendOnClose(jobId: string, review: Review, before: Promise<number | nul
 
 /** Your labels for one run, saved automatically shortly after each change (revisioned, CSRF). */
 export function useReview(jobId: string, delay = 1200) {
+  const base = useLabBase(), readOnly = useLabReadOnly();
   const [review, setReview] = useState<Review | null>(null);
   const [state, setState] = useState<SaveState>("idle");
   const [error, setError] = useState("");
@@ -93,7 +103,7 @@ export function useReview(jobId: string, delay = 1200) {
     const open = ++opening.current;
     setReview(null); setState("idle"); setError("");
     (closing.get(jobId) ?? Promise.resolve())
-      .then(() => fetch(`${BASE}/jobs/${jobId}/review`, { credentials: "same-origin", cache: "no-store" }))
+      .then(() => fetch(`${base}/jobs/${jobId}/review`, { credentials: "same-origin", cache: "no-store" }))
       .then(async response => { if (!response.ok) throw new Error("Your labels could not be loaded. Reload the page."); return empty(await response.json() as Partial<Review>); })
       .then(value => { if (live) { latest.current = value; setReview(value); } })
       .catch((e: unknown) => { if (live) { setError(e instanceof Error ? e.message : "Labels unavailable."); setState("error"); } });
@@ -105,7 +115,7 @@ export function useReview(jobId: string, delay = 1200) {
       if (unsent.current && latest.current) sendOnClose(jobId, latest.current, inFlight.current);
       unsent.current = false;
     };
-  }, [jobId]);
+  }, [jobId, base]);
   const save = useCallback(async () => {
     const current = latest.current;
     if (!current || saving.current) return;
@@ -131,22 +141,23 @@ export function useReview(jobId: string, delay = 1200) {
     await sending;
   }, [jobId, delay]);
   const update = useCallback((change: (review: Review) => Review) => {
-    if (!latest.current) return;
+    if (!latest.current || readOnly) return;
     latest.current = change(latest.current);
     unsent.current = true;
     setReview(latest.current); setState("pending");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), delay);
-  }, [save, delay]);
+  }, [save, delay, readOnly]);
   return { review, update, state, error, saveNow: save };
 }
 
 /** A fixed-name text artifact (e.g. `detections.jsonl`), fetched once. */
 export function useJobText(jobId: string, name: string, available: boolean) {
+  const base = useLabBase();
   return useQuery({
-    queryKey: ["video-lab-text", jobId, name], enabled: available, retry: false, staleTime: Infinity,
+    queryKey: ["video-lab-text", base, jobId, name], enabled: available, retry: false, staleTime: Infinity,
     queryFn: async () => {
-      const response = await fetch(`${BASE}/jobs/${jobId}/files/${name}`, { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch(`${base}/jobs/${jobId}/files/${name}`, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error(`${name} unavailable`);
       return response.text();
     },
@@ -156,11 +167,12 @@ export function useJobText(jobId: string, name: string, available: boolean) {
 /** Saved human-only learned models of your other titled runs (spec 660), newest first, at most six. */
 export function useSavedModels(others: { id: string; match_title?: string }[]) {
   const runs = others.filter(j => j.match_title).slice(0, 6);
+  const base = useLabBase();
   return useQuery({
-    queryKey: ["video-lab-saved-models", runs.map(r => r.id)], enabled: runs.length > 0, retry: false, staleTime: 60_000,
+    queryKey: ["video-lab-saved-models", base, runs.map(r => r.id)], enabled: runs.length > 0, retry: false, staleTime: 60_000,
     queryFn: async () => (await Promise.all(runs.map(async run => {
       try {
-        const response = await fetch(`${BASE}/jobs/${run.id}/review/learned-model`, { credentials: "same-origin", cache: "no-store" });
+        const response = await fetch(`${base}/jobs/${run.id}/review/learned-model`, { credentials: "same-origin", cache: "no-store" });
         if (!response.ok) return null;
         const model = await response.json() as { examples?: unknown };
         return Array.isArray(model.examples) ? { title: run.match_title ?? "", examples: model.examples as SavedModel["examples"] } : null;

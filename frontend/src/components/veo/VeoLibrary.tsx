@@ -8,6 +8,8 @@ import { Button } from "../ui/Button";
 import { ScoreBadge } from "../hudl/HudlLibrary";
 import { fixtureDate, fixtureParts, ordinalDate } from "../../lib/hudlFixture";
 import { useVeoCardClubOf } from "../../lib/useVeoClub";
+import { matchLink } from "../../lib/veoAsHudl";
+import { useTrialMatches, type TrialMatch } from "../../api/analysedMatches";
 
 import { TournamentSelect, useTournamentSelection } from "../library/Tournaments";
 
@@ -18,6 +20,8 @@ export function VeoLibrary({ filters }: { filters: VeoFilters }) {
   const tournament = useTournamentSelection();
   const shown = connectionShown("veo");
   const library = useVeoLibrary();
+  // App spec 1280: matches analysed by the app and published to this library, beside Veo's.
+  const trials = useTrialMatches().data ?? [];
   const veoClubOf = useVeoCardClubOf();
   // Owner request 2026-11-15: Refresh Veo here, like Refresh Hudl (the same action as
   // Settings → Connections → Veo → Refresh matches).
@@ -32,11 +36,14 @@ export function VeoLibrary({ filters }: { filters: VeoFilters }) {
   }, [status.data?.busy, qc]);
   const [count, setCount] = useState(12);
   useEffect(() => setCount(12), [filters.age, filters.season, filters.search, tournament?.tournamentId, tournament?.team]);
-  if (!shown) return null;
+  const filter = (m: VeoMatch) => (tournament?.includes(`veo:${m.id}`) ?? true) && (!filters.age || veoAgeGroups(m).includes(filters.age))
+    && (!filters.season || (m.season_label || "Unclassified") === filters.season)
+    && (!filters.search || m.title.toLowerCase().includes(filters.search.toLowerCase()));
+  if (!shown) return trials.length ? <TrialSection trials={trials.filter(filter)} veoClubOf={veoClubOf} /> : null;
   // Owner request 2026-11-26: "for veo don't show expired matches".
   const cached = library.data ?? [];
-  const all = cached.filter(m => !veoExpired(m));
-  const expired = cached.length - all.length;
+  const all = [...trials, ...cached.filter(m => !veoExpired(m))];
+  const expired = cached.length - (all.length - trials.length);
   const matches = all.filter(m => (tournament?.includes(`veo:${m.id}`) ?? true) && (!filters.age || veoAgeGroups(m).includes(filters.age))
     && (!filters.season || (m.season_label || "Unclassified") === filters.season)
     && (!filters.search || m.title.toLowerCase().includes(filters.search.toLowerCase())));
@@ -64,21 +71,34 @@ export function VeoLibrary({ filters }: { filters: VeoFilters }) {
 /** Shared original footage card; no separate compact rendition in tournaments. */
 export function VeoMatchCard({match:m,club}:{match:VeoMatch;club:string|null}) {
   const expiry=veoExpiry(m),highlights=m.moments?.length??0,date=fixtureDate(m.title);
+  const trial=(m as Partial<TrialMatch>).trial;
   return <article className="tile overflow-hidden transition hover:-translate-y-0.5">
-        <Link to={`/veo/${encodeURIComponent(m.id)}`} aria-label={m.title} className="block">
+        <Link to={matchLink(m)} aria-label={trial ? `${m.title} (${trial})` : m.title} className="block">
           <div className="relative grid aspect-video place-items-center overflow-hidden bg-ink-800 text-fg-subtle">
             {m.poster_url ? <img crossOrigin="anonymous" src={m.poster_url} alt={m.title} loading="lazy" className="absolute inset-0 size-full object-cover" />
               : <span className="grid place-items-center gap-1"><Film size={28} aria-hidden /></span>}
             {/* Owner request 2026-11-15: the crest and score pill, as on a Hudl card. */}
             {m.score && (club && fixtureParts(m.title, club) ? <ScoreBadge title={m.title} club={club} score={m.score} />
               : <span className="absolute right-2.5 bottom-2.5 rounded-lg bg-ink-950/85 px-2.5 py-1 text-lg font-semibold tabular-nums text-fg">{m.score.ours}–{m.score.theirs}</span>)}
-            <span className="absolute left-2.5 top-2.5 rounded-full bg-ink-950/80 px-2 py-1 text-[11px] text-accent">{veoAgeGroups(m).join(" / ")} · Veo</span>
+            <span className="absolute left-2.5 top-2.5 rounded-full bg-ink-950/80 px-2 py-1 text-[11px] text-accent">{veoAgeGroups(m).join(" / ")} · {trial ? "App analytics" : "Veo"}</span>
+            {trial && <span className="absolute right-2.5 top-2.5 rounded-full bg-warn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink-950">{trial}</span>}
             {expiry && <span className="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-full bg-ink-950/80 px-2 py-1 text-[11px] text-warn"><Clock3 size={12} aria-hidden />{expiry}</span>}
           </div>
           <div className="space-y-2 p-4"><h3 className="text-sm font-semibold leading-snug">{m.title}</h3>
             <p className="text-xs text-fg-subtle">{m.season_label || "Unclassified season"}</p>
-            <p className="text-xs text-fg-muted">{date ? ordinalDate(date) : "Undated"} · {highlights} {highlights === 1 ? "highlight" : "highlights"}</p></div>
+            <p className="text-xs text-fg-muted">{date ? ordinalDate(date) : "Undated"} · {highlights} {highlights === 1 ? "highlight" : "highlights"}{trial ? " · from the app's analysis" : ""}</p>
+            {trial && (m as TrialMatch).record.shared_by && <p className="text-xs text-fg-subtle">Shared by {(m as TrialMatch).record.shared_by}</p>}</div>
         </Link>
         <TournamentSelect matchKey={`veo:${m.id}`} title={m.title} />
       </article>;
+}
+
+/** App spec 1280: published analysed matches in a library that does not show Veo (another family's). */
+function TrialSection({ trials, veoClubOf }: { trials: TrialMatch[]; veoClubOf: (m: VeoMatch) => string | null }) {
+  return <section aria-label="Analysed matches" className="space-y-4 border-t border-line pt-5">
+    <div><h3 className="text-sm font-semibold">Analysed matches</h3>
+      <p className="mt-1 text-xs text-fg-subtle">Whole matches analysed by the app and shared with you · Trial</p></div>
+    {trials.length ? <div className="grid gap-4 sm:grid-cols-2">{trials.map(m => <VeoMatchCard key={m.id} match={m} club={veoClubOf(m)} />)}</div>
+      : <p className="text-sm text-fg-muted">No analysed matches match these filters.</p>}
+  </section>;
 }

@@ -28,6 +28,8 @@ import { useNotes, useSaveNote } from "../lib/viewerState";
 import { matchGoals, useGoalEntries } from "../lib/goals";
 import { broadcastCallAt, broadcastGraphic, kickOffOf, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
+import { trialLink, useTrialMatches } from "../api/analysedMatches";
+import { AppMomentList } from "../components/analysed/AppAnalytics";
 
 
 /** Veo event chips shown before "+n more events" (the rail always lists every one). */
@@ -91,6 +93,9 @@ export function VeoMatchFull({ id }: { id: string }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["veo-account"] }),
   });
   const match = library.data?.find(m => m.id === id);
+  // App spec 1280: the app's own analysis of this match, when one was published, listed apart from Veo's.
+  const trial = useTrialMatches().data?.find(t => t.record.veo_match_id === id);
+  const [appActive, setAppActive] = useState<string | null>(null);
   const strapTags = useMemo(() => (match ? veoBroadcastTags(match) : undefined), [match]);
   // Owner request 4 December 2026: the graphics' clock runs from Veo's kick-off in each half.
   const periods = useMemo(() => veoPeriods(match?.halves, match?.team_data?.events), [match]);
@@ -266,6 +271,11 @@ export function VeoMatchFull({ id }: { id: string }) {
         {types.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
         {teamTypes.length > 0 && <h3 className="border-t border-line px-4 pt-4 pb-2 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Team events</h3>}
         {teamTypes.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
+        {trial && <div className="space-y-2 border-t border-line p-4">
+          <AppMomentList moments={trial.app} activeId={appActive} compact
+            onPlay={m => { setQueue(undefined); setFocus(undefined); setAppActive(m.id); setSeek({ time: Math.max(0, m.time_s - 3), nonce: Date.now() }); }} />
+          <Link to={trialLink(trial.record.id)} className="block text-xs text-accent hover:underline">Open the analysed match ({trial.trial}) with the app's graphics</Link>
+        </div>}
       </nav>
     </aside>
     <div className="analysis-stage min-w-0 space-y-5">

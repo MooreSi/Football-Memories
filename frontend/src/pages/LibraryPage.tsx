@@ -25,8 +25,9 @@ import { useHomeClub } from "../lib/useHomeClub";
 import { possession, possessionTotals, withPossessionTime } from "../lib/insights";
 import { ContinueWatching } from "../components/library/ContinueWatching";
 import { useVeoLibrary, veoExpired } from "../api/veo";
+import { isTrialId, useTrialMatches } from "../api/analysedMatches";
 import { connectionShown } from "../lib/connections";
-import { veoAsHudl } from "../lib/veoAsHudl";
+import { veoAsHudl, matchLink } from "../lib/veoAsHudl";
 import { hudlRadar, radarKinds, veoRadar } from "../lib/radarAxes";
 import { territory } from "../lib/territory";
 import { teamSplit } from "../lib/veoTeamSplit";
@@ -71,8 +72,11 @@ function LibraryContent() {
   const hostedPerms = useHostedPermissions();
   const hudlLibrary = useHudlLibrary();
   const veoQuery = useVeoLibrary();
+  // App spec 1280: matches analysed by the app and published here join Veo's (hero, latest match,
+  // Match Profile from the app's own analytics), even in a library that does not show Veo.
+  const trials = useTrialMatches().data ?? [];
   // Owner request 2026-11-26: "for veo don't show expired matches" (hero, counts, tournaments).
-  const veoLibrary = { ...veoQuery, data: veoQuery.data?.filter(m => !veoExpired(m)) };
+  const veoLibrary = { ...veoQuery, data: veoQuery.data || trials.length ? [...trials, ...(veoQuery.data ?? []).filter(m => !veoExpired(m))] : undefined };
   const downloaded=downloadState(useDownloadIndex().data);
   // Owner request 2026-11-14: Show Hudl off with Show Veo on puts Veo matches in the
   // hero, latest match, overview and match profile.
@@ -82,7 +86,7 @@ function LibraryContent() {
   // Owner report 2026-11-20: with Hudl shown, Veo matches were left out of the hero,
   // counts and overview, so a Veo-only account showed "No matches yet". Shown Veo
   // matches now always join them (after Hudl's, so a same-day Hudl match leads).
-  const veoRemote = showVeo ? veoLibrary.data?.map(veoAsHudl) : [];
+  const veoRemote = showVeo ? veoLibrary.data?.map(veoAsHudl) : trials.map(veoAsHudl);
   const remote = showHudl
     ? { ...hudlLibrary, data: hudlLibrary.data || veoRemote?.length ? [...(hudlLibrary.data ?? []), ...(veoRemote ?? [])] : undefined }
     : { ...hudlLibrary, data: veoRemote ?? [] };
@@ -163,7 +167,7 @@ function LibraryContent() {
   const groupedGames:GroupedLibraryGame[]=groupedPreview?[
     ...(tournamentMatches.data??[]).map(m=>({key:`local:${m.id}`,title:`${m.team_name} vs ${m.opponent}`,href:`/matches/${m.id}`,date:m.match_date,source:"Offline",thumbnail:m.thumbnail_url,score:()=>null,homeClub:m.team_name,renderCard:()=> <MatchCard match={m}/>})),
     ...(showHudl?hudlLibrary.data??[]:[]).map(m=>({key:`hudl:${m.id}`,title:m.title,href:`/hudl/${encodeURIComponent(m.id)}`,date:fixtureDay(m.title),source:"Hudl",thumbnail:m.thumbnail_url,score:()=>matchScore(m,hudlClub,corrections.data),homeClub:hudlClub,renderCard:()=> <HudlMatchCard match={m} club={hudlClub} score={matchScore(m,hudlClub,corrections.data)} saved={downloaded.get(m.id)}/>})),
-    ...(showVeo?veoLibrary.data??[]:[]).map(m=>({key:`veo:${m.id}`,title:m.title,href:`/veo/${encodeURIComponent(m.id)}`,date:fixtureDay(m.title),source:"Veo",thumbnail:m.poster_url,score:()=>matchScore(veoAsHudl(m),veoClubOf(m),corrections.data),homeClub:veoClubOf(m),renderCard:()=> <VeoMatchCard match={m} club={veoClubOf(m)}/>})),
+    ...(showVeo?veoLibrary.data??[]:[]).map(m=>({key:`veo:${m.id}`,title:m.title,href:matchLink({id:m.id,source:"veo"}),date:fixtureDay(m.title),source:isTrialId(m.id)?"App analytics":"Veo",thumbnail:m.poster_url,score:()=>matchScore(veoAsHudl(m),veoClubOf(m),corrections.data),homeClub:veoClubOf(m),renderCard:()=> <VeoMatchCard match={m} club={veoClubOf(m)}/>})),
   ].sort((a,b)=>(b.date??"").localeCompare(a.date??"")||a.title.localeCompare(b.title)):[];
 
 
@@ -184,7 +188,7 @@ function LibraryContent() {
           possession={shown ? possession(shown.moments ?? [], club) : null}
           seasonPossession={heroMatches.length > 1 ? possessionTotals(heroMatches.map((m) => m.moments ?? []), club) : null}
           links={remote.data?.length ? <>
-            {shown && <Link className="text-accent hover:underline" to={`/report/match/${encodeURIComponent(shown.id)}`}>Share match report</Link>}
+            {shown && !isTrialId(shown.id) && <Link className="text-accent hover:underline" to={`/report/match/${encodeURIComponent(shown.id)}`}>Share match report</Link>}
             <Link className="text-accent hover:underline" to="/report/season">Share season report</Link>
           </> : undefined} />
       </aside>

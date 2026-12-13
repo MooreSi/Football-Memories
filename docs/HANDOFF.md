@@ -1,3 +1,13 @@
+## Easington whole match as a Trial match (spec 1280, 13 December 2026, in progress)
+
+Owner (overnight, no questions): analyse the whole Easington match, show it in the library as a
+second Easington match marked "Trial" with its Match Profile from the app, list "App analytics"
+apart from Veo's moments, play it with the Lab's graphics, share it with Lambro, and learn from it.
+Spec: `docs/todo/football-memories/1280-analysed-match-in-the-library.md`. Gateway main dcfb979 is
+live. Still to do when the queue (`<runtime>/whole-match/<admin id>.json`) finishes: write the
+record with `app.analysed.publish` (own kit per window checked against Veo's sides), release the
+app, then train/score the moments model with the new match (deploy only past fold noise).
+
 ## Analytics start at kick-off (13 December 2026)
 
 Owner rule: no analytics before kick-off on Hudl or Veo matches; the score bug may stay up

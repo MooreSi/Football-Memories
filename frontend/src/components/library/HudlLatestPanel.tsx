@@ -4,6 +4,7 @@ import type { HudlMatch } from "../../api/hudl";
 import { formatClock } from "../../lib/format";
 import { fixtureDate, fixtureParts } from "../../lib/hudlFixture";
 import { matchLink } from "../../lib/veoAsHudl";
+import { isTrialId } from "../../api/analysedMatches";
 import { matchScore, useScoreCorrections } from "../../lib/matchScore";
 import { FixtureCrests } from "../FixtureCrests";
 
@@ -38,7 +39,7 @@ export function HudlLatestPanel({ match, club, age, latest = true, teamMoments =
             <FixtureCrests home={home} away={parts.opponent} middle={<>
               {score ? <>
                 <p className="text-3xl font-semibold tabular-nums">{score.ours}–{score.theirs}</p>
-                <p className="text-[11px] text-fg-subtle">{score.source === "corrected" ? "Corrected" : veo ? "From Veo" : "From tags"}</p>
+                <p className="text-[11px] text-fg-subtle">{score.source === "corrected" ? "Corrected" : veo ? (isTrialId(match.id) ? "From the app" : "From Veo") : "From tags"}</p>
               </> : <p className="text-2xl font-semibold text-fg-muted">vs</p>}
               {date && <p className="mt-1 whitespace-nowrap rounded-full bg-ok/15 px-2 py-0.5 text-[11px] text-ok">{date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</p>}
             </>} />

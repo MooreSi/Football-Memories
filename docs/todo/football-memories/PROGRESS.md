@@ -1,3 +1,14 @@
+## Spec 1280: Easington analysed by the app, a Trial match in the library (13 December 2026)
+
+| Task | Status |
+|---|---|
+| Whole-match analysis of 261207 Racing Club Warwick vs. Easington (6 windows, split mode) | Running (queue started 13 Dec ~19:30) |
+| Gateway: published records + read-only shared routes (`app.analysed`, `/_portal/api/analysed-matches`) | Done; gateway main dcfb979, 10 tests seen red, live as `analysed-dcfb979` (override `images-analysed.yaml`) |
+| App: Trial card and hero/latest/profile from the app's analytics; Trial page; App analytics list on Veo's page | Done; tests seen red first, 2 negative controls; checked in a browser on a stand-in record (Cropredy run, scratch folder, not published) at 1440 and 375 px |
+| Publish the Easington record, shared with Lambro | Waiting for the six windows |
+| App release | Pending |
+| Learning from the whole match (moments model) | Pending |
+
 ## Spec 1270: possession as a statistic (13 December 2026)
 
 | Task | Status |

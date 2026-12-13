@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { type HudlMatch, hudlAgeGroups } from "../../api/hudl";
 import { fixtureDate, fixtureLabel, fixtureParts } from "../../lib/hudlFixture";
 import { matchLink } from "../../lib/veoAsHudl";
+import { isTrialId } from "../../api/analysedMatches";
 import { matchScore, useScoreCorrections } from "../../lib/matchScore";
 import { TeamBadge } from "../TeamBadge";
 import { Badge } from "../ui/Badge";
@@ -34,7 +35,7 @@ export function HudlHero({ matches, club, age, index, onIndex }: { matches: Hudl
         <div className="absolute inset-0 bg-gradient-to-r from-ink-950/80 via-transparent to-transparent" />
         {parts && (
           <div role="group" aria-label={score ? `${home} ${score.ours}, ${parts.opponent} ${score.theirs}` : `${home} vs ${parts.opponent}`}
-            title={score ? (score.source === "corrected" ? "Corrected score" : score.source === "veo" ? "Score from Veo" : "Score from the goal tags") : undefined}
+            title={score ? (score.source === "corrected" ? "Corrected score" : score.source === "veo" ? (isTrialId(m.id) ? "Score from the app's analysis" : "Score from Veo") : "Score from the goal tags") : undefined}
             className="hero-crests absolute top-5 left-5 flex items-center gap-2 rounded-full border border-white/10 bg-ink-950/55 p-1.5 pr-2 backdrop-blur-md">
             <TeamBadge name={home} size="sm" tone="home" />
             {score ? <span className="px-1 text-sm font-semibold tabular-nums">{score.ours}–{score.theirs}</span>
@@ -49,7 +50,8 @@ export function HudlHero({ matches, club, age, index, onIndex }: { matches: Hudl
               {group && <Badge tone="violet">{group}</Badge>}
               {m.season_label && m.season_label !== "Unclassified" && <Badge>{m.season_label}</Badge>}
               {venue && <Badge>{venue}</Badge>}
-              <Badge>{m.source === "veo" ? "Veo" : "Hudl"}</Badge>
+              {/* App spec 1280: a match the app analysed says so, not "Veo". */}
+              {isTrialId(m.id) ? <><Badge tone="warn">Trial</Badge><Badge>App analytics</Badge></> : <Badge>{m.source === "veo" ? "Veo" : "Hudl"}</Badge>}
             </div>
             <h2 className="hero-title font-semibold tracking-tight">{fixtureLabel(m.title, club, group)}</h2>
             <p className="mt-2 text-sm text-fg-muted">

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { PlayerLabNextRoute, PlayerLabRoute } from "./components/PlayerLabAccess";
 import { LabelFramesRoute, VideoLabRoute } from "./components/VideoLabAccess";
@@ -25,6 +26,8 @@ import { PlayerPage } from "./pages/PlayerPage";
 import { HudlMatchPage } from "./pages/HudlMatchPage";
 import { HudlPlayerPage } from "./pages/HudlPlayerPage";
 import { VeoMatchFullPage } from "./pages/VeoMatchFullPage";
+// App spec 1280: a whole match the app analysed (it carries the Video Lab's workspace, so it loads on demand).
+const AnalysedMatchPage = lazy(() => import("./pages/AnalysedMatchPage"));
 import { OpponentsPage } from "./pages/OpponentsPage";
 import { TournamentReportPage } from "./pages/TournamentReportPage";
 import { ReportPage } from "./pages/ReportPage";
@@ -46,6 +49,7 @@ export function App() {
         <Route index element={<LibraryPage />} />
         <Route path="hudl/:id" element={<HudlMatchPage />} />
         <Route path="veo/:id" element={<VeoMatchFullPage />} />
+        <Route path="analysed/:id" element={<Suspense fallback={<div className="panel p-6 text-sm text-fg-muted">Loading the analysed match…</div>}><AnalysedMatchPage /></Suspense>} />
         <Route path="player/hudl/:name" element={<HudlPlayerPage />} />
         <Route path="opponents" element={<OpponentsPage />} />
         <Route path="report/match/:id" element={<ReportPage kind="match" />} />

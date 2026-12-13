@@ -11,7 +11,9 @@ export function veoAsHudl(m: VeoMatch): HudlMatch {
   };
 }
 
-/** The match page for a Library match: Veo's own page or the Hudl one. */
+/** The match page for a Library match: Veo's own page or the Hudl one; a published analysis
+ *  (app spec 1280, id "analysed-<record>") opens its own page. */
 export function matchLink(m: Pick<HudlMatch, "id" | "source">): string {
+  if (m.source === "veo" && m.id.startsWith("analysed-")) return `/analysed/${encodeURIComponent(m.id.slice("analysed-".length))}`;
   return `/${m.source === "veo" ? "veo" : "hudl"}/${encodeURIComponent(m.id)}`;
 }
