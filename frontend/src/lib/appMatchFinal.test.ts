@@ -155,3 +155,20 @@ describe("after a goal the next call is the kick-off, in the library too (rule 9
     expect(got.filter(t => t.time_s > 1774.7 && t.time_s < 1799.131)).toEqual([]);
   });
 });
+
+describe("from the ball going out to the throw-in, only the throw (library, rule 90)", () => {
+  // Cropredy, 14 Dec 2026, part 2 (offset 1917 s): Veo's out-of-play at 33:26.0 and throw-in at 33:33.7;
+  // the saved part had an entry at 33:32.4 and a pass at 33:32.6.
+  const throwIns = { outs: [2006], throws: [{ time_s: 2013.7, team: "own" as const }], restarts: [] };
+  it("drops the part's calls while the ball is out", () => {
+    const v = version([["ball_out_of_play", "opponent", 89], ["midfield_third_entry", "own", 95.4], ["pass", "own", 95.6, 96], ["throw", "own", 96.7], ["pass", "own", 98, 99]]);
+    const got = appAnalytics([{ window: w("b", 1917, 600), version: v, file: null }], null, null, throwIns);
+    expect(got.map(t => [t.type, t.time_s])).toEqual([["ball_out_of_play", 2006], ["throw", 2013.7], ["pass", 2015]]);
+  });
+
+  it("calls the club's throw where the part has none, in that part's run time", () => {
+    const v = version([["corner", "own", 90], ["pass", "own", 98, 99]]);
+    const got = appAnalytics([{ window: w("b", 1917, 600), version: v, file: null }], null, null, throwIns);
+    expect(got.map(t => [t.type, t.team, t.time_s, t.job_id, t.run_time_s])).toEqual([["throw", "own", 2013.7, "b", 96.7], ["pass", "own", 2015, "b", 98]]);
+  });
+});

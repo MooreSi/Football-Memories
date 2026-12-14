@@ -7,6 +7,7 @@ import { matchKits, type LibraryVersion } from "../components/analysed/libraryVe
 import { partSide } from "../components/analysed/matchSides";
 import { kickOffOf, veoPeriods } from "../lib/broadcast";
 import { matchRestarts } from "../components/videoLab/goalRestart";
+import { matchThrowIns } from "../components/videoLab/throwRestart";
 
 /* App spec 1280: a whole-match analysis the owner published to named people's libraries, read
  * through the gateway's read-only share routes (hosted libraries only). */
@@ -48,7 +49,8 @@ export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[]
   const windows: WindowData[] = record.windows.map((w, i) => ({
     window: { ...w, own_kit_index: partSide(files[i]?.kits_ab, versions[i]?.kits ?? [], matchKits(taught, w.job_id), w.own_kit_index) },
     file: files[i] ?? null, version: versions[i] ?? null }));
-  const analytics = appAnalytics(windows, recordKickOff(record), matchRestarts(record.match.team_data?.events));
+  const events = record.match.team_data?.events;
+  const analytics = appAnalytics(windows, recordKickOff(record), matchRestarts(events), matchThrowIns(events));
   const app = asVeoMoments(analytics);
   const m = record.match;
   const club = m.team ?? "Us";

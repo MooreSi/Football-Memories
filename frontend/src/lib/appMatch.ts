@@ -2,11 +2,12 @@ import type { VeoHighlight } from "../api/veo";
 import type { MatchMoments } from "../components/videoLab/matchMoments";
 import type { VeoSide, VeoTeamData, VeoTeamEvent } from "./veoTeamSplit";
 import type { HudlMoment } from "../api/hudl";
-import type { AnalyticsType } from "../components/videoLab/analyticsTags";
+import type { AnalyticsTag, AnalyticsType } from "../components/videoLab/analyticsTags";
 import type { Team } from "../components/videoLab/labTypes";
 import { KINDS, trustedMoment } from "../components/videoLab/matchMoments";
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
 import { afterGoals, type ClubRestarts } from "../components/videoLab/goalRestart";
+import { afterThrowIns, type ClubThrowIns } from "../components/videoLab/throwRestart";
 
 /* App spec 1280: one match from the app's own analysis. A whole match is analysed as windows of
  * at most ten minutes that overlap by a few seconds (spec 1220); each window's match moments
@@ -132,7 +133,7 @@ export type AppTag = { id: string; type: AnalyticsType; team: Team | null; time_
   track_id?: number | null; to_track_id?: number; metres?: number };
 export type WindowData = { window: PublishedWindow; version: LibraryVersion | null; file?: MatchMoments | null };
 
-export function appAnalytics(windows: WindowData[], kickOff: number | null, club: ClubRestarts | null = null): AppTag[] {
+export function appAnalytics(windows: WindowData[], kickOff: number | null, club: ClubRestarts | null = null, throwIns: ClubThrowIns | null = null): AppTag[] {
   const sorted = [...windows].sort((a, b) => a.window.offset_s - b.window.offset_s);
   const spans = cuts(sorted.map(w => w.window));
   // Every part's analytics in match time, within the part and from kick-off.
@@ -170,13 +171,15 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
   // Rule 90 (owner, 14 Dec 2026): after a goal the next call is the kick-off. Applied here over the
   // whole match with the club's (Veo's) goals and kick-offs, not only in the Lab, so a part's library
   // version saved before the rule or by a stale Lab tab lists nothing from a goal to its kick-off.
+  // The same from the ball going out to a throw-in (owner, 14 Dec 2026).
   const sortedOut = out.sort((a, b) => a.time_s - b.time_s || a.id.localeCompare(b.id));
-  const held = afterGoals(sortedOut, club, kick => {
-    const w = windowAt(sorted.map(s => s.window), kick.time_s);
-    return { ...kick, id: `${(w?.job_id ?? "match").slice(0, 8)}-${kick.id}`, job_id: w?.job_id ?? "", run_time_s: Math.round((kick.time_s - (w?.offset_s ?? 0)) * 1000) / 1000 };
-  });
-  // A pass at the very moment of a kick-off is the kick-off pass: the kick-off is listed first.
-  const kickFirst = (t: AppTag) => t.type === "kick_off" ? 0 : 1;
+  const place = (added: AnalyticsTag): AppTag => {
+    const w = windowAt(sorted.map(s => s.window), added.time_s);
+    return { ...added, id: `${(w?.job_id ?? "match").slice(0, 8)}-${added.id}`, job_id: w?.job_id ?? "", run_time_s: Math.round((added.time_s - (w?.offset_s ?? 0)) * 1000) / 1000 };
+  };
+  const held = afterThrowIns(afterGoals(sortedOut, club, place), throwIns, place);
+  // A pass at the very moment of a kick-off or throw is that restart's own: the restart is listed first.
+  const kickFirst = (t: AppTag) => t.type === "kick_off" || t.type === "throw" ? 0 : 1;
   return held === sortedOut ? sortedOut : held.sort((a, b) => a.time_s - b.time_s || kickFirst(a) - kickFirst(b) || a.id.localeCompare(b.id));
 }
 

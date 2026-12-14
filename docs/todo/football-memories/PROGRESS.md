@@ -3857,3 +3857,4 @@ No source changes or additional test run were needed after the green checkpoint.
 2026-12-14 After-goal kick-off rule released: `latest` 554c611 built, admin moved (families update on their own).
 2026-12-14 After a goal, library too: appAnalytics applies afterGoals with the record's Veo goals/kick-offs (Cropredy goal 2 listed passes from a stale saved part); kick-off listed first; tests seen red first; frontend 2123 tests (clean HEAD copy), typecheck, build green.
 2026-12-14 After a goal, library too LIVE: app main 34ef328 on admin (moved with _move; first call timed out at the gateway with a 502 while the provisioner finished, second recorded it); families self-update.
+2026-12-14 Before a throw-in only the throw (throwRestart.ts, rule 90 section), Lab and library: Veo throw-ins with dead-ball calls Cropredy 4/6 -> 0, Easington 11/21 -> 0; tests seen red first; frontend 2151 tests, typecheck, build green.

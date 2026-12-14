@@ -60,3 +60,20 @@ moments, stats and exports agree. Same on Hudl and Veo runs (rule 80).
   existing and future matches follow the rule whatever a part's saved version holds.
 - When the app's own kick-off call is a moment (up to 4 s) after the club's, the hold runs to it, and
   a pass at the same instant is listed after the kick-off: the kick-off is the first call.
+
+## Before a throw-in (owner, 14 December 2026)
+
+Same rule as after a goal: from the ball going out to the throw-in the app calls nothing but the
+out-of-play and the throw (Cropredy: calls in 4 of Veo's 6 throw-ins' dead balls, Easington 11 of
+21, mostly entries and passes while the thrower walked the ball to the line). Possession is cut out
+of that time. One place, `components/videoLab/throwRestart.ts` (`clubThrowIns`, `matchThrowIns`,
+`afterThrowIns`), applied after `afterGoals` in the Lab and in the library's `appAnalytics`.
+
+- **The club's throw-ins**: from Veo's out-of-play before it (within 45 s, no other club restart
+  between; Hudl has no out-of-play tag, so the app's own within 30 s) to the app's throw within 4 s
+  of the club's, else the club's, which is then called for the club's side.
+- **The app's throws the club did not tag** (Veo tagged 60 out-of-plays on Cropredy but only 6
+  throw-ins): from the club's out-of-play, else the app's, within 30 s and with no restart between.
+- **No club tags**: the app's own out-of-play and throw, the same 30 s and no-restart limits.
+- Out-of-play and throw too far apart, or a restart between: nothing is held (provisional default;
+  the app misses some out-of-plays, and a broken pair would swallow real play).

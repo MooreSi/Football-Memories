@@ -1,3 +1,14 @@
+## Before a throw-in the app calls only the throw (14 December 2026)
+
+Owner, after the goal rule: same at throw-ins. Measured on the published matches: calls while the
+ball was out before 4 of Cropredy's 6 Veo throw-ins and 11 of Easington's 21. New
+`components/videoLab/throwRestart.ts`, applied after `afterGoals` in the Lab (VideoLabPage) and the
+library (`appAnalytics`, record events via `matchThrowIns`). Rule section in rules/90-kick-off.md.
+After: every Veo-tagged throw-in clean on both matches; the app's own throws held from Veo's
+out-of-play where Veo did not tag the throw (Cropredy has 60 Veo out-of-plays, 6 throw-ins).
+Provisional defaults: 45 s (club pair), 30 s (app pair), 4 s same throw; nothing held across
+another restart. Goal kicks, corners and free kicks not yet measured.
+
 ## After a goal: the library follows the rule too (14 December 2026)
 
 Owner: Cropredy still showed passes after the second goal, before the kick-off. The Lab rule

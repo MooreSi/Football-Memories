@@ -44,3 +44,16 @@ describe("after a goal the next call is the kick-off (trialFrom, rule 90)", () =
     expect(trial.analytics.map(t => [t.type, t.time_s])).toEqual([["goal", 104.3], ["kick_off", 132.5], ["pass", 140]]);
   });
 });
+
+describe("from the ball going out to the throw-in, only the throw (trialFrom, rule 90)", () => {
+  it("holds a part's saved analytics from Veo's out-of-play to its throw-in", () => {
+    const withVeo: AnalysedRecord = { ...record, match: { ...record.match, team_data: { stats: {}, events: [
+      { type: "OUT OF PLAY", side: "own", time_s: 200, period: 1 }, { type: "THROW IN", side: "own", time_s: 207.7, period: 1 }] } } };
+    const saved: LibraryVersion = { source_sha256: "a".repeat(64), review_revision: 1, job_id: "p1", tags: [
+      { id: "e", type: "midfield_third_entry", team: "own", time_s: 206.4, end_s: 206.4, track_id: null, evidence: "reader" },
+      { id: "t", type: "throw", team: "own", time_s: 207.7, end_s: 207.7, track_id: null, evidence: "model" },
+      { id: "q", type: "pass", team: "own", time_s: 210, end_s: 211, track_id: null, evidence: "reader" }] };
+    const trial = trialFrom(withVeo, [null, null], [saved, null]);
+    expect(trial.analytics.map(t => [t.type, t.time_s])).toEqual([["throw", 207.7], ["pass", 210]]);
+  });
+});
