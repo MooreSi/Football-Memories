@@ -6,6 +6,7 @@
 | 2D button after Match graphics, 2D match under the buttons and above momentum, video plays on | Done. `AppPitch.tsx`, Workspace viewer `pitch`; checked on Cropredy in the harness, not with Veo's live stream |
 | Release | Done. Main 34ef328 built as `latest`, admin library moved (families update themselves) |
 | The same on the analysed (Trial) match page, where Watch match goes (owner: "2D still not showing") | Done. `AnalysedMatchPage`; test `AnalysedPageStats2d.test.tsx`; checked on Cropredy in the harness |
+| Release of the follow-up | Done. Main 4a67e56 built as `latest`, admin library moved |
 
 ## Spec 1290: one match, one set of corrections (14 December 2026)
 
