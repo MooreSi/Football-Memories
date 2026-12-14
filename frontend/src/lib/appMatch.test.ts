@@ -78,3 +78,12 @@ describe("windowAt", () => {
     expect(windowAt(windows, 2000)).toBeNull();
   });
 });
+
+// Owner, 14 Dec 2026: Cropredy read 5-2 against Veo's 4-0; the extra goals were the model's least sure.
+it("leaves the model's unsure goals out of the score and the app's moments", () => {
+  const f = file([["GOAL", "own", 10], ["GOAL", "opponent", 200]]);
+  f.moments[1].score = 0.5;
+  const got = appMatchMoments([{ window: w("a", 0, 600, 0), file: f }], null);
+  expect(got.map(m => [m.type, m.time_s])).toEqual([["GOAL", 10]]);
+  expect(appScore(got)).toEqual({ ours: 1, theirs: 0 });
+});

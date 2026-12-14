@@ -38,12 +38,19 @@ function ourKitIndex(file: MatchMoments, ownKit?: number[], opponentKit?: number
   return null;
 }
 
+/** The least sure the model may be of a goal for the app to count it. Over the whole Easington and
+ *  Cropredy matches (14 Dec 2026) every goal Veo had scored 75% or more and every goal Veo did not
+ *  have 50% or less (the shot before it, the restart after it, were the model's surer calls). */
+export const GOAL_MIN_SCORE = 0.6;
+/** Whether the app counts a moment of the model's: every kind but an unsure goal. */
+export const trustedMoment = (m: Pick<MatchMoment, "type" | "score">): boolean => m.type !== "GOAL" || m.score >= GOAL_MIN_SCORE;
+
 export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], opponentKit?: number[]): AnalyticsTag[] {
   const ours = ourKitIndex(file, ownKit, opponentKit);
   const team = (side: "own" | "opponent") => ours === null ? null : (side === "own") === (ours === 0) ? "own" : "opponent";
   return file.moments.flatMap((m, i) => {
     const type = KINDS[m.type];
-    if (!type) return [];
+    if (!type || !trustedMoment(m)) return [];
     return [{
       id: `moment-${type}-${i}-${Math.round(m.time_s * 100)}`, type, team: team(m.side), time_s: m.time_s, end_s: m.time_s, track_id: null,
       evidence: `Match moments model, ${Math.round(m.score * 100)}%${m.rule ? ` (${m.rule} rule)` : ""}: trained on Veo's match events, unconfirmed`,

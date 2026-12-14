@@ -117,3 +117,10 @@ describe("the whole match from its parts, checked against Veo (14 Dec 2026)", ()
     expect(total("OPP")).toBeCloseTo(480 * 594 / 600 + 300 * 594 / 600, 6);
   });
 });
+
+it("leaves the model's unsure goals out where a part has no library version (Cropredy, 14 Dec 2026)", () => {
+  const unsure = file([["GOAL", "own", 10], ["GOAL", "opponent", 200]]);
+  unsure.moments[1].score = 0.47;
+  const got = appAnalytics([{ window: w("a", 0, 600, 0), version: null, file: unsure }], null);
+  expect(got.map(t => [t.type, t.team, t.time_s])).toEqual([["goal", "own", 10]]);
+});

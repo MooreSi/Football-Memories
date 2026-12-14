@@ -4,7 +4,7 @@ import type { VeoSide, VeoTeamData, VeoTeamEvent } from "./veoTeamSplit";
 import type { HudlMoment } from "../api/hudl";
 import type { AnalyticsType } from "../components/videoLab/analyticsTags";
 import type { Team } from "../components/videoLab/labTypes";
-import { KINDS } from "../components/videoLab/matchMoments";
+import { KINDS, trustedMoment } from "../components/videoLab/matchMoments";
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
 
 /* App spec 1280: one match from the app's own analysis. A whole match is analysed as windows of
@@ -45,7 +45,7 @@ export function appMatchMoments(windows: { window: PublishedWindow; file: MatchM
   sorted.forEach(({ window: w, file }, i) => {
     if (!file) return;
     file.moments.forEach((m, j) => {
-      if (!APP_KINDS.has(m.type)) return;
+      if (!APP_KINDS.has(m.type) || !trustedMoment(m)) return;
       const t = Math.round((w.offset_s + m.time_s) * 1000) / 1000;
       if (t < spans[i].from || t >= spans[i].to || (kickOff !== null && t < kickOff)) return;
       const side = w.own_kit_index === null ? null : w.own_kit_index === 0 ? m.side : m.side === "own" ? "opponent" : "own";
@@ -146,7 +146,7 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null): App
     });
     return (file?.moments ?? []).flatMap((m, j) => {
       const type = KINDS[m.type], t = at(m.time_s);
-      if (!type || !inPart(t)) return [];
+      if (!type || !trustedMoment(m) || !inPart(t)) return [];
       const team = w.own_kit_index === null ? null : (m.side === "own") === (w.own_kit_index === 0) ? "own" : "opponent";
       return [{ id: `${w.job_id.slice(0, 8)}-m${j}`, type, team, time_s: t, end_s: t, job_id: w.job_id, run_time_s: m.time_s,
         evidence: `Match moments model, ${Math.round(m.score * 100)}%: trained on Veo's match events, unconfirmed` }];

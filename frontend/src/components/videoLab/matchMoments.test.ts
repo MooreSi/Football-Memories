@@ -39,3 +39,15 @@ describe("match moments from a whole-pitch run (app spec 900)", () => {
     expect(isMatchMoments(null)).toBe(false);
   });
 });
+
+// Owner, 14 Dec 2026: the Cropredy trial read 5-2 against Veo's 4-0. The three goals Veo did not
+// have were the model's least sure (37-50%); every goal Veo had, over two whole matches, was 75%+.
+describe("a goal the model is unsure of", () => {
+  it("is left out below 60%, with the shot it came from kept", () => {
+    const tags = momentsAsAnalytics(file(YELLOW, [
+      { ...shot("own", 10), score: 0.5 }, { ...shot("own", 11), type: "GOAL", score: 0.5 },
+      { ...shot("own", 30), type: "GOAL", score: 0.75 }, { ...shot("opponent", 50), type: "GOAL", score: 0.37 },
+    ]));
+    expect(tags.map(t => [t.type, t.time_s])).toEqual([["shot", 10], ["goal", 30]]);
+  });
+});
