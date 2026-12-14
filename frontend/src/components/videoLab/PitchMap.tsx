@@ -29,11 +29,15 @@ type Props = {
   automaticSize?: PitchSize | null;
   /** A whole-pitch Veo run: everyone from the panorama, exact metres from Veo (spec 880). */
   veo?: VeoPitchView;
-  teams: Map<number, Assignment>; selected: number | null; onSize: (size: PitchSize | null) => void;
+  teams: Map<number, Assignment>; selected: number | null;
+  /** Choose the pitch size; left out where nothing can be changed (a published match's 2D view), the size is only shown. */
+  onSize?: (size: PitchSize | null) => void;
   /** Team at a moment: a tracklet's kit can change when the tracker swaps people. */
   teamAt?: (track: number, time: number) => Assignment | undefined;
   onSelect?: (track: number) => void;
   videoRef?: RefObject<HTMLVideoElement | null>;
+  /** Where run time 0 is in `videoRef`'s time (another page's player showing the whole match). */
+  shift?: number;
   ball?: BallPoint[]; frame?: { w: number; h: number };
   /** Show everyone: include people standing along the touchlines (parents, coaches). */
   everyone?: boolean;
@@ -92,10 +96,10 @@ function Marker({ x, y, r, info, selected, shirt, faint = false }: { x: number; 
 
 /** Spec 610 + live 2D pitch: everyone's position moving with the video, team heat maps and the
  * selected person's running. Builds from the automatic outline as soon as a match is analysed. */
-export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, teams, selected, onSize, teamAt, onSelect, videoRef, ball, frame, everyone = false, numbers, analytics, hudl, veo }: Props) {
+export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, teams, selected, onSize, teamAt, onSelect, videoRef, shift = 0, ball, frame, everyone = false, numbers, analytics, hudl, veo }: Props) {
   const [view, setView] = useState<View>("live");
   const [custom, setCustom] = useState(false);
-  const now = useFrameTime(videoRef ?? NO_REF, at);
+  const now = useFrameTime(videoRef ?? NO_REF, at, shift);
   const sized = size ?? automaticSize;
   const drawn = veo?.size ?? sized ?? ASSUMED;
   const known = veo ? veo.size : sized;
@@ -136,12 +140,13 @@ export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, 
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="font-semibold">Pitch map</h2>
       {view === "live" && <span className="text-xs tabular-nums text-fg-muted">{clock(now)} · {live.length} on the pitch</span>}
-      {veo && !veo.corrected ? <span className="ml-auto text-xs text-fg-muted">Veo's pitch: {Math.round(veo.size.length_m * 10) / 10} x {Math.round(veo.size.width_m * 10) / 10} m</span> : <label className="ml-auto flex items-center gap-2 text-sm">Pitch size
+      {!onSize ? <span className="ml-auto text-xs text-fg-muted">Pitch {Math.round(drawn.length_m * 10) / 10} x {Math.round(drawn.width_m * 10) / 10} m</span>
+        : veo && !veo.corrected ? <span className="ml-auto text-xs text-fg-muted">Veo's pitch: {Math.round(veo.size.length_m * 10) / 10} x {Math.round(veo.size.width_m * 10) / 10} m</span> : <label className="ml-auto flex items-center gap-2 text-sm">Pitch size
         <select aria-label="Pitch size" className="rounded-lg border border-line bg-ink-900 p-1 text-sm" value={custom || (size && !preset) ? "custom" : preset?.label ?? (veo ? "veo" : "")}
           onChange={e => { if (e.target.value === "custom") { setCustom(true); return; } setCustom(false); if (e.target.value === "veo") { onSize(null); return; } const p = PITCH_PRESETS.find(x => x.label === e.target.value); if (p) onSize(p.size); }}>
           {veo?.veoSize ? <option value="veo">Veo's size ({Math.round(veo.veoSize.length_m * 10) / 10} x {Math.round(veo.veoSize.width_m * 10) / 10} m)</option> : <option value="" disabled>Choose…</option>}{PITCH_PRESETS.map(p => <option key={p.label}>{p.label}</option>)}<option value="custom">Custom…</option>
         </select></label>}
-      {(!veo || veo.corrected) && (custom || (size && !preset)) && <span className="flex items-center gap-1 text-sm">{(["length_m", "width_m"] as const).map(k => <input key={k} type="number" min={k === "length_m" ? 15 : 10} max={k === "length_m" ? 130 : 100} aria-label={k === "length_m" ? "Length in metres" : "Width in metres"} defaultValue={size?.[k] ?? ""} className="w-16 rounded border border-line bg-ink-900 p-1"
+      {onSize && (!veo || veo.corrected) && (custom || (size && !preset)) && <span className="flex items-center gap-1 text-sm">{(["length_m", "width_m"] as const).map(k => <input key={k} type="number" min={k === "length_m" ? 15 : 10} max={k === "length_m" ? 130 : 100} aria-label={k === "length_m" ? "Length in metres" : "Width in metres"} defaultValue={size?.[k] ?? ""} className="w-16 rounded border border-line bg-ink-900 p-1"
         onBlur={e => { const v = Number(e.target.value); if (v > 0) onSize({ length_m: k === "length_m" ? v : size?.length_m ?? 55, width_m: k === "width_m" ? v : size?.width_m ?? 37 }); }} />)} m</span>}
     </div>
     {!source ? <p className="text-sm text-fg-muted">The pitch cannot be placed yet: this run has no usable pitch outline. Mark the pitch corners or rebuild the complete pitch to see players on a 2D pitch.</p> : <>

@@ -845,3 +845,15 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   (render `ReportCard` to static markup in jsdom, then `qlmanage -t` on the SVG).
 - Team goalkeeping adds every keeper in `MatchGoals`; goals conceded count the opposition's goals
   in that list, not a corrected score.
+
+## Veo match with app analytics (owner request 14 December 2026)
+
+- When the app published an analysis of a Veo match (`useTrialMatches`, hosted only), the Veo page's
+  Match stats, summary strip and momentum come from the app's analytics read as Hudl tags
+  (`lib/appMatchStats.ts`), not from Veo's team events. The analytics have no END HALF tag: the
+  momentum breaks at Veo's half-time.
+- The "2D" switch (after Match graphics) draws the part of the match at the playhead on the Lab's
+  2D pitch, read-only (`AppPitch`, Workspace viewer `pitch`). Run time is Veo time less the part's
+  `offset_s`; `PitchMap` `shift` makes its markers follow the Veo video's frames.
+- Gotcha: `hudlTeamStats` keyed throw-ins on the stem "THROW" only; "THROW IN" (the app, some Hudl
+  codings) was dropped. Both count now.

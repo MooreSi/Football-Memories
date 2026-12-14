@@ -4,7 +4,7 @@ import {CalibrationBenchmarkPanel,isCalibrationBenchmark} from "../components/vi
 import {PanoramaPanel} from "../components/videoLab/PanoramaPanel";
 import { DeleteRun } from "../components/videoLab/DeleteRun";
 import {isPanorama,panoramaBoundaryAt} from "../components/videoLab/panorama";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Film, FlaskConical, Pause, Play } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -115,7 +115,11 @@ export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; o
   /** Revision 2 (owner, 14 Dec 2026): the library's final version of a whole match. Only the follow-cam
    *  with the Lab's graphics on the players (no pills, no view switch, nothing else): it plays the whole
    *  match video `src`, in which this run's run time 0 is at `shift`; the page draws its own score bug. */
-  bare?: { src: string; shift: number; graphics: boolean } };
+  bare?: { src: string; shift: number; graphics: boolean };
+  /** Owner request 14 December 2026: only this run's 2D pitch, under another page's player (Veo's own
+   *  match video), at run time `at`; `videoRef` is that player, in which this run's run time 0 is at
+   *  `shift`, so the markers move with its frames. */
+  pitch?: { at: number; videoRef: RefObject<HTMLVideoElement | null>; shift: number } };
 /** App spec 1280 (revision 2): this run is a window of a published whole match. Its kits are the
  *  window's own two kits with ours as the record says (checked against Veo's sides), not kits
  *  remembered from other matches, then the kits the match's other windows taught (`taught`: the
@@ -315,6 +319,8 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // App spec 1280: the viewer's page follows the run time and asks for moments.
   const onViewerTime = viewer?.onTime;
   useEffect(() => { onViewerTime?.(at); }, [at, onViewerTime]);
+  const pitchOnly = viewer?.pitch;
+  useEffect(() => { if (pitchOnly) setAt(pitchOnly.at); }, [pitchOnly?.at]);
   const seekRequest = viewer?.seek;
   useEffect(() => {
     const player = video.current;
@@ -356,7 +362,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     if (cursor + 1 < visible.length) playAt(cursor + 1); else video.current?.pause();
   }, [at, auto, playing, cursor, visible, playAt]);
   useEffect(() => {
-    if (bare || background) return; // the library page has its own keys; a hidden part takes none
+    if (bare || pitchOnly || background) return; // the library page has its own keys; a hidden part takes none
     function key(e: KeyboardEvent) {
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(e.target.tagName) && e.key === " ") return;
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
@@ -368,7 +374,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [visible, cursor, current, playAt, update, !!bare, background]);
+  }, [visible, cursor, current, playAt, update, !!bare, !!pitchOnly, background]);
   // The pitch as five lines dragged on the paused video (pitchLines.ts); saved as a pitch mark at that moment.
   // A whole-pitch Veo run too (owner, 7 December 2026): its lines are placed through Veo's camera path.
   const lines = usePitchLines({ camera, enabled: tools, video, at, review, update, size: pitchSize, onOpen: () => { setMarking(null); setBoundaryEditing(null); }, onSeek: setAt });
@@ -405,6 +411,9 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     if (review && published && !viewOnly && !background) settingsListener.current?.(job.id, settingsOf(review, wholeView));
   }, [!!review, review?.pitch_size, review?.match_names, review?.pitch_panorama, wholeView, published ? 1 : 0, viewOnly, background, job.id]);
   if (background) return null;
+  if (pitchOnly) return veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))
+    ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} />
+    : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} />
   </div> : null;

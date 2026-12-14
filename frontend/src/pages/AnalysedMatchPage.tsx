@@ -4,6 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { Info, SkipBack, SkipForward } from "lucide-react";
 import { analysedBase, recordKickOff, useTrialMatches, type TrialMatch } from "../api/analysedMatches";
+import { getAnalysed } from "../api/analysedFiles";
 import { SourceCompare } from "../components/analysed/AppAnalytics";
 import { LabBaseContext } from "../components/videoLab/useLabData";
 import { matchKits } from "../components/analysed/libraryVersion";
@@ -38,11 +39,6 @@ import { Workspace, type LabJob } from "./VideoLabPage";
 
 const LEAD_S = 3;
 
-async function get<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
-  if (!response.ok) throw new Error(response.status === 409 ? "This part of the match is stored on the MacBook, which is not connected." : "This part of the match could not be loaded.");
-  return response.json() as Promise<T>;
-}
 
 export default function AnalysedMatchPage() {
   const { id = "" } = useParams();
@@ -67,8 +63,8 @@ function strapTags(tags: AppTag[]): HudlTag[] {
 function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const record = trial.record, base = analysedBase(record.id), timeline = trial.timeline;
   const segments = timeline?.segments ?? [];
-  const jobs = useQueries({ queries: segments.map(s => ({ queryKey: ["analysed-job", record.id, s.job_id], queryFn: () => get<LabJob>(`${base}/jobs/${s.job_id}`), retry: false, staleTime: 60_000 })) });
-  const samples = useQuery({ queryKey: ["analysed-samples", record.id], queryFn: () => get<LabSample[]>(`${base}/samples`), retry: false, staleTime: 60_000 });
+  const jobs = useQueries({ queries: segments.map(s => ({ queryKey: ["analysed-job", record.id, s.job_id], queryFn: () => getAnalysed<LabJob>(`${base}/jobs/${s.job_id}`), retry: false, staleTime: 60_000 })) });
+  const samples = useQuery({ queryKey: ["analysed-samples", record.id], queryFn: () => getAnalysed<LabSample[]>(`${base}/samples`), retry: false, staleTime: 60_000 });
   const notes = useNotes(trial.id);
   const saveNote = useSaveNote();
   const goalEntries = useGoalEntries();

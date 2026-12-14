@@ -1,3 +1,10 @@
+## Veo match with app analytics: Hudl-style stats, momentum, 2D button (14 December 2026)
+
+| Task | Status |
+|---|---|
+| Match stats and momentum from the app's analytics, as on a Hudl match | Done. `lib/appMatchStats.ts`, Veo page; tests `appMatchStats.test.ts`, `VeoPageAppStats.test.tsx` |
+| 2D button after Match graphics, 2D match under the buttons and above momentum, video plays on | Done. `AppPitch.tsx`, Workspace viewer `pitch`; checked on Cropredy in the harness, not with Veo's live stream |
+
 ## Spec 1290: one match, one set of corrections (14 December 2026)
 
 | Task | Status |

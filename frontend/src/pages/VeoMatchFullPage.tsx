@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Clapperboard, Download, Info, ListVideo, Play, SkipBack, SkipForward, Sparkles, Square } from "lucide-react";
 import { MomentBug } from "../components/match/MomentBug";
@@ -30,6 +30,8 @@ import { broadcastCallAt, broadcastGraphic, kickOffOf, matchClock, scoreAt, veoB
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 import { trialLink, useTrialMatches } from "../api/analysedMatches";
 import { AppMomentList } from "../components/analysed/AppAnalytics";
+import { AppPitch } from "../components/analysed/AppPitch";
+import { appMatchStats } from "../lib/appMatchStats";
 
 
 /** Veo event chips shown before "+n more events" (the rail always lists every one). */
@@ -41,8 +43,7 @@ export function VeoMatchFullPage() {
 }
 
 /** Plain MP4 from the helper's /veo/stream (Range), with seek and play-position. */
-function VeoPlayer({ url, seek, onTime, poster }: { url: string; seek?: { time: number; nonce: number }; onTime: (t: number) => void; poster?: string | null }) {
-  const video = useRef<HTMLVideoElement>(null);
+function VeoPlayer({ url, seek, onTime, poster, video }: { url: string; seek?: { time: number; nonce: number }; onTime: (t: number) => void; poster?: string | null; video: RefObject<HTMLVideoElement | null> }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const el = video.current;
@@ -96,6 +97,9 @@ export function VeoMatchFull({ id }: { id: string }) {
   // App spec 1280: the app's own analysis of this match, when one was published, listed apart from Veo's.
   const trial = useTrialMatches().data?.find(t => t.record.veo_match_id === id);
   const [appActive, setAppActive] = useState<string | null>(null);
+  // Owner request 14 December 2026: the 2D match under the player's buttons; the video plays on.
+  const [pitch2d, setPitch2d] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
   const strapTags = useMemo(() => (match ? veoBroadcastTags(match) : undefined), [match]);
   // Owner request 4 December 2026: the graphics' clock runs from Veo's kick-off in each half.
   const periods = useMemo(() => veoPeriods(match?.halves, match?.team_data?.events), [match]);
@@ -218,7 +222,11 @@ export function VeoMatchFull({ id }: { id: string }) {
   const expiry = veoExpiry(match);
   const where = match.home_or_away === "home" ? "Home" : match.home_or_away === "away" ? "Away" : null;
   const seekTo = (time: number) => { setFocus(undefined); setSeek({ time, nonce: Date.now() }); };
-  const teamRows = teamSplit(match.team_data);
+  // Owner request 14 December 2026: a match the app analysed reads its match stats and momentum from
+  // the app's analytics, as a Hudl match reads its tags (trial.moments are those analytics as Hudl
+  // tags, named for the record's team); otherwise Veo's own figures.
+  const app = trial ? appMatchStats(trial.moments ?? [], trial.team ?? "Us", match.halves, match.duration_s) : null;
+  const teamRows = app ? app.rows : teamSplit(match.team_data);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
   const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
   const call = broadcastCallAt({ veo: strapTags }, now, kickOffOf(periods)), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
@@ -294,16 +302,18 @@ export function VeoMatchFull({ id }: { id: string }) {
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => setSeek({ time, nonce: Date.now() })} onEditing={setDrawing}
             overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
+            pitch2d={trial ? { on: pitch2d, onToggle: () => setPitch2d(v => !v) } : undefined}
             download={<GraphicsDownload matchId={id} title={match.title} input={() => ({ duration: match.duration_s ?? 0, ours, theirs, goals, tags: { veo: strapTags }, halves: periods, notes: notes.data })} />}
             controls={shown.length > 0 && <span className="flex items-center gap-1">
               <Button variant="ghost" aria-label="Previous highlight (B)" title="Previous highlight (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
               <Button aria-label="Next highlight (N)" title="Next highlight (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
             </span>}>
-            <VeoPlayer url={stream} seek={seek} onTime={onTime} poster={match.poster_url} />
+            <VeoPlayer url={stream} seek={seek} onTime={onTime} poster={match.poster_url} video={video} />
           </MatchDrawing>
         : <div className="panel grid aspect-video place-items-center"><div className="space-y-3 p-4 text-center">
             <p className="text-sm">{own && status.data?.message ? status.data.message : "Preparing the Veo video…"}</p>
             {!busy && <Button onClick={() => action.mutate({ name: "watch" })}><Play size={14} /> Watch match</Button>}</div></div>}</div>
+      {trial && stream && pitch2d && <AppPitch trial={trial} now={now} videoRef={video} />}
       {current && <div role="status" aria-label="Tagged playback" className="panel flex flex-wrap items-center gap-3 p-3 text-sm">
         <ListVideo size={16} className="text-accent" aria-hidden />
         <span className="mr-auto">Playing tagged moment {queue!.index + 1} of {queue!.list.length} · <span className="text-pin">{formatClock(current.time_s)}</span> {current.category}</span>
@@ -314,10 +324,12 @@ export function VeoMatchFull({ id }: { id: string }) {
       {own && status.data?.busy && <p role="status" className="text-sm text-accent">{status.data.message}</p>}
       {own && !status.data?.busy && status.data?.state === "done" && <p role="status" className="text-sm text-ok">{status.data.message} It is listed under Downloaded.{status.data.download_url && <> <a href={status.data.download_url} className="font-semibold text-accent underline">Save the highlights</a></>}</p>}
       {(action.isError || (own && status.data?.state === "error")) && <p role="alert" className="text-sm text-danger">{action.error?.message || status.data?.message}</p>}
-      <MatchSections match={match} club={null} rows={teamRows} flow={veoMomentum(match.team_data?.events ?? [], match.halves, match.duration_s)}
+      <MatchSections match={match} club={null} rows={teamRows} flow={app ? app.flow : veoMomentum(match.team_data?.events ?? [], match.halves, match.duration_s)}
         ours={team || "Us"} theirs="Opponent" now={now} onSeek={seekTo}
         moments={everything.length > 0 ? <><QuickReels match={match} club={null} />{momentsPanel}</> : null}
-        matchStats={teamRows.length ? <MatchStatsPanel rows={teamRows} events={veoStatEvents(match.team_data?.events ?? [])} halves={match.halves}
+        matchStats={app ? (teamRows.length ? <MatchStatsPanel rows={teamRows} events={app.events} halves={match.halves} saves={app.saves} territory={app.territory}
+          duration={match.duration_s ?? 0} ours={team || "Us"} theirs="Opponent" onSeek={seekTo} source="App" previous={[]} /> : null)
+          : teamRows.length ? <MatchStatsPanel rows={teamRows} events={veoStatEvents(match.team_data?.events ?? [])} halves={match.halves}
           duration={match.duration_s ?? 0} ours={team || "Us"} theirs="Opponent" onSeek={seekTo} source="Veo"
           previous={earlier((library.data ?? []).filter(m => m.id !== id && clubOf(m) === team && teamSplit(m.team_data).length), match.title, m => m.title)
             .map(m => teamSplit(m.team_data))} /> : null}

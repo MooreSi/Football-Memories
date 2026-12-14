@@ -5,11 +5,13 @@ import type { TeamRow } from "./veoTeamSplit";
 
 // Owner request 2026-11-15: a Hudl match's team stats, as on a Veo match. Each row is a
 // tag stem both sides use ("ASTON VILLA CORNER" / "OPPOSITION CORNER"), counted per side.
-const ROWS: [string, string][] = [
+// A row may count more than one stem: a throw-in is "THROW" or "THROW IN" (the app's analytics and
+// some Hudl codings say THROW IN).
+const ROWS: [string | string[], string][] = [
   ["GOAL", "Goals"], ["CHANCE", "Chances"], ["ON TARGET", "On target"],
   ["PENALTY AREA ENTRY", "Penalty area entries"], ["ATTACKING THIRD ENTRY", "Attacking third entries"],
   ["CROSS", "Crosses"], ["CORNER", "Corners"], ["FREE KICK", "Free kicks"], ["FOUL", "Fouls"],
-  ["THROW", "Throw-ins"], ["GOAL KICK", "Goal kicks"],
+  [["THROW", "THROW IN"], "Throw-ins"], ["GOAL KICK", "Goal kicks"],
 ];
 
 export function hudlTeamStats(moments: HudlMoment[], club: string | null): TeamRow[] {
@@ -17,9 +19,10 @@ export function hudlTeamStats(moments: HudlMoment[], club: string | null): TeamR
   const rows: TeamRow[] = [];
   const share = possession(moments, club);
   if (share) rows.push({ label: "Possession %", own: share.oursPct, opponent: share.theirsPct });
-  for (const [stem, label] of ROWS) {
-    const axis = axes.get(stem);
-    if (axis && axis.ours + axis.theirs > 0) rows.push({ label, own: axis.ours, opponent: axis.theirs });
+  for (const [stems, label] of ROWS) {
+    const found = [stems].flat().flatMap(stem => axes.get(stem) ?? []);
+    const own = found.reduce((n, a) => n + a.ours, 0), opponent = found.reduce((n, a) => n + a.theirs, 0);
+    if (own + opponent > 0) rows.push({ label, own, opponent });
   }
   return rows;
 }

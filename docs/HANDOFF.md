@@ -1,3 +1,24 @@
+## Veo match with app analytics: Hudl-style stats, momentum and a 2D button (14 December 2026)
+
+Owner: on a Veo match that has the app's analytics, match stats should be the same as a Hudl match's
+and the momentum bar like Hudl's from the analytics; a "2D" button after Match graphics and before
+Full screen shows or hides the 2D match under the buttons and above the momentum, the video playing on.
+- `lib/appMatchStats.ts`: the published analysis's Hudl-style tags (`trial.moments`, appHudlMoments)
+  through Hudl's own functions (hudlTeamStats, hudlStatEvents, momentum, saves, territory); momentum
+  breaks at Veo's half-time. `VeoMatchFullPage` uses it whenever `useTrialMatches` has a record for the
+  match (hosted libraries only); otherwise Veo's own figures as before. No form comparison with earlier
+  Veo matches on that page (their rows are Veo's, not comparable).
+- Throw-ins: `hudlTeamStats` counts "THROW" and "THROW IN" (the app writes THROW IN; Hudl codings use
+  either), so Hudl matches coded THROW IN now show throw-ins too.
+- 2D: `MatchDrawing` `pitch2d` switch; `components/analysed/AppPitch.tsx` renders the Lab's `PitchMap`
+  for the part at the playhead through `Workspace` viewer mode `pitch` (read-only, no keys, no size
+  picker: `PitchMap` `onSize` is optional now, `shift` moves its markers with another page's video).
+  Outside every part (warm-up, half-time) it says so.
+Checked in the browser on Cropredy (read-only harness, hosted Vite; the harness streamed the published
+match.mp4 in place of Veo's video, so picture and pitch were not the same moment there): stats 58/42
+possession, 28-15 chances as the library's profile; 2D followed the video at 2013 s (run 9b39defb,
+1:35) and the video kept playing. Not seen with Veo's real stream.
+
 ## After a goal the next call is the kick-off (14 December 2026)
 
 Owner: after a goal the next analytics should be the kick-off, not a pass or an entry (Cropredy
