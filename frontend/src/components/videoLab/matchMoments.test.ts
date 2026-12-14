@@ -51,3 +51,17 @@ describe("a goal the model is unsure of", () => {
     expect(tags.map(t => [t.type, t.time_s])).toEqual([["shot", 10], ["goal", 30]]);
   });
 });
+
+// Spec 1290 (owner, 14 Dec 2026: tune fouls and free kicks from both whole matches). The model's
+// fouls and free kicks were two to three times Veo's; cut at 75% and 85% they come close to Veo's
+// on Easington, Cropredy and the unseen 4-minute clips of 17 other matches.
+describe("the model's fouls and free kicks", () => {
+  it("are kept only when the model is sure enough (fouls 75%, free kicks 85%)", () => {
+    const tags = momentsAsAnalytics(file(YELLOW, [
+      { ...shot("own", 10), type: "FOUL", score: 0.74 }, { ...shot("own", 20), type: "FOUL", score: 0.75 },
+      { ...shot("opponent", 30), type: "FREE KICK", score: 0.84 }, { ...shot("opponent", 40), type: "FREE KICK", score: 0.9 },
+      { ...shot("own", 50), type: "THROW IN", score: 0.9 }, { ...shot("own", 60), score: 0.5 },
+    ]));
+    expect(tags.map(t => [t.type, t.time_s])).toEqual([["foul", 20], ["free_kick", 40], ["throw", 50], ["shot", 60]]);
+  });
+});

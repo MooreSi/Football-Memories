@@ -42,8 +42,16 @@ function ourKitIndex(file: MatchMoments, ownKit?: number[], opponentKit?: number
  *  Cropredy matches (14 Dec 2026) every goal Veo had scored 75% or more and every goal Veo did not
  *  have 50% or less (the shot before it, the restart after it, were the model's surer calls). */
 export const GOAL_MIN_SCORE = 0.6;
-/** Whether the app counts a moment of the model's: every kind but an unsure goal. */
-export const trustedMoment = (m: Pick<MatchMoment, "type" | "score">): boolean => m.type !== "GOAL" || m.score >= GOAL_MIN_SCORE;
+/** Spec 1290: the least sure the model may be of a moment, by kind, for the app to count it (the
+ *  model's own cut-offs, tuned on 4-minute clips, let through two to three times Veo's fouls and free
+ *  kicks). Fouls 75%, free kicks 85%: better against Veo on both whole matches, each tuned on the other,
+ *  and on the unseen clips of 17 other matches (fouls F1 0.34 -> 0.39, free kicks 0.48 -> 0.56). Shots,
+ *  corners, goal kicks and throw-ins stay at the model's own (goal kicks at 95% lost on the clips;
+ *  Veo logs too few throw-ins to tune them against). Applied after the model's football rules, which
+ *  gives the same moments as cutting while decoding (checked on both matches). */
+export const MIN_SCORE: Readonly<Record<string, number>> = { GOAL: GOAL_MIN_SCORE, FOUL: 0.75, "FREE KICK": 0.85 };
+/** Whether the app counts a moment of the model's: sure enough for its kind. */
+export const trustedMoment = (m: Pick<MatchMoment, "type" | "score">): boolean => m.score >= (MIN_SCORE[m.type] ?? 0);
 
 export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], opponentKit?: number[]): AnalyticsTag[] {
   const ours = ourKitIndex(file, ownKit, opponentKit);
