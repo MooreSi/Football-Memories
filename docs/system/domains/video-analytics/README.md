@@ -1520,6 +1520,11 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 - Overlaps are cut at their middle: a moment one window found in an overlap and the other missed
   is lost if it falls on the missing window's side (Easington: Veo's goal at 49:37 was found only
   by window 5, on window 4's side of the cut, so the app score is 2-8, not 2-9).
+- **Unsure model goals are left out (14 Dec 2026).** Over the whole Easington and Cropredy matches
+  every goal Veo had scored 75%+ and every goal Veo did not have 50% or less (Cropredy read 5-2 v
+  Veo's 4-0: a wide shot then a goal kick, two free kicks). `GOAL_MIN_SCORE` 0.6 in matchMoments.ts;
+  18 goals is a small sample, so recheck it on the next whole match. Cropredy after the rule: all 4
+  goals, right sides; teams agreed with Veo in every part (117 to 3), no swaps.
 - **App against Veo over the whole Easington match (14 Dec 2026).** Veo's team events in the record
   are clip starts, a steady 10 s before the event (median of 100 matches 10 s); compare with that
   offset and a few seconds' tolerance, never a wide window. After the overlap fix (a moment only
