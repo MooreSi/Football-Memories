@@ -1520,6 +1520,15 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 - Overlaps are cut at their middle: a moment one window found in an overlap and the other missed
   is lost if it falls on the missing window's side (Easington: Veo's goal at 49:37 was found only
   by window 5, on window 4's side of the cut, so the app score is 2-8, not 2-9).
+- **App against Veo over the whole Easington match (14 Dec 2026).** Veo's team events in the record
+  are clip starts, a steady 10 s before the event (median of 100 matches 10 s); compare with that
+  offset and a few seconds' tolerance, never a wide window. After the overlap fix (a moment only
+  the other part saw is kept when the owning part has nothing like it within 8 s): goals 11 of 12,
+  all on the right side (the miss, 19:56, has the model's shot but neither the goal nor the restart
+  kick-off; Veo's next goal came 40 s later); shots 32 of 39 found, 45 called; corners 18 of 21;
+  goal kicks 10 of 11; throw-ins 13 of 21; fouls 5 of 6 but 16 called; free kicks 6 of 6 but 21
+  called. Easington was partly in the model's training (two 7.5 min windows), so this flatters it.
+  Possession minutes are the ball in play (30 of 51 min, normal at about 60%).
 - **Labels are per part, kits are per match (14 Dec 2026).** Each part is its own run with its
   own track ids, so a label covers one track in one part (the owner labelled both keepers and the
   referee in part 6 and saw none of them at the start of the match, which plays from part 1). Each
