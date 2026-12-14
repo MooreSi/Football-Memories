@@ -3,7 +3,8 @@ import { HOSTED } from "./hostedFlag";
 import type { VeoMatch } from "./veo";
 import { isMatchMoments, type MatchMoments } from "../components/videoLab/matchMoments";
 import { appAnalytics, appHudlMoments, appScore, appTeamData, appTeamMoments, asVeoMoments, isTimeline, type AppMoment, type AppTag, type MatchTimeline, type PublishedWindow, type WindowData } from "../lib/appMatch";
-import type { LibraryVersion } from "../components/analysed/libraryVersion";
+import { matchKits, type LibraryVersion } from "../components/analysed/libraryVersion";
+import { partSide } from "../components/analysed/matchSides";
 import { kickOffOf, veoPeriods } from "../lib/broadcast";
 
 /* App spec 1280: a whole-match analysis the owner published to named people's libraries, read
@@ -41,7 +42,11 @@ export function recordKickOff(record: AnalysedRecord): number | null {
 }
 
 export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[], versions: (LibraryVersion | null)[] = [], timeline: MatchTimeline | null = null): TrialMatch {
-  const windows: WindowData[] = record.windows.map((window, i) => ({ window, file: files[i] ?? null, version: versions[i] ?? null }));
+  // Spec 1290: each part's side follows the kits you taught in any part of the match (the record's is the last resort).
+  const taught = versions.map((v, i) => v ? { ...v, job_id: v.job_id ?? record.windows[i]?.job_id } : null);
+  const windows: WindowData[] = record.windows.map((w, i) => ({
+    window: { ...w, own_kit_index: partSide(files[i]?.kits_ab, versions[i]?.kits ?? [], matchKits(taught, w.job_id), w.own_kit_index) },
+    file: files[i] ?? null, version: versions[i] ?? null }));
   const analytics = appAnalytics(windows, recordKickOff(record));
   const app = asVeoMoments(analytics);
   const m = record.match;

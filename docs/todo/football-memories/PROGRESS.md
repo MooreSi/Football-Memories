@@ -1,3 +1,12 @@
+## Spec 1290: one match, one set of corrections (14 December 2026)
+
+| Task | Status |
+|---|---|
+| Sides follow your labels in every part (owner: "team tags round the wrong way", fixed in part 1 only) | Done. Cause: a published part's own seed kits came from the record's side (Veo's: red), and they beat kits taught elsewhere; the owner's part 1 labels say our kit is yellow. `matchSides.ts` (`taughtSide`, `partSide`) used by the Lab, the library page and `trialFrom`. Tests seen red (missing module, then the side check off fails 5 of 9) |
+| Other parts' library versions brought up to date from the Lab, nothing analysed again | Done. `PartsRefresh`: a part saved with a side the labels no longer give (`versionSide` from its model moments) or, after a label change in the open part, every part, is worked out by a hidden `Workspace` and saved; "Update every part" on request. Tests: refresh off fails both. Real Easington through the read-only harness: parts 2-6 re-saved in about 20 s, sides 0/0/1/1/1 -> 1/1/0/0/0, e.g. part 2 our ball 90 s -> 266 s; reopening part 2 says its version is up to date (open and hidden Lab agree). Library card: app 3-8 -> 9-2, possession 35/65 -> 72/28 |
+| Match-wide settings carry to every part (pitch size, player names, Veo whole-pitch outline where the view is the same) | Done. `matchSettings.ts` + `PartsRefresh` carry: a change in the open part goes into every other part's review (fresh read, revisioned, one retry), then those parts are refreshed. Easington's six Veo views are identical. Tests: same-view check off fails, carry off fails. Not exercised on real reviews (no setting was changed; the harness refuses review writes) |
+| Not carried | Track labels, shirt-number corrections, meeting checks (a part's own track ids); follow-cam boundaries and pitch marks (drawn on one part's frame) |
+
 ## Spec 1280: Easington analysed by the app, a Trial match in the library (13-14 December 2026)
 
 | Task | Status |

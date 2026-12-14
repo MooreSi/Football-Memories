@@ -35,7 +35,8 @@ export async function csrfToken() {
   return (await me.json() as { csrf_token: string }).csrf_token;
 }
 
-const empty = (review: Partial<Review>): Review => ({
+/** A review as the lab uses it, every list present (the server leaves empty ones out of a new review). */
+export const asReview = (review: Partial<Review>): Review => ({
   revision: 0, source_sha256: "", events: [], identities: [], reviewed_intervals: [], review_complete: false,
   track_labels: [], group_labels: [], rejected_suggestions: [], pitch_keyframes: [], ...review,
 });
@@ -62,7 +63,8 @@ function body(review: Review) {
 
 export type SaveState = "idle" | "pending" | "saving" | "saved" | "error";
 
-async function putReview(jobId: string, review: Review): Promise<Review> {
+/** Saves a run's review (spec 1290 also saves the settings carried into another part of a match). */
+export async function putReview(jobId: string, review: Review): Promise<Review> {
   const token = await csrfToken();
   const response = await fetch(`${BASE}/jobs/${jobId}/review`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: JSON.stringify(body(review)) });
   if (!response.ok) throw new Error(response.status === 409 ? "Your labels changed in another window. Reload the page before continuing." : "Your labels could not be saved. Undo the last change or reload.");
@@ -104,7 +106,7 @@ export function useReview(jobId: string, delay = 1200) {
     setReview(null); setState("idle"); setError("");
     (closing.get(jobId) ?? Promise.resolve())
       .then(() => fetch(`${base}/jobs/${jobId}/review`, { credentials: "same-origin", cache: "no-store" }))
-      .then(async response => { if (!response.ok) throw new Error("Your labels could not be loaded. Reload the page."); return empty(await response.json() as Partial<Review>); })
+      .then(async response => { if (!response.ok) throw new Error("Your labels could not be loaded. Reload the page."); return asReview(await response.json() as Partial<Review>); })
       .then(value => { if (live) { latest.current = value; setReview(value); } })
       .catch((e: unknown) => { if (live) { setError(e instanceof Error ? e.message : "Labels unavailable."); setState("error"); } });
     return () => {
@@ -127,7 +129,7 @@ export function useReview(jobId: string, delay = 1200) {
         // Closed while saving: what follows belongs to the close (sendOnClose), not to this panel.
         if (opening.current !== open) return saved.revision;
         const changedMeanwhile = latest.current !== current;
-        latest.current = changedMeanwhile ? { ...latest.current!, revision: saved.revision } : empty(saved);
+        latest.current = changedMeanwhile ? { ...latest.current!, revision: saved.revision } : asReview(saved);
         setReview(latest.current);
         setState(changedMeanwhile ? "pending" : "saved"); setError("");
         if (changedMeanwhile) timer.current = setTimeout(() => void save(), delay);

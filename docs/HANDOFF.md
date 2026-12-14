@@ -1,3 +1,19 @@
+## One match, one set of corrections: spec 1290 (14 December 2026)
+
+Owner: the Easington team tags were the wrong way round; fixed in part 1, it did not carry to the
+other parts; tags, boundaries and other items changed in any part must carry to every part and the
+library without analysing again. Done in the app only (spec
+`docs/todo/football-memories/1290-one-match-one-set-of-corrections.md`, results in PROGRESS):
+- a published part's side (which kit is ours) follows the team kits you taught in any part, then the
+  record (`components/analysed/matchSides.ts`), in the Lab, on the library page and in `trialFrom`;
+- with a part of a library match open in the Lab, `PartsRefresh` re-saves the other parts' library
+  versions through a hidden `Workspace` (stale side, a label change in the open part, or "Update every
+  part"); pitch size, player names and the Veo whole-pitch outline (same view only) carry into the
+  other parts' reviews (`matchSettings.ts`).
+Easington's six library versions were re-saved with the owner's sides by this code through the
+read-only harness (previous versions kept in the session scratchpad): the library reads 9-2 and
+72/28 possession, where Veo says 2-10. Veo's own sides for this match look swapped (owner to confirm).
+
 ## Easington whole match as a Trial match (spec 1280, 13-14 December 2026, done)
 
 **Archive share burst fix (14 Dec, done):** with the Easington parts archived, the library's

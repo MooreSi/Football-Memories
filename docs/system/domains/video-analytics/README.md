@@ -1549,3 +1549,24 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 
 The live worker still orders kits by the taught colour: a match where our kit changes needs the
 kit taught again (or a per-window check like the publish step's) before its team calls are right.
+
+## One match, one set of corrections (spec 1290, 14 December 2026)
+
+- **Veo's sides can be the wrong way round.** Easington's record took each part's side from Veo's
+  team events (red ours, clear-cut on all six parts); the owner's labels say our players were in
+  yellow, so Veo's own sides for that match are swapped too (Veo 2-10, app now 9-2). A record side
+  is a guess; labels anywhere in the match now decide (`components/analysed/matchSides.ts`).
+- **Which kit is ours** in a part: `taughtSide` compares the taught team player kits (L,a,b) with
+  the part's two worker kits (`match_moments.json` `kits_ab`, a/b only): each taught kit's distance
+  gap, summed, own kits one way and opponent kits the other; under 10 decides nothing. Easington's
+  margins: 40-60. Keeper and referee kits never decide sides.
+- **A stored library version's side** can be read back without loading the part: its model moments
+  keep their ids `moment-<kind>-<index>-...`, so their teams against `match_moments.json` sides give
+  the side used (`versionSide`; Easington: every model moment agreed, 25-49 a part).
+- **Refreshing a part hidden**: `Workspace background` loads a part and saves its library version
+  exactly as the open Lab would; parts load one at a time (about 80 MB of JSON each from the
+  MacBook share, 4-6 s each on the mini). React Query keeps each part's files for 5 minutes after.
+- **Veo's whole-pitch view** (`veo_geometry.json` `view`) is the same picture in every part of a
+  match (Easington: identical width, projection, camera position and angles), so an outline accepted
+  there carries with each part's own panorama id (`summary.veo_calibration.panorama_sha256`, which
+  the gateway checks). Follow-cam boundaries and marks do not carry: they are drawn on one frame.

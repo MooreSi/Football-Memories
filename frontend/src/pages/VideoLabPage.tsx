@@ -66,7 +66,10 @@ import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../c
 import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
 import { useRunKickOff } from "../components/videoLab/runKickOff";
 import { fromKickOff } from "../lib/broadcast";
-import { libraryVersion, matchKits, useLibraryVersionSave, type LibraryVersion } from "../components/analysed/libraryVersion";
+import { libraryVersion, matchKits, useLibraryVersionSave, type LibraryVersion, type SaveState as LibrarySaveState } from "../components/analysed/libraryVersion";
+import { partSide } from "../components/analysed/matchSides";
+import { PartsRefresh } from "../components/analysed/PartsRefresh";
+import { settingsOf, viewKey, type MatchSettings } from "../components/analysed/matchSettings";
 
 type Sample = LabSample;
 type Summary = { source_offset_s?: number; veo_calibration?: VeoCheck; camera_tracking?: { panorama?: { status?: string; reason?: string }; atlas?: { status?: string; reason?: string } }; source_sha256?: string; sampled_frames: number; person_detections: number; ball_detections: number; unique_tracklets: number; ball_observation_coverage: number; football_events_confirmed: number; elapsed_s?: number; quality?: string };
@@ -121,7 +124,12 @@ export type Published = { ownKitIndex: 0 | 1 | null; taught?: KitPrototype[] };
 export type LabJob = Job;
 
 /** sample: the run's row in the sample catalogue (undefined while it loads, null when it has none). */
-export function Workspace({ job, others, sample, onQueued, viewer, published }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer; published?: Published }) {
+/** background (spec 1290): load the run hidden, only to bring a published part's library version up
+ *  to date; nothing is drawn and no keys are taken. onLibraryState hears the library version's state. */
+export function Workspace({ job, others, sample, onQueued, viewer, published, background = false, onLibraryState, onSettings }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer; published?: Published;
+  background?: boolean; onLibraryState?: (state: LibrarySaveState) => void;
+  /** Spec 1290: a published part's match-wide settings (pitch size, names, whole-pitch outline) as they stand. */
+  onSettings?: (part: string, settings: MatchSettings) => void }) {
   const viewOnly = !!viewer;
   const bare = viewer?.bare;
   const base = useLabBase();
@@ -206,7 +214,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published }: 
   const remembered = useMemo(() => rememberKits(saved.data ?? [], title ?? ""), [saved.data, title]);
   // With whole-clip refinement the denser rows (about ten a second, with shirt colours) replace the sampled ones.
   const rows = useMemo(() => labRows(assignments.data, dense.data), [assignments.data, dense.data]);
-  const ownKitIndex = published?.ownKitIndex;
+  // Spec 1290: a published part's side follows the team kits you taught, here first (learnKits keeps
+  // a label's kit whatever the seed), then in the match's other parts; the record's is the last resort.
+  const labelled = useMemo(() => published ? labKits(rows, review, [], undefined, persons) : [], [published ? 1 : 0, rows, review?.track_labels, review?.label_moments, persons]);
+  const ownKitIndex = published ? partSide(matchMoments.data?.kits_ab, labelled, published.taught ?? [], published.ownKitIndex) : undefined;
   const fromWindow = useMemo(() => published ? windowKits(rows ?? [], matchMoments.data?.kits_ab, ownKitIndex) : [], [published ? 1 : 0, rows, matchMoments.data, ownKitIndex]);
   const taughtElsewhere = published?.taught;
   const kitSeed = useMemo(() => published ? publishedSeed(fromWindow, taughtElsewhere ?? [], remembered) : remembered, [published ? 1 : 0, fromWindow, taughtElsewhere, remembered]);
@@ -341,7 +352,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published }: 
     if (cursor + 1 < visible.length) playAt(cursor + 1); else video.current?.pause();
   }, [at, auto, playing, cursor, visible, playAt]);
   useEffect(() => {
-    if (bare) return; // the library page has its own keys
+    if (bare || background) return; // the library page has its own keys; a hidden part takes none
     function key(e: KeyboardEvent) {
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(e.target.tagName) && e.key === " ") return;
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
@@ -353,7 +364,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published }: 
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [visible, cursor, current, playAt, update, !!bare]);
+  }, [visible, cursor, current, playAt, update, !!bare, background]);
   // The pitch as five lines dragged on the paused video (pitchLines.ts); saved as a pitch mark at that moment.
   // A whole-pitch Veo run too (owner, 7 December 2026): its lines are placed through Veo's camera path.
   const lines = usePitchLines({ camera, enabled: tools, video, at, review, update, size: pitchSize, onOpen: () => { setMarking(null); setBoundaryEditing(null); }, onSeek: setAt });
@@ -380,6 +391,16 @@ export function Workspace({ job, others, sample, onQueued, viewer, published }: 
   const version = useMemo(() => published && !viewOnly && summary?.source_sha256 && review ? libraryVersion(analytics, summary.source_sha256, review.revision ?? 0, taughtHere) : null,
     [published ? 1 : 0, viewOnly, summary?.source_sha256, review, analytics, taughtHere]);
   const libraryState = useLibraryVersionSave(job.id, version, settled && state !== "saving");
+  const libraryListener = useRef(onLibraryState);
+  libraryListener.current = onLibraryState;
+  useEffect(() => { libraryListener.current?.(libraryState); }, [libraryState]);
+  const settingsListener = useRef(onSettings);
+  settingsListener.current = onSettings;
+  const wholeView = viewKey(geometry.data?.view);
+  useEffect(() => {
+    if (review && published && !viewOnly && !background) settingsListener.current?.(job.id, settingsOf(review, wholeView));
+  }, [!!review, review?.pitch_size, review?.match_names, review?.pitch_panorama, wholeView, published ? 1 : 0, viewOnly, background, job.id]);
+  if (background) return null;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} />
   </div> : null;
@@ -556,6 +577,11 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
       return got.ok ? await got.json() as LibraryVersion : null;
     })) });
   const taughtKey = part && versions.data ? JSON.stringify(matchKits(versions.data, part.job_id)) : null;
+  // Spec 1290: a save in the open part, or a part brought up to date in the background, reads the versions again.
+  const refetchVersions = useCallback(() => { void versions.refetch(); }, [versions.refetch]);
+  const [openSettings, setOpenSettings] = useState<{ part: string; settings: MatchSettings } | null>(null);
+  const settingsSeen = useCallback((part: string, settings: MatchSettings) => setOpenSettings({ part, settings }), []);
+  const openSaved = useCallback((s: LibrarySaveState) => { if (s === "saved") refetchVersions(); }, [refetchVersions]);
   const published = useMemo(() => part ? { ownKitIndex: part.own_kit_index, taught: taughtKey ? JSON.parse(taughtKey) as KitPrototype[] : [] } : undefined, [part?.job_id, part?.own_kit_index, taughtKey]);
   const deleted = useCallback((ids: string[]) => {
     const left = (jobs.data ?? []).filter(j => !ids.includes(j.id));
@@ -582,13 +608,20 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
           className={`rounded-full border px-2.5 py-1 tabular-nums ${w.job_id === selected ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:bg-white/5"}`}>{i + 1} · {formatClock(w.offset_s)}–{formatClock(w.offset_s + w.duration_s)}</button>)}
         <span className="text-fg-subtle">Changes you save here (players, teams, boundary, analytics) become the library's version of the match.</span>
       </div>}
+      {record && part && versions.data && <PartsRefresh record={record} selected={part.job_id} versions={versions.data} onSaved={refetchVersions}
+        settings={openSettings?.part === part.job_id ? openSettings.settings : undefined}
+        panoramaOf={id => jobs.data?.find(j => j.id === id)?.summary?.veo_calibration?.panorama_sha256 ?? null}
+        canLoad={id => !!jobs.data?.some(j => j.id === id && j.state === "complete")}
+        renderPart={(id, partPublished, onState) => { const run = jobs.data?.find(j => j.id === id); return run ? <Workspace job={run} others={jobs.data ?? []}
+          sample={samples.data ? samples.data.find(s => s.id === run.sample_id) ?? null : undefined} onQueued={() => undefined} published={partPublished} background onLibraryState={onState} /> : null; }} />}
       {jobs.data.filter(j=>!j.sample_id).map(j=><button key={j.id} className="mr-2 text-xs text-fg-muted" onClick={()=>setSelected(j.id)}>{runLabel(j)}</button>)}
       {selectedRun && <DeleteRun run={selectedRun} runs={jobs.data} name={selectedRun.match_title || samples.data?.find(s=>s.id===selectedRun.sample_id)?.label || `run ${selectedRun.id.slice(0, 8)}`} onDeleted={deleted} />}
     </nav>}
     {active && active.state !== "complete" && <div role="status" className="panel space-y-2 p-4"><p className="text-sm capitalize">{active.state} · {Math.round((active.progress || 0) * 100)}%</p><AnalysisProgress label="Analysis progress" fraction={active.progress || 0} />{active.state === "running" && <LivePlacement job={active} />}{active.error && <p className="text-sm text-warn">{active.error}</p>}
       <div className="flex aspect-[32/9] flex-col items-center justify-center gap-3 rounded-xl bg-black/40 text-fg-muted"><Film size={32} aria-hidden /><p>{running ? "Analysing… you can keep this page open." : "This run did not finish."}</p></div></div>}
     {active?.state === "complete" && <Workspace key={active.id} job={active} others={jobs.data ?? []} sample={samples.data ? samples.data.find(s => s.id === active.sample_id) ?? null : undefined} onQueued={queued}
-      published={part && active.id === part.job_id && versions.isFetched ? published : undefined} />}
+      published={part && active.id === part.job_id && versions.isFetched ? published : undefined} onLibraryState={part && active.id === part.job_id ? openSaved : undefined}
+      onSettings={part && active.id === part.job_id ? settingsSeen : undefined} />}
       <div className="panel flex flex-wrap items-end gap-3 p-3">
         <label className="text-sm">Prepared sample<select className="mt-1 block w-64 rounded-lg border border-line bg-ink-900 p-1.5" value={sample || samples.data?.[0]?.id || ""} onChange={e => setSample(e.target.value)}>{samples.data?.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         <div><p className="mb-1 max-w-52 text-xs text-fg-muted">{duration}-second local sample. Originals stay unchanged. Processing runs on this Mac.</p>
