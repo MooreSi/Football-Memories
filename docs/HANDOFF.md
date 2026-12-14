@@ -1,3 +1,15 @@
+## After a goal: the library follows the rule too (14 December 2026)
+
+Owner: Cropredy still showed passes after the second goal, before the kick-off. The Lab rule
+(`goalRestart.ts`) was live, but the library's whole-match list (`appAnalytics`, lib/appMatch.ts)
+reads each part's saved library version, and Cropredy part 1's was re-saved at 20:42 by a Lab tab
+still running pre-rule code (passes and entries in the dead ball after goals 1 and 2). `appAnalytics`
+now runs `afterGoals` over the match with the record's Veo GOAL/KICK OFF events (`matchRestarts`);
+the hold runs to the app's kick-off when it lands up to 4 s after Veo's, and a same-instant pass
+lists after the kick-off. Checked on the real records: Cropredy 4 of 4 goals and Easington 12 of 12
+go straight to the kick-off. No re-save needed. Stale Lab tabs can still re-save old versions; the
+library no longer depends on them.
+
 ## Veo match with app analytics: Hudl-style stats, momentum and a 2D button (14 December 2026)
 
 Owner: on a Veo match that has the app's analytics, match stats should be the same as a Hudl match's

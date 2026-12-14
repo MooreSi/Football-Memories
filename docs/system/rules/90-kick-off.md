@@ -53,3 +53,10 @@ moments, stats and exports agree. Same on Hudl and Veo runs (rule 80).
   stoppage. None within three minutes of the goal: nothing is held back (provisional default).
 - A centre-spot restart the club tagged as a kick-off with no goal before it (a half starting) is a
   kick-off, not a goal.
+- **The library too** (owner, 14 December 2026: Cropredy still listed passes after the second goal).
+  A published match's list was built from each part's saved library version, and part 1's had been
+  saved by a Lab tab opened before the rule shipped. `appAnalytics` (lib/appMatch.ts) now applies
+  `afterGoals` over the whole match with the record's Veo goals and kick-offs (`matchRestarts`), so
+  existing and future matches follow the rule whatever a part's saved version holds.
+- When the app's own kick-off call is a moment (up to 4 s) after the club's, the hold runs to it, and
+  a pass at the same instant is listed after the kick-off: the kick-off is the first call.

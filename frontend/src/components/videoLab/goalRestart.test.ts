@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
 import type { HudlTag } from "./hudlTags";
 import type { Team } from "./labTypes";
-import { afterGoals, clubRestarts } from "./goalRestart";
+import { afterGoals, clubRestarts, matchRestarts } from "./goalRestart";
 
 const tag = (type: AnalyticsType, team: Team | null, time_s: number, end_s = time_s, id = `${type}-${time_s}`): AnalyticsTag =>
   ({ id, type, team, time_s, end_s, track_id: null, evidence: "test" });
@@ -29,6 +29,13 @@ describe("afterGoals: after a goal the next call is the kick-off", () => {
   it("does not add a second kick-off beside one the app already called", () => {
     const out = afterGoals([tag("kick_off", "opponent", 133.4), tag("pass", "opponent", 136, 137)], club);
     expect(at(out)).toEqual(["kick_off@133.4:opponent", "pass@136-137:opponent"]);
+  });
+
+  it("makes the kick-off the first call when the app's kick-off is a moment after the club's", () => {
+    // Cropredy part 1 (real tags): Veo's kick-off at 132.47, the reader's pass at 132.6 (the kick-off
+    // itself) and the model's kick-off at 132.67; the list read "pass, kick-off".
+    const out = afterGoals([tag("pass", "opponent", 132.6, 134), tag("kick_off", "opponent", 132.7), tag("pass", "own", 137.6, 139.2)], club);
+    expect(at(out)).toEqual(["kick_off@132.7:opponent", "pass@137.6-139.2:own"]);
   });
 
   it("drops an early kick-off the app called during the dead ball", () => {
@@ -86,5 +93,23 @@ describe("clubRestarts: the club's goals and kick-offs in run time", () => {
     expect(clubRestarts(null, undefined)).toBeNull();
     expect(clubRestarts([], undefined)).toBeNull();
     expect(clubRestarts(null, { events: [], highlights: [] })).toBeNull();
+  });
+});
+
+describe("matchRestarts: the club's goals and kick-offs from a published match's Veo events", () => {
+  it("reads Veo's GOAL and KICK OFF events in match time with their sides (Cropredy, 14 Dec 2026)", () => {
+    const events = [
+      { type: "KICK OFF", side: "own", time_s: 1329.461, period: 1 }, { type: "SHOT", side: "own", time_s: 1376.7, period: 1 },
+      { type: "GOAL", side: "own", time_s: 1774.84, period: 1 }, { type: "KICK OFF", side: "opponent", time_s: 1799.131, period: 1 },
+    ];
+    expect(matchRestarts(events)).toEqual({
+      goals: [{ time_s: 1774.84, team: "own" }],
+      kickOffs: [{ time_s: 1329.461, team: "own" }, { time_s: 1799.131, team: "opponent" }],
+    });
+  });
+
+  it("is null when the record has no Veo events, so the app's own goals count", () => {
+    expect(matchRestarts(undefined)).toBeNull();
+    expect(matchRestarts([])).toBeNull();
   });
 });

@@ -38,9 +38,23 @@ export function clubRestarts(hudl: HudlTag[] | null | undefined, veo: VeoTags | 
   return { goals: of("goal"), kickOffs: of("kick_off") };
 }
 
+/** The club's goals and kick-offs from a published match's copy of Veo's team events ("GOAL",
+ *  "KICK OFF", match time, sides ours-relative); null when the record has none. The library applies
+ *  the after-goal rule with these over the whole match, so a part's library version saved before the
+ *  rule (or by a stale tab) still lists nothing from a goal to its kick-off (Cropredy, 14 Dec 2026). */
+export function matchRestarts(events: { type: string; side?: string | null; time_s: number }[] | null | undefined): ClubRestarts | null {
+  if (!events?.length) return null;
+  const of = (type: string) => events.filter(e => e.type === type && Number.isFinite(e.time_s)).map(e => ({ time_s: e.time_s, team: sideOf(e.side ?? undefined) })).sort(byTime);
+  return { goals: of("GOAL"), kickOffs: of("KICK OFF") };
+}
+
+/** What afterGoals needs of a tag: the Lab's analytics, or the library's in match time. */
+type Called = Pick<AnalyticsTag, "id" | "type" | "team" | "time_s" | "end_s" | "evidence">;
+
 /** The tags with the dead ball after each goal taken out: nothing called from the goal to the
- *  kick-off, possession cut out of it, and the restart called a kick-off for the side that conceded. */
-export function afterGoals(tags: AnalyticsTag[], club: ClubRestarts | null): AnalyticsTag[] {
+ *  kick-off, possession cut out of it, and the restart called a kick-off for the side that conceded.
+ *  `place` turns a kick-off this step adds into the caller's kind of tag (the library adds its part). */
+export function afterGoals<T extends Called>(tags: T[], club: ClubRestarts | null, place: (kick: AnalyticsTag) => T = kick => kick as unknown as T): T[] {
   const clubGoals = club?.goals ?? [], clubKicks = club?.kickOffs ?? [];
   // A centre-spot restart the club tagged as a kick-off with no goal before it (a half starting):
   // the app's own goal there is a kick-off.
@@ -64,22 +78,26 @@ export function afterGoals(tags: AnalyticsTag[], club: ClubRestarts | null): Ana
     const appKick = out.find(t => t.type === "kick_off" && after(t));
     const kickAt = clubKick?.time_s ?? appKick?.time_s ?? (g.restart !== null && g.restart > g.time_s && g.restart <= until ? g.restart : null);
     if (kickAt === null) return;
-    const dead = (t: number) => t > g.time_s && t < kickAt;
-    const kept: AnalyticsTag[] = [];
+    // The app's own kick-off a moment after the club's: hold to it, so the kick-off is the first call
+    // (the reader's pass at the restart is the kick-off itself).
+    const appAt = out.find(t => t.type === "kick_off" && t.time_s > kickAt && t.time_s - kickAt <= SAME_KICK_S)?.time_s;
+    const holdTo = appAt ?? kickAt;
+    const dead = (t: number) => t > g.time_s && t < holdTo;
+    const kept: T[] = [];
     for (const t of out) {
       if (t.type === "goal") { kept.push(t); continue; }
       if (t.type === "possession" || t.type === "contested_possession") {
         // A span: keep what lies outside the dead ball.
-        if (t.end_s <= g.time_s || t.time_s >= kickAt) { kept.push(t); continue; }
+        if (t.end_s <= g.time_s || t.time_s >= holdTo) { kept.push(t); continue; }
         if (t.time_s < g.time_s) kept.push({ ...t, end_s: g.time_s });
-        if (t.end_s > kickAt) kept.push({ ...t, id: `${t.id}-after`, time_s: kickAt });
+        if (t.end_s > holdTo) kept.push({ ...t, id: `${t.id}-after`, time_s: holdTo });
         continue;
       }
       if (!dead(t.time_s)) kept.push(t);
     }
     if (!kept.some(t => t.type === "kick_off" && Math.abs(t.time_s - kickAt) <= SAME_KICK_S)) {
-      kept.push({ id: `kick_off-after-goal-${Math.round(kickAt * 100)}`, type: "kick_off", team: clubKick?.team ?? other(g.team), time_s: kickAt, end_s: kickAt, track_id: null,
-        evidence: clubKick ? "The club's kick-off after the goal" : "Play restarts from the centre spot after the goal" });
+      kept.push(place({ id: `kick_off-after-goal-${Math.round(kickAt * 100)}`, type: "kick_off", team: clubKick?.team ?? other(g.team), time_s: kickAt, end_s: kickAt, track_id: null,
+        evidence: clubKick ? "The club's kick-off after the goal" : "Play restarts from the centre spot after the goal" }));
     }
     out = kept;
   });

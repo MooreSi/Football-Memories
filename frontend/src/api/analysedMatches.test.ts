@@ -31,3 +31,16 @@ describe("a published match's sides (trialFrom)", () => {
     expect(trial.analytics.filter(t => t.type === "goal").map(t => t.team)).toEqual(["own"]);
   });
 });
+
+describe("after a goal the next call is the kick-off (trialFrom, rule 90)", () => {
+  it("holds a part's saved analytics from Veo's goal to its kick-off", () => {
+    const withVeo: AnalysedRecord = { ...record, match: { ...record.match, team_data: { stats: {}, events: [
+      { type: "GOAL", side: "own", time_s: 104, period: 1 }, { type: "KICK OFF", side: "opponent", time_s: 132.5, period: 1 }] } } };
+    const saved: LibraryVersion = { source_sha256: "a".repeat(64), review_revision: 1, job_id: "p1", tags: [
+      { id: "g", type: "goal", team: "own", time_s: 104.3, end_s: 104.3, track_id: null, evidence: "model" },
+      { id: "p", type: "pass", team: "opponent", time_s: 116.2, end_s: 117.2, track_id: null, evidence: "reader" },
+      { id: "q", type: "pass", team: "opponent", time_s: 140, end_s: 141, track_id: null, evidence: "reader" }] };
+    const trial = trialFrom(withVeo, [null, null], [saved, null]);
+    expect(trial.analytics.map(t => [t.type, t.time_s])).toEqual([["goal", 104.3], ["kick_off", 132.5], ["pass", 140]]);
+  });
+});

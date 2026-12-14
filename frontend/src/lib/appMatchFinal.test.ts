@@ -124,3 +124,34 @@ it("leaves the model's unsure goals out where a part has no library version (Cro
   const got = appAnalytics([{ window: w("a", 0, 600, 0), version: null, file: unsure }], null);
   expect(got.map(t => [t.type, t.team, t.time_s])).toEqual([["goal", "own", 10]]);
 });
+
+describe("after a goal the next call is the kick-off, in the library too (rule 90)", () => {
+  // Cropredy, 14 Dec 2026, part 1 (offset 1329 s): Veo's second goal at 29:34 and its kick-off at 29:59.
+  // The part's saved library version still had passes and an entry between them (saved by a Lab tab
+  // opened before the after-goal rule was released), and the library listed them.
+  const club = { goals: [{ time_s: 1774.84, team: "own" as const }], kickOffs: [{ time_s: 1799.131, team: "opponent" as const }] };
+  const part = version([["shot", "own", 444.7], ["goal", "own", 445.7], ["pass", "opponent", 454.8, 455.6], ["midfield_third_entry", "opponent", 456.2],
+    ["pass", "opponent", 461.8, 463.8], ["midfield_third_entry", "own", 468.6], ["kick_off", "opponent", 470.3], ["pass", "opponent", 473.6, 475]]);
+
+  it("drops what a saved part called between the club's goal and kick-off", () => {
+    const got = appAnalytics([{ window: w("a", 1329, 600), version: part, file: null }], null, club);
+    expect(got.map(t => [t.type, t.team, t.time_s])).toEqual([
+      ["shot", "own", 1773.7], ["goal", "own", 1774.7], ["kick_off", "opponent", 1799.3], ["pass", "opponent", 1802.6],
+    ]);
+  });
+
+  it("lists the kick-off before a pass that starts at the same moment (Easington 23:37, the kick-off pass)", () => {
+    const v = version([["goal", "own", 445.7], ["pass", "opponent", 470.131, 472]]);
+    v.tags[1].id = "1416.988-pass"; // the real pass's id sorted before the added kick-off's
+    const got = appAnalytics([{ window: w("a", 1329, 600), version: v, file: null }], null, club);
+    expect(got.map(t => t.type)).toEqual(["goal", "kick_off", "pass"]);
+  });
+
+  it("calls the club's kick-off where the part has none, in that part's run time", () => {
+    const noKick = { ...part, tags: part.tags.filter(t => t.type !== "kick_off") };
+    const got = appAnalytics([{ window: w("a", 1329, 600), version: noKick, file: null }], null, club);
+    const kick = got.find(t => t.type === "kick_off");
+    expect(kick && [kick.team, kick.time_s, kick.job_id, kick.run_time_s]).toEqual(["opponent", 1799.131, "a", 470.131]);
+    expect(got.filter(t => t.time_s > 1774.7 && t.time_s < 1799.131)).toEqual([]);
+  });
+});
