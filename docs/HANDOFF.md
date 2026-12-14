@@ -1,5 +1,11 @@
 ## Easington whole match as a Trial match (spec 1280, 13-14 December 2026, done)
 
+**Labels across parts (14 Dec, done):** a part's library version carries the kits its labels
+taught and every part starts from the other parts' (gateway f7c1f72 live as `analysed-f7c1f72`,
+app cbe357f released, admin moved). A part's version re-saves only when that part is open in the
+Lab. The six Easington parts and the Cropredy runs are archived on the MacBook share: graphics and
+Lab edits for them need the MacBook connected; the whole-match video and poster stay on the mini.
+
 **Revision 2 (14 Dec, done):** the library is the final version, the Video Lab is where it is
 edited. One continuous whole-match video (`<runtime>/published/<id>/match.mp4`, poster, timeline),
 Lab graphics + score bug, all app analytics, Hudl-metric profile, report and recent moments from
