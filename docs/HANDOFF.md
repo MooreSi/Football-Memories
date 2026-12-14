@@ -1,3 +1,15 @@
+## After a goal the next call is the kick-off (14 December 2026)
+
+Owner: after a goal the next analytics should be the kick-off, not a pass or an entry (Cropredy
+22:09 window, a pass at 1:56 between Veo's goal at 1:44 and its kick-off at 2:12). New step
+`components/videoLab/goalRestart.ts`: between a goal and the next kick-off the Lab's app analytics
+call nothing but the goal (possession cut out of it), and the restart is called "Kick-off" for the
+side that conceded. Goals and kick-offs from the club's tags (Veo events; Hudl clips moved to the
+moment with `hudlMomentAt` in lib/broadcast.ts), the app's own only on a run with no club tags (the
+model's false opponent goal at 8:29 on the same window is ignored). Rule section in
+`docs/system/rules/90-kick-off.md`. Provisional default: no kick-off within 3 min of the goal holds
+nothing back. Checked on the real Cropredy tags (Veo and model agree on all goal/kick-off times
+within 0.5 s on 4 windows); not seen in the browser on the run.
 ## One match, one set of corrections: spec 1290 (14 December 2026)
 
 Owner: the Easington team tags were the wrong way round; fixed in part 1, it did not carry to the

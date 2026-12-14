@@ -33,3 +33,23 @@ subtracts the run's `source_offset_s`.
 
 Any new on-video graphic, strap or analytics surface goes through `preMatch` / `fromKickOff` (or
 `broadcastCallAt` with the kick-off), with a test that it shows nothing before kick-off.
+
+## After a goal (owner, 14 December 2026)
+
+"When a goal is scored the next analytics should be kick-off and not a pass, attacking, defensive
+etc." Seen on Cropredy (window 22:09): a pass at 1:56 while the players walked the ball back; Veo's
+goal was at 1:44 and its kick-off at 2:12.
+
+From a goal to the kick-off after it the app calls nothing but the goal: no pass, entry, chance,
+throw or other restart, and possession is cut out of that time. The restart is called "Kick-off"
+for the side that conceded. One place, `components/videoLab/goalRestart.ts` (`clubRestarts`,
+`afterGoals`), applied to the Lab's app analytics before the first-kick-off cut, so the video,
+moments, stats and exports agree. Same on Hudl and Veo runs (rule 80).
+
+- **Goals**: the club's (Veo's goal event; Hudl's goal clip moved to the ball going in with
+  `hudlMomentAt`). Where the club tagged the window its goals decide: the moments model has called
+  goals Veo does not have. On a run with no club tags, the app's own goals.
+- **Kick-off**: the club's next kick-off, else the app's, else the end of the app's own centre-spot
+  stoppage. None within three minutes of the goal: nothing is held back (provisional default).
+- A centre-spot restart the club tagged as a kick-off with no goal before it (a half starting) is a
+  kick-off, not a goal.

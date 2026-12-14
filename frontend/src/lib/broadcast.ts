@@ -54,11 +54,17 @@ export function hudlBroadcastTags(moments: HudlMoment[], club: string | null): H
   return hudlWindowTags(moments, club, 0, Number.POSITIVE_INFINITY)
     .filter(t => !(t.type && NOT_MOMENTS.has(t.type)))
     .map(t => {
-      const lead = (t.type ? LEAD_S[t.type] : undefined) ?? LEAD_BY_LABEL[t.label];
-      if (lead === undefined || t.end_s - t.time_s <= lead) return t;
-      const at = t.time_s + lead;
+      const at = hudlMomentAt(t);
+      if (at === t.time_s) return t;
       return { ...t, time_s: at, end_s: Math.min(t.end_s, at + (t.type === "goal" ? GOAL_UP_S : UP_S)) };
     });
+}
+
+/** When a Hudl tag's moment happens: its clip's start plus the measured lead-in (the ball going in
+ *  for a goal, the ball played for a kick-off); the clip's own start when it has none or is shorter. */
+export function hudlMomentAt(t: Pick<HudlTag, "type" | "label" | "time_s" | "end_s">): number {
+  const lead = (t.type ? LEAD_S[t.type] : undefined) ?? LEAD_BY_LABEL[t.label];
+  return lead === undefined || t.end_s - t.time_s <= lead ? t.time_s : t.time_s + lead;
 }
 
 /** Veo's team events (they carry a side) and its highlights, in the shape the call picker reads. */

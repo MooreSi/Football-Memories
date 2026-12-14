@@ -65,6 +65,7 @@ import type { VeoCheck } from "../components/videoLab/preAnalysis";
 import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../components/videoLab/labTypes";
 import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
 import { useRunKickOff } from "../components/videoLab/runKickOff";
+import { afterGoals, clubRestarts } from "../components/videoLab/goalRestart";
 import { fromKickOff } from "../lib/broadcast";
 import { libraryVersion, matchKits, useLibraryVersionSave, type LibraryVersion, type SaveState as LibrarySaveState } from "../components/analysed/libraryVersion";
 import { partSide } from "../components/analysed/matchSides";
@@ -330,9 +331,12 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
       : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline });
     return matchMoments.data ? withReaderPlay(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), reader) : reader;
   }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView]);
-  const analytics = useMemo(() => fromKickOff(readAnalytics, kickOff), [readAnalytics, kickOff]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
+  // Owner, 14 December 2026: after a goal the next call is the kick-off (goalRestart.ts), placed by
+  // the club's goal and kick-off tags where there are any.
+  const restarts = useMemo(() => clubRestarts(hudl?.tags, veo.data), [hudl?.tags, veo.data]);
+  const analytics = useMemo(() => fromKickOff(afterGoals(readAnalytics, restarts), kickOff), [readAnalytics, restarts, kickOff]);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
   // placement the pitch reader used: on a whole-pitch run Veo's (or your corrected) placement, in its metres.
   const liveSource = useMemo(() => wholePitch ? veoView?.source ?? null : camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, veoView, camera, marks, pitchSize]);
