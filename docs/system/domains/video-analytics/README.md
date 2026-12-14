@@ -1532,8 +1532,25 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
   all on the right side (the miss, 19:56, has the model's shot but neither the goal nor the restart
   kick-off; Veo's next goal came 40 s later); shots 32 of 39 found, 45 called; corners 18 of 21;
   goal kicks 10 of 11; throw-ins 13 of 21; fouls 5 of 6 but 16 called; free kicks 6 of 6 but 21
-  called. Easington was partly in the model's training (two 7.5 min windows), so this flatters it.
+  called. Correction: neither Easington nor Cropredy was in v9's training (trained 2 Dec on 18
+  matches), so both whole matches are honest held-out tests.
   Possession minutes are the ball in play (30 of 51 min, normal at about 60%).
+- **Per-kind cut-offs from both whole matches (spec 1290, 14 Dec 2026).** The raw model output of
+  all 12 parts was saved and replayed (decode, football rules, overlap join) against Veo at other
+  cut-offs; each choice was made on one match, checked on the other and on the honest clips of 17
+  other matches. Kept: fouls 75% (F1 Easington 0.45 to 0.62, Cropredy 0.45 to 0.56, clips 0.34 to
+  0.39) and free kicks 85% (0.43 to 0.75, 0.62 to 0.80, clips 0.48 to 0.56), in `MIN_SCORE` next to
+  goals 60%. Rejected: goal kicks 95% (better on Cropredy, clips 0.780 to 0.754); a rule pairing each
+  free kick with a foul (much worse: the model often puts the two the other way round). Shots and
+  corners were already near their best. Throw-ins cannot be tuned against Veo: it logged 6 in the
+  whole Cropredy match, and stills of the app's extra throw-ins show real throws, so 90% stays. These
+  are app-side cut-offs, so they apply to every Veo match; Hudl runs have no moments model (it needs
+  Veo's whole-pitch video and camera path) and their pitch-reader analytics are untouched.
+- **Retrain with the whole Cropredy match did not beat v9 (14 Dec 2026).** Sweep s20c6 on the
+  MacBook: 19 matches with Cropredy's two clip windows replaced by all six parts, plus Easington.
+  Leave-one-match-out 0.711/0.631 (kind/team) against s20 0.718/0.637 and v9's 0.732/0.650; honest
+  clips pooled 0.724/0.641. v9 stays live. Three retrains with whole matches added have now failed
+  to beat it; more matches, not more minutes of the same match, is what has helped before.
 - **Labels are per part, kits are per match (14 Dec 2026).** Each part is its own run with its
   own track ids, so a label covers one track in one part (the owner labelled both keepers and the
   referee in part 6 and saw none of them at the start of the match, which plays from part 1). Each
