@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { veoScoreNote } from "../components/analysed/veoNote";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { Info, SkipBack, SkipForward } from "lucide-react";
@@ -159,7 +160,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const graphic = graphics ? broadcastGraphic(team, opponent, scoreNow, clock, call) : undefined;
   const rows = teamSplit(trial.team_data);
   const veoEvents = (record.match.team_data?.events ?? []).filter(e => e.time_s >= (kickOff ?? 0) && segments.some(s => e.time_s >= s.match_from && e.time_s < s.match_to));
-  const veoNote = record.match.score ? `Veo's own score for the whole match: ${record.match.score.ours}–${record.match.score.theirs}.` : null;
+  const veoNote = veoScoreNote(record.match);
 
   const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-[11px] uppercase ${on ? `border-blue-500 ${ACTIVE_ROW}` : "border-line text-fg-muted hover:bg-white/5"}`;
   const momentsPanel = <section className="panel space-y-3 p-4" aria-label="App analytics">

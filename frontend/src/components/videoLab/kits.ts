@@ -425,7 +425,8 @@ export function kitColour(lab: number[]): string {
  *  (the record's own_kit_index, checked against Veo's sides of the same moments). Each kit is the
  *  colour seen most among the window's readings near its chroma. They stand in for the kits
  *  remembered from other matches, which can be wrong when our kit changes (Easington, 7 Dec 2026:
- *  our kit was not the yellow taught on other matches); kits you label in the run still win. */
+ *  Veo had the teams the wrong way round, so the record's choice follows the owner: we wore yellow); kits
+ *  you label in the run still win. */
 export function windowKits(rows: KitObservation[], kitsAb: number[][] | null | undefined, own: 0 | 1 | null | undefined): KitPrototype[] {
   if (own !== 0 && own !== 1 || !kitsAb || kitsAb.length < 2) return [];
   const out: KitPrototype[] = [];
