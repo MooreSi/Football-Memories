@@ -1,5 +1,13 @@
 ## Easington whole match as a Trial match (spec 1280, 13-14 December 2026, done)
 
+**Revision 2 (14 Dec, done):** the library is the final version, the Video Lab is where it is
+edited. One continuous whole-match video (`<runtime>/published/<id>/match.mp4`, poster, timeline),
+Lab graphics + score bug, all app analytics, Hudl-metric profile, report and recent moments from
+the analytics; the Lab lists the match once with a part switcher and saves each part's library
+version (`jobs/<id>/library_analytics.json`) as you edit. Gateway main d18b747 live
+(`analysed-d18b747`, previous override kept as `images-analysed.dcfb979.yaml`); app main 35d6d74,
+`latest` built, admin moved. Spec section "Revision 2" has the details and tests.
+
 Owner (overnight, no questions): analyse the whole Easington match, show it in the library as a
 second Easington match marked "Trial" with its Match Profile from the app, list "App analytics"
 apart from Veo's moments, play it with the Lab's graphics, share it with Lambro, and learn from it.
