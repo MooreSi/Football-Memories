@@ -1,5 +1,11 @@
 ## Easington whole match as a Trial match (spec 1280, 13-14 December 2026, done)
 
+**Archive share burst fix (14 Dec, done):** with the Easington parts archived, the library's
+six parallel reads were mostly refused as "stored on the MacBook" (the share check said away to
+anyone arriving mid-check), so the Trial score showed 2-6. Gateway main 522f908 makes them wait
+for the one check; live as `share-522f908` via `~/fm-archive-gateway/images-share.yaml` (the
+other session's `images-adminquota.yaml` with only the gateway image changed).
+
 **Labels across parts (14 Dec, done):** a part's library version carries the kits its labels
 taught and every part starts from the other parts' (gateway f7c1f72 live as `analysed-f7c1f72`,
 app cbe357f released, admin moved). A part's version re-saves only when that part is open in the
