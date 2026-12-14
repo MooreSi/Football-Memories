@@ -852,6 +852,8 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   Match stats, summary strip and momentum come from the app's analytics read as Hudl tags
   (`lib/appMatchStats.ts`), not from Veo's team events. The analytics have no END HALF tag: the
   momentum breaks at Veo's half-time.
+- The analysed (Trial) match page, which the library's Watch match opens, has the same stats,
+  momentum and 2D switch; there the 2D pitch follows the joined match video (`AppPitch` `playing`).
 - The "2D" switch (after Match graphics) draws the part of the match at the playhead on the Lab's
   2D pitch, read-only (`AppPitch`, Workspace viewer `pitch`). Run time is Veo time less the part's
   `offset_s`; `PitchMap` `shift` makes its markers follow the Veo video's frames.

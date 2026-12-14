@@ -14,9 +14,12 @@ import { Workspace, type LabJob } from "../../pages/VideoLabPage";
  * the Lab's 2D pitch under the player's buttons while Veo's video plays on. The part of the match at
  * the playhead is drawn as the Lab draws it (read-only), moving with the video's frames. */
 
-export function AppPitch({ trial, now, videoRef }: { trial: TrialMatch; now: number; videoRef: RefObject<HTMLVideoElement | null> }) {
+/** now: match time. The video is Veo's own (run time 0 at the part's offset) unless `playing` says
+ *  which part the video shows and where its run time 0 is (the analysed match's joined video). */
+export function AppPitch({ trial, now, videoRef, playing }: { trial: TrialMatch; now: number; videoRef: RefObject<HTMLVideoElement | null>;
+  playing?: { job_id: string; shift: number } | null }) {
   const record = trial.record, base = analysedBase(record.id);
-  const part = windowAt(trial.windows.map(w => w.window), now);
+  const part = playing !== undefined ? (playing ? trial.windows.find(w => w.window.job_id === playing.job_id)?.window ?? null : null) : windowAt(trial.windows.map(w => w.window), now);
   // Every part's run (shared with the analysed match page): the Lab reads kits from related runs.
   const jobs = useQueries({ queries: record.windows.map(w => ({ queryKey: ["analysed-job", record.id, w.job_id], queryFn: () => getAnalysed<LabJob>(`${base}/jobs/${w.job_id}`), retry: false, staleTime: 60_000 })) });
   const samples = useQuery({ queryKey: ["analysed-samples", record.id], queryFn: () => getAnalysed<LabSample[]>(`${base}/samples`), retry: false, staleTime: 60_000 });
@@ -38,7 +41,7 @@ export function AppPitch({ trial, now, videoRef }: { trial: TrialMatch; now: num
       : <LabBaseContext.Provider value={{ base, readOnly: true }}>
         <Workspace key={part.job_id} job={job.data} others={others} sample={sample} onQueued={() => undefined} published={published}
           viewer={{ rail: null, seek: null, kickOff: kickOff === null ? null : kickOff - part.offset_s,
-            pitch: { at: Math.max(0, now - part.offset_s), videoRef, shift: part.offset_s } }} />
+            pitch: { at: Math.max(0, now - part.offset_s), videoRef, shift: playing ? playing.shift : part.offset_s } }} />
       </LabBaseContext.Provider>}
   </section>;
 }

@@ -16,6 +16,8 @@ import { MomentBug } from "../components/match/MomentBug";
 import { MatchDrawing } from "../components/match/MatchDrawing";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 import { MatchSections } from "../components/match/MatchSections";
+import { AppPitch } from "../components/analysed/AppPitch";
+import { appMatchStats } from "../lib/appMatchStats";
 import { MatchStatsPanel } from "../components/match/MatchStatsPanel";
 import { GoalsPanel } from "../components/match/GoalsPanel";
 import { Button } from "../components/ui/Button";
@@ -25,10 +27,9 @@ import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoPeriods } fr
 import { formatClock } from "../lib/format";
 import { fixtureHome, fixtureLabel, fixtureParts } from "../lib/hudlFixture";
 import { matchGoals, useGoalEntries } from "../lib/goals";
-import { periodName, veoStatEvents } from "../lib/matchStats";
+import { periodName } from "../lib/matchStats";
 import { showPlayer } from "../lib/showPlayer";
 import { useNotes, useSaveNote } from "../lib/viewerState";
-import { teamSplit, veoMomentum } from "../lib/veoTeamSplit";
 import { Workspace, type LabJob } from "./VideoLabPage";
 
 /* App spec 1280, revision 2 (owner, 14 December 2026): a whole match analysed by the app, in the
@@ -76,6 +77,8 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const [ticked, setTicked] = useState<string[]>([]);
   const [help, setHelp] = useState(false);
   const [drawing, setDrawing] = useState(false);
+  // Owner request 14 December 2026: the 2D match under the player's buttons; the video plays on.
+  const [pitch2d, setPitch2d] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
@@ -99,6 +102,8 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   ], [jobs.map(q => q.data?.id).join(","), record.kit_runs, record.match.kit_titles]);
 
   const videoEl = () => stage.current?.querySelector("video") ?? null;
+  // The Lab's player inside the stage, as a ref for the 2D pitch to follow its frames.
+  const videoRef = useMemo(() => ({ get current() { return stage.current?.querySelector("video") ?? null; } }), []);
   /** Plays from a match time (a few seconds before a moment). */
   const seekMatch = useCallback((t: number) => {
     const el = stage.current?.querySelector("video");
@@ -154,7 +159,10 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const call = broadcastCallAt({ hudl: hudlTags }, matchNow, kickOff), scoreNow = scoreAt(goals, matchNow), clock = matchClock(matchNow, periods);
   const overlay = <BroadcastOverlay ours={team} theirs={opponent} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)} final={trial.score ?? null} clock={clock} call={call} graphics={graphics} />;
   const graphic = graphics ? broadcastGraphic(team, opponent, scoreNow, clock, call) : undefined;
-  const rows = teamSplit(trial.team_data);
+  // Owner request 14 December 2026: the match stats and momentum read the app's analytics as a Hudl
+  // match reads its tags (trial.moments, named for the record's team).
+  const app = useMemo(() => appMatchStats(trial.moments ?? [], record.match.team ?? "Us", record.match.halves, record.match.duration_s), [trial.moments, record.match]);
+  const rows = app.rows;
   const veoEvents = (record.match.team_data?.events ?? []).filter(e => e.time_s >= (kickOff ?? 0) && segments.some(s => e.time_s >= s.match_from && e.time_s < s.match_to));
   const veoNote = veoScoreNote(record.match);
 
@@ -201,6 +209,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => { const el = videoEl(); if (el) { el.currentTime = time; setVideoNow(time); } }} onEditing={setDrawing}
             overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
+            pitch2d={{ on: pitch2d, onToggle: () => setPitch2d(v => !v) }}
             controls={shown.length > 0 && <span className="flex items-center gap-1">
               <Button variant="ghost" aria-label="Previous moment (B)" title="Previous moment (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
               <Button aria-label="Next moment (N)" title="Next moment (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
@@ -211,11 +220,12 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
                   bare: { src: `${base}/media/match.mp4`, shift, graphics } }} />
             </LabBaseContext.Provider>
           </MatchDrawing>}</div>
-      <MatchSections match={trial} club={team} rows={rows} flow={veoMomentum(trial.team_data?.events ?? [], record.match.halves, record.match.duration_s)}
+      {pitch2d && timeline && <AppPitch trial={trial} now={matchNow} videoRef={videoRef} playing={segment ? { job_id: segment.job_id, shift } : null} />}
+      <MatchSections match={trial} club={team} rows={rows} flow={app.flow}
         ours={team} theirs="Opponent" now={matchNow} onSeek={seekMatch}
         moments={tags.length ? momentsPanel : null}
         matchStats={rows.length ? <div className="space-y-4">
-          <MatchStatsPanel rows={rows} events={veoStatEvents(trial.team_data?.events ?? [])} halves={record.match.halves}
+          <MatchStatsPanel rows={rows} events={app.events} halves={record.match.halves} saves={app.saves} territory={app.territory}
             duration={record.match.duration_s ?? 0} ours={team} theirs="Opponent" onSeek={seekMatch} source="App" previous={[]} />
           {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} />
             {veoNote && <p className="mt-2 text-xs text-fg-subtle">{veoNote}</p>}</div>}

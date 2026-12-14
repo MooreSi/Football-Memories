@@ -23,6 +23,12 @@ library no longer depends on them.
 
 ## Veo match with app analytics: Hudl-style stats, momentum and a 2D button (14 December 2026)
 
+**Follow-up (owner: "2D still not showing"):** the owner was on the analysed (Trial) match page that the
+library's Watch match opens, not Veo's own page. That page now has the same 2D switch and Hudl-style
+stats and momentum (`AnalysedMatchPage`, `AppPitch` `playing`: the part and shift of the joined video).
+Checked on Cropredy through the harness: 2D followed the video at 713 s (run 9b39defb, about 2:04),
+stats 58/42 and 28-15 as the profile.
+
 Owner: on a Veo match that has the app's analytics, match stats should be the same as a Hudl match's
 and the momentum bar like Hudl's from the analytics; a "2D" button after Match graphics and before
 Full screen shows or hides the 2D match under the buttons and above the momentum, the video playing on.
