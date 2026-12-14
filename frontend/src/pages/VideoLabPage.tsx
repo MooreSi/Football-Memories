@@ -43,7 +43,7 @@ import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
 import { mergeDense } from "../components/videoLab/playArea";
 import { buildMoments, filterMoments, type Filter } from "../components/videoLab/moments";
-import { rememberKits, windowKits } from "../components/videoLab/kits";
+import { publishedSeed, rememberKits, windowKits, type KitPrototype } from "../components/videoLab/kits";
 import { labPeople, ASSUMED_PITCH, automaticPitchSize, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useLabBase, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isBallFill } from "../components/videoLab/ballFill";
@@ -66,7 +66,7 @@ import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../c
 import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
 import { useRunKickOff } from "../components/videoLab/runKickOff";
 import { fromKickOff } from "../lib/broadcast";
-import { libraryVersion, useLibraryVersionSave } from "../components/analysed/libraryVersion";
+import { libraryVersion, matchKits, useLibraryVersionSave, type LibraryVersion } from "../components/analysed/libraryVersion";
 
 type Sample = LabSample;
 type Summary = { source_offset_s?: number; veo_calibration?: VeoCheck; camera_tracking?: { panorama?: { status?: string; reason?: string }; atlas?: { status?: string; reason?: string } }; source_sha256?: string; sampled_frames: number; person_detections: number; ball_detections: number; unique_tracklets: number; ball_observation_coverage: number; football_events_confirmed: number; elapsed_s?: number; quality?: string };
@@ -114,8 +114,10 @@ export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; o
   bare?: { src: string; shift: number; graphics: boolean } };
 /** App spec 1280 (revision 2): this run is a window of a published whole match. Its kits are the
  *  window's own two kits with ours as the record says (checked against Veo's sides), not kits
- *  remembered from other matches; and the Lab keeps the window's library version up to date. */
-export type Published = { ownKitIndex: 0 | 1 | null };
+ *  remembered from other matches, then the kits the match's other windows taught (`taught`: the
+ *  referee and keepers you labelled there, 14 Dec 2026); and the Lab keeps the window's library
+ *  version up to date, with the kits its own labels taught. */
+export type Published = { ownKitIndex: 0 | 1 | null; taught?: KitPrototype[] };
 export type LabJob = Job;
 
 /** sample: the run's row in the sample catalogue (undefined while it loads, null when it has none). */
@@ -206,7 +208,8 @@ export function Workspace({ job, others, sample, onQueued, viewer, published }: 
   const rows = useMemo(() => labRows(assignments.data, dense.data), [assignments.data, dense.data]);
   const ownKitIndex = published?.ownKitIndex;
   const fromWindow = useMemo(() => published ? windowKits(rows ?? [], matchMoments.data?.kits_ab, ownKitIndex) : [], [published ? 1 : 0, rows, matchMoments.data, ownKitIndex]);
-  const kitSeed = fromWindow.length ? fromWindow : remembered;
+  const taughtElsewhere = published?.taught;
+  const kitSeed = useMemo(() => published ? publishedSeed(fromWindow, taughtElsewhere ?? [], remembered) : remembered, [published ? 1 : 0, fromWindow, taughtElsewhere, remembered]);
   const kits = useMemo(() => labKits(rows, review, kitSeed, undefined, persons), [rows, review?.track_labels, kitSeed, persons]);
   const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, people]);
   const teams = timeline.tracks;
@@ -372,8 +375,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published }: 
   const withoutOutline = (time: number) => { const frame = frameAt(time); return showOutline ? frame : { ...frame, outline: null, halfway: null, boxes: [] }; };
   // Revision 2: a published window's library version follows what the Lab shows, once its files are in.
   const settled = [assignments, matchMoments, pitchTracks, geometry, ballChains, detections, dense, peopleFile, appearance].every(q => q.fetchStatus === "idle");
-  const version = useMemo(() => published && !viewOnly && summary?.source_sha256 && review ? libraryVersion(analytics, summary.source_sha256, review.revision ?? 0) : null,
-    [published ? 1 : 0, viewOnly, summary?.source_sha256, review, analytics]);
+  // The kits this window's own labels taught (learnKits passes the seed's kits through unchanged).
+  const taughtHere = useMemo(() => kits.filter(k => !kitSeed.includes(k)), [kits, kitSeed]);
+  const version = useMemo(() => published && !viewOnly && summary?.source_sha256 && review ? libraryVersion(analytics, summary.source_sha256, review.revision ?? 0, taughtHere) : null,
+    [published ? 1 : 0, viewOnly, summary?.source_sha256, review, analytics, taughtHere]);
   const libraryState = useLibraryVersionSave(job.id, version, settled && state !== "saving");
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} />
@@ -544,6 +549,14 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
   const inLibrary = new Set(libraryMatches.flatMap(r => r.windows.map(w => w.job_id)));
   const record = libraryMatches.find(r => r.windows.some(w => w.job_id === selected));
   const part = record?.windows.find(w => w.job_id === selected);
+  // The kits the match's other windows taught, read fresh whenever you move to another part.
+  const versions = useQuery({ queryKey: ["video-lab-library-versions", record?.id, selected], enabled: !!record, retry: false,
+    queryFn: () => Promise.all((record?.windows ?? []).map(async w => {
+      const got = await fetch(`${BASE}/jobs/${w.job_id}/library-analytics`, { credentials: "same-origin", cache: "no-store" });
+      return got.ok ? await got.json() as LibraryVersion : null;
+    })) });
+  const taughtKey = part && versions.data ? JSON.stringify(matchKits(versions.data, part.job_id)) : null;
+  const published = useMemo(() => part ? { ownKitIndex: part.own_kit_index, taught: taughtKey ? JSON.parse(taughtKey) as KitPrototype[] : [] } : undefined, [part?.job_id, part?.own_kit_index, taughtKey]);
   const deleted = useCallback((ids: string[]) => {
     const left = (jobs.data ?? []).filter(j => !ids.includes(j.id));
     cache.setQueryData(["video-lab-jobs"], left);
@@ -575,7 +588,7 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
     {active && active.state !== "complete" && <div role="status" className="panel space-y-2 p-4"><p className="text-sm capitalize">{active.state} · {Math.round((active.progress || 0) * 100)}%</p><AnalysisProgress label="Analysis progress" fraction={active.progress || 0} />{active.state === "running" && <LivePlacement job={active} />}{active.error && <p className="text-sm text-warn">{active.error}</p>}
       <div className="flex aspect-[32/9] flex-col items-center justify-center gap-3 rounded-xl bg-black/40 text-fg-muted"><Film size={32} aria-hidden /><p>{running ? "Analysing… you can keep this page open." : "This run did not finish."}</p></div></div>}
     {active?.state === "complete" && <Workspace key={active.id} job={active} others={jobs.data ?? []} sample={samples.data ? samples.data.find(s => s.id === active.sample_id) ?? null : undefined} onQueued={queued}
-      published={part && active.id === part.job_id ? { ownKitIndex: part.own_kit_index } : undefined} />}
+      published={part && active.id === part.job_id && versions.isFetched ? published : undefined} />}
       <div className="panel flex flex-wrap items-end gap-3 p-3">
         <label className="text-sm">Prepared sample<select className="mt-1 block w-64 rounded-lg border border-line bg-ink-900 p-1.5" value={sample || samples.data?.[0]?.id || ""} onChange={e => setSample(e.target.value)}>{samples.data?.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         <div><p className="mb-1 max-w-52 text-xs text-fg-muted">{duration}-second local sample. Originals stay unchanged. Processing runs on this Mac.</p>

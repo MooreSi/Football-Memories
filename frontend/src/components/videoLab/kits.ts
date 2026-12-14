@@ -436,3 +436,21 @@ export function windowKits(rows: KitObservation[], kitsAb: number[][] | null | u
   });
   return out;
 }
+
+/** The kits a published window starts from: its own two team kits (windowKits), then every other kit
+ *  taught in another part of the same match: the referee, the keepers, anyone labelled not a player
+ *  (Easington, 14 Dec 2026: keepers and referee labelled in part 6 reached no other part). Kits the
+ *  other parts' labels taught (`taught`, from their library versions) come before kits remembered
+ *  from a run's learned model (a handful of views each; in the parts 5 and 6 overlap they found the
+ *  referee 0 times in 18, the taught kits 13). A team kit from elsewhere gives way to this part's own,
+ *  and a label used in this part still wins over all of them (learnKits). */
+export function publishedSeed(fromWindow: KitPrototype[], taught: KitPrototype[], remembered: KitPrototype[] = []): KitPrototype[] {
+  const seen = new Set(fromWindow.map(k => keyOf(k.team, k.role)));
+  const out = [...fromWindow];
+  for (const group of [taught, remembered]) {
+    const added = group.filter(k => !seen.has(keyOf(k.team, k.role)));
+    out.push(...added);
+    for (const k of added) seen.add(keyOf(k.team, k.role));
+  }
+  return out;
+}

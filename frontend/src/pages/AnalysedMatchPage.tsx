@@ -5,6 +5,8 @@ import { Info, SkipBack, SkipForward } from "lucide-react";
 import { analysedBase, recordKickOff, useTrialMatches, type TrialMatch } from "../api/analysedMatches";
 import { SourceCompare } from "../components/analysed/AppAnalytics";
 import { LabBaseContext } from "../components/videoLab/useLabData";
+import { matchKits } from "../components/analysed/libraryVersion";
+import type { KitPrototype } from "../components/videoLab/kits";
 import type { LabSample } from "../components/videoLab/useHudlRun";
 import { CALL_LABEL } from "../components/videoLab/liveCalls";
 import type { HudlTag } from "../components/videoLab/hudlTags";
@@ -91,6 +93,9 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const kickOff = recordKickOff(record);
   const part = segment ? record.windows.find(w => w.job_id === segment.job_id) : undefined;
   const sample = job && samples.data ? samples.data.find(s => s.id === job.sample_id) ?? null : undefined;
+  // The kits taught in the match's other parts (the referee and keepers you labelled in the Lab).
+  const taughtKey = part ? JSON.stringify(matchKits(trial.windows.map(w => w.version), part.job_id)) : "[]";
+  const published = useMemo(() => part ? { ownKitIndex: part.own_kit_index, taught: JSON.parse(taughtKey) as KitPrototype[] } : undefined, [part?.job_id, part?.own_kit_index, taughtKey]);
   const others: LabJob[] = useMemo(() => [
     ...jobs.flatMap(q => q.data ? [q.data] : []),
     ...record.kit_runs.map(kit => ({ id: kit, match_title: record.match.kit_titles?.[kit], state: "complete", progress: 1 })),
@@ -204,7 +209,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
               <Button aria-label="Next moment (N)" title="Next moment (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
             </span>}>
             <LabBaseContext.Provider value={{ base, readOnly: true }}>
-              <Workspace job={job} others={others} sample={sample} onQueued={() => undefined} published={{ ownKitIndex: part.own_kit_index }}
+              <Workspace job={job} others={others} sample={sample} onQueued={() => undefined} published={published}
                 viewer={{ rail: null, seek: null, onTime: onRunTime, kickOff: kickOff === null ? null : kickOff - part.offset_s,
                   bare: { src: `${base}/media/match.mp4`, shift, graphics } }} />
             </LabBaseContext.Provider>

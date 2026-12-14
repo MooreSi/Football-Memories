@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { libraryVersion } from "./libraryVersion";
-import { windowKits } from "../videoLab/kits";
+import { libraryVersion, matchKits, type LibraryVersion } from "./libraryVersion";
+import { learnKits, publishedSeed, rememberKits, windowKits, type KitPrototype, type SavedModel } from "../videoLab/kits";
 import type { AnalyticsTag } from "../videoLab/analyticsTags";
 
 /* App spec 1280 (revision 2): what a published window keeps for the library, and the kits a
@@ -51,5 +51,70 @@ describe("the kits a published window starts from (windowKits)", () => {
     expect(windowKits(rows, [yellow, red], null)).toEqual([]);
     expect(windowKits(rows, null, 0)).toEqual([]);
     expect(windowKits([reading(189, 149)], [yellow, red], 0)).toEqual([]);
+  });
+});
+
+describe("kits taught in another part of the same match (publishedSeed)", () => {
+  // Easington, 14 Dec 2026: the owner labelled both keepers and the referee in part 6; parts 1 to 5
+  // (and the library playing them) must know those kits too, while each part keeps its own team kits.
+  const title = "261207 Racing Club Warwick vs. Easington sports";
+  const view = (kit: number[]) => ({ kit });
+  const part6: SavedModel = { title, examples: [
+    { team: "own", role: "goalkeeper", views: [view([90, 126, 120]), view([84, 127, 119]), view([88, 126, 121])] },
+    { team: null, role: "referee", views: [view([70, 130, 118]), view([75, 130, 117]), view([72, 131, 118])] },
+    { team: "opponent", role: "goalkeeper", views: [view([160, 115, 92]), view([158, 116, 90]), view([161, 114, 93])] },
+    { team: "own", role: "player", views: [view([150, 140, 177]), view([151, 139, 176]), view([149, 141, 178])] },
+  ] };
+  const reading = (a: number, b: number, l = 150) => ({ track_id: 1, time_s: 0, team_id: null, role: "unknown", colour_lab: [l, a, b] });
+  const rows = [...Array(6)].flatMap(() => [reading(140, 177), reading(189, 149)]);
+  const ownWindow = windowKits(rows, [[139.7, 177.1], [188.7, 149.2]], 1);
+
+  it("brings the referee and both keepers taught in another part into this part", () => {
+    const seed = publishedSeed(ownWindow, rememberKits([part6], title));
+    const kits = learnKits([], [], seed).map(k => `${k.team}|${k.role}`).sort();
+    expect(kits).toEqual(["null|referee", "opponent|goalkeeper", "opponent|player", "own|goalkeeper", "own|player"]);
+  });
+
+  it("keeps this part's own team kits over a team kit remembered from another part", () => {
+    const seed = publishedSeed(ownWindow, rememberKits([part6], title));
+    const own = seed.filter(k => k.team === "own" && k.role === "player");
+    expect(own).toHaveLength(1);
+    expect(own[0].lab.slice(1)).toEqual([189, 149]);
+  });
+
+  it("uses the remembered kits when the part has no kits of its own", () => {
+    expect(publishedSeed([], rememberKits([part6], title)).map(k => k.role).sort()).toEqual(["goalkeeper", "goalkeeper", "player", "referee"]);
+  });
+});
+
+describe("kits a part of the match taught, shared with its other parts (libraryVersion kits, matchKits)", () => {
+  const referee: KitPrototype = { team: null, role: "referee", lab: [53.2, 132, 113], examples: 76 };
+  const keeper: KitPrototype = { team: "own", role: "goalkeeper", lab: [136, 126, 123], examples: 145, spread: [9, 2, 3] };
+  const version = (job: string, kits?: KitPrototype[]): LibraryVersion => ({ source_sha256: "a".repeat(64), review_revision: 1, tags: [], job_id: job, ...(kits ? { kits } : {}) });
+
+  it("saves the kits this part's labels taught, with a referee's empty team kept", () => {
+    const v = libraryVersion([], "a".repeat(64), 3, [referee, keeper]);
+    expect(v.kits).toEqual([{ team: null, role: "referee", lab: [53.2, 132, 113], examples: 76 }, { team: "own", role: "goalkeeper", lab: [136, 126, 123], examples: 145, spread: [9, 2, 3] }]);
+    expect(libraryVersion([], "a".repeat(64), 3).kits).toBeUndefined();
+  });
+
+  it("gives a part the kits taught in the other parts, not its own", () => {
+    const kits = matchKits([version("p1"), version("p6", [referee, keeper]), null], "p1");
+    expect(kits.map(k => `${k.team}|${k.role}`)).toEqual(["null|referee", "own|goalkeeper"]);
+    expect(matchKits([version("p6", [referee])], "p6")).toEqual([]);
+  });
+
+  it("takes each kit from the part that saw it most, with both of its shades", () => {
+    const shade: KitPrototype = { team: null, role: "referee", lab: [119, 112, 146], examples: 70 };
+    const few: KitPrototype = { team: null, role: "referee", lab: [80, 128, 128], examples: 10 };
+    const kits = matchKits([version("p2", [few]), version("p6", [referee, shade])], "p1");
+    expect(kits.map(k => k.lab)).toEqual([referee.lab, shade.lab]);
+  });
+
+  it("puts kits taught in the match before kits remembered from a run's learned model", () => {
+    const remembered: KitPrototype = { team: null, role: "referee", lab: [72, 130, 118], examples: 4 };
+    const opp: KitPrototype = { team: "opponent", role: "goalkeeper", lab: [161, 116, 104], examples: 6 };
+    const seed = publishedSeed([], [referee], [remembered, opp]);
+    expect(seed.map(k => [k.role, k.lab[0]])).toEqual([["referee", 53.2], ["goalkeeper", 161]]);
   });
 });

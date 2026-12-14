@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AnalyticsTag } from "../videoLab/analyticsTags";
+import type { KitPrototype } from "../videoLab/kits";
 import { isMoment, possessionShare } from "../videoLab/possession";
 import { BASE, csrfToken } from "../videoLab/useLabData";
 
@@ -14,13 +15,15 @@ export type LibraryTag = Pick<AnalyticsTag, "id" | "type" | "team" | "time_s" | 
 export type LibraryVersion = {
   source_sha256: string; review_revision: number; tags: LibraryTag[];
   possession?: { own: number; opponent: number }; job_id?: string; saved_at?: string;
+  /** The kits this window's labels taught (referee, keepers, teams), for the match's other windows. */
+  kits?: KitPrototype[];
 };
 
 const r3 = (t: number) => Math.round(t * 1000) / 1000;
 
 /** What the library keeps of the Lab's analytics: the moments (possession is a statistic, kept as
  *  each team's seconds on the ball), with only the fields the library lists and counts. */
-export function libraryVersion(analytics: AnalyticsTag[], sourceSha: string, revision: number): LibraryVersion {
+export function libraryVersion(analytics: AnalyticsTag[], sourceSha: string, revision: number, taught: KitPrototype[] = []): LibraryVersion {
   const tags = analytics.filter(t => isMoment(t) && t.time_s >= 0).map(t => {
     const tag: LibraryTag = { id: t.id.slice(0, 96).replace(/[^A-Za-z0-9_.:-]/g, "-"), type: t.type, team: t.team, time_s: r3(t.time_s), end_s: r3(Math.max(t.time_s, t.end_s)),
       track_id: t.track_id ?? null, evidence: (t.evidence ?? "").slice(0, 300) };
@@ -30,11 +33,31 @@ export function libraryVersion(analytics: AnalyticsTag[], sourceSha: string, rev
     return tag;
   });
   const held = possessionShare(analytics)?.held_s;
-  return { source_sha256: sourceSha, review_revision: revision, tags, ...(held ? { possession: { own: held.own, opponent: held.opponent } } : {}) };
+  const r1 = (n: number) => Math.round(Math.min(255, Math.max(0, n)) * 10) / 10;
+  const kits = taught.slice(0, 24).map(k => ({ team: k.team, role: k.role, lab: k.lab.map(r1), examples: Math.max(1, Math.round(k.examples)), ...(k.spread ? { spread: k.spread.map(r1) } : {}) }));
+  return { source_sha256: sourceSha, review_revision: revision, tags, ...(held ? { possession: { own: held.own, opponent: held.opponent } } : {}), ...(kits.length ? { kits } : {}) };
+}
+
+const kitKey = (k: KitPrototype) => `${k.team}|${k.role}`;
+
+/** The kits the other windows of a published match taught (14 December 2026): for each kit (team and
+ *  role), every shade from the one window whose labels saw it most. */
+export function matchKits(versions: (LibraryVersion | null | undefined)[], here: string): KitPrototype[] {
+  const best = new Map<string, { seen: number; kits: KitPrototype[] }>();
+  for (const v of versions) {
+    if (!v?.kits?.length || v.job_id === here) continue;
+    const byKey = new Map<string, KitPrototype[]>();
+    for (const k of v.kits) byKey.set(kitKey(k), [...(byKey.get(kitKey(k)) ?? []), k]);
+    for (const [key, kits] of byKey) {
+      const seen = kits.reduce((n, k) => n + k.examples, 0);
+      if (seen > (best.get(key)?.seen ?? 0)) best.set(key, { seen, kits });
+    }
+  }
+  return [...best.values()].flatMap(b => b.kits);
 }
 
 /** The part that matters when deciding whether the saved version is out of date. */
-const sameAs = (a: LibraryVersion | null, b: LibraryVersion) => !!a && JSON.stringify([a.source_sha256, a.tags, a.possession ?? null]) === JSON.stringify([b.source_sha256, b.tags, b.possession ?? null]);
+const sameAs = (a: LibraryVersion | null, b: LibraryVersion) => !!a && JSON.stringify([a.source_sha256, a.tags, a.possession ?? null, a.kits ?? null]) === JSON.stringify([b.source_sha256, b.tags, b.possession ?? null, b.kits ?? null]);
 
 export type SaveState = "idle" | "saving" | "saved" | "current" | "error";
 

@@ -1520,6 +1520,18 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 - Overlaps are cut at their middle: a moment one window found in an overlap and the other missed
   is lost if it falls on the missing window's side (Easington: Veo's goal at 49:37 was found only
   by window 5, on window 4's side of the cut, so the app score is 2-8, not 2-9).
+- **Labels are per part, kits are per match (14 Dec 2026).** Each part is its own run with its
+  own track ids, so a label covers one track in one part (the owner labelled both keepers and the
+  referee in part 6 and saw none of them at the start of the match, which plays from part 1). Each
+  part's library version now also carries the kits its labels taught, and every part, in the Lab
+  and in the library, starts from the kits taught in the other parts (`matchKits`,
+  `publishedSeed`): its own two team kits first, then those, then the kits a run's learned model
+  remembers. The learned model's kits are a handful of views each and did badly across parts (in
+  the 12 s where parts 5 and 6 overlap: referee 0 of 18, our keeper 1 of 15); the taught kits got
+  13 of 18, 13 of 15 and 8 of 8 there, with about 1 outfield sample in 10 left unassigned for
+  looking like a keeper or the referee (the one-per-moment rule). A part's version is saved only
+  when that part is open in the Lab, so after labelling, open each part once for the library's
+  list and counts to follow (the video's graphics follow at once).
 
 The live worker still orders kits by the taught colour: a match where our kit changes needs the
 kit taught again (or a per-window check like the publish step's) before its team calls are right.
