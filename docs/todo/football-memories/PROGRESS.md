@@ -3856,3 +3856,4 @@ No source changes or additional test run were needed after the green checkpoint.
 2026-12-14 After a goal the next call is the kick-off (goalRestart.ts, rule 90 section): app analytics hold from the club's goal to its kick-off, restart called Kick-off; tests seen red first; frontend 2052 tests, typecheck, build green.
 2026-12-14 After-goal kick-off rule released: `latest` 554c611 built, admin moved (families update on their own).
 2026-12-14 After a goal, library too: appAnalytics applies afterGoals with the record's Veo goals/kick-offs (Cropredy goal 2 listed passes from a stale saved part); kick-off listed first; tests seen red first; frontend 2123 tests (clean HEAD copy), typecheck, build green.
+2026-12-14 After a goal, library too LIVE: app main 34ef328 on admin (moved with _move; first call timed out at the gateway with a 502 while the provisioner finished, second recorded it); families self-update.
