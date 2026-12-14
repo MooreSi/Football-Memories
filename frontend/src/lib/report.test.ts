@@ -159,3 +159,13 @@ it("puts where the game was played on a Hudl match report, and nowhere without t
   expect(matchReport(a, "Aston Villa", {}).territory).toBeNull();
   expect(seasonReport([played], "U11", "Aston Villa", {}, null).territory).toBeUndefined();
 });
+
+// Owner, 14 Dec 2026: a match the app analysed (a Trial match) has the same radar and key stats on
+// its report as its Match Profile, which reads the app's analytics as Hudl metrics.
+it("gives a match the app analysed the profile's Hudl metrics, not the Veo-style rows", () => {
+  const trial: HudlMatch = { ...a, id: "analysed-2f6e", source: "veo" };
+  const rows = [{ label: "Goals", own: 2, opponent: 10 }, { label: "Attempts", own: 11, opponent: 28 }, { label: "Corners", own: 8, opponent: 13 }];
+  const r = matchReport(trial, "Aston Villa", {}, rows);
+  expect(r.radar?.map((x) => x.name)).toEqual(matchReport(a, "Aston Villa", {}).radar?.map((x) => x.name));
+  expect(r.stats).toEqual(matchReport(a, "Aston Villa", {}).stats);
+});

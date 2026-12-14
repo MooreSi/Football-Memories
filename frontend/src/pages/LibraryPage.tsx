@@ -187,7 +187,7 @@ function LibraryContent() {
       <aside className="dashboard-overview space-y-5">
         <YourPlayerCard />
         {/* Owner request 2026-12-08: the Overview tiles live on the My Player page, not here. */}
-        <MatchProfile kinds={profileKinds} team={profileTeams} ours={club || "Home"} theirs={opponent} scope={shown ? fixtureLabel(shown.title, club, ageGroup || hudlAgeGroups(shown)[0]) : "All matches"}
+        <MatchProfile possessionNote={shownTrial ? "ball in play, whole match" : undefined} kinds={profileKinds} team={profileTeams} ours={club || "Home"} theirs={opponent} scope={shown ? fixtureLabel(shown.title, club, ageGroup || hudlAgeGroups(shown)[0]) : "All matches"}
           possession={shown ? possession(shown.moments ?? [], club) : null}
           seasonPossession={heroMatches.length > 1 ? possessionTotals(heroMatches.map((m) => m.moments ?? []), club) : null}
           links={remote.data?.length ? <>

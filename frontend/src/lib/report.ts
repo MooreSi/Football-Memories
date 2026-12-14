@@ -1,5 +1,6 @@
 import { gameState, seasonGameLines } from "./gameState";
 import type { HudlMatch } from "../api/hudl";
+import { isTrialId } from "../api/analysedMatches";
 import { opponentRecords } from "./headToHead";
 import { fixtureDate, fixtureParts, latestFirst, ukDate } from "./hudlFixture";
 import { possession, possessionTotals, withPossessionTime } from "./insights";
@@ -79,7 +80,9 @@ export function matchReport(match: HudlMatch, club: string | null, corrections: 
   const date = fixtureDate(match.title);
   const score = matchScore(match, club, corrections);
   const poss = possession(moments, club);
-  const veo = Boolean(veoRows?.length);
+  // A match the app analysed reads its analytics as Hudl metrics, as its Match Profile does (owner,
+  // 14 Dec 2026: the report and the profile differed), whatever Veo-style rows it carries.
+  const veo = Boolean(veoRows?.length) && !isTrialId(match.id);
   const radar = veo ? veoRadar(veoRows!).map((x) => ({ ...x, name: veoLabel(x.name) }))
     : hudlRadar(withPossessionTime(teamProfile(moments, club), poss).axes, territory(moments, club));
   return {

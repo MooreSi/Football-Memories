@@ -85,3 +85,35 @@ describe("the Hudl-style match profile from the app's analytics (appHudlMoments)
     expect(listedMoments(moments).map(m => m.id)).toEqual(tags.filter(t => t.team).map(t => t.id));
   });
 });
+
+describe("the whole match from its parts, checked against Veo (14 Dec 2026)", () => {
+  it("keeps a moment only the later part saw in an overlap (Easington: the goal at 49:27 was lost)", () => {
+    const got = appAnalytics([
+      { window: w("a", 0, 600), version: version([["corner", "own", 591]]), file: null },
+      { window: w("b", 588, 600), version: version([["goal", "opponent", 0.3], ["corner", "own", 3.4]]), file: null },
+    ], null);
+    // The goal at 588.3 is on part a's side of the cut (594) but part a has no goal near it: kept.
+    // The corner both parts saw is counted once, from the part that owns that side of the cut.
+    expect(got.map(t => [t.type, t.time_s, t.job_id])).toEqual([["goal", 588.3, "b"], ["corner", 591, "a"]]);
+  });
+
+  it("counts every goal as a shot on target in the match's figures, not as a listed moment (Easington: 10 goals, 1 on target)", () => {
+    const tags = appAnalytics([{ window: w("a", 0, 600), version: version([["goal", "own", 50], ["on_target", "opponent", 196], ["goal", "opponent", 200]]), file: null }], null);
+    const moments = appHudlMoments(tags, [], "Racing Club Warwick");
+    // The opponent's goal already has its effort on target just before it; ours gets one.
+    expect(teamProfile(moments, "Racing Club Warwick").axes.find(a => a.name === "On target")).toMatchObject({ ours: 1, theirs: 1 });
+    expect(listedMoments(moments).filter(m => m.category.endsWith("ON TARGET"))).toHaveLength(1);
+  });
+
+  it("counts each team's time on the ball once where parts overlap", () => {
+    const parts = [
+      { window: w("a", 0, 600), version: { ...version([]), possession: { own: 120, opponent: 480 } } },
+      { window: w("b", 588, 600), version: { ...version([]), possession: { own: 300, opponent: 300 } } },
+    ];
+    const moments = appHudlMoments([], parts, "Racing Club Warwick");
+    const total = (side: string) => moments.filter(m => m.category.startsWith(side) && m.category.endsWith("POSSESSION")).reduce((n, m) => n + m.duration_s, 0);
+    // Part a keeps 594 of its 600 s, part b 594 of its 600 s.
+    expect(total("Racing Club Warwick")).toBeCloseTo(120 * 594 / 600 + 300 * 594 / 600, 6);
+    expect(total("OPP")).toBeCloseTo(480 * 594 / 600 + 300 * 594 / 600, 6);
+  });
+});

@@ -134,29 +134,58 @@ export type WindowData = { window: PublishedWindow; version: LibraryVersion | nu
 export function appAnalytics(windows: WindowData[], kickOff: number | null): AppTag[] {
   const sorted = [...windows].sort((a, b) => a.window.offset_s - b.window.offset_s);
   const spans = cuts(sorted.map(w => w.window));
-  const out: AppTag[] = [];
-  sorted.forEach(({ window: w, version, file }, i) => {
-    const keep = (t: number) => t >= spans[i].from && t < spans[i].to && (kickOff === null || t >= kickOff);
+  // Every part's analytics in match time, within the part and from kick-off.
+  const parts: AppTag[][] = sorted.map(({ window: w, version, file }) => {
+    const inPart = (t: number) => t >= w.offset_s && t < w.offset_s + w.duration_s && (kickOff === null || t >= kickOff);
     const at = (t: number) => Math.round((w.offset_s + t) * 1000) / 1000;
-    if (version) {
-      for (const tag of version.tags) {
-        const t = at(tag.time_s);
-        if (!keep(t)) continue;
-        out.push({ id: `${w.job_id.slice(0, 8)}-${tag.id}`, type: tag.type, team: tag.team ?? null, time_s: t, end_s: Math.max(t, at(tag.end_s)), job_id: w.job_id,
-          run_time_s: tag.time_s, evidence: tag.evidence ?? "", track_id: tag.track_id ?? null,
-          ...(tag.to_track_id !== undefined ? { to_track_id: tag.to_track_id } : {}), ...(tag.metres !== undefined ? { metres: tag.metres } : {}) });
-      }
-      return;
-    }
-    file?.moments.forEach((m, j) => {
+    if (version) return version.tags.flatMap(tag => {
+      const t = at(tag.time_s);
+      return inPart(t) ? [{ id: `${w.job_id.slice(0, 8)}-${tag.id}`, type: tag.type, team: tag.team ?? null, time_s: t, end_s: Math.max(t, at(tag.end_s)), job_id: w.job_id,
+        run_time_s: tag.time_s, evidence: tag.evidence ?? "", track_id: tag.track_id ?? null,
+        ...(tag.to_track_id !== undefined ? { to_track_id: tag.to_track_id } : {}), ...(tag.metres !== undefined ? { metres: tag.metres } : {}) }] : [];
+    });
+    return (file?.moments ?? []).flatMap((m, j) => {
       const type = KINDS[m.type], t = at(m.time_s);
-      if (!type || !keep(t)) return;
+      if (!type || !inPart(t)) return [];
       const team = w.own_kit_index === null ? null : (m.side === "own") === (w.own_kit_index === 0) ? "own" : "opponent";
-      out.push({ id: `${w.job_id.slice(0, 8)}-m${j}`, type, team, time_s: t, end_s: t, job_id: w.job_id, run_time_s: m.time_s,
-        evidence: `Match moments model, ${Math.round(m.score * 100)}%: trained on Veo's match events, unconfirmed` });
+      return [{ id: `${w.job_id.slice(0, 8)}-m${j}`, type, team, time_s: t, end_s: t, job_id: w.job_id, run_time_s: m.time_s,
+        evidence: `Match moments model, ${Math.round(m.score * 100)}%: trained on Veo's match events, unconfirmed` }];
     });
   });
+  // An overlap is cut at its middle: each side is counted from the part that owns it. A moment the
+  // other part saw on that side is kept too when the owning part has nothing like it near (same kind
+  // and team within OVERLAP_MATCH_S): Easington, 14 Dec 2026, Veo's goal at 49:27 was seen only by
+  // the part starting there, on the earlier part's side of the cut.
+  const out: AppTag[] = [];
+  parts.forEach((tags, i) => {
+    for (const tag of tags) {
+      if (tag.time_s >= spans[i].from && tag.time_s < spans[i].to) { out.push(tag); continue; }
+      const owner = spans.findIndex(s => tag.time_s >= s.from && tag.time_s < s.to);
+      if (owner < 0 || owner === i) continue;
+      const seen = parts[owner].some(o => o.type === tag.type && o.team === tag.team && Math.abs(o.time_s - tag.time_s) <= OVERLAP_MATCH_S);
+      if (!seen) out.push(tag);
+    }
+  });
   return out.sort((a, b) => a.time_s - b.time_s || a.id.localeCompare(b.id));
+}
+
+const OVERLAP_MATCH_S = 8;
+const GOAL_ON_TARGET = "-goal-on-target";
+/** An effort on target this long before a goal (or just after it) is the goal's own. */
+const ON_TARGET_BEFORE_S = 15, ON_TARGET_AFTER_S = 3;
+
+/** Every goal is a shot on target. The pitch reader only calls an effort on target when it sees the
+ *  ball cross the line between the posts, which it rarely does (Easington, 14 Dec 2026: 10 goals,
+ *  1 effort on target), so for the match's figures a goal with no effort on target of its team just
+ *  before it adds one. Not listed: it is not a moment the app saw. */
+export function withGoalsOnTarget<T extends { id: string; type: AnalyticsType | null; team: Team | null; time_s: number; end_s: number; evidence: string }>(tags: T[]): T[] {
+  const added: T[] = [];
+  for (const goal of tags) {
+    if (goal.type !== "goal" || !goal.team) continue;
+    const has = tags.some(t => t.type === "on_target" && t.team === goal.team && t.time_s >= goal.time_s - ON_TARGET_BEFORE_S && t.time_s <= goal.time_s + ON_TARGET_AFTER_S);
+    if (!has) added.push({ ...goal, id: `${goal.id}${GOAL_ON_TARGET}`, type: "on_target", end_s: goal.time_s, evidence: "A goal: the shot was on target" });
+  }
+  return [...tags, ...added];
 }
 
 /** The app's analytics with a Veo event kind, as the match moments list them (for Veo's counts). */
@@ -181,14 +210,19 @@ export const HUDL_STEM: Record<AnalyticsType, string> = {
  *  window's time on the ball becomes one possession tag per team. Tags with no team are left out. */
 export function appHudlMoments(tags: AppTag[], windows: Pick<WindowData, "window" | "version">[], club: string): HudlMoment[] {
   const code = (team: Team, stem: string) => `${team === "own" ? club : "OPP"} ${stem}`;
-  const out: HudlMoment[] = tags.flatMap(t => t.team ? [{ id: t.id, category: code(t.team, HUDL_STEM[t.type] ?? t.type.toUpperCase()), time_s: t.time_s, duration_s: Math.max(0, t.end_s - t.time_s) }] : []);
-  for (const { window: w, version } of windows) {
+  const out: HudlMoment[] = withGoalsOnTarget(tags).flatMap(t => t.team ? [{ id: t.id, category: code(t.team, HUDL_STEM[t.type] ?? t.type.toUpperCase()), time_s: t.time_s, duration_s: Math.max(0, t.end_s - t.time_s) }] : []);
+  // Each part's time on the ball, scaled to the share of the part the match keeps (an overlap is
+  // counted once, as the moments are).
+  const sorted = [...windows].sort((a, b) => a.window.offset_s - b.window.offset_s);
+  const spans = cuts(sorted.map(x => x.window));
+  sorted.forEach(({ window: w, version }, i) => {
     const held = version?.possession;
-    if (!held) continue;
+    if (!held || !(w.duration_s > 0)) return;
+    const share = Math.max(0, Math.min(1, (spans[i].to - spans[i].from) / w.duration_s));
     (["own", "opponent"] as const).forEach(team => {
-      if (held[team] > 0) out.push({ id: `${w.job_id.slice(0, 8)}${POSSESSION_TOTAL}${team}`, category: code(team, "POSSESSION"), time_s: w.offset_s, duration_s: held[team] });
+      if (held[team] > 0) out.push({ id: `${w.job_id.slice(0, 8)}${POSSESSION_TOTAL}${team}`, category: code(team, "POSSESSION"), time_s: w.offset_s, duration_s: held[team] * share });
     });
-  }
+  });
   return out.sort((a, b) => a.time_s - b.time_s);
 }
 
@@ -196,4 +230,4 @@ const POSSESSION_TOTAL = "-possession-total-";
 /** A window's time on the ball, added for the profile's possession: not a moment to list or count. */
 export const isPossessionTotal = (m: { id: string }) => m.id.includes(POSSESSION_TOTAL);
 /** The moments a library list shows and counts (a match the app analysed lists its analytics). */
-export const listedMoments = <T extends { id: string }>(moments: T[] | undefined | null): T[] => (moments ?? []).filter(m => !isPossessionTotal(m));
+export const listedMoments = <T extends { id: string }>(moments: T[] | undefined | null): T[] => (moments ?? []).filter(m => !isPossessionTotal(m) && !m.id.endsWith(GOAL_ON_TARGET));

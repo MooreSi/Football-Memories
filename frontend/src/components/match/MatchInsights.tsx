@@ -16,7 +16,8 @@ function minutes(seconds: number): string {
 }
 
 /** Spec 230: time on the ball from the possession tags' lengths. */
-export function PossessionBar({ value, ours, theirs, caption }: { value: Possession; ours: string; theirs: string; caption?: string }) {
+/** `note` says what the minutes are (a match the app analysed: the ball in play over the whole match). */
+export function PossessionBar({ value, ours, theirs, caption, note }: { value: Possession; ours: string; theirs: string; caption?: string; note?: string }) {
   return (
     <div aria-label={`Possession: ${ours} ${value.oursPct}%, ${theirs} ${value.theirsPct}%`} role="group" className="space-y-1.5">
       <div className="flex items-baseline justify-between text-sm">
@@ -29,7 +30,7 @@ export function PossessionBar({ value, ours, theirs, caption }: { value: Possess
         <span style={{ width: `${value.theirsPct}%`, background: THEIRS_FILL }} />
       </div>
       <p className="text-[11px] text-fg-subtle">
-        {caption ?? `${ours} ${minutes(value.ours)} · ${theirs} ${minutes(value.theirs)}`}{value.contested > 0 ? ` · contested ${minutes(value.contested)} not counted` : ""}
+        {caption ?? `${ours} ${minutes(value.ours)} · ${theirs} ${minutes(value.theirs)}`}{value.contested > 0 ? ` · contested ${minutes(value.contested)} not counted` : ""}{note ? ` · ${note}` : ""}
       </p>
     </div>
   );
