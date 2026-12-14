@@ -3845,3 +3845,4 @@ No source changes or additional test run were needed after the green checkpoint.
 2026-12-13 Analytics start at kick-off (owner rule, rules/90-kick-off.md): no strap on Hudl/Veo match pages or in the graphics download before the first kick-off (score bug and Pre-match clock stay); Video Lab app analytics cut to kick-off onward, App pill reads Pre-match. Frontend 2039 tests passed, typecheck and build OK; backend not run (no backend change).
 2026-12-13 Analytics start at kick-off LIVE: app main 4bd3fce on admin (moved with _move; families self-update) and on the local 8765 app; no worker or gateway change.
 2026-12-14 After a goal the next call is the kick-off (goalRestart.ts, rule 90 section): app analytics hold from the club's goal to its kick-off, restart called Kick-off; tests seen red first; frontend 2052 tests, typecheck, build green.
+2026-12-14 After-goal kick-off rule released: `latest` 554c611 built, admin moved (families update on their own).
