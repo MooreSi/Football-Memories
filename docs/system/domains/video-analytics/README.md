@@ -1494,3 +1494,20 @@ app call before kick-off, with the pill reading "Pre-match". Kick-off in run tim
 a Veo run's library match is looked up by the sample's `veo_match_id`; a run whose sample has no
 match id, or whose match is not in this computer's library, has no kick-off and nothing is held
 back. Not checked live on a run that contains the warm-up (none of the current runs was opened).
+
+## Our kit is not always the usual colour (spec 1280, 14 December 2026)
+
+Against Easington (7 Dec) Racing Club Warwick wore a kit near chroma (167, 150), not the taught
+yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two consequences:
+
+- **The worker's "own" side swapped from window to window** (4 of the 6 windows had Easington as
+  "own"). The published Trial record fixes it per window: `own_kit_index` is chosen from how many
+  of the window's moments match Veo's sides as given vs swapped (same kind within 5 s; it was
+  clear-cut on all six: 0/23, 30/0, 19/1, 3/32, 1/36, 0/20).
+- **Scoring/training by the nearest-to-yellow rule flips the team labels**: live v9 scored the
+  match 0.755 / 0.206 (kind / team) that way, 0.750 / 0.711 with the right sides. The MacBook eval
+  (`~/fm-eval/align/eval_matches.py`, `own_for`) now takes a match's `own_ref` from its
+  `veo_events_<name>.json`; only rcw-easington has one.
+
+The live worker still orders kits by the taught colour: a match where our kit changes needs the
+kit taught again (or a per-window check like the publish step's) before its team calls are right.

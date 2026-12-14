@@ -1,12 +1,17 @@
-## Easington whole match as a Trial match (spec 1280, 13 December 2026, in progress)
+## Easington whole match as a Trial match (spec 1280, 13-14 December 2026, done)
 
 Owner (overnight, no questions): analyse the whole Easington match, show it in the library as a
 second Easington match marked "Trial" with its Match Profile from the app, list "App analytics"
 apart from Veo's moments, play it with the Lab's graphics, share it with Lambro, and learn from it.
-Spec: `docs/todo/football-memories/1280-analysed-match-in-the-library.md`. Gateway main dcfb979 is
-live. Still to do when the queue (`<runtime>/whole-match/<admin id>.json`) finishes: write the
-record with `app.analysed.publish` (own kit per window checked against Veo's sides), release the
-app, then train/score the moments model with the new match (deploy only past fold noise).
+Spec: `docs/todo/football-memories/1280-analysed-match-in-the-library.md`; results in PROGRESS.
+Gateway main dcfb979 live (override `~/fm-archive-gateway/images-analysed.yaml`); app `latest`
+bfedc5f. Published record `<runtime>/published/2f6e3c0b06af4aa9a15d89bc902a0892.json`, shared with
+Lambro; to unshare, edit or remove that file. Moments model: no gain from the new match, v9 stays.
+Gotcha: our kit in this match was not the taught yellow, so the worker's "own" side swapped per
+window (fixed per window in the record) and the MacBook eval needed `own_ref`
+(domain notes, video-analytics). The six Easington runs (~45 GB) and three Cropredy runs (~13 GB)
+are on the mini, which has about 26 GB free; archive to the MacBook share if space is needed
+(the Trial record reads its windows from the runtime or the share).
 
 ## Analytics start at kick-off (13 December 2026)
 

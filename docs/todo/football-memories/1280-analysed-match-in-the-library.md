@@ -69,8 +69,9 @@ keeps its side of the overlap's middle, so nothing is counted twice. Nothing bef
 ## Not covered / open
 
 - Kits: the Lab decides teams from the kit the owner taught (remembered from other Racing Club
-  Warwick runs). `own_kit_index` in the record was set by the operator; see PROGRESS for how it
-  was checked. A wrong kit swaps the app's sides on that window.
+  Warwick runs). Against Easington our kit was not the taught yellow and the worker's "own" side
+  swapped between windows; `own_kit_index` was chosen per window from Veo's sides of the same
+  moments (clear-cut on all six, PROGRESS). A wrong choice swaps the app's sides on that window.
 - The Trial page plays the analysed windows only (both halves from kick-off); the warm-up and
   half-time are not in it.
 - Sharing is by record: there is no screen to share or unshare yet. To unshare, edit or remove
