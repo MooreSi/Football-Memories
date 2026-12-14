@@ -70,8 +70,9 @@ export function VeoLibrary({ filters }: { filters: VeoFilters }) {
 
 /** Shared original footage card; no separate compact rendition in tournaments. */
 export function VeoMatchCard({match:m,club}:{match:VeoMatch;club:string|null}) {
-  const expiry=veoExpiry(m),highlights=m.moments?.length??0,date=fixtureDate(m.title);
   const trial=(m as Partial<TrialMatch>).trial;
+  // A Trial match counts its app analytics (its moments are those as Hudl-style tags, plus possession).
+  const expiry=veoExpiry(m),highlights=trial ? (m as TrialMatch).analytics.length : m.moments?.length??0,date=fixtureDate(m.title);
   return <article className="tile overflow-hidden transition hover:-translate-y-0.5">
         <Link to={matchLink(m)} aria-label={trial ? `${m.title} (${trial})` : m.title} className="block">
           <div className="relative grid aspect-video place-items-center overflow-hidden bg-ink-800 text-fg-subtle">
@@ -86,7 +87,7 @@ export function VeoMatchCard({match:m,club}:{match:VeoMatch;club:string|null}) {
           </div>
           <div className="space-y-2 p-4"><h3 className="text-sm font-semibold leading-snug">{m.title}</h3>
             <p className="text-xs text-fg-subtle">{m.season_label || "Unclassified season"}</p>
-            <p className="text-xs text-fg-muted">{date ? ordinalDate(date) : "Undated"} · {highlights} {highlights === 1 ? "highlight" : "highlights"}{trial ? " · from the app's analysis" : ""}</p>
+            <p className="text-xs text-fg-muted">{date ? ordinalDate(date) : "Undated"} · {highlights} {trial ? (highlights === 1 ? "app analytic" : "app analytics") : highlights === 1 ? "highlight" : "highlights"}</p>
             {trial && (m as TrialMatch).record.shared_by && <p className="text-xs text-fg-subtle">Shared by {(m as TrialMatch).record.shared_by}</p>}</div>
         </Link>
         <TournamentSelect matchKey={`veo:${m.id}`} title={m.title} />

@@ -419,3 +419,20 @@ export function kitColour(lab: number[]): string {
   const lin = [3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.204 * y + 1.057 * z];
   return "#" + lin.map(c => { const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; return Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0"); }).join("");
 }
+
+/** App spec 1280 (revision 2): the two kits of a window of a published whole match, from the
+ *  worker's two kit colours there (match moments' kits_ab, chroma only) and which of them is ours
+ *  (the record's own_kit_index, checked against Veo's sides of the same moments). Each kit is the
+ *  colour seen most among the window's readings near its chroma. They stand in for the kits
+ *  remembered from other matches, which can be wrong when our kit changes (Easington, 7 Dec 2026:
+ *  our kit was not the yellow taught on other matches); kits you label in the run still win. */
+export function windowKits(rows: KitObservation[], kitsAb: number[][] | null | undefined, own: 0 | 1 | null | undefined): KitPrototype[] {
+  if (own !== 0 && own !== 1 || !kitsAb || kitsAb.length < 2) return [];
+  const out: KitPrototype[] = [];
+  kitsAb.slice(0, 2).forEach(([a, b], i) => {
+    const near = rows.map(r => r.colour_lab).filter((c): c is number[] => valid(c) && Math.hypot(c[1] - a, c[2] - b) <= RADIUS / 2);
+    const found = mode(near);
+    if (found) out.push({ team: i === own ? "own" : "opponent", role: "player", ...found });
+  });
+  return out;
+}

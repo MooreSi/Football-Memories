@@ -76,3 +76,51 @@ keeps its side of the overlap's middle, so nothing is counted twice. Nothing bef
   half-time are not in it.
 - Sharing is by record: there is no screen to share or unshare yet. To unshare, edit or remove
   the record (`<runtime>/published/<id>.json`).
+
+## Revision 2 (owner, 14 December 2026): the library is the final version
+
+Owner, after playing the Trial match from the library: the Video Lab is where a match is analysed
+and edited, the library is the final version. In the library: one continuous game (no window
+tabs), follow-cam only (no follow-cam / whole-pitch choice), the score bug and the Lab's graphics
+on the players, no App/Veo call pills, every app analytic listed as a Hudl match lists its tags, a
+poster, a Match Profile with Hudl's metrics from the analytics, a "Share match report" link and
+recent moments from the analytics. In the Lab: the match appears so players, teams and the
+boundary can be edited, and those edits reach the library without analysing again.
+
+- **One video.** `match.mp4`, `poster.jpg` and `timeline.json` are built beside the record
+  (`<runtime>/published/<id>/`): the windows' follow-cams (`sample.mp4`) from kick-off, each overlap
+  cut at its middle, half-time left out (Easington: 3070 s, 1080p H.264, 2.7 GB). `timeline.json`
+  maps video time to match time and to the run playing (`lib/appMatch.ts`: `segmentAtVideo`,
+  `videoAtMatch`, `matchAtVideo`, `shiftOf`). Gateway: `GET .../analysed-matches/{id}/media/{name}`.
+- **The Lab's graphics on it.** The library page renders the Lab's `Workspace` in a bare mode
+  (`viewer.bare`: `LabVideo` on the whole-match video, `shift` = video time of the run's 0, no call
+  pills, no tools) for the run whose stretch is playing; the `<video>` element stays mounted as
+  the run changes. The library's own `BroadcastOverlay` draws the score bug and strap.
+- **Library versions.** Every published window keeps `jobs/<id>/library_analytics.json`: the
+  moments the Lab shows for the run (with the owner's labels, kits, pitch and boundary edits) and
+  each team's time on the ball. The owner's Lab saves it whenever what it shows changes
+  (`useLibraryVersionSave`, after the run's files have loaded and been still for 2.5 s); the line
+  under "Analysis results" says whether it is up to date. Gateway: `PUT/GET
+  /_portal/api/video-analytics/jobs/{id}/library-analytics` (owner; 409 if the source changed, 422
+  out of range), `GET .../analysed-matches/{id}/jobs/{job}/library-analytics` (shared, read-only).
+  A window with no version falls back to its match moments, sides from the record.
+- **Kits in a published window** come from the record's Veo-checked `own_kit_index`
+  (`windowKits`: each kit's prototype from the players' own colour readings near `kits_ab`), not
+  the remembered Racing Club Warwick yellow.
+- **Library data.** `appAnalytics` merges the versions in match time (each overlap once, nothing
+  before kick-off); `appHudlMoments` codes them as Hudl tags (`<our club> CHANCE`, `OPP ON TARGET`,
+  plus each window's possession time) so the profile, recent moments and report read them as they
+  read Hudl's; `listedMoments` leaves the possession totals out of lists and counts.
+- **Lab entry.** The run picker lists the match once ("Matches in the library") with a part
+  switcher; its parts are not repeated under "Analysis runs".
+
+| Test | Asserts | Negative control |
+|---|---|---|
+| gateway `tests/admin/test_analysed_media.py` | media for owner and named person (Range), stranger 404; the owner saves a version and the share reads it; no CSRF 403, stale source 409, bad team/time/extra key 422, a named person cannot write | seen red before the routes |
+| `lib/appMatchFinal.test.ts` | timeline mapping (half-time gap, before/after), versions in match time, fallback to match moments with the record's sides, overlaps once and kick-off, Hudl codes feed `teamProfile` and possession, lists leave possession totals out | `videoAtMatch` returning null before a stretch fails |
+| `components/analysed/libraryVersion.test.ts` | moments kept and possession as seconds; ids/evidence/distances fit the server; a moment before the run's start left out; `windowKits` follows `own_kit_index` | sides swapped in `windowKits` fails; possession kept as a moment fails; the before-start test seen red first |
+
+Found while generating the versions: one model moment sat 0.37 s before its run's start (a goal
+rule looking back), and the server rightly refused the whole version; such moments are left out.
+Not checked in the real Lab (needs the owner's sign-in): the six versions were saved by the same
+`Workspace` code through the read-only harness, which applies the gateway's checks to the PUT.

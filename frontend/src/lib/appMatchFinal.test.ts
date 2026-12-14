@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { appAnalytics, appHudlMoments, listedMoments, matchAtVideo, segmentAtVideo, shiftOf, videoAtMatch, type MatchTimeline } from "./appMatch";
+import type { MatchMoments } from "../components/videoLab/matchMoments";
+import type { LibraryVersion } from "../components/analysed/libraryVersion";
+import { teamProfile } from "./matchProfile";
+import { possession } from "./insights";
+
+/* App spec 1280 (revision 2): the library's final version of a whole match analysed by the app. */
+
+const timeline: MatchTimeline = { segments: [
+  { job_id: "a", match_from: 568, match_to: 1162, run_from: 0, video_from: 0 },
+  { job_id: "b", match_from: 1162, match_to: 2122, run_from: 6, video_from: 594 },
+  { job_id: "c", match_from: 2389, match_to: 3000, run_from: 0, video_from: 1554 },
+] };
+
+describe("one continuous video (timeline)", () => {
+  it("finds the run behind each moment of the video and its shift", () => {
+    expect(segmentAtVideo(timeline, 10)?.job_id).toBe("a");
+    expect(segmentAtVideo(timeline, 594)?.job_id).toBe("b");
+    expect(segmentAtVideo(timeline, 1600)?.job_id).toBe("c");
+    // Run time 6 of run b is video time 594: run time 0 is at 588.
+    expect(shiftOf(timeline.segments[1])).toBe(588);
+  });
+
+  it("maps match time to video time and back, the half-time gap left out", () => {
+    expect(videoAtMatch(timeline, 600)).toBe(32);
+    expect(videoAtMatch(timeline, 1200)).toBe(632);
+    expect(matchAtVideo(timeline, 632)).toBe(1200);
+    // In the gap between the halves the video goes on to the second half's kick-off.
+    expect(videoAtMatch(timeline, 2200)).toBe(1554);
+    expect(matchAtVideo(timeline, 1554)).toBe(2389);
+    expect(videoAtMatch(timeline, 4000)).toBeNull();
+    expect(videoAtMatch(timeline, 100)).toBe(0);
+  });
+});
+
+const file = (moments: [string, "own" | "opponent", number][]): MatchMoments => ({
+  version: 1, label_origin: "analytics_model", model_sha256: null, kits_ab: [[150, 160], [157, 79]], own_ref_ab: null,
+  moments: moments.map(([type, side, time_s]) => ({ type, side, time_s, source_time_s: time_s, score: 0.9, rule: null, label_origin: "analytics_model", confirmed: false })),
+});
+const version = (tags: [string, "own" | "opponent" | null, number, number?][]): LibraryVersion => ({
+  source_sha256: "f".repeat(64), review_revision: 3,
+  tags: tags.map(([type, team, t, end], i) => ({ id: `t${i}`, type: type as never, team, time_s: t, end_s: end ?? t, track_id: null, evidence: "Lab" })),
+  possession: { own: 100, opponent: 300 },
+});
+const w = (job_id: string, offset_s: number, duration_s: number, own_kit_index: 0 | 1 | null = 0) => ({ job_id, offset_s, duration_s, own_kit_index });
+
+describe("every app analytic of the match (appAnalytics)", () => {
+  it("takes each window's library version (the Lab's analytics with its teams) in match time", () => {
+    const got = appAnalytics([
+      { window: w("a", 100, 600, 1), version: version([["pass", "own", 10, 12], ["goal", "opponent", 50]]), file: file([["GOAL", "own", 50]]) },
+    ], null);
+    expect(got.map(t => [t.type, t.team, t.time_s, t.end_s, t.job_id, t.run_time_s])).toEqual([
+      ["pass", "own", 110, 112, "a", 10], ["goal", "opponent", 150, 150, "a", 50],
+    ]);
+  });
+
+  it("falls back to the window's match moments, sides by the record, where no library version was saved", () => {
+    const got = appAnalytics([
+      { window: w("a", 100, 600, 1), version: null, file: file([["CORNER KICK", "own", 10], ["DANCE", "own", 20]]) },
+    ], null);
+    expect(got.map(t => [t.type, t.team, t.time_s])).toEqual([["corner", "opponent", 110]]);
+  });
+
+  it("counts overlaps once and nothing before kick-off", () => {
+    const got = appAnalytics([
+      { window: w("a", 0, 600), version: version([["pass", "own", 50], ["pass", "own", 590], ["throw", "own", 596]]), file: null },
+      { window: w("b", 588, 600), version: version([["pass", "own", 2], ["throw", "own", 8]]), file: null },
+    ], 60);
+    expect(got.map(t => [t.time_s, t.job_id])).toEqual([[590, "a"], [596, "b"]]);
+  });
+});
+
+describe("the Hudl-style match profile from the app's analytics (appHudlMoments)", () => {
+  it("names each tag as a Hudl code of our club or OPP, with each team's time on the ball", () => {
+    const tags = appAnalytics([{ window: w("a", 0, 600), version: version([["chance", "own", 10], ["on_target", "opponent", 20], ["penalty_area_entry", "own", 30], ["pass", null, 40]]), file: null }], null);
+    const moments = appHudlMoments(tags, [{ window: w("a", 0, 600), version: version([]) }], "Racing Club Warwick");
+    expect(moments.map(m => m.category)).toEqual(expect.arrayContaining(["Racing Club Warwick CHANCE", "OPP ON TARGET", "Racing Club Warwick PENALTY AREA ENTRY"]));
+    expect(moments.some(m => m.category.endsWith(" PASS"))).toBe(false);
+    const profile = teamProfile(moments, "Racing Club Warwick");
+    expect(profile.axes.find(a => a.name === "Chance")).toMatchObject({ ours: 1, theirs: 0 });
+    expect(profile.axes.find(a => a.name === "On target")).toMatchObject({ ours: 0, theirs: 1 });
+    expect(possession(moments, "Racing Club Warwick")).toMatchObject({ oursPct: 25 });
+    // The time on the ball feeds the profile only: lists and counts show the analytics themselves.
+    expect(listedMoments(moments).map(m => m.id)).toEqual(tags.filter(t => t.team).map(t => t.id));
+  });
+});

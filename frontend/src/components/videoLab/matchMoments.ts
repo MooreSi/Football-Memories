@@ -12,7 +12,7 @@ import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
 export type MatchMoment = { type: string; side: "own" | "opponent"; time_s: number; source_time_s: number; score: number; rule: string | null; label_origin: string; confirmed: boolean };
 export type MatchMoments = { version: number; label_origin: string; model_sha256: string | null; kits_ab: number[][] | null; own_ref_ab: number[] | null; moments: MatchMoment[] };
 
-const KINDS: Record<string, AnalyticsType> = {
+export const KINDS: Record<string, AnalyticsType> = {
   "KICK OFF": "kick_off", SHOT: "shot", GOAL: "goal", "OUT OF PLAY": "ball_out_of_play", "GOAL KICK": "goal_kick",
   "CORNER KICK": "corner", "THROW IN": "throw", FOUL: "foul", "FREE KICK": "free_kick", "PENALTY KICK": "penalty",
 };

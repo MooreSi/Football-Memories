@@ -5,6 +5,7 @@ import { type HudlMatch, hudlAgeGroups } from "../../api/hudl";
 import { fixtureDate, fixtureLabel, fixtureParts } from "../../lib/hudlFixture";
 import { matchLink } from "../../lib/veoAsHudl";
 import { isTrialId } from "../../api/analysedMatches";
+import { listedMoments } from "../../lib/appMatch";
 import { matchScore, useScoreCorrections } from "../../lib/matchScore";
 import { TeamBadge } from "../TeamBadge";
 import { Badge } from "../ui/Badge";
@@ -24,7 +25,7 @@ export function HudlHero({ matches, club, age, index, onIndex }: { matches: Hudl
   const parts = fixtureParts(m.title, club);
   const venue = parts?.venue;
   const home = club || "Home";
-  const moments = m.moments?.length ?? 0;
+  const moments = listedMoments(m.moments).length;
   const link = matchLink(m);
   const score = matchScore(m, club, corrections.data);
   return (
@@ -56,7 +57,7 @@ export function HudlHero({ matches, club, age, index, onIndex }: { matches: Hudl
             <h2 className="hero-title font-semibold tracking-tight">{fixtureLabel(m.title, club, group)}</h2>
             <p className="mt-2 text-sm text-fg-muted">
               {date ? date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : m.title}
-              {moments > 0 && ` · ${moments} tagged moments`} · {i + 1} of {matches.length}
+              {moments > 0 && ` · ${moments} ${isTrialId(m.id) ? "app analytics" : "tagged moments"}`} · {i + 1} of {matches.length}
             </p>
           </div>
           <div className="flex gap-2">

@@ -1,3 +1,5 @@
+import { formatClock } from "../lib/format";
+import { usePublishedRecords } from "../api/analysedMatches";
 import {CalibrationBenchmarkPanel,isCalibrationBenchmark} from "../components/videoLab/CalibrationBenchmark";
 import {PanoramaPanel} from "../components/videoLab/PanoramaPanel";
 import { DeleteRun } from "../components/videoLab/DeleteRun";
@@ -41,7 +43,7 @@ import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
 import { mergeDense } from "../components/videoLab/playArea";
 import { buildMoments, filterMoments, type Filter } from "../components/videoLab/moments";
-import { rememberKits } from "../components/videoLab/kits";
+import { rememberKits, windowKits } from "../components/videoLab/kits";
 import { labPeople, ASSUMED_PITCH, automaticPitchSize, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
 import { BASE, csrfToken, useJobFile, useJobText, useLabBase, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isBallFill } from "../components/videoLab/ballFill";
@@ -64,11 +66,18 @@ import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../c
 import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
 import { useRunKickOff } from "../components/videoLab/runKickOff";
 import { fromKickOff } from "../lib/broadcast";
+import { libraryVersion, useLibraryVersionSave } from "../components/analysed/libraryVersion";
 
 type Sample = LabSample;
 type Summary = { source_offset_s?: number; veo_calibration?: VeoCheck; camera_tracking?: { panorama?: { status?: string; reason?: string }; atlas?: { status?: string; reason?: string } }; source_sha256?: string; sampled_frames: number; person_detections: number; ball_detections: number; unique_tracklets: number; ball_observation_coverage: number; football_events_confirmed: number; elapsed_s?: number; quality?: string };
 type Job = { id: string; match_title?: string; sample_id?: string; created_at?: string; state: string; progress: number; summary?: Summary; artifacts?: string[]; error?: string; mode?: string; parent_job_id?: string; execution?: string; reid_backend?: string; camera_compute?: string };
 const LEAD = 3, AFTER = 4;
+/** Revision 2: what the Lab says about the library's final version of a published match's window. */
+const LIBRARY_STATE: Record<string, string> = {
+  idle: "Library version: waiting for this part to load…", saving: "Library version: updating with your changes…",
+  saved: "Library version: updated with what you see here.", current: "Library version: up to date with what you see here.",
+  error: "Library version: could not be saved. Your labels are kept; reload to try again.",
+};
 async function get<T,>(path: string): Promise<T> {
   const response = await fetch(BASE + path, { credentials: "same-origin", cache: "no-store" });
   if (response.status === 409) {
@@ -98,12 +107,21 @@ const runLabel = (j: Job) => `${j.id.slice(0, 8)} · ${j.state}${j.mode === "tea
  *  moments rail (the whole match), asks for a moment (`seek`, run time; `n` repeats a request), hears
  *  the run time and the end of the video, and gives the kick-off in run time (the match is not in
  *  the viewer's own Veo library). Nothing that edits or queues a run is shown. */
-export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; onTime?: (t: number) => void; onEnded?: () => void; kickOff: number | null };
+export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; onTime?: (t: number) => void; onEnded?: () => void; kickOff: number | null;
+  /** Revision 2 (owner, 14 Dec 2026): the library's final version of a whole match. Only the follow-cam
+   *  with the Lab's graphics on the players (no pills, no view switch, nothing else): it plays the whole
+   *  match video `src`, in which this run's run time 0 is at `shift`; the page draws its own score bug. */
+  bare?: { src: string; shift: number; graphics: boolean } };
+/** App spec 1280 (revision 2): this run is a window of a published whole match. Its kits are the
+ *  window's own two kits with ours as the record says (checked against Veo's sides), not kits
+ *  remembered from other matches; and the Lab keeps the window's library version up to date. */
+export type Published = { ownKitIndex: 0 | 1 | null };
 export type LabJob = Job;
 
 /** sample: the run's row in the sample catalogue (undefined while it loads, null when it has none). */
-export function Workspace({ job, others, sample, onQueued, viewer }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer }) {
+export function Workspace({ job, others, sample, onQueued, viewer, published }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer; published?: Published }) {
   const viewOnly = !!viewer;
+  const bare = viewer?.bare;
   const base = useLabBase();
   const video = useRef<HTMLVideoElement>(null);
   const [at, setAt] = useState(0);
@@ -186,7 +204,10 @@ export function Workspace({ job, others, sample, onQueued, viewer }: { job: Job;
   const remembered = useMemo(() => rememberKits(saved.data ?? [], title ?? ""), [saved.data, title]);
   // With whole-clip refinement the denser rows (about ten a second, with shirt colours) replace the sampled ones.
   const rows = useMemo(() => labRows(assignments.data, dense.data), [assignments.data, dense.data]);
-  const kits = useMemo(() => labKits(rows, review, remembered, undefined, persons), [rows, review?.track_labels, remembered, persons]);
+  const ownKitIndex = published?.ownKitIndex;
+  const fromWindow = useMemo(() => published ? windowKits(rows ?? [], matchMoments.data?.kits_ab, ownKitIndex) : [], [published ? 1 : 0, rows, matchMoments.data, ownKitIndex]);
+  const kitSeed = fromWindow.length ? fromWindow : remembered;
+  const kits = useMemo(() => labKits(rows, review, kitSeed, undefined, persons), [rows, review?.track_labels, kitSeed, persons]);
   const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, people]);
   const teams = timeline.tracks;
   // Spec 1260: at most one goalkeeper at each goal, found by where the pitch tracks stand.
@@ -283,7 +304,8 @@ export function Workspace({ job, others, sample, onQueued, viewer }: { job: Job;
   useEffect(() => {
     const player = video.current;
     if (!player || !seekRequest) return;
-    const go = () => { player.currentTime = Math.max(0, seekRequest.t); setAt(player.currentTime); void player.play()?.catch(() => undefined); };
+    const shift = viewer?.bare?.shift ?? 0;
+    const go = () => { player.currentTime = Math.max(0, seekRequest.t + shift); setAt(player.currentTime - shift); void player.play()?.catch(() => undefined); };
     if (player.readyState >= 1) go(); else player.addEventListener("loadedmetadata", go, { once: true });
     return () => player.removeEventListener("loadedmetadata", go);
   }, [seekRequest?.n, seekRequest?.t]);
@@ -316,6 +338,7 @@ export function Workspace({ job, others, sample, onQueued, viewer }: { job: Job;
     if (cursor + 1 < visible.length) playAt(cursor + 1); else video.current?.pause();
   }, [at, auto, playing, cursor, visible, playAt]);
   useEffect(() => {
+    if (bare) return; // the library page has its own keys
     function key(e: KeyboardEvent) {
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(e.target.tagName) && e.key === " ") return;
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
@@ -327,7 +350,7 @@ export function Workspace({ job, others, sample, onQueued, viewer }: { job: Job;
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [visible, cursor, current, playAt, update]);
+  }, [visible, cursor, current, playAt, update, !!bare]);
   // The pitch as five lines dragged on the paused video (pitchLines.ts); saved as a pitch mark at that moment.
   // A whole-pitch Veo run too (owner, 7 December 2026): its lines are placed through Veo's camera path.
   const lines = usePitchLines({ camera, enabled: tools, video, at, review, update, size: pitchSize, onOpen: () => { setMarking(null); setBoundaryEditing(null); }, onSeek: setAt });
@@ -347,10 +370,20 @@ export function Workspace({ job, others, sample, onQueued, viewer }: { job: Job;
   // Spec 1070: the call pills, the strap and the graphic, as the player asks for them.
   const callAt = (time: number) => callSceneAt(live, { index: overlayIndex, ball, w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }, time);
   const withoutOutline = (time: number) => { const frame = frameAt(time); return showOutline ? frame : { ...frame, outline: null, halfway: null, boxes: [] }; };
+  // Revision 2: a published window's library version follows what the Lab shows, once its files are in.
+  const settled = [assignments, matchMoments, pitchTracks, geometry, ballChains, detections, dense, peopleFile, appearance].every(q => q.fetchStatus === "idle");
+  const version = useMemo(() => published && !viewOnly && summary?.source_sha256 && review ? libraryVersion(analytics, summary.source_sha256, review.revision ?? 0) : null,
+    [published ? 1 : 0, viewOnly, summary?.source_sha256, review, analytics]);
+  const libraryState = useLibraryVersionSave(job.id, version, settled && state !== "saving");
+  if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
+    <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} />
+  </div> : null;
   return <>
     <div className={`grid min-w-0 items-start gap-4 ${viewOnly ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)_330px]"}`}>
       {viewer ? viewer.rail : <MomentRail moments={moments} visible={visible} filter={filter} setFilter={setFilter} cursor={cursor} onPlay={playAt} hudl={hudl} />}
       <section className="min-w-0 space-y-3" aria-label="Analysis results">
+        {published && !viewOnly && <p role="status" aria-label="Library version" className={`text-xs ${libraryState === "error" ? "text-warn" : "text-fg-muted"}`}>
+          {LIBRARY_STATE[libraryState]}</p>}
         {has("panorama_view.mp4") && clip && geometry.data && <div role="group" aria-label="Video view" className="flex flex-wrap items-center gap-1">
           {([["follow", "Follow-cam"], ["whole", "Whole pitch"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={videoView === v} onClick={() => switchView(v)}
             className={`min-h-9 rounded-md border px-3 text-sm ${videoView === v ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:text-fg"}`}>{label}</button>)}
@@ -504,6 +537,13 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
   }, onSuccess: data => { setSelected(data.id); cache.setQueryData(["video-lab-job", data.id], data); void cache.invalidateQueries({ queryKey: ["video-lab-jobs"] }); } });
   const queued = useCallback((id: string) => { setSelected(id); void cache.invalidateQueries({ queryKey: ["video-lab-jobs"] }); void cache.invalidateQueries({queryKey:["video-lab-samples"]}); },[cache]);
   const selectedRun = jobs.data?.find(j => j.id === selected);
+  // App spec 1280 (revision 2): a match in the library is edited here, a part (window) at a time;
+  // what is saved here is the library's final version, so nothing has to be analysed again.
+  const records = usePublishedRecords();
+  const libraryMatches = (records.data ?? []).filter(r => r.windows.some(w => jobs.data?.some(j => j.id === w.job_id)));
+  const inLibrary = new Set(libraryMatches.flatMap(r => r.windows.map(w => w.job_id)));
+  const record = libraryMatches.find(r => r.windows.some(w => w.job_id === selected));
+  const part = record?.windows.find(w => w.job_id === selected);
   const deleted = useCallback((ids: string[]) => {
     const left = (jobs.data ?? []).filter(j => !ids.includes(j.id));
     cache.setQueryData(["video-lab-jobs"], left);
@@ -520,13 +560,22 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
   return <>
     <VeoAnalysisPicker busy={!!running || !!jobs.data?.some(j=>["queued","running"].includes(j.state))} onQueued={queued} />
     {error && <p role="alert" className="panel p-4 text-warn">{error.message}</p>}
-    {!!jobs.data?.length && <nav className="panel space-y-2 p-3" aria-label="Previous runs"><label className="block text-sm">Analysis run<select className="mt-1 block w-full rounded-lg border border-line bg-ink-900 p-2" value={selected ?? ""} onChange={e=>setSelected(e.target.value)}>{jobs.data.map(j=>{const sample=samples.data?.find(s=>s.id===j.sample_id);const name=j.match_title || sample?.label || j.sample_id || "Uncatalogued run";const made=madeAt(j.created_at),view=runView(j);return <option key={j.id} value={j.id}>{name}{made?` · ${made}`:""}{sample?.duration_s?` · ${Math.round(sample.duration_s/60)} min`:""}{view?` · ${view}`:""} · {runLabel(j)}</option>;})}</select></label>
+    {!!jobs.data?.length && <nav className="panel space-y-2 p-3" aria-label="Previous runs"><label className="block text-sm">Analysis run<select className="mt-1 block w-full rounded-lg border border-line bg-ink-900 p-2" value={selected ?? ""} onChange={e=>setSelected(e.target.value)}>
+        {libraryMatches.length > 0 && <optgroup label="Matches in the library">{libraryMatches.map(r => <option key={r.id} value={r.windows.some(w => w.job_id === selected) ? selected ?? "" : r.windows[0].job_id}>{r.title} · {r.label} · whole match, {r.windows.length} parts</option>)}</optgroup>}
+        <optgroup label="Analysis runs">{jobs.data.filter(j => !inLibrary.has(j.id)).map(j=>{const sample=samples.data?.find(s=>s.id===j.sample_id);const name=j.match_title || sample?.label || j.sample_id || "Uncatalogued run";const made=madeAt(j.created_at),view=runView(j);return <option key={j.id} value={j.id}>{name}{made?` · ${made}`:""}{sample?.duration_s?` · ${Math.round(sample.duration_s/60)} min`:""}{view?` · ${view}`:""} · {runLabel(j)}</option>;})}</optgroup></select></label>
+      {record && <div role="group" aria-label="Parts of the match" className="flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="mr-1 text-fg-muted">Part</span>
+        {record.windows.map((w, i) => <button key={w.job_id} type="button" aria-pressed={w.job_id === selected} onClick={() => setSelected(w.job_id)}
+          className={`rounded-full border px-2.5 py-1 tabular-nums ${w.job_id === selected ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:bg-white/5"}`}>{i + 1} · {formatClock(w.offset_s)}–{formatClock(w.offset_s + w.duration_s)}</button>)}
+        <span className="text-fg-subtle">Changes you save here (players, teams, boundary, analytics) become the library's version of the match.</span>
+      </div>}
       {jobs.data.filter(j=>!j.sample_id).map(j=><button key={j.id} className="mr-2 text-xs text-fg-muted" onClick={()=>setSelected(j.id)}>{runLabel(j)}</button>)}
       {selectedRun && <DeleteRun run={selectedRun} runs={jobs.data} name={selectedRun.match_title || samples.data?.find(s=>s.id===selectedRun.sample_id)?.label || `run ${selectedRun.id.slice(0, 8)}`} onDeleted={deleted} />}
     </nav>}
     {active && active.state !== "complete" && <div role="status" className="panel space-y-2 p-4"><p className="text-sm capitalize">{active.state} · {Math.round((active.progress || 0) * 100)}%</p><AnalysisProgress label="Analysis progress" fraction={active.progress || 0} />{active.state === "running" && <LivePlacement job={active} />}{active.error && <p className="text-sm text-warn">{active.error}</p>}
       <div className="flex aspect-[32/9] flex-col items-center justify-center gap-3 rounded-xl bg-black/40 text-fg-muted"><Film size={32} aria-hidden /><p>{running ? "Analysing… you can keep this page open." : "This run did not finish."}</p></div></div>}
-    {active?.state === "complete" && <Workspace key={active.id} job={active} others={jobs.data ?? []} sample={samples.data ? samples.data.find(s => s.id === active.sample_id) ?? null : undefined} onQueued={queued} />}
+    {active?.state === "complete" && <Workspace key={active.id} job={active} others={jobs.data ?? []} sample={samples.data ? samples.data.find(s => s.id === active.sample_id) ?? null : undefined} onQueued={queued}
+      published={part && active.id === part.job_id ? { ownKitIndex: part.own_kit_index } : undefined} />}
       <div className="panel flex flex-wrap items-end gap-3 p-3">
         <label className="text-sm">Prepared sample<select className="mt-1 block w-64 rounded-lg border border-line bg-ink-900 p-1.5" value={sample || samples.data?.[0]?.id || ""} onChange={e => setSample(e.target.value)}>{samples.data?.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         <div><p className="mb-1 max-w-52 text-xs text-fg-muted">{duration}-second local sample. Originals stay unchanged. Processing runs on this Mac.</p>

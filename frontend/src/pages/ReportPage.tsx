@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useHudlLibrary } from "../api/hudl";
 import { useVeoLibrary } from "../api/veo";
+import { isTrialId, useTrialMatches } from "../api/analysedMatches";
 import { connectionShown } from "../lib/connections";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useVeoTeam } from "../lib/useHomeTeams";
@@ -241,10 +242,13 @@ export function ReportPage({ kind }: { kind: "match" | "season" }) {
   const shownClub = counts.has(veoClub) ? veoClub : veoTeam && counts.has(veoTeam) ? veoTeam : veoClubs[0] ?? "";
   // Owner report 2026-12-08: a match report looks in Hudl, then Veo, whichever are shown, so a
   // Veo match's report works with Hudl shown too (it said "not cached" before).
-  const veoFound = kind === "match" && connectionShown("veo") ? veoLibrary.data?.find((m) => m.id === id) : undefined;
+  // App spec 1280 (revision 2): a match analysed by the app has a report too, from its analytics.
+  const trials = useTrialMatches();
+  const trialFound = kind === "match" && id && isTrialId(id) ? trials.data?.find((m) => m.id === id) : undefined;
+  const veoFound = trialFound ?? (kind === "match" && connectionShown("veo") ? veoLibrary.data?.find((m) => m.id === id) : undefined);
   const hudlFound = kind === "match" && !veoOnly ? hudl.data?.find((m) => m.id === id) : undefined;
   const veoMatch = hudlFound ? undefined : veoFound;
-  const matchClub = veoMatch ? clubOfId.get(veoMatch.id) : undefined;
+  const matchClub = trialFound ? trialFound.team ?? undefined : veoMatch ? clubOfId.get(veoMatch.id) : undefined;
   const club = kind === "match" ? (veoMatch ? (matchClub && matchClub !== "Other" ? matchClub : veoTeam || hudlClub) : hudlClub)
     : !veoOnly ? hudlClub : shownClub || veoTeam || hudlClub;
   const card = useRef<HTMLDivElement>(null);
@@ -252,15 +256,16 @@ export function ReportPage({ kind }: { kind: "match" | "season" }) {
   const shownMatch = kind === "match" ? hudlFound ?? (veoMatch && veoAsHudl(veoMatch)) : undefined;
   const ours = useCrest(club);
   const theirs = useCrest(shownMatch ? fixtureParts(shownMatch.title, club)?.opponent ?? null : null);
-  const lookingForVeo = kind === "match" && !hudlFound && connectionShown("veo") && veoLibrary.isPending;
-  if (library.isPending || lookingForVeo || !ready && !failed || name && goalEntries.isPending) return <Spinner label="Loading matches" />;
+  const lookingForVeo = kind === "match" && !hudlFound && (id && isTrialId(id) ? trials.isPending : connectionShown("veo") && veoLibrary.isPending);
+  // A Trial match's report needs only the Trial match (a library may have no Hudl or Veo connected).
+  if ((library.isPending && !trialFound) || lookingForVeo || !ready && !failed || name && goalEntries.isPending) return <Spinner label="Loading matches" />;
   const match = shownMatch;
   if (kind === "match" && !match) return <div className="panel p-6"><Link to="/">← Library</Link><p className="mt-4">This match is not cached.</p></div>;
   const scope = veoOnly ? (library.data ?? []).filter((m) => (m.season_label || "Unclassified") === shownSeason && (clubOfId.get(m.id) ?? "Other") === shownClub)
     : team === null ? library.data ?? [] : (library.data ?? []).filter((m) => inCohort(m, team) && m.season_label === shownSeason);
   const veoRows = veoMatch ? teamSplit(veoMatch.team_data) : undefined;
   // Spec 270: each match's goals and keepers (a Veo match counts Veo's own goal events).
-  const veoById = new Map((veoLibrary.data ?? []).map((m) => [m.id, m]));
+  const veoById = new Map([...(veoLibrary.data ?? []), ...(trialFound ? [trialFound] : [])].map((m) => [m.id, m]));
   const goalsOf = (m: (typeof scope)[number]): MatchGoals => matchGoals(m.source === "veo" ? veoById.get(m.id) ?? m : m, club, goalEntries.data?.[m.id]);
   const report = match ? matchReport(match, club, corrections.data, veoRows, goalsOf(match))
     : seasonReport(scope, veoOnly ? `Veo · ${shownSeason}` : team === null ? "All matches" : `${ageIn(team, shownSeason)} · ${shownSeason}`, club, corrections.data, goalEntries.isError || failed ? null : name,

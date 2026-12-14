@@ -1509,5 +1509,17 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
   (`~/fm-eval/align/eval_matches.py`, `own_for`) now takes a match's `own_ref` from its
   `veo_events_<name>.json`; only rcw-easington has one.
 
+### A match in the library is edited in the Lab (spec 1280 revision 2, 14 Dec 2026)
+
+- The library plays a published match from one whole-match video built beside its record and
+  lists each window's **library version** (`jobs/<id>/library_analytics.json`), which the owner's
+  Lab saves whenever what it shows for that window changes. Edit a part in the Lab (Analysis run:
+  "Matches in the library", then the part) and the library follows; nothing is analysed again.
+- A version is refused whole if any tag is out of range; the match-moments rules can place a
+  moment a fraction of a second before the run's start, so such moments are left out.
+- Overlaps are cut at their middle: a moment one window found in an overlap and the other missed
+  is lost if it falls on the missing window's side (Easington: Veo's goal at 49:37 was found only
+  by window 5, on window 4's side of the cut, so the app score is 2-8, not 2-9).
+
 The live worker still orders kits by the taught colour: a match where our kit changes needs the
 kit taught again (or a per-window check like the publish step's) before its team calls are right.

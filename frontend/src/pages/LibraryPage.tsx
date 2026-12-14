@@ -144,13 +144,16 @@ function LibraryContent() {
   useEffect(() => setHeroIndex(0), [ageGroup, seasonLabel]);
   const shown = heroMatches[Math.min(heroIndex, heroMatches.length - 1)];
   // Owner request 2026-11-15: the Veo account films more than one club; name the shown match's.
-  const club = shown?.source === "veo" ? veoClubOf(veoLibrary.data?.find(m => m.id === shown.id)) || hudlClub : hudlClub;
+  // A match the app analysed names its own team (its analytics are coded with it).
+  const shownTrial = shown && isTrialId(shown.id) ? trials.find(m => m.id === shown.id) : undefined;
+  const club = shownTrial?.team || (shown?.source === "veo" ? veoClubOf(veoLibrary.data?.find(m => m.id === shown.id)) || hudlClub : hudlClub);
   const profileKinds = radarKinds(shown ? matchProfile(shown.moments ?? []) : s?.top_tags ?? []);
   // Owner request 2026-11-15: a Veo match's profile is Veo's team events, us v them
   // (its highlights carry no side).
   const veoShown = shown?.source === "veo" ? veoLibrary.data?.find(m => m.id === shown.id) : undefined;
   // Spec 1160: each source's radar shows its telling situations in a fixed order (radarAxes.ts).
-  const veoAxes = veoRadar(teamSplit(veoShown?.team_data));
+  // App spec 1280 (revision 2): a match analysed by the app has Hudl's metrics, read from its analytics.
+  const veoAxes = veoShown && !isTrialId(veoShown.id) ? veoRadar(teamSplit(veoShown.team_data)) : [];
   const hudlTeams = !veoAxes.length && shown ? withPossessionTime(teamProfile(shown.moments ?? [], club), possession(shown.moments ?? [], club)) : null;
   const profileTeams = veoAxes.length ? { axes: veoAxes, neutral: [] } : hudlTeams && { ...hudlTeams, axes: hudlRadar(hudlTeams.axes, territory(shown?.moments ?? [], club)) };
   const opponent = shown ? fixtureParts(shown.title, club)?.opponent ?? "Opposition" : "Opposition";
@@ -167,7 +170,7 @@ function LibraryContent() {
   const groupedGames:GroupedLibraryGame[]=groupedPreview?[
     ...(tournamentMatches.data??[]).map(m=>({key:`local:${m.id}`,title:`${m.team_name} vs ${m.opponent}`,href:`/matches/${m.id}`,date:m.match_date,source:"Offline",thumbnail:m.thumbnail_url,score:()=>null,homeClub:m.team_name,renderCard:()=> <MatchCard match={m}/>})),
     ...(showHudl?hudlLibrary.data??[]:[]).map(m=>({key:`hudl:${m.id}`,title:m.title,href:`/hudl/${encodeURIComponent(m.id)}`,date:fixtureDay(m.title),source:"Hudl",thumbnail:m.thumbnail_url,score:()=>matchScore(m,hudlClub,corrections.data),homeClub:hudlClub,renderCard:()=> <HudlMatchCard match={m} club={hudlClub} score={matchScore(m,hudlClub,corrections.data)} saved={downloaded.get(m.id)}/>})),
-    ...(showVeo?veoLibrary.data??[]:[]).map(m=>({key:`veo:${m.id}`,title:m.title,href:matchLink({id:m.id,source:"veo"}),date:fixtureDay(m.title),source:isTrialId(m.id)?"App analytics":"Veo",thumbnail:m.poster_url,score:()=>matchScore(veoAsHudl(m),veoClubOf(m),corrections.data),homeClub:veoClubOf(m),renderCard:()=> <VeoMatchCard match={m} club={veoClubOf(m)}/>})),
+    ...(showVeo?veoLibrary.data??[]:trials).map(m=>({key:`veo:${m.id}`,title:m.title,href:matchLink({id:m.id,source:"veo"}),date:fixtureDay(m.title),source:isTrialId(m.id)?"App analytics":"Veo",thumbnail:m.poster_url,score:()=>matchScore(veoAsHudl(m),veoClubOf(m),corrections.data),homeClub:veoClubOf(m),renderCard:()=> <VeoMatchCard match={m} club={veoClubOf(m)}/>})),
   ].sort((a,b)=>(b.date??"").localeCompare(a.date??"")||a.title.localeCompare(b.title)):[];
 
 
@@ -188,14 +191,14 @@ function LibraryContent() {
           possession={shown ? possession(shown.moments ?? [], club) : null}
           seasonPossession={heroMatches.length > 1 ? possessionTotals(heroMatches.map((m) => m.moments ?? []), club) : null}
           links={remote.data?.length ? <>
-            {shown && !isTrialId(shown.id) && <Link className="text-accent hover:underline" to={`/report/match/${encodeURIComponent(shown.id)}`}>Share match report</Link>}
+            {shown && <Link className="text-accent hover:underline" to={`/report/match/${encodeURIComponent(shown.id)}`}>Share match report</Link>}
             <Link className="text-accent hover:underline" to="/report/season">Share season report</Link>
           </> : undefined} />
       </aside>
 
       {/* Right: latest match + recent moments (reference 1 right column) */}
       <div className="dashboard-latest">
-        {shown ? <HudlLatestPanel match={shown} club={club} age={ageGroup} latest={heroIndex === 0} teamMoments={veoShown?.team_moments} />
+        {shown ? <HudlLatestPanel match={shown} club={club} age={ageGroup} latest={heroIndex === 0} teamMoments={shownTrial ? undefined : veoShown?.team_moments} />
           : <LatestMatchPanel match={featured[0]} moments={s?.recent_moments ?? []} />}
       </div>
 

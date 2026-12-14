@@ -128,7 +128,7 @@ export function callSceneAt(live: Live | undefined, { index, ball, w, h, hidden 
 }
 
 /** Playhead time for every painted video frame while playing (timeupdate fires only about four times a second). */
-export function useFrameTime(videoRef: RefObject<HTMLVideoElement | null>, at: number) {
+export function useFrameTime(videoRef: RefObject<HTMLVideoElement | null>, at: number, shift = 0) {
   const [frame, setFrame] = useState<number | null>(null);
   useEffect(() => {
     const video = videoRef.current;
@@ -146,7 +146,7 @@ export function useFrameTime(videoRef: RefObject<HTMLVideoElement | null>, at: n
     v.addEventListener("play", start); v.addEventListener("pause", stop); v.addEventListener("ended", stop);
     return () => { v.removeEventListener("play", start); v.removeEventListener("pause", stop); v.removeEventListener("ended", stop); stop(); };
   }, [videoRef]);
-  return frame ?? at;
+  return frame === null ? at : frame - shift;
 }
 
 type Props = {
@@ -165,12 +165,17 @@ type Props = {
   lines?: { ground: Ground; state: EditState; onChange: (next: EditState) => void; box?: BoxShare } | null;
   /** Spec 980: the app's call at the playhead (and the club's tag under it), and its graphic when switched on. */
   live?: Live;
+  /** App spec 1280 (revision 2): the library plays a whole match as one video made of the runs'
+   *  follow-cams; this run's run time 0 is at video time `shift`. Every time in and out is run time. */
+  shift?: number;
+  /** The App and Veo pills and the Lab's strap (the library shows its own score bug and strap). */
+  callouts?: boolean;
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live, shift = 0, callouts = true }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
-  const now = useFrameTime(videoRef, at);
+  const now = useFrameTime(videoRef, at, shift);
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   // Spec 1140: the Lab's own out-of-play reading (never Hudl's or Veo's) keeps guesses off stoppages.
   const outOfPlay = useMemo<OutOfPlay>(() => (live?.analytics ?? []).filter(t => t.type === "ball_out_of_play").map(t => [t.time_s, t.end_s]), [live?.analytics]);
@@ -192,7 +197,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   const { calls, scene } = callSceneAt(live, { index, ball, w, h, hidden: editing }, now);
   return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={shrunk ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
-    <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime)} onSeeked={e => onTime(e.currentTarget.currentTime)} className="aspect-video w-full" controls={!lines} preload="metadata" src={src} aria-label="Match video" />
+    <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime - shift)} onSeeked={e => onTime(e.currentTarget.currentTime - shift)} className="aspect-video w-full" controls={!lines} preload="metadata" src={src} aria-label="Match video" />
     {((showBoxes && assignments) || ballNow || guess || sighting) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
       <defs>{glows.map(([key, colour]) => <linearGradient key={key} id={`lab-glow-${key}`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor={colour} stopOpacity="0" /><stop offset="0.55" stopColor={colour} stopOpacity="0.22" /><stop offset="1" stopColor={colour} stopOpacity="0.55" />
@@ -242,7 +247,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
     </svg>}
     {scene && calls?.app && <AnalyticsGraphic scene={scene} call={calls.app} w={w} h={h} now={now} />}
     </div>
-    {!lines && <LiveCallouts calls={calls} scene={scene} />}
+    {!lines && callouts && <LiveCallouts calls={calls} scene={scene} />}
     {boundaryEditing && onBoundaryEditing && <BoundaryLayer points={boundaryEditing} onChange={onBoundaryEditing} selected={boundarySelected} onSelect={onBoundarySelect ?? (()=>undefined)} />}
     {marking && onMarking && <MarkLayer corners={marking} onChange={onMarking} landmarks={markLandmarks} onLandmarks={onMarkLandmarks} />}
     {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} box={lines.box} />}

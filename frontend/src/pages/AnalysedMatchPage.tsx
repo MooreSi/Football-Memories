@@ -1,22 +1,37 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { FlaskConical } from "lucide-react";
+import { Info, SkipBack, SkipForward } from "lucide-react";
 import { analysedBase, recordKickOff, useTrialMatches, type TrialMatch } from "../api/analysedMatches";
-import { AppMomentList, MomentList, SourceCompare } from "../components/analysed/AppAnalytics";
+import { SourceCompare } from "../components/analysed/AppAnalytics";
 import { LabBaseContext } from "../components/videoLab/useLabData";
 import type { LabSample } from "../components/videoLab/useHudlRun";
-import { appTeamData, windowAt, type AppMoment, type PublishedWindow } from "../lib/appMatch";
+import { CALL_LABEL } from "../components/videoLab/liveCalls";
+import type { HudlTag } from "../components/videoLab/hudlTags";
+import { MomentBug } from "../components/match/MomentBug";
+import { MatchDrawing } from "../components/match/MatchDrawing";
+import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
+import { MatchSections } from "../components/match/MatchSections";
+import { MatchStatsPanel } from "../components/match/MatchStatsPanel";
+import { GoalsPanel } from "../components/match/GoalsPanel";
+import { Button } from "../components/ui/Button";
+import { ACTIVE_ROW } from "../components/match/statsUi";
+import { HUDL_STEM, matchAtVideo, segmentAtVideo, shiftOf, videoAtMatch, type AppTag } from "../lib/appMatch";
+import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoPeriods } from "../lib/broadcast";
 import { formatClock } from "../lib/format";
-import { fixtureHome, fixtureParts } from "../lib/hudlFixture";
-import { periodName } from "../lib/matchStats";
-import type { VeoTeamEvent } from "../lib/veoTeamSplit";
+import { fixtureHome, fixtureLabel, fixtureParts } from "../lib/hudlFixture";
+import { matchGoals, useGoalEntries } from "../lib/goals";
+import { periodName, veoStatEvents } from "../lib/matchStats";
+import { showPlayer } from "../lib/showPlayer";
+import { useNotes, useSaveNote } from "../lib/viewerState";
+import { teamSplit, veoMomentum } from "../lib/veoTeamSplit";
 import { Workspace, type LabJob } from "./VideoLabPage";
 
-/* App spec 1280: a whole match analysed by the app, opened from the library (the owner's, or a
- * family it was shared with). The left box lists Veo's moments and the app's analytics apart, with
- * the counts side by side; the video is the analysed follow-cam of each window with the Video
- * Lab's own graphics, read-only, carrying on from one window to the next. */
+/* App spec 1280, revision 2 (owner, 14 December 2026): a whole match analysed by the app, in the
+ * library as its final version. The Video Lab is where the match is analysed and edited; here it
+ * plays as one continuous game (the windows' follow-cams joined, from kick-off, half-time left
+ * out) with the Lab's graphics on the players and the library's own score bug and strap, and lists
+ * every app analytic as a Hudl match lists its tags. Nothing here edits anything. */
 
 const LEAD_S = 3;
 
@@ -26,99 +41,184 @@ async function get<T>(url: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** Where a window starts counting in its own run time: past the overlap's middle with the one before. */
-function startIn(windows: PublishedWindow[], i: number): number {
-  const prev = windows[i - 1], w = windows[i];
-  if (!prev) return 0;
-  const end = prev.offset_s + prev.duration_s;
-  return end > w.offset_s ? (end + w.offset_s) / 2 - w.offset_s : 0;
-}
-
 export default function AnalysedMatchPage() {
   const { id = "" } = useParams();
   const trials = useTrialMatches();
   const trial = trials.data?.find(t => t.record.id === id);
-  if (trials.isPending) return <div className="panel p-6 text-sm text-fg-muted">Loading the analysed match…</div>;
-  if (!trial) return <div className="panel space-y-3 p-6"><Link to="/">← Library</Link><p className="text-sm text-fg-muted">This analysed match is not available to you.</p></div>;
-  return <AnalysedMatch trial={trial} />;
+  if (trials.isPending) return <div className="panel p-6 text-sm text-fg-muted">Loading the match…</div>;
+  if (!trial) return <div className="panel space-y-3 p-6"><Link to="/">← Library</Link><p className="text-sm text-fg-muted">This match is not available to you.</p></div>;
+  return <AnalysedMatch key={trial.id} trial={trial} />;
+}
+
+/** What the library calls an analytic: "OUR CORNER", "OPPONENT ON TARGET", "PASS". */
+export function tagLabel(t: Pick<AppTag, "type" | "team">): string {
+  const name = (CALL_LABEL[t.type] ?? t.type).toUpperCase();
+  return t.team === "own" ? `OUR ${name}` : t.team === "opponent" ? `OPPONENT ${name}` : name;
+}
+
+/** The analytics as the broadcast strap reads a Hudl match's tags. */
+function strapTags(tags: AppTag[]): HudlTag[] {
+  return tags.map(t => ({ id: t.id, code: HUDL_STEM[t.type] ?? t.type, label: (CALL_LABEL[t.type] ?? t.type).toLowerCase(), type: t.type, team: t.team, time_s: t.time_s, end_s: t.end_s, source_time_s: t.time_s }));
 }
 
 function AnalysedMatch({ trial }: { trial: TrialMatch }) {
-  const record = trial.record, base = analysedBase(record.id);
-  const windows = useMemo(() => [...record.windows].sort((a, b) => a.offset_s - b.offset_s), [record.windows]);
-  const jobs = useQueries({ queries: windows.map(w => ({ queryKey: ["analysed-job", record.id, w.job_id], queryFn: () => get<LabJob>(`${base}/jobs/${w.job_id}`), retry: false, staleTime: 60_000 })) });
+  const record = trial.record, base = analysedBase(record.id), timeline = trial.timeline;
+  const segments = timeline?.segments ?? [];
+  const jobs = useQueries({ queries: segments.map(s => ({ queryKey: ["analysed-job", record.id, s.job_id], queryFn: () => get<LabJob>(`${base}/jobs/${s.job_id}`), retry: false, staleTime: 60_000 })) });
   const samples = useQuery({ queryKey: ["analysed-samples", record.id], queryFn: () => get<LabSample[]>(`${base}/samples`), retry: false, staleTime: 60_000 });
-  const [index, setIndex] = useState(0);
-  const [seek, setSeek] = useState<{ t: number; n: number } | null>(null);
-  const [runAt, setRunAt] = useState(0);
+  const notes = useNotes(trial.id);
+  const saveNote = useSaveNote();
+  const goalEntries = useGoalEntries();
+  const [graphics, toggleGraphics] = useMatchGraphics();
+  const [videoNow, setVideoNow] = useState(0);
+  const [picked, setPicked] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(null);
+  // Ticked moments are the ones N and B step through (all shown when none is ticked).
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [help, setHelp] = useState(false);
+  const [drawing, setDrawing] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // The run playing now: the stretch of the video the playhead is in.
+  const segment = timeline ? segmentAtVideo(timeline, videoNow) : null;
+  const index = segment ? segments.indexOf(segment) : -1;
+  const job = index >= 0 ? jobs[index]?.data : undefined;
+  const shift = segment ? shiftOf(segment) : 0;
+  const shiftNow = useRef(shift);
+  shiftNow.current = shift;
+  const matchNow = timeline ? matchAtVideo(timeline, videoNow) : 0;
   const kickOff = recordKickOff(record);
-  const w = windows[index], job = jobs[index]?.data;
-  const now = (w?.offset_s ?? 0) + runAt;
-
-  const covered = useCallback((t: number) => windowAt(windows, t) !== null && (kickOff === null || t >= kickOff), [windows, kickOff]);
-  const veoEvents = useMemo(() => (record.match.team_data?.events ?? []).filter(e => covered(e.time_s)), [record.match.team_data, covered]);
-  const veoList = useMemo(() => veoEvents.map((e: VeoTeamEvent, i) => ({ id: `veo-${i}`, type: e.type, side: e.side, time_s: e.time_s })), [veoEvents]);
-
-  const playAt = (id: string, t: number) => {
-    const target = windowAt(windows, Math.max(0, t - LEAD_S)) ?? windowAt(windows, t);
-    if (!target) return;
-    setActive(id);
-    setIndex(windows.indexOf(target));
-    setSeek({ t: Math.max(0, t - LEAD_S - target.offset_s), n: Date.now() });
-  };
-  const onEnded = useCallback(() => {
-    if (index + 1 >= windows.length) return;
-    setIndex(index + 1);
-    setSeek({ t: startIn(windows, index + 1), n: Date.now() });
-  }, [index, windows]);
-  const onTime = useCallback((t: number) => setRunAt(t), []);
-
-  const team = record.match.team ?? fixtureHome(record.title, null) ?? "Us";
-  const opponent = fixtureParts(record.title, team)?.opponent ?? "Opponent";
-  const halves = record.match.halves ?? [];
+  const part = segment ? record.windows.find(w => w.job_id === segment.job_id) : undefined;
+  const sample = job && samples.data ? samples.data.find(s => s.id === job.sample_id) ?? null : undefined;
   const others: LabJob[] = useMemo(() => [
     ...jobs.flatMap(q => q.data ? [q.data] : []),
     ...record.kit_runs.map(kit => ({ id: kit, match_title: record.match.kit_titles?.[kit], state: "complete", progress: 1 })),
   ], [jobs.map(q => q.data?.id).join(","), record.kit_runs, record.match.kit_titles]);
-  const sample = job && samples.data ? samples.data.find(s => s.id === job.sample_id) ?? null : undefined;
-  const veoScore = record.match.score;
-  const appMoments: AppMoment[] = trial.app;
 
-  const rail = <aside className="panel flex max-h-[calc(100vh-7rem)] flex-col gap-5 overflow-y-auto p-4" aria-label="Match moments">
-    <div className="space-y-1"><Link to="/" className="text-sm text-fg-muted">← LIBRARY</Link>
-      <h2 className="text-sm font-semibold leading-snug">{record.title}</h2>
-      <p className="text-xs text-fg-subtle">{[record.match.age_group, `${appMoments.length} app moments`, `${veoList.length} Veo events`].filter(Boolean).join(" · ")}</p></div>
-    <div className="grid grid-cols-2 gap-2 text-center">
-      <div className="tile px-2 py-2"><p className="text-xl font-semibold tabular-nums">{trial.score ? `${trial.score.ours}–${trial.score.theirs}` : "–"}</p><p className="text-[10px] text-fg-subtle uppercase">App analytics</p></div>
-      <div className="tile px-2 py-2"><p className="text-xl font-semibold tabular-nums">{veoScore ? `${veoScore.ours}–${veoScore.theirs}` : "–"}</p><p className="text-[10px] text-fg-subtle uppercase">Veo, full match</p></div>
+  const videoEl = () => stage.current?.querySelector("video") ?? null;
+  /** Plays from a match time (a few seconds before a moment). */
+  const seekMatch = useCallback((t: number) => {
+    const el = stage.current?.querySelector("video");
+    if (!el || !timeline) return;
+    const v = videoAtMatch(timeline, Math.max(0, t));
+    if (v === null) return;
+    const go = () => { el.currentTime = v; setVideoNow(v); void Promise.resolve(el.play?.()).catch(() => undefined); };
+    if (el.readyState >= 1) go(); else el.addEventListener("loadedmetadata", go, { once: true });
+  }, [timeline]);
+  // The Lab's player tells run time in the run playing; the page keeps video time.
+  const onRunTime = useCallback((runT: number) => setVideoNow(runT + shiftNow.current), []);
+
+  // Every app analytic, as a Hudl match lists its tags: kinds to pick (several at once), ours first.
+  const tags = trial.analytics;
+  const kinds = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tags) counts.set(tagLabel(t), (counts.get(tagLabel(t)) ?? 0) + 1);
+    const stem = (k: string) => k.replace(/^(OUR|OPPONENT) /, "");
+    return [...counts].sort((a, b) => stem(a[0]).localeCompare(stem(b[0])) || (a[0].startsWith("OUR") ? -1 : b[0].startsWith("OUR") ? 1 : 0));
+  }, [tags]);
+  const shown = picked.length ? tags.filter(t => picked.includes(tagLabel(t))) : tags;
+  const pick = (k: string) => setPicked(p => p.includes(k) ? p.filter(x => x !== k) : [...p, k]);
+  const play = (t: AppTag) => { setActive(t.id); seekMatch(t.time_s - LEAD_S); showPlayer(stage.current); };
+  const skip = (dir: 1 | -1) => {
+    const steps = ticked.length ? shown.filter(t => ticked.includes(t.id)) : shown;
+    const next = dir > 0 ? steps.find(t => t.time_s - LEAD_S > matchNow + 0.5) : [...steps].reverse().find(t => t.time_s - LEAD_S < matchNow - 1.5);
+    if (!next) return;
+    play(next);
+    requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`li[data-moment="${CSS.escape(next.id)}"]`)?.scrollIntoView?.({ block: "nearest" }));
+  };
+  const skipRef = useRef(skip);
+  skipRef.current = skip;
+  useEffect(() => {
+    if (drawing) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target;
+      if (e.metaKey || e.ctrlKey || e.altKey || (el instanceof HTMLElement && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.isContentEditable))) return;
+      if (e.key.toLowerCase() === "n") skipRef.current(1);
+      if (e.key.toLowerCase() === "b") skipRef.current(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawing]);
+
+  const team = record.match.team ?? fixtureHome(record.title, null) ?? "Us";
+  const opponent = fixtureParts(record.title, team)?.opponent ?? "Opponent";
+  const age = record.match.age_group && record.match.age_group !== "Unclassified" ? record.match.age_group : "";
+  const label = fixtureLabel(record.title, team, age);
+  const halves = record.match.halves ?? [];
+  const periods = useMemo(() => veoPeriods(record.match.halves, record.match.team_data?.events), [record.match]);
+  const goals = matchGoals(trial, team, goalEntries.data?.[trial.id]).goals;
+  const hudlTags = useMemo(() => strapTags(tags), [tags]);
+  const call = broadcastCallAt({ hudl: hudlTags }, matchNow, kickOff), scoreNow = scoreAt(goals, matchNow), clock = matchClock(matchNow, periods);
+  const overlay = <BroadcastOverlay ours={team} theirs={opponent} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)} final={trial.score ?? null} clock={clock} call={call} graphics={graphics} />;
+  const graphic = graphics ? broadcastGraphic(team, opponent, scoreNow, clock, call) : undefined;
+  const rows = teamSplit(trial.team_data);
+  const veoEvents = (record.match.team_data?.events ?? []).filter(e => e.time_s >= (kickOff ?? 0) && segments.some(s => e.time_s >= s.match_from && e.time_s < s.match_to));
+  const veoNote = record.match.score ? `Veo's own score for the whole match: ${record.match.score.ours}–${record.match.score.theirs}.` : null;
+
+  const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-[11px] uppercase ${on ? `border-blue-500 ${ACTIVE_ROW}` : "border-line text-fg-muted hover:bg-white/5"}`;
+  const momentsPanel = <section className="panel space-y-3 p-4" aria-label="App analytics">
+    <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">App analytics</h2>
+      <span className="mr-auto text-xs text-fg-subtle">{shown.length} shown{ticked.length ? ` · ${ticked.length} ticked` : ""}
+        {ticked.length > 0 && <> · <button type="button" className="text-accent underline" onClick={() => setTicked([])}>Clear ticks</button></>}</span>
+      <button type="button" className="rounded-lg p-2 text-fg-muted hover:bg-white/5 hover:text-fg" aria-expanded={help} onClick={() => setHelp(v => !v)} title="How this works"><Info size={16} aria-hidden /><span className="sr-only">How this works</span></button></div>
+    {help && <p className="text-xs text-fg-muted">Every moment the app found in the match, from its analysis as last edited in the Video Lab. They are a model's suggestions, not a person's tagging. Pick several kinds to see them together; click one to watch it; N and B step through them (the ticked ones, when some are ticked).</p>}
+    <div role="group" aria-label="Analytics kinds" className="flex flex-wrap items-center gap-1.5">
+      <button type="button" className={chip(!picked.length)} aria-pressed={!picked.length} onClick={() => setPicked([])}>All analytics <span className="opacity-70">{tags.length}</span></button>
+      {kinds.map(([k, n]) => <button type="button" key={k} className={chip(picked.includes(k))} aria-pressed={picked.includes(k)} onClick={() => pick(k)}>{k} <span className="opacity-70">{n}</span></button>)}
     </div>
-    <SourceCompare app={appTeamData(appMoments, halves)} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} />
-    <MomentList title="Veo moments" source="Veo team data" moments={veoList} activeId={active} compact onPlay={m => playAt(m.id, m.time_s)} empty="Veo has no events in the analysed minutes." />
-    <AppMomentList moments={appMoments} activeId={active} compact onPlay={m => playAt(m.id, m.time_s)} />
-  </aside>;
+    <ul ref={list} aria-label="App analytics moments" className="grid max-h-[540px] grid-cols-1 gap-1.5 overflow-y-auto min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {shown.map(t => <MomentBug key={t.id} id={t.id} time={formatClock(t.time_s)} label={tagLabel(t)} active={active === t.id} onPlay={() => play(t)} detail={<span>App analytics</span>}
+        checkLabel={`Select ${tagLabel(t)} at ${formatClock(t.time_s)}`} checked={ticked.includes(t.id)} onCheck={on => setTicked(x => on ? [...x, t.id] : x.filter(i => i !== t.id))} />)}
+    </ul>
+  </section>;
 
-  return <div className="mx-auto w-full max-w-[1800px] space-y-4 pb-10">
-    <header className="flex flex-wrap items-end gap-4">
-      <div className="mr-auto">
-        <p className="mb-1 flex items-center gap-2 text-xs uppercase tracking-widest text-accent"><FlaskConical size={16} aria-hidden />Whole match analysed by the app{record.shared_by ? ` · shared by ${record.shared_by}` : ""}</p>
-        <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">{record.title}
-          <span className="rounded-full bg-warn px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-ink-950">{record.label}</span></h1>
-        <p className="mt-1 text-sm text-fg-muted">{[...halves.map((h, i, all) => `${periodName(i, all.length)} ${formatClock(h[0])}–${formatClock(h[1])}`), `${windows.length} analysed ${windows.length === 1 ? "part" : "parts"}`].join(" · ")}.
-          The app's moments are a model's unconfirmed suggestions; Veo's are listed beside them to compare.</p>
-      </div>
-      <p className="tile px-4 py-2 text-sm tabular-nums">{formatClock(now)}</p>
-    </header>
-    <nav aria-label="Parts of the match" className="flex flex-wrap gap-1.5">
-      {windows.map((x, i) => <button key={x.job_id} type="button" aria-pressed={i === index} onClick={() => { setIndex(i); setSeek({ t: startIn(windows, i), n: Date.now() }); }}
-        className={`min-h-9 rounded-md border px-3 text-sm tabular-nums ${i === index ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:text-fg"}`}>
-        {formatClock(x.offset_s)}–{formatClock(x.offset_s + x.duration_s)}</button>)}
-    </nav>
-    {jobs[index]?.isError ? <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">{rail}<p role="alert" className="panel p-4 text-warn">{jobs[index].error?.message}</p></div>
-      : !job ? <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">{rail}<p className="panel p-4 text-sm text-fg-muted">Loading this part of the match…</p></div>
-      : <LabBaseContext.Provider value={{ base, readOnly: true }}>
-          <Workspace key={job.id} job={job} others={others} sample={sample} onQueued={() => undefined}
-            viewer={{ rail, seek, onTime, onEnded, kickOff: kickOff === null ? null : kickOff - (w?.offset_s ?? 0) }} />
-        </LabBaseContext.Provider>}
+  return <div className="analysis-workspace">
+    <aside className="analysis-rail moments-rail panel flex flex-col overflow-hidden">
+      <div className="space-y-2 border-b border-line p-4"><Link to="/" className="text-sm text-fg-muted">← LIBRARY</Link>
+        <h2 className="text-sm font-semibold">{label}</h2><p className="text-xs text-fg-subtle">{[age || null, `${tags.length} app analytics`].filter(Boolean).join(" · ")}</p></div>
+      <nav aria-label="Analytics kinds in the match" className="min-h-0 flex-1 overflow-y-auto">
+        <button type="button" className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={!picked.length} onClick={() => setPicked([])}>ALL ANALYTICS <span>{tags.length}</span></button>
+        {kinds.map(([k, n]) => <button type="button" key={k} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(k) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(k)} onClick={() => pick(k)}><span className="truncate">{k}</span><span>{n}</span></button>)}
+      </nav>
+    </aside>
+    <div className="analysis-stage min-w-0 space-y-5">
+      <header className="flex flex-wrap items-center gap-4">
+        <div className="mr-auto"><Link to="/" className="text-sm text-fg-muted">← Library</Link>
+          <p className="screen-eyebrow mt-4">{[age, record.match.season_label, "APP ANALYTICS"].filter(Boolean).join(" · ")}</p>
+          <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">{label}
+            <span className="rounded-full bg-warn px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-ink-950">{record.label}</span></h1>
+          <p className="mt-2 text-sm text-fg-muted">{[record.match.home_or_away === "home" ? "Home" : record.match.home_or_away === "away" ? "Away" : null,
+            ...halves.map((h, i, all) => `${periodName(i, all.length)} ${formatClock(h[0])}–${formatClock(h[1])}`), record.shared_by ? `shared by ${record.shared_by}` : null].filter(Boolean).join(" · ")}</p></div>
+        {trial.score && <div className="tile flex items-baseline gap-3 px-5 py-3"><span className="text-3xl font-semibold tabular-nums">{trial.score.ours}–{trial.score.theirs}</span><span className="text-xs text-fg-subtle">From the app</span></div>}
+      </header>
+      <div ref={stage}>{!timeline ? <p className="panel p-5 text-sm text-fg-muted">The match video is being prepared.</p>
+        : jobs[index]?.isError ? <p role="alert" className="panel p-5 text-warn">{jobs[index].error?.message}</p>
+        : !job || !part ? <div className="panel grid aspect-video place-items-center text-sm text-fg-muted">Loading the match…</div>
+        : <MatchDrawing matchId={trial.id} title={label} notes={notes.data} now={videoNow} saving={saveNote.isPending}
+            error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
+            onGoTo={time => { const el = videoEl(); if (el) { el.currentTime = time; setVideoNow(time); } }} onEditing={setDrawing}
+            overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
+            controls={shown.length > 0 && <span className="flex items-center gap-1">
+              <Button variant="ghost" aria-label="Previous moment (B)" title="Previous moment (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>
+              <Button aria-label="Next moment (N)" title="Next moment (N)" onClick={() => skip(1)}><SkipForward size={15} className="text-accent" /> Next moment</Button>
+            </span>}>
+            <LabBaseContext.Provider value={{ base, readOnly: true }}>
+              <Workspace job={job} others={others} sample={sample} onQueued={() => undefined} published={{ ownKitIndex: part.own_kit_index }}
+                viewer={{ rail: null, seek: null, onTime: onRunTime, kickOff: kickOff === null ? null : kickOff - part.offset_s,
+                  bare: { src: `${base}/media/match.mp4`, shift, graphics } }} />
+            </LabBaseContext.Provider>
+          </MatchDrawing>}</div>
+      <MatchSections match={trial} club={team} rows={rows} flow={veoMomentum(trial.team_data?.events ?? [], record.match.halves, record.match.duration_s)}
+        ours={team} theirs="Opponent" now={matchNow} onSeek={seekMatch}
+        moments={tags.length ? momentsPanel : null}
+        matchStats={rows.length ? <div className="space-y-4">
+          <MatchStatsPanel rows={rows} events={veoStatEvents(trial.team_data?.events ?? [])} halves={record.match.halves}
+            duration={record.match.duration_s ?? 0} ours={team} theirs="Opponent" onSeek={seekMatch} source="App" previous={[]} />
+          {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} />
+            {veoNote && <p className="mt-2 text-xs text-fg-subtle">{veoNote}</p>}</div>}
+        </div> : null}
+        goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} />} />
+    </div>
   </div>;
 }
