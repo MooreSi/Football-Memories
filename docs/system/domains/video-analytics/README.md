@@ -1535,6 +1535,13 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
   called. Correction: neither Easington nor Cropredy was in v9's training (trained 2 Dec on 18
   matches), so both whole matches are honest held-out tests.
   Possession minutes are the ball in play (30 of 51 min, normal at about 60%).
+- **Veo had Easington's teams the wrong way round (14 Dec 2026).** The owner: we wore yellow and
+  won 10-2; Veo showed 2-10 and credited every team moment to the other side (red). The Trial
+  record's own_kit_index now picks yellow in every part, and its copy of Veo's figures is swapped
+  with `veo_sides_swapped` (the page says so and gives what Veo showed). Earlier notes here that we
+  wore red at Easington, and the "teams swapped in 4 of 6 parts" fix, followed Veo and were wrong.
+  The model's training copy needs no change: its sides are defined by `own_ref` (red) and Veo's
+  sides together, which agree with each other. Never take our kit from Veo's sides alone.
 - **Per-kind cut-offs from both whole matches (spec 1290, 14 Dec 2026).** The raw model output of
   all 12 parts was saved and replayed (decode, football rules, overlap join) against Veo at other
   cut-offs; each choice was made on one match, checked on the other and on the honest clips of 17
