@@ -1,3 +1,21 @@
+## Spec 1330: Veo missed half-time, detected automatically (15 December 2026)
+
+| Task | Status |
+|---|---|
+| Detect and correct (`_half_time.py`, wired into `library()`) | Done. Tests `test_veo_half_time.py` (10, seen red); on a copy of the real cache only NL v Birmingham Rangers changes, identical to the hand correction |
+| Veo match page note | Done. `veoFixNote`, `VeoPageHalfTime.test.tsx` (seen red) |
+| Checks and release | Backend SQLite and Postgres, ruff, mypy; frontend 2,193 tests, typecheck, build. Main 1e18914 released, live helper shows the match at 0-5 |
+
+## Spec 1320: NL vs Birmingham Rangers whole match (15 December 2026)
+
+| Task | Status |
+|---|---|
+| Six whole-pitch windows | Done (Split mode, imported by `import_ticket`) |
+| v9 unseen | Done. 0.784 / 0.766 |
+| Veo's swapped second half | Found and corrected (snapshot, training events, three runs' veo_tags); real 0-5, Veo 2-3 |
+| Trial match | Done. Record acaa87c1, six parts, shared; note on the corrected score (main 211ab5e, released) |
+| Retrain with the match | Done, not deployed: s21 0.730/0.657, s21wide 0.734/0.662 v v9 0.732/0.650 (under noise) |
+
 ## Spec 1310: player reels and broadcast transitions (15 December 2026)
 
 | Task | Status |

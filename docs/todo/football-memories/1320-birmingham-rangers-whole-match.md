@@ -1,6 +1,6 @@
 # 1320: NL vs Birmingham Rangers, a whole match to learn from
 
-**Status:** In progress (15 December 2026).
+**Status:** Done (15 December 2026). v9 stays live: the retrain with this match did not beat it.
 **Sensitive:** Veo reads (read only, one window at a time, through the owner's own helper). No
 Hudl request. No library file changed.
 
@@ -62,4 +62,42 @@ Veo's first kick-off to just after its last first-half event), second half 2210-
 - The live model until a candidate wins; worker code; tests.
 - The owner's other runs, records and library.
 
-## Results (filled in as it runs)
+## Results
+
+**Analysis.** Six whole-pitch windows, all Split mode, all finished: runs 598f94a6 (388 s), 72459068
+(976 s), b6465e3e (1564 s), 73a94a7e (2210 s), e458ffd4 (2798 s), bab49e6f (3386 s). The kit split
+put red/black (NL, owner decision 035) on kit index 1 in every window (distance 0.3-4.3 v about 50).
+
+**Veo missed half-time.** Veo's sides agreed with the model about 95% in the first half and
+disagreed about 95% in the second. Veo marked no second period, so its own/opponent (which follows
+attacking direction) swapped at the break. Video checks: red kicked off after the goals at 1265 s
+and 2532 s; the model's 2879 s goal went to yellow (0.998). The real result is **0-5 to Birmingham
+Rangers; Veo showed 2-3.** Corrected in: the Trial snapshot (second half from 2210 s flipped, stats
+and totals recounted, `veo_score` kept), the training events (`own_ref` set to the red kit), and
+the three second-half runs' `veo_tags.json` (originals kept beside them as
+`veo_tags.veo-original.json`). Spec 1330 now detects this automatically for every Veo match.
+
+**v9 unseen** (honest thresholds, before training on it): 0.784 by kind / 0.766 with team. Pooled
+with the other unseen whole matches: 0.784/0.766.
+
+**Trial match.** Record `acaa87c16c224188ad88aefe602ad7ea`, six parts, shared like the other three,
+score 0-5 with the note "Veo had the two teams the wrong way round in the second half". One false
+model kick-off at 3556 s (78%) is left in: Veo has the ball out at 3530 s and a corner at 3543 s.
+
+**Training** (MacBook, v9 recipe, 5 centred grouped folds, 4,000 steps, unseen 4-minute clips,
+joint thresholds):
+
+| Run | Matches | Unseen clips, kind / team | Birmingham Rangers |
+|---|---|---|---|
+| s20 (spec 1280) | 20 | 0.724 / 0.644 | not in |
+| s20wide | 20 | 0.726 / 0.648 | not in |
+| **s21** | 21 | 0.730 / 0.657 | 0.783 / 0.758 |
+| **s21wide** | 21 | 0.734 / 0.662 | 0.805 / 0.787 |
+| v9 (live) | 18 | 0.732 / 0.650 | 0.784 / 0.766 |
+
+Not deployed. s21wide is +0.002 by kind and +0.012 with team over v9, under the 0.015 fold noise,
+and on the 20 matches both runs share it is only +0.003 by kind over s20wide (NL v Sutton Tigers
+fell 0.054, Easington 0.024; Boldmere and Kidderminster rose 0.027). The extra match lifts its own
+score, not the others'. The pattern from spec 1200 and 1290 holds: one more match moves the pooled
+score by less than the noise between two runs of the same recipe.
+

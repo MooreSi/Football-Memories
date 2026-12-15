@@ -1,14 +1,26 @@
-## In progress: NL vs Birmingham Rangers whole match, spec 1320 (15 December 2026)
+## Veo missed half-time detected automatically: spec 1330 (15 December 2026)
 
-Owner: pick the match (Veo or Hudl) that best develops the models, analyse it whole. Chosen: 261213 NL
-vs Birmingham Rangers, the only Veo match with team events the moments model has never seen, and the
-closest game on the list (24 v 23 shots). Why and the plan: `docs/todo/football-memories/1320-birmingham-rangers-whole-match.md`.
-- Six whole-pitch windows (Veo lists only the second half; the first half 388-1995 s comes from its
-  events). Prepared by the owner's local helper (the hosted library lists only RCW matches) and
-  imported with the gateway's own `import_ticket`. Window 1 = run 598f94a6 (Split). The driver for
-  windows 2-6 is a scratch script (`drive_match.sh`); if it died, prepare the next window with
-  `POST 127.0.0.1:8765/helper/veo/action` (Origin 127.0.0.1:8765) and import as the spec says.
-- Then: v9 unseen score, training folds with the match, Trial record (as Leamington).
+Owner: "add automatic detection for Veo missing half-time". `connectors/veo/_half_time.py`
+`fix_missed_half_time`, applied in `VeoConnection.library()` (the stored cache stays as Veo sent it;
+internal writers read `_stored()`). Flags a match with no second period, a break of 120 s or more,
+and both halves' opening kick-offs on the same side (a kick-off within 180 s of a goal does not
+count). Flips the sides after the break, recounts stats, totals and score, keeps `veo_score`. Veo
+match page explains the corrected score. Live: 1 of 294 cached matches flagged (NL v Birmingham
+Rangers, 0-5, Veo 2-3). Open: decision 036 (which half to trust; provisional first half). Not
+covered: a match where Veo marks both halves and still gets one wrong; no kick-off after the break.
+Spec `docs/todo/football-memories/1330-veo-missed-half-time.md`. Released (main 1e18914, admin moved,
+8765 rebuilt, helper restarted).
+
+## NL vs Birmingham Rangers whole match: spec 1320 (15 December 2026)
+
+Owner: pick the match that best develops the models and analyse it whole. Chosen: 261213 NL v
+Birmingham Rangers (the only cached Veo match with team events the model had never seen). Six
+windows analysed; published as the fourth Trial match (record acaa87c1, 0-5; owner: NL wore
+red/black, decision 035). Veo missed half-time and swapped the teams in the second half (Veo 2-3);
+corrected in the snapshot, training events and the three second-half runs' `veo_tags.json`
+(originals kept as `veo_tags.veo-original.json`). v9 unseen on it 0.784/0.766. Retrain with it
+(s21wide 0.734/0.662 v v9 0.732/0.650) is under the fold noise: **v9 stays live**. Numbers in
+`docs/todo/football-memories/1320-birmingham-rangers-whole-match.md`.
 
 ## Player reels and broadcast transitions: spec 1310 (15 December 2026)
 
