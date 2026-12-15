@@ -1520,6 +1520,12 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 - Overlaps are cut at their middle: a moment one window found in an overlap and the other missed
   is lost if it falls on the missing window's side (Easington: Veo's goal at 49:37 was found only
   by window 5, on window 4's side of the cut, so the app score is 2-8, not 2-9).
+- **A remembered keeper kit can hide the opponents (15 Dec 2026).** On the whole Leamington match the dark
+  own-goalkeeper kit remembered from Cropredy (rgb 52,62,103) sat within MARGIN of Leamington's navy
+  (about 26,45,88), so in parts 4 and 5 navy readings decided nothing and almost every person fell to our
+  team (possession 100/0, then 98/2). Parts 1 to 3, with the same seeds, were fine. One opponent label
+  fixed part 4; part 5 needed seven, because one player's readings teach a narrow kit (5 people matched
+  it, 109 after seven). Check every part's team counts on a whole match, not only the first.
 - **Unsure model goals are left out (14 Dec 2026).** Over the whole Easington and Cropredy matches
   every goal Veo had scored 75%+ and every goal Veo did not have 50% or less (Cropredy read 5-2 v
   Veo's 4-0: a wide shot then a goal kick, two free kicks). `GOAL_MIN_SCORE` 0.6 in matchMoments.ts;
