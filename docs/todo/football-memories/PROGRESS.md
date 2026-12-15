@@ -1,3 +1,14 @@
+## Spec 1300: the ball, five steps (15 December 2026)
+
+| Task | Status |
+|---|---|
+| 1. Measure: truth sets by situation, position scorer, noise-aware go rule, whole-match proxy | Done. 17 "Ball check" label sets (360 frames) in the live label sets; tools and 7 tests in `~/fm-eval/t1300`. Waiting for the owner's labels |
+| 2. Hidden ball in the path (`ChainContext.hide`) | Built, tests seen red, **off**: 47 of 42,886 sightings change, proxy level. Judged when labels exist |
+| 3. Retrain with missed-ball labels and hard negatives | Not trained: automatic negatives caught real (yellow) balls; 12 confirmed missed-ball frames only. 11 "Ball or not" sets (71 frames) for the owner; `retrain.sh` ready |
+| 4. Restarts pin the ball (`ChainContext.restarts`) | Built, tests seen red, **off**: fits at kick-offs 21 -> 34 of 38, ball shown at corners 37 -> 29. Judged on the restart stratum |
+| 5. Sound (whistles) | No-go: best precision 0.6 at recall 0.1 |
+| Checks | Trials off: 17 of 17 paths byte-identical; frontend 2,178 tests, typecheck, build. Backend untouched, not run |
+
 ## Veo match with app analytics: Hudl-style stats, momentum, 2D button (14 December 2026)
 
 | Task | Status |

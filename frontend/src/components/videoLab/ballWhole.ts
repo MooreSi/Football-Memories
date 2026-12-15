@@ -142,7 +142,7 @@ function invert(h: number[]): number[] | null {
   return [A / det, -(b * k - c * i) / det, (b * f - c * e) / det, B / det, (a * k - c * g) / det, -(a * f - c * d) / det, C / det, -(a * i - b * g) / det, (a * e - b * d) / det];
 }
 /** Follow-cam picture fractions to Veo's pitch metres at a moment, by that frame's homography. */
-function toPitch(g: VeoGeometry): (t: number, u: number, v: number) => [number, number] | null {
+export function toPitch(g: VeoGeometry): (t: number, u: number, v: number) => [number, number] | null {
   const cache = new Map<number, number[] | null>();
   return (t, u, v) => {
     const frame = Math.min(g.follow.ground.length - 1, Math.max(0, Math.round(t * g.fps)));

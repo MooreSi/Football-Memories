@@ -5,6 +5,7 @@
 //
 // --no-carry: the ball only where it was seen (spec 1080's "Ball stays with its player" off).
 // --no-whole: a whole-pitch Veo run read without its whole-pitch balls (spec 1250 off).
+// --hide, --restarts: spec 1300 trials (off in the Lab).
 //
 // Output: { ball: [{time_s, x, y}] in picture pixels, chains: [reading...] }; on a whole-pitch run
 // with spec 1250 on, also whole: [whole-pitch sightings taken into follow-cam gaps].
@@ -21,7 +22,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: "
 try {
   const { labTeams, labBall, labBallWho } = await server.ssrLoadModule("/src/components/videoLab/decisions.ts");
   const { isPitchTracks, isVeoGeometry, pitchPeople } = await server.ssrLoadModule("/src/components/videoLab/veoPitch.ts");
-  const { readWhole, wholeCheck, wholeSightings } = await server.ssrLoadModule("/src/components/videoLab/ballWhole.ts");
+  const { readWhole, wholeCheck, wholeSightings, toPitch } = await server.ssrLoadModule("/src/components/videoLab/ballWhole.ts");
   const review = existsSync(join(job, "review.json")) ? JSON.parse(readFileSync(join(job, "review.json"), "utf8")) : null;
   if (review && flags.includes("--no-labels")) review.track_labels = [];
   const request = existsSync(join(job, "request.json")) ? JSON.parse(readFileSync(join(job, "request.json"), "utf8")) : undefined;
@@ -42,7 +43,12 @@ try {
   const who = labBallWho(f.assignments.observations, timeline, offPitch, ballCamera, review, automaticBoundaries);
   // Spec 1250: a whole-pitch Veo run checks the chains against the whole pitch, as the page does.
   const whole = wholePitch && !flags.includes("--no-whole") ? readWhole(tracks) : null;
-  const ball = labBall(f.dense, f.detections, f.assignments, ballCamera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry"), ...(whole ? { whole: wholeCheck(geometry, whole) } : {}) });
+  // Spec 1300 trials: --hide (a hidden played ball), --restarts (Veo's restarts pin the ball).
+  const tags = json("veo_tags.json")?.events ?? [];
+  const chain = { ...(flags.includes("--hide") ? { hide: true } : {}),
+    ...(flags.includes("--restarts") ? { restarts: tags.filter(e => ["kick_off", "corner", "goal_kick", "throw_in"].includes(e.type)).map(e => ({ time_s: e.time_s, kind: e.type })),
+      ...(wholePitch ? { restartGround: toPitch(geometry), restartSize: geometry.pitch } : {}) } : {}) };
+  const ball = labBall(f.dense, f.detections, f.assignments, ballCamera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry"), chain, ...(whole ? { whole: wholeCheck(geometry, whole) } : {}) });
   const gaps = whole ? wholeSightings(ball, geometry, whole) : null;
   writeFileSync(out, JSON.stringify({ ball: ball.map(b => ({ time_s: b.time_s, x: b.x * w, y: b.y * h, r: b.r * w, ...(b.carried ? { carried: true } : {}), ...(b.held ? { held: true } : {}) })), chains: readings, ...(gaps ? { whole: gaps } : {}) }), { flag: "wx" });
   console.log(JSON.stringify({ ball: ball.length, chains: readings.length, chosen: readings.filter(r => r.chosen).length, ...(gaps ? { whole: gaps.length } : {}) }));

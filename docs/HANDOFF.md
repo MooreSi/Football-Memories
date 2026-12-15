@@ -1,3 +1,20 @@
+## The ball, five steps: spec 1300 (15 December 2026)
+
+Owner: "do all 5" (measure properly, hidden ball, retrain, restarts pin the ball, sound). Spec
+`docs/todo/football-memories/1300-ball-five-steps.md` has every number. Nothing changes for users:
+both app trials are off, and the 17 whole-match parts' ball paths are byte-identical with them off.
+- **Owner to do:** on Video Lab's Label frames page, the 17 "Ball check (spec 1300) ..." sets (360
+  frames: draw the match ball, or confirm with no box when none is in sight) and the 11 "Ball or not
+  (spec 1300) ..." sets (71 frames: keep a box only on a real ball). About 90 minutes in all.
+- **Then (agent):** `score.py ~/fm-eval/t1300/sets base hide` and `... base pin` (tools in
+  `~/fm-eval/t1300/tools`, worker Python, `PYTHONPATH=~/Football-Video-Coordinator-730/src`); switch on
+  a trial only on GO; `retrain.sh` for the ball model (refuses under 100 confirmed crops), scored on
+  the 130 held-out frames before any deploy.
+- Findings worth knowing: Veo's follow-cam homography takes picture fractions; these matches use yellow
+  balls, so cone-colour tests eat the match ball; a tone detector cannot find the whistle.
+- Not done: Hudl fixed-camera truth (no such run left on disk; open question 1); a trained whistle
+  classifier.
+
 ## Before a goal kick or corner the app calls only the restart (15 December 2026)
 
 Owner, after the throw-in rule. Measured on the published matches (Veo-tagged): dead-ball calls

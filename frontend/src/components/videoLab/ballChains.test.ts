@@ -269,6 +269,29 @@ describe("chainBall: a ball lying still while another is played", () => {
   });
 });
 
+describe("chainBall: the ball hidden among players (spec 1300)", () => {
+  // The match ball is played (0-2 s), hidden among players for 3 s, and seen again beside the
+  // same group (5 s). A cone lies still 600 px away with a defender standing by it.
+  const played = () => chain(2, 0, 30, i => [500 + i * 5, 700]);
+  const again = () => chain(3, 5, 30, i => [700 + i * 5, 700]);
+  const cone = () => chain(1, 2.1, 40, () => [1200, 300], () => 0.9);
+  const people = (t: number) => [player(505 + Math.min(t, 6) * 40, 710), player(1210, 310)];
+  it("a still object by someone else is not the ball while the played ball is hidden", () => {
+    const path = chainBall(doc(played(), cone(), again()), { ...frame, peopleAt: people, hide: true });
+    expect(path.filter(p => p.y < 0.5)).toEqual([]);
+    expect(path).toHaveLength(60);
+  });
+  it("is off unless asked for: today's path takes the cone", () => {
+    const path = chainBall(doc(played(), cone(), again()), { ...frame, peopleAt: people });
+    expect(path.filter(p => p.y < 0.5).length).toBeGreaterThan(0);
+  });
+  it("the ball resting where play stopped (a free kick) is still the ball", () => {
+    const rests = chain(4, 2.1, 40, () => [652, 700], () => 0.9);
+    const path = chainBall(doc(played(), rests, again()), { ...frame, peopleAt: () => [player(655, 710)], hide: true });
+    expect(path.filter(p => p.time_s > 2 && p.time_s < 5)).toHaveLength(40);
+  });
+});
+
 describe("chainBall: after the ball was out of sight", () => {
   it("a short sighting of a ball at a player's feet is shown again after seconds unseen", () => {
     const first = chain(1, 0, 40, i => [600 + i * 10, 600]);
@@ -340,5 +363,38 @@ describe("chainBall on a whole-pitch run: the ball from both Veo views (spec 125
     expect(withWhole).toMatchObject({ both: 6, spare: 2, chosen: true });
     const [without] = readChains(doc(rest), frame);
     expect("both" in without || "spare" in without).toBe(false);
+  });
+});
+
+describe("chainBall: restarts pin the ball (spec 1300 step 4)", () => {
+  // A 60 x 40 m pitch seen flat, the picture 60 m wide with the centre spot a quarter of the way
+  // across: picture x 0..1920 -> 15..75 m, picture y 1080..0 -> 0..40 m.
+  const size = { length_m: 60, width_m: 40 };
+  const ground = (_t: number, x: number, y: number): [number, number] => [15 + x * 60, (1 - y) * 40];
+  const px = (mx: number, my: number): [number, number] => [(mx - 15) / 60 * 1920, (1 - my / 40) * 1080];
+  // Before a kick-off both balls wait still with players by them: the one on the centre spot and a
+  // spare 15 m away in the middle of the picture, which reads as the better wait.
+  const spot = () => chain(1, 0, 30, () => px(30, 20), () => 0.5);
+  const spare = () => chain(2, 0, 30, () => px(45, 20), () => 0.9);
+  const people = () => [player(...px(30.5, 20)), player(...px(45.5, 20))];
+  const ctx = { ...frame, ground, size, peopleAt: people };
+  const kickOff = [{ time_s: 2.1, kind: "kick_off" }];
+  it("the ball on the centre spot at a kick-off is the ball", () => {
+    const path = chainBall(doc(spot(), spare()), { ...ctx, restarts: kickOff });
+    expect(path.length).toBeGreaterThan(0);
+    expect(path.every(p => Math.abs(p.x - px(30, 20)[0] / W) < 1e-9)).toBe(true);
+  });
+  it("without the restart today's path takes the other ball", () => {
+    const path = chainBall(doc(spot(), spare()), ctx);
+    expect(path.some(p => Math.abs(p.x - px(30, 20)[0] / W) > 0.1)).toBe(true);
+  });
+  it("a throw-in pins the ball to a touchline, and a run with no ground reads as today", () => {
+    const line = chain(3, 0, 30, () => px(20, 0.5), () => 0.5);
+    const mid = chain(4, 0, 30, () => px(20, 20), () => 0.9);
+    const throwers = () => [player(...px(20, 1)), player(...px(20.5, 20))];
+    const throwIn = [{ time_s: 2.1, kind: "throw_in" }];
+    expect(chainBall(doc(line, mid), { ...ctx, peopleAt: throwers, restarts: throwIn }).every(p => p.y > 0.9)).toBe(true);
+    const flat = { ...frame, peopleAt: throwers };
+    expect(chainBall(doc(line, mid), { ...flat, restarts: throwIn })).toEqual(chainBall(doc(line, mid), flat));
   });
 });

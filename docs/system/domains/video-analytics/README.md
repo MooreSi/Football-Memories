@@ -1607,3 +1607,20 @@ kit taught again (or a per-window check like the publish step's) before its team
   match (Easington: identical width, projection, camera position and angles), so an outline accepted
   there carries with each part's own panorama id (`summary.veo_calibration.panorama_sha256`, which
   the gateway checks). Follow-cam boundaries and marks do not carry: they are drawn on one frame.
+
+## The ball, five steps: measuring, hidden ball, retrain, restarts, sound (spec 1300, 15 December 2026)
+
+- Veo's follow-cam homography (`veo_geometry.json` `follow.ground`) maps picture **fractions**, not
+  pixels, and Veo keeps the ball about 0.3 of the way down the picture, not at its centre. A ground
+  distance between two sightings is a poor jump test: far-side and airborne balls stretch every step
+  to 15 m+; measure jumps in the picture.
+- These whole matches play with **yellow balls**. Any colour test for cones (t1080_build
+  `cone_coloured`) calls the match ball a cone. Shape and stillness alone still caught real balls in
+  13 of 41 picks. Hard negatives need the owner's eye: "Ball or not" label sets (spec 1300).
+- At Veo's restarts the waiting ball reads about 3.5 m from the centre spot and 10 m from the goal line
+  at goal kicks (Veo geometry, youth pitches): a restart rule needs metres of slack.
+- The soundtrack (AAC 48 kHz on every part's `sample.mp4`; the panorama has none) does not give the
+  referee's whistle to a tone detector: precision 0.16-0.6, never with recall above 0.27 at 0.6.
+- Two Lab trials exist, off: `ChainContext.hide` (a played ball hidden among players) and
+  `ChainContext.restarts` (Veo's restarts pin the ball). `scripts/lab-ball-path.mjs --hide --restarts`
+  runs them. Truth sets "Ball check (spec 1300)" judge them; never train on those sets.

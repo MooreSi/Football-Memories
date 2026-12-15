@@ -37,6 +37,15 @@ export type ChainContext = {
   offPitch?: (time_s: number, x: number, y: number) => boolean | null;
   /** Spec 1250, a whole-pitch Veo run: is a sighting (its ground point) seen on the whole pitch too? */
   whole?: WholeCheck;
+  /** Spec 1300: treat a still object far from a hidden played ball as not the ball (`hideAmongPlayers`).
+   * Off until judged on the owner's truth labels. */
+  hide?: boolean;
+  /** Spec 1300 step 4: Veo's restarts (run time, kind); see `pinRestarts`. Off until judged. */
+  restarts?: { time_s: number; kind: string }[];
+  /** Where the pins are measured when it is not `ground` (a whole-pitch Veo run: Veo's own geometry,
+   * which the other chain rules do not use). */
+  restartGround?: (time_s: number, x: number, y: number) => [number, number] | null;
+  restartSize?: { length_m: number; width_m: number };
 };
 
 export function isBallChains(value: unknown): value is BallChains {
@@ -80,6 +89,19 @@ const SHAPE = [0.55, 1.7], SIZE_W = [4 / 1920, 70 / 1920];
 // it barely moves or nobody is beside it (step 0: 22+ of 24 such left-out chains were the match ball);
 // resting on a whole-pitch spare's spot at half or more (and more often than seen as play), it is a spare.
 const BOTH_SHARE = 0.5, BOTH = 0.5;
+// Spec 1300: between two sightings of a ball being played (moving, a player by it) at most HIDE_S
+// apart, the ball is hidden among players. A still object further than HIDE_FAR picture widths from
+// where play was last seen and where it is seen again is not the ball there (a cone with a defender
+// by it); a ball resting where play stopped (a free kick) is near one end and stays.
+const HIDE_S = 6, HIDE_FAR = 0.15;
+// Spec 1300 step 4: from PIN_BEFORE_S before a restart to PIN_AFTER_S after it the ball is where the
+// restart is taken. A sighting that fits is worth at least PINNED (even resting with nobody by it);
+// one that cannot fit is worth nothing. Metres, wide enough for Veo's geometry and youth pitches (the
+// three whole matches: the waiting ball read a median 3.5 m from the centre spot and 10 m from the
+// goal line at goal kicks): the centre spot within 7 m, a corner within 6 m, a goal kick within 15 m
+// of a goal line and 14 m of the middle, a throw-in within 5 m of a touchline or past it (a ball held
+// overhead projects beyond the line).
+const PIN_BEFORE_S = 2, PIN_AFTER_S = 0.3, PINNED = 0.6;
 
 type Node = { chain: BallChain; p: number[]; k: number; i: number; gain: number; prev: number; best: number; back: number };
 /** Why a chain is or is not the match ball (for scoring runs and for tests). */
@@ -89,6 +111,7 @@ export type ChainReading = { id: number; start_s: number; end_s: number; points:
 const middle = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
 
 type Read = { reading: Omit<ChainReading, "chosen">; gains: number[]; /** When the ball is on the move with a player's chain: see `choose`. */ played: number[];
+  /** Spec 1300: the indices of those sightings. */ playedAt?: number[];
   /** Spec 1250: seen in both Veo views (see BOTH_SHARE). */ seenBoth?: boolean };
 
 /** One chain's reading, and what each of its sightings is worth on a path (0: not the match ball there). */
@@ -189,9 +212,36 @@ function read(chain: BallChain, ctx: ChainContext): Read {
     for (let k = i; k < j; k++) gains[k] = Math.max(rate, seenBoth && whole![k] === "both" ? BOTH * central : 0) * (0.3 + pts[k][5]);
     i = j;
   }
+  if (ctx.restarts?.length) pinRestarts(chain, ctx, gains);
   const total = gains.reduce((a, b) => a + b, 0);
   out.value = total > 0 ? total : -0.5 * n;
-  return { reading: out, gains, played: players ? pts.filter((_, k) => moving[k] && gains[k] > 0).map(p => p[0]) : [], seenBoth };
+  const playedAt = players ? pts.map((_, k) => k).filter(k => moving[k] && gains[k] > 0) : [];
+  return { reading: out, gains, played: playedAt.map(k => pts[k][0]), playedAt, seenBoth };
+}
+
+/** Does a ball at pitch point g fit a restart of this kind (null: the kind says nothing)? */
+function fitsRestart(kind: string, g: [number, number], size: { length_m: number; width_m: number }): boolean | null {
+  const [x, y] = g, L = size.length_m, Wm = size.width_m;
+  if (kind === "kick_off") return Math.hypot(x - L / 2, y - Wm / 2) <= 7;
+  if (kind === "corner") return [[0, 0], [0, Wm], [L, 0], [L, Wm]].some(([cx, cy]) => Math.hypot(x - cx, y - cy) <= 6);
+  if (kind === "goal_kick") return (x <= 15 || x >= L - 15) && Math.abs(y - Wm / 2) <= 14;
+  if (kind === "throw_in") return y <= 5 || y >= Wm - 5;
+  return null;
+}
+
+/** Spec 1300 step 4: around each restart, a sighting where the restart is taken is the ball. */
+function pinRestarts(chain: BallChain, ctx: ChainContext, gains: number[]) {
+  const ground = ctx.restartGround ?? ctx.ground, size = ctx.restartGround ? ctx.restartSize : ctx.size;
+  if (!ground || !size) return;
+  chain.points.forEach((p, k) => {
+    for (const r of ctx.restarts!) {
+      if (p[0] < r.time_s - PIN_BEFORE_S || p[0] > r.time_s + PIN_AFTER_S) continue;
+      const g = ground(p[0], p[1], p[2] + p[4] / 2);
+      const fits = g ? fitsRestart(r.kind, g, size) : null;
+      if (fits === true) gains[k] = Math.max(gains[k], PINNED * (0.3 + p[5]));
+      else if (fits === false) gains[k] = 0;
+    }
+  });
 }
 
 /** The best run of sightings, one ball at a time. Each sighting is worth its chain's value shared
@@ -203,6 +253,7 @@ function choose(doc: BallChains, ctx: ChainContext): Node[] {
   const nodes: Node[] = [];
   const reads = doc.chains.map(chain => read(chain, ctx));
   const played = reads.map(r => r.played).filter(times => times.length >= MIN_POINTS);
+  if (ctx.hide) hideAmongPlayers(doc, reads, aspect);
   for (const [c, chain] of doc.chains.entries()) {
     const { gains, reading, seenBoth } = reads[c];
     // One ball is in play at a time. A ball that never moves while another is being played by
@@ -246,6 +297,31 @@ function choose(doc: BallChains, ctx: ChainContext): Node[] {
   const path: Node[] = [];
   for (let i = end; i >= 0; i = nodes[i].back) path.push(nodes[i]);
   return path.reverse();
+}
+
+/** Spec 1300: the ball hidden among players. Every played sighting (on chains with at least
+ * MIN_POINTS of them) in time order; between two that are under HIDE_S apart, a still chain's
+ * sightings far from both ends are worth nothing. Ends on another shot are not compared. */
+function hideAmongPlayers(doc: BallChains, reads: Read[], aspect: number) {
+  const seen: { t: number; c: number; k: number }[] = [];
+  reads.forEach((r, c) => { if ((r.playedAt?.length ?? 0) >= MIN_POINTS) for (const k of r.playedAt!) seen.push({ t: doc.chains[c].points[k][0], c, k }); });
+  seen.sort((a, b) => a.t - b.t);
+  const spans: [typeof seen[number], typeof seen[number]][] = [];
+  for (let i = 1; i < seen.length; i++) if (seen[i].t - seen[i - 1].t <= HIDE_S && seen[i].t - seen[i - 1].t > doc.step_s * 2) spans.push([seen[i - 1], seen[i]]);
+  if (!spans.length) return;
+  reads.forEach((r, c) => {
+    const chain = doc.chains[c];
+    if (r.seenBoth || r.reading.moved >= MOVE_W || !r.gains.some(g => g > 0)) return;
+    chain.points.forEach((p, k) => {
+      if (r.gains[k] <= 0) return;
+      for (const [a, b] of spans) {
+        if (p[0] <= a.t || p[0] >= b.t) continue;
+        const ca = doc.chains[a.c], cb = doc.chains[b.c];
+        if (ca.shot !== chain.shot || cb.shot !== chain.shot) continue;
+        if (apart(chain, k, ca, a.k, aspect) > HIDE_FAR && apart(chain, k, cb, b.k, aspect) > HIDE_FAR) r.gains[k] = 0;
+      }
+    });
+  });
 }
 
 /** The match ball's path through the chains: every sighting on it, in time order. */

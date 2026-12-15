@@ -11,7 +11,7 @@ import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
 import { denseBalls, parseBalls, trackBall, type BallPoint } from "./ball";
 import { carryBall } from "./ballCarrier";
-import { chainBall, readChains, type BallChains, type BallPerson, type ChainReading } from "./ballChains";
+import { chainBall, readChains, type BallChains, type BallPerson, type ChainContext, type ChainReading } from "./ballChains";
 import type { WholeCheck } from "./ballWhole";
 import { goalPitch } from "./goalPitch";
 import { playShare } from "./playShare";
@@ -249,10 +249,11 @@ const SAMPLE_NEAR_S = 0.06; // a chain sighting meets the people sampled this cl
 
 /** Spec 1080 (Advanced tab): carry an unseen ball with the player who has it. On unless turned off. */
 export type BallOptions = { carry?: boolean;
-  /** Spec 1250: a whole-pitch Veo run's check of each chain sighting against the whole pitch. */ whole?: WholeCheck };
+  /** Spec 1250: a whole-pitch Veo run's check of each chain sighting against the whole pitch. */ whole?: WholeCheck;
+  /** Spec 1300 trials, off by default: see `ChainContext`. */ chain?: Pick<ChainContext, "hide" | "restarts" | "restartGround" | "restartSize"> };
 
 export function labBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[], options: BallOptions = {}): BallPoint[] {
-  const path = seenBall(dense, detections, assignments, camera, chains, who, readings, options.whole);
+  const path = seenBall(dense, detections, assignments, camera, chains, who, readings, options.whole, options.chain);
   if (options.carry === false) return path;
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   // Carriers are players and keepers: never a sideline person or someone standing off the pitch.
@@ -261,7 +262,7 @@ export function labBall(dense: DenseTracks | undefined, detections: string | und
   return carryBall(path, rows, w / h);
 }
 
-function seenBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[], whole?: WholeCheck): BallPoint[] {
+function seenBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[], whole?: WholeCheck, trial?: BallOptions["chain"]): BallPoint[] {
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   if (chains?.chains.length) {
     // Spec 940: the worker's ball chains, judged by who is beside the ball and where the pitch is.
@@ -292,7 +293,7 @@ function seenBall(dense: DenseTracks | undefined, detections: string | undefined
       const middle = outline.reduce((sum, c) => sum + c[1], 0) / outline.length;
       return y < middle && !insidePitch([x, y], outline, BALL_ON_LINE);
     } : undefined;
-    const ctx = { width: w, height: h, peopleAt: times.length ? peopleAt : undefined, ground: source ? (t: number, x: number, y: number) => source.project(t, [x, y]) : undefined, size, offPitch, ...(whole ? { whole } : {}) };
+    const ctx = { width: w, height: h, peopleAt: times.length ? peopleAt : undefined, ground: source ? (t: number, x: number, y: number) => source.project(t, [x, y]) : undefined, size, offPitch, ...(whole ? { whole } : {}), ...trial };
     readings?.push(...readChains(chains, ctx)); // for scoring a run (scripts/lab-ball-path.mjs)
     return chainBall(chains, ctx);
   }
