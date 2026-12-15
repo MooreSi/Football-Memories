@@ -1,3 +1,15 @@
+## In progress: NL vs Birmingham Rangers whole match, spec 1320 (15 December 2026)
+
+Owner: pick the match (Veo or Hudl) that best develops the models, analyse it whole. Chosen: 261213 NL
+vs Birmingham Rangers, the only Veo match with team events the moments model has never seen, and the
+closest game on the list (24 v 23 shots). Why and the plan: `docs/todo/football-memories/1320-birmingham-rangers-whole-match.md`.
+- Six whole-pitch windows (Veo lists only the second half; the first half 388-1995 s comes from its
+  events). Prepared by the owner's local helper (the hosted library lists only RCW matches) and
+  imported with the gateway's own `import_ticket`. Window 1 = run 598f94a6 (Split). The driver for
+  windows 2-6 is a scratch script (`drive_match.sh`); if it died, prepare the next window with
+  `POST 127.0.0.1:8765/helper/veo/action` (Origin 127.0.0.1:8765) and import as the spec says.
+- Then: v9 unseen score, training folds with the match, Trial record (as Leamington).
+
 ## Player reels and broadcast transitions: spec 1310 (15 December 2026)
 
 Owner: pick a player, a moment (for example goals) and a number of games for a highlight reel;
