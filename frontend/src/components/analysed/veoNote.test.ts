@@ -11,6 +11,13 @@ describe("Veo's score under a Trial match", () => {
     expect(veoScoreNote({ score: { ours: 10, theirs: 2 }, veo_sides_swapped: true }))
       .toBe("Veo had the two teams the wrong way round for this match, so its figures here are swapped: 10–2 (Veo showed 2–10).");
   });
+  it("says so when Veo swapped the teams for the second half only and gives what Veo showed", () => {
+    // NL v Birmingham Rangers, 13 Dec 2026: Veo saw no half-time, so its sides flipped at the break.
+    // Its 2-3 came from crediting NL with the opponents' two second-half goals; the record's
+    // copy of Veo's figures has the second half corrected (0-5) and keeps Veo's own score.
+    expect(veoScoreNote({ score: { ours: 0, theirs: 5 }, veo_sides_fixed: "second half flipped", veo_score: { ours: 2, theirs: 3 } }))
+      .toBe("Veo had the two teams the wrong way round in the second half, so its figures here are corrected: 0–5 (Veo showed 2–3).");
+  });
   it("is nothing without a score", () => {
     expect(veoScoreNote({})).toBeNull();
   });
