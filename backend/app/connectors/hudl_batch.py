@@ -18,12 +18,25 @@ from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+from app.connectors import reel_transitions
 from app.connectors.hudl_capture import CaptureError
 from app.services.encode_pool import memory_limit, parallel_encodes
 from app.services.media import MediaError, MediaInfo, probe
 from app.services.publish import publish_new
 
 _VIDEO = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]
+# Spec 1310: with a transition every part is encoded twice (normalised, then cut into
+# bodies and joins), so the first pass keeps nearly everything.
+_VIDEO_INTERMEDIATE = [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "10",
+    "-pix_fmt",
+    "yuv420p",
+]
 _AUDIO = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 _CARD_ID = re.compile(r"[A-Za-z0-9_-]{16,64}")
 
@@ -113,6 +126,57 @@ def _card_info(path: Path) -> MediaInfo:
     )
 
 
+def _video_seconds(path: Path) -> float:
+    """The video stream's own length (the container's can include trailing audio)."""
+    import json
+
+    try:
+        done = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-show_entries", "stream=duration:format=duration",
+                "-print_format", "json", str(path),
+            ],
+            capture_output=True, text=True, timeout=60, check=False,
+        )  # fmt: skip
+        found = json.loads(done.stdout or "{}")
+        streams = found.get("streams") or [{}]
+        value = streams[0].get("duration") or found.get("format", {}).get("duration")
+        return float(value)
+    except (OSError, subprocess.TimeoutExpired, ValueError, TypeError) as error:
+        raise CaptureError("A reel part could not be read; nothing was saved.") from error
+
+
+def _transitioned(
+    normalised: list[Path],
+    cards: list[bool],
+    transition: reel_transitions.Transition,
+    scratch: Path,
+    fps: float,
+    workers: int,
+    report: Callable[[int], None],
+) -> list[Path]:
+    """Spec 1310: the normalised parts as bodies and joins, encoded at the same time."""
+    stinger = normalised.pop() if transition.stinger is not None else None
+    if stinger is not None:
+        cards = cards[:-1]
+    durations = [_video_seconds(p) for p in normalised]
+    stinger_s = _video_seconds(stinger) if stinger is not None else 0.0
+    joins = reel_transitions.plan(durations, cards, transition, stinger_s, fps)
+    jobs = reel_transitions.pieces(
+        normalised, durations, joins, stinger, scratch, [*_VIDEO, *_AUDIO], fps
+    )
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="reel-join") as pool:
+        futures = {pool.submit(_ffmpeg, arguments): target for target, arguments in jobs}
+        for done, future in enumerate(as_completed(futures), start=1):
+            if not future.result() or not futures[future].is_file():
+                for other in futures:
+                    other.cancel()
+                raise CaptureError("A reel transition could not be encoded; nothing was saved.")
+            report(min(done, len(normalised)))
+    return [target for target, _ in jobs]
+
+
 def assemble_reel(
     parts: list[Path],
     output: Path,
@@ -120,11 +184,17 @@ def assemble_reel(
     cards: Iterable[Path] = (),
     progress: Callable[[int, int], None] | None = None,
     metadata: list[str] | None = None,
+    transition: reel_transitions.Transition | None = None,
 ) -> None:
-    """Join cards and clips into one H.264/AAC MP4 at the largest clip's size."""
+    """Join cards and clips into one H.264/AAC MP4 at the largest clip's size.
+
+    Spec 1310: with a `transition`, the parts are joined through it (and its stinger)."""
     if not parts:
         raise CaptureError("Nothing to put in the reel.")
     card_set = {Path(c) for c in cards}
+    stinger = transition.stinger if transition is not None else None
+    if stinger is not None:
+        card_set.add(Path(stinger))
     try:
         # Browser-recorded cards (MediaRecorder WebM) carry no duration header, so
         # they are read by their streams only; encoding them below writes one.
@@ -136,11 +206,19 @@ def assemble_reel(
     width, height = (biggest.width or 1280) // 2 * 2, (biggest.height or 720) // 2 * 2
     fps = round(next((i.fps for i in clips if i.fps), 25.0), 3)
     report = progress or (lambda done, total: None)
-    total = len(parts) + 1
+    total = len(parts) + 1 + (len(parts) if transition is not None else 0)
+    video = _VIDEO_INTERMEDIATE if transition is not None else _VIDEO
+    sources = list(parts)
+    if stinger is not None:
+        try:
+            infos.append(_card_info(Path(stinger)))
+        except MediaError as error:
+            raise CaptureError("The transition could not be read; nothing was saved.") from error
+        sources.append(Path(stinger))
     with tempfile.TemporaryDirectory(prefix=".reel-", dir=output.parent) as folder:
         scratch = Path(folder)
         jobs = []
-        for number, (part, info) in enumerate(zip(parts, infos, strict=True), start=1):
+        for number, (part, info) in enumerate(zip(sources, infos, strict=True), start=1):
             target = scratch / f"part-{number:04}.mp4"
             silent = info.audio_codec is None
             arguments = [
@@ -154,7 +232,7 @@ def assemble_reel(
                 "-vf",
                 f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
                 f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={fps}",
-                *_VIDEO,
+                *video,
                 *_AUDIO,
                 *(["-shortest"] if silent else []),
                 str(target),
@@ -172,6 +250,11 @@ def assemble_reel(
                     raise CaptureError("A reel part could not be encoded; nothing was saved.")
                 report(done, total)
         normalised = [target for target, _ in jobs]
+        if transition is not None:
+            normalised = _transitioned(
+                normalised, [p in card_set for p in sources], transition, scratch, fps, workers,
+                lambda done: report(len(sources) + done, total),
+            )  # fmt: skip
         listing = scratch / "list.txt"
         listing.write_text("".join(f"file '{p.name}'\n" for p in normalised))
         joined = scratch / "reel.mp4"

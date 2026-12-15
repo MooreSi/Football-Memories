@@ -1,3 +1,12 @@
+## Spec 1310: player reels and broadcast transitions (15 December 2026)
+
+| Task | Status |
+|---|---|
+| Player reel: player, moment, number of games | Done. `lib/playerReel.ts`, `PlayerReelPicker`, `/clips/reel/player`; tests `playerReel.test.ts` (seen red: missing module, then saves), `ReelTransitions.test.tsx`. Checked on the real library in the browser (5173 against the live helper, read-only) |
+| Transitions: stinger, flash, dip, slide, cut | Done. `reel_transitions.py`, `assemble_reel(transition=)`, `cut_from_segments`, helper request models; tests `test_reel_transitions.py` (real ffmpeg, seen red), `test_reel_transition_wiring.py` (seen red) |
+| Stinger artwork | Done. `lib/reelStinger.ts`; recorded in the browser and rendered through the helper's join (contact sheet checked) |
+| Checks | Backend SQLite and Postgres 17 (exit 0), ruff, format, mypy; frontend 2,188 tests, typecheck, build |
+
 ## Spec 1300: the ball, five steps (15 December 2026)
 
 | Task | Status |

@@ -9,9 +9,10 @@ import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { fixtureLabel } from "../lib/hudlFixture";
 import {
-  CARD_SECONDS, type CardSpec, type Crests, H, STATS_SECONDS, THEME_GROUPS, THEMES, type ThemeId, W,
-  blobToBase64, drawCard, loadCrest, matchCard, recordCard, statsCard,
+  CARD_SECONDS, type CardSpec, type Crests, H, STATS_SECONDS, THEME_GROUPS, THEMES, type ThemeId, TRANSITIONS, type TransitionStyle, W,
+  blobToBase64, drawCard, loadCrest, matchCard, recordCard, statsCard, stingerCard,
 } from "../lib/reelCards";
+import { PlayerReelPicker } from "../components/reels/PlayerReelPicker";
 import { hudlTeamStats } from "../lib/hudlTeamStats";
 import { matchScore, useScoreCorrections } from "../lib/matchScore";
 import { type VeoTeamData, teamSplit } from "../lib/veoTeamSplit";
@@ -26,8 +27,36 @@ export type ReelItem = { match_id: string; moment_ids?: string[]; codes?: string
 export type ReelSelection = { items: ReelItem[]; name?: string; per_match?: boolean; source?: "veo" };
 const KEY = "fm.reel.selection";
 
+const TRANSITION_KEY = "fm.reel.transition";
+function storedTransition(): TransitionStyle {
+  try {
+    const saved = localStorage.getItem(TRANSITION_KEY);
+    return TRANSITIONS.find((t) => t.id === saved)?.id ?? "cut";
+  } catch { return "cut"; }
+}
+
 function storedSelection(): ReelSelection | null {
   try { return JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch { return null; }
+}
+
+/** Spec 1310: how the reel's parts join. */
+function TransitionPicker({ value, onChange }: { value: TransitionStyle; onChange: (t: TransitionStyle) => void }) {
+  return (
+    <fieldset className="tile space-y-2 p-4">
+      <legend className="sr-only">Transitions</legend>
+      <p className="text-sm font-semibold">Transitions</p>
+      <div className="grid grid-cols-2 gap-2">
+        {TRANSITIONS.map((t) => (
+          <label key={t.id} className={`cursor-pointer rounded-xl border p-2.5 text-xs ${value === t.id ? "border-accent ring-1 ring-accent/60" : "border-white/10 hover:border-white/30"}`}>
+            <input type="radio" name="reel-transition" className="sr-only" checked={value === t.id} onChange={() => onChange(t.id)} aria-label={t.label} />
+            <span className="block font-semibold text-fg">{t.label}</span>
+            <span className="block text-[11px] text-fg-muted">{t.blurb}</span>
+          </label>
+        ))}
+      </div>
+      {value !== "cut" && <p className="text-xs text-fg-muted">Between every two moments. Next to a title card the reel crossfades, as the cards fade to black themselves.</p>}
+    </fieldset>
+  );
 }
 
 /** Live, looping preview of one card. */
@@ -81,9 +110,12 @@ export function ReelStudioPage() {
   const selection = (location.state as ReelSelection | null) ?? storedSelection();
   useEffect(() => { if (selection?.items?.length) sessionStorage.setItem(KEY, JSON.stringify(selection)); }, [selection]);
   if (!selection?.items?.length) {
-    return <EmptyState icon={Clapperboard} title="Choose moments first">
-      Pick moments on a match in <Link to="/clips" className="text-accent underline">Clips</Link> and press Make Highlight Reel, or use Batch download.
-    </EmptyState>;
+    return <div className="space-y-6">
+      <EmptyState icon={Clapperboard} title="Choose moments first">
+        Pick a player below, pick moments on a match in <Link to="/clips" className="text-accent underline">Clips</Link> and press Make Highlight Reel, or use Batch download.
+      </EmptyState>
+      <PlayerReelPicker />
+    </div>;
   }
   return <Studio selection={selection} />;
 }
@@ -134,6 +166,13 @@ function Studio({ selection }: { selection: ReelSelection }) {
   const [closingText, setClosingText] = useState("Thanks for watching");
   const [closingTheme, setClosingTheme] = useState<ThemeId>("gold");
   const [preview, setPreview] = useState(0);
+  // Spec 1310 (owner request 2026-12-15): broadcast transitions. The last choice is
+  // remembered in this browser; a straight cut (as before) until one is picked.
+  const [transition, setChosenTransition] = useState<TransitionStyle>(storedTransition);
+  const setTransition = (t: TransitionStyle) => {
+    setChosenTransition(t);
+    try { localStorage.setItem(TRANSITION_KEY, t); } catch { /* private mode: not remembered */ }
+  };
   const [phase, setPhase] = useState("");
   const [crests, setCrests] = useState<Crests>({});
   // Owner request 2026-11-15: the score on the match card, and a team stats card after
@@ -153,15 +192,17 @@ function Studio({ selection }: { selection: ReelSelection }) {
   const statsCards = rows.map((_, i) => statsOn && statRows[i].length ? statsCard(matchCards[i], statRows[i]) : null);
   const anyStats = statRows.some((r) => r.length > 0);
   const closingCard: CardSpec = { kind: "closing", title: closingText || " ", subtitle: club || undefined };
+  const stinger = stingerCard(club);
   const cards = useMemo(() => [
     ...(opening ? [{ card: openingCard, theme: openingTheme, label: "Opening" }] : []),
     ...(perMatch ? matchCards.map((c, i) => ({ card: c, theme: matchTheme, label: `Match ${i + 1}` })) : []),
     ...statsCards.flatMap((c, i) => c ? [{ card: c, theme: matchTheme, label: `Stats ${i + 1}` }] : []),
     ...(closing ? [{ card: closingCard, theme: closingTheme, label: "Closing" }] : []),
-  ], [opening, perMatch, closing, openingCard.title, openingCard.subtitle, openingTheme, matchTheme, closingTheme, closingText, club, library.data, showScore, statsOn, corrections.data]);
+    ...(transition === "stinger" ? [{ card: stinger, theme: matchTheme, label: "Transition" }] : []),
+  ], [opening, perMatch, closing, openingCard.title, openingCard.subtitle, openingTheme, matchTheme, closingTheme, closingText, club, library.data, showScore, statsOn, corrections.data, transition]);
   const shown = cards[Math.min(preview, cards.length - 1)];
 
-  const names = [...new Set(matchCards.flatMap((c) => [c.home, c.away]).filter((n): n is string => Boolean(n)))];
+  const names = [...new Set([...matchCards.flatMap((c) => [c.home, c.away]), stinger.home].filter((n): n is string => Boolean(n)))];
   useEffect(() => {
     let live = true;
     void Promise.all(names.map(async (n) => [n, await loadCrest(n)] as const)).then((loaded) => { if (live) setCrests(Object.fromEntries(loaded)); });
@@ -174,7 +215,8 @@ function Studio({ selection }: { selection: ReelSelection }) {
         const blob = await recordCard(card, theme, crests, ...(seconds ? [seconds] as const : []));
         return (await hudlRequest<{ card_id: string }>("/reel/cards", { data: await blobToBase64(blob) })).card_id;
       };
-      const count = (opening ? 1 : 0) + (perMatch ? rows.length : 0) + statsCards.filter(Boolean).length + (closing ? 1 : 0);
+      const withStinger = transition === "stinger";
+      const count = (opening ? 1 : 0) + (perMatch ? rows.length : 0) + statsCards.filter(Boolean).length + (closing ? 1 : 0) + (withStinger ? 1 : 0);
       let n = 0;
       const step = () => setPhase(`Recording title card ${++n} of ${count}…`);
       if (opening) step();
@@ -185,18 +227,22 @@ function Studio({ selection }: { selection: ReelSelection }) {
       for (const card of statsCards) { if (card) { step(); statsIds.push(await upload(card, matchTheme, statsSeconds)); } else statsIds.push(null); }
       if (closing) step();
       const closingId = closing ? await upload(closingCard, closingTheme) : null;
+      if (withStinger) step();
+      const stingerId = withStinger ? await upload(stinger, matchTheme) : null;
+      // A straight cut sends nothing, so a helper from before spec 1310 still takes the reel.
+      const joins = transition === "cut" ? {} : { transition: { style: transition, stinger_card: stingerId } };
       if (isVeo) {
         setPhase("Cutting the highlights and assembling the reel…");
         await veoRequest("/action", { action: "reel", match_id: rows[0].item.match_id, moment_ids: rows[0].moments.map((m) => m.id), name,
           match_label: rows[0].match ? fixtureLabel(rows[0].match.title, club, "") : undefined,
-          opening_card: openingId, match_card: ids[0] ?? null, closing_card: closingId, ...(statsIds[0] ? { stats_card: statsIds[0] } : {}) });
+          opening_card: openingId, match_card: ids[0] ?? null, closing_card: closingId, ...(statsIds[0] ? { stats_card: statsIds[0] } : {}), ...joins });
         return;
       }
       setPhase("Fetching moments and assembling the reel…");
       await hudlRequest("/account/batch", {
         items: selection.items.map((item, i) => ({ ...item, ...(ids[i] ? { card_id: ids[i] } : {}), ...(statsIds[i] ? { stats_card_id: statsIds[i] } : {}) })),
         combined: true,
-        reel: { name, opening_card: openingId, closing_card: closingId, ...(separate ? { per_match: true } : {}) },
+        reel: { name, opening_card: openingId, closing_card: closingId, ...(separate ? { per_match: true } : {}), ...joins },
       });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [isVeo ? "veo-account" : "hudl-account"] }),
@@ -218,7 +264,7 @@ function Studio({ selection }: { selection: ReelSelection }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
           {isVeo ? <Link to={`/veo/${encodeURIComponent(rows[0]?.item.match_id ?? "")}`} className="text-sm text-fg-muted hover:text-fg">← Veo match</Link>
-            : <Link to="/clips" className="text-sm text-fg-muted hover:text-fg">← Clips</Link>}
+            : <span className="flex gap-4 text-sm"><Link to="/clips" className="text-fg-muted hover:text-fg">← Clips</Link><Link to="/clips/reel/player" className="text-accent hover:underline">Player reel</Link></span>}
           <p className="screen-eyebrow mt-3">HIGHLIGHT REEL STUDIO</p>
           <input aria-label="Reel name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
             className="mt-1 block w-full max-w-2xl bg-transparent text-3xl font-semibold tracking-tight outline-none focus:ring-1 focus:ring-accent/50" />
@@ -285,6 +331,7 @@ function Studio({ selection }: { selection: ReelSelection }) {
             </div>
             {separate && <p className="text-xs text-fg-muted">Each file starts with its match card and ends with the closing card.</p>}
           </fieldset>}
+          <TransitionPicker value={transition} onChange={(t) => { setTransition(t); if (t === "stinger") setPreview(cards.length); }} />
           {isVeo && !veoTeam && <p role="note" aria-label="Veo team name" className="rounded-xl border border-warn/30 bg-warn/5 p-4 text-xs text-fg-muted">
             The cards say “Home” because your team's Veo name is not set. Veo may name your club differently from Hudl:
             add it in <Link to="/settings/connections" className="text-accent underline">Settings → Connections → Veo</Link>.</p>}

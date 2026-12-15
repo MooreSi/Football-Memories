@@ -86,7 +86,7 @@ export function ClipExplorerPage() {
 }
 
 function ClipsHeader() {
-  return <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="screen-eyebrow mb-2">MATCH ANALYSIS</p><h1 className="text-3xl font-semibold tracking-tight">Clip Explorer</h1><p className="mt-2 text-sm text-fg-muted">Watch, collect and share your best moments.</p></div><div className="flex gap-2"><Link to="/downloaded" className="dashboard-import">Downloaded</Link><Link to="/clips/reels" className="dashboard-import">Highlight reels</Link></div></header>;
+  return <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="screen-eyebrow mb-2">MATCH ANALYSIS</p><h1 className="text-3xl font-semibold tracking-tight">Clip Explorer</h1><p className="mt-2 text-sm text-fg-muted">Watch, collect and share your best moments.</p></div><div className="flex gap-2"><Link to="/downloaded" className="dashboard-import">Downloaded</Link><Link to="/clips/reel/player" className="dashboard-import">Player reel</Link><Link to="/clips/reels" className="dashboard-import">Highlight reels</Link></div></header>;
 }
 
 /** Brief section 10. Layout follows reference 02: filter rail + playlists left, player + clip bar centre. */

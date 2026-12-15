@@ -220,24 +220,13 @@ def _segments(playlist: str) -> tuple[list[str], list[tuple[float, float, int, s
     return header, segments
 
 
-def export_from_segments(
-    playlist: str,
-    fetch: Callable[[int], bytes],
-    moments: list[dict[str, Any]],
-    output: Path,
-    *,
-    combined: bool = False,
-    match_title: str | None = None,
-    progress: Callable[[int, int], None] | None = None,
-) -> Path:
-    """Fetch only the stream segments covering the chosen moments, then encode them.
-
-    Spec 220: details set with ``hudl_media.tagging`` are written into the files.
-
-    Owner request (2026-11-10): selected moments must not wait for the whole match.
-    `playlist` is the helper's local media playlist (asset-N.bin references).
-    """
-    details = current_details()
+def _plan_segments(
+    playlist: str, moments: list[dict[str, Any]]
+) -> tuple[
+    list[dict[str, Any]], list[str], list[list[tuple[float, float, int, str | None]]], list[int]
+]:
+    """The moments in match order, the playlist header, each moment's segments and every
+    asset index to fetch."""
     if not moments:
         raise CaptureError("Select at least one tagged moment or player code.")
     ordered = sorted(moments, key=lambda m: (m["time_s"], m["id"]))
@@ -260,41 +249,100 @@ def export_from_segments(
             if m
         }
     )
+    return ordered, header, plans, needed
+
+
+def _cut_into(
+    scratch: Path,
+    fetch: Callable[[int], bytes],
+    ordered: list[dict[str, Any]],
+    header: list[str],
+    plans: list[list[tuple[float, float, int, str | None]]],
+    needed: list[int],
+    report: Callable[[int, int], None],
+    total: int,
+    details: MediaDetails | None,
+    combined: bool,
+) -> list[Path]:
+    """Fetch the needed segments into `scratch` and encode one verified clip per moment."""
+    for done, index in enumerate(needed, start=1):
+        data = fetch(index)
+        if not data:
+            raise CaptureError("An empty video segment was received; nothing was saved.")
+        (scratch / f"asset-{index}.bin").write_bytes(data)
+        report(done, total)
+    clips: list[Path] = []
+    for number, (moment, plan) in enumerate(zip(ordered, plans, strict=True), start=1):
+        lines, last_map = list(header), None
+        for _, length, index, init in plan:
+            if init and init != last_map:
+                lines.append(init)
+                last_map = init
+            lines += [f"#EXTINF:{length},", f"asset-{index}.bin"]
+        lines.append("#EXT-X-ENDLIST")
+        source = scratch / f"moment-{number:04}.m3u8"
+        source.write_text("\n".join(lines) + "\n")
+        clip = scratch / f"moment-{number:04}.mp4"
+        _encode(
+            source,
+            moment,
+            clip,
+            offset=plan[0][0],
+            metadata=_clip_tags(details, combined, number, moment),
+        )
+        reference = probe(clips[0]) if clips else probe(clip)
+        _verify(clip, reference.width, reference.height)
+        clips.append(clip)
+        report(len(needed) + number, total)
+    return clips
+
+
+def cut_from_segments(
+    playlist: str,
+    fetch: Callable[[int], bytes],
+    moments: list[dict[str, Any]],
+    folder: Path,
+    *,
+    progress: Callable[[int, int], None] | None = None,
+) -> list[Path]:
+    """Spec 1310: the chosen moments as one verified clip each, in match order, written
+    into `folder` (the caller's scratch folder), so a reel can put a transition between
+    every two moments. Fetches only the segments the moments need, as the export does."""
+    ordered, header, plans, needed = _plan_segments(playlist, moments)
+    total = len(needed) + len(ordered)
+    report = progress or (lambda done, total: None)
+    report(0, total)
+    return _cut_into(folder, fetch, ordered, header, plans, needed, report, total, None, True)
+
+
+def export_from_segments(
+    playlist: str,
+    fetch: Callable[[int], bytes],
+    moments: list[dict[str, Any]],
+    output: Path,
+    *,
+    combined: bool = False,
+    match_title: str | None = None,
+    progress: Callable[[int, int], None] | None = None,
+) -> Path:
+    """Fetch only the stream segments covering the chosen moments, then encode them.
+
+    Spec 220: details set with ``hudl_media.tagging`` are written into the files.
+
+    Owner request (2026-11-10): selected moments must not wait for the whole match.
+    `playlist` is the helper's local media playlist (asset-N.bin references).
+    """
+    details = current_details()
+    ordered, header, plans, needed = _plan_segments(playlist, moments)
     total = len(needed) + len(ordered) + (1 if combined else 0)
     report = progress or (lambda done, total: None)
     report(0, total)
     target = output / f"{_export_stem(match_title, ordered)}.{'mp4' if combined else 'zip'}"
     with tempfile.TemporaryDirectory(prefix=".hudl-clips-", dir=output) as folder:
         scratch = Path(folder)
-        for done, index in enumerate(needed, start=1):
-            data = fetch(index)
-            if not data:
-                raise CaptureError("An empty video segment was received; nothing was saved.")
-            (scratch / f"asset-{index}.bin").write_bytes(data)
-            report(done, total)
-        clips: list[Path] = []
-        for number, (moment, plan) in enumerate(zip(ordered, plans, strict=True), start=1):
-            lines, last_map = list(header), None
-            for _, length, index, init in plan:
-                if init and init != last_map:
-                    lines.append(init)
-                    last_map = init
-                lines += [f"#EXTINF:{length},", f"asset-{index}.bin"]
-            lines.append("#EXT-X-ENDLIST")
-            source = scratch / f"moment-{number:04}.m3u8"
-            source.write_text("\n".join(lines) + "\n")
-            clip = scratch / f"moment-{number:04}.mp4"
-            _encode(
-                source,
-                moment,
-                clip,
-                offset=plan[0][0],
-                metadata=_clip_tags(details, combined, number, moment),
-            )
-            reference = probe(clips[0]) if clips else probe(clip)
-            _verify(clip, reference.width, reference.height)
-            clips.append(clip)
-            report(len(needed) + number, total)
+        clips = _cut_into(
+            scratch, fetch, ordered, header, plans, needed, report, total, details, combined
+        )
         _publish(scratch, clips, ordered, combined, report, total, match_title, details)
         publish_new(scratch / ("combined.mp4" if combined else "moments.zip"), target)
     return target

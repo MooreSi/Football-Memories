@@ -9,10 +9,12 @@ import { OURS, THEIRS } from "./teamColours";
 import { fixtureDate, fixtureParts, ukDate } from "./hudlFixture";
 import { FONT, H, type Palette, W, backOut, rand, span } from "./reelDraw";
 import { cinematic, heist, ledboard, primetime, starnight, studio } from "./reelThemes";
+import { STINGER_SECONDS, drawStinger } from "./reelStinger";
 
 export { H, W };
 
-export type CardKind = "opening" | "match" | "closing" | "stats";
+/** "stinger": spec 1310's broadcast transition between two moments (reelStinger.ts). */
+export type CardKind = "opening" | "match" | "closing" | "stats" | "stinger";
 export interface CardSpec {
   kind: CardKind;
   title: string;
@@ -48,7 +50,22 @@ export const THEMES: { id: ThemeId; label: string; blurb: string; group: ThemeGr
   { id: "minimal", label: "Clean", blurb: "Calm type, growing underline", group: "classic" },
   { id: "heist", label: "Sunset Heist", blurb: "GTA 6 style: Vice-pink sunset, palms, poster type", group: "game" },
 ];
-export const CARD_SECONDS: Record<CardKind, number> = { opening: 4, match: 3.5, closing: 3.5, stats: 8 };
+export const CARD_SECONDS: Record<CardKind, number> = { opening: 4, match: 3.5, closing: 3.5, stats: 8, stinger: STINGER_SECONDS };
+
+/** Spec 1310: how a reel's parts join. The stinger is the broadcast style's own card. */
+export type TransitionStyle = "stinger" | "dip" | "flash" | "slide" | "cut";
+export const TRANSITIONS: { id: TransitionStyle; label: string; blurb: string }[] = [
+  { id: "stinger", label: "Broadcast stinger", blurb: "Bands wipe across, your crest turns in, a soft whoosh" },
+  { id: "flash", label: "Replay flash", blurb: "A quick white flash between moments" },
+  { id: "dip", label: "Dip to black", blurb: "Half a second through black" },
+  { id: "slide", label: "Slide", blurb: "The next moment pushes the last one off" },
+  { id: "cut", label: "Straight cut", blurb: "No transition" },
+];
+
+/** The stinger card for a club: its crest and name (or the app's name). */
+export function stingerCard(club: string | null): CardSpec {
+  return { kind: "stinger", title: club || "Highlights", ...(club ? { home: club } : {}) };
+}
 /** The choices for how long the team stats card stays on screen. */
 export const STATS_SECONDS = [4, 6, 8, 10, 12, 15, 20];
 
@@ -296,6 +313,10 @@ function line(ctx: CanvasRenderingContext2D, text: string, y: number, size: numb
 /** Draws one frame. `t` runs 0..1 across the card; returns false without a 2D context. */
 export function drawCard(ctx: CanvasRenderingContext2D | null, card: CardSpec, theme: ThemeId, t: number, crests: Crests = {}): boolean {
   if (!ctx) return false;
+  if (card.kind === "stinger") {
+    drawStinger(ctx, t, card.title, card.home ? crests[card.home] : null);
+    return true;
+  }
   ctx.save();
   ctx.clearRect(0, 0, W, H);
   const palette = (BACKGROUNDS[theme] ?? minimal)(ctx, t);

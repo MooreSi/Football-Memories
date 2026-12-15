@@ -35,6 +35,7 @@ from app.connectors.hudl_metadata import (
     season_label,
 )
 from app.connectors.lan_address import lan_address
+from app.connectors.reel_transitions import TransitionSpec
 
 ORIGINS = {
     "http://127.0.0.1:8765",
@@ -116,6 +117,7 @@ class ReelSpec(BaseModel):
     closing_card: str | None = Field(default=None, max_length=64)
     # Spec 200: one reel file per match instead of one for the whole batch.
     per_match: bool = False
+    transition: TransitionSpec | None = None
 
 
 class BatchRequest(BaseModel):

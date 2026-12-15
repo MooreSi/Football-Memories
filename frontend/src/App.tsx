@@ -7,6 +7,7 @@ import { EmptyState } from "./components/ui/EmptyState";
 import { ClipExplorerPage } from "./pages/ClipExplorerPage";
 import { DownloadedPage } from "./pages/DownloadedPage";
 import { ReelStudioPage } from "./pages/ReelStudioPage";
+import { PlayerReelPage } from "./pages/PlayerReelPage";
 import { BackupSettings } from "./components/settings/BackupSettings";
 import { AdvancedSettings } from "./components/settings/AdvancedSettings";
 import { PlaybackSettings } from "./components/settings/PlaybackSettings";
@@ -59,6 +60,7 @@ export function App() {
         <Route path="clips" element={<ClipExplorerPage />} />
         <Route path="downloaded" element={<DownloadedRoute />} />
         <Route path="clips/reel/new" element={<ReelStudioPage />} />
+        <Route path="clips/reel/player" element={<PlayerReelPage />} />
         <Route path="clips/reels" element={<ReelsPage />} />
         <Route path="clips/reels/:id" element={<ReelBuilderPage />} />
         <Route path="player" element={<PlayerPage />} />

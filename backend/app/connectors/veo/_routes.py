@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from app.connectors.hudl_account import Credentials
 from app.connectors.hudl_capture import CaptureError
+from app.connectors.reel_transitions import TransitionSpec
 
 from ._analysis import router as analysis_router
 from ._parse import team_moments
@@ -51,6 +52,7 @@ class VeoAction(BaseModel):
     stats_card: str | None = Field(default=None, max_length=64)  # owner request 2026-11-15
     match_label: str | None = Field(default=None, max_length=200)
     combined: bool = True  # moments: one video, else a ZIP of one file each
+    transition: TransitionSpec | None = None  # spec 1310
 
 
 @router.get("/account")
@@ -127,6 +129,7 @@ def action(body: VeoAction, request: Request) -> dict[str, bool]:
             "match_label": body.match_label,
             **({"stats_card": body.stats_card} if body.stats_card else {}),
             **({"combined": body.combined} if body.action == "moments" else {}),
+            **({"transition": body.transition.model_dump()} if body.transition else {}),
         }
         state.veo.start(body.action, body.match_id, name=body.name, reel=reel)
     elif body.action in {"watch", "download"}:

@@ -1,3 +1,24 @@
+## Player reels and broadcast transitions: spec 1310 (15 December 2026)
+
+Owner: pick a player, a moment (for example goals) and a number of games for a highlight reel;
+stylish, broadcast-quality transitions. Spec `docs/todo/football-memories/1310-player-reels-and-transitions.md`.
+- **Player reel** (`/clips/reel/player`, the empty Reel Studio, a Clip Explorer header link):
+  `lib/playerReel.ts` over Player Lab's `labRows`; every Player Lab metric the player has in the
+  chosen games, "All their tagged moments" and Saves for keepers. Games = last N games played
+  (owner decision 034, provisional). Checked on the real library: Lawson Moore, 26 saves in the
+  last 5 games (Player Lab says 28: two tags hold two saves each and play once).
+- **Transitions** (Reel Studio panel, remembered per browser, Straight cut until picked):
+  Broadcast stinger (recorded in the browser like a card: bands on the wipe's slant, crest turns
+  in, light streak; diagonal wipe in and out, whoosh), Replay flash, Dip to black, Slide. Helper:
+  `connectors/reel_transitions.py` through `assemble_reel(transition=)`; Hudl reels with a
+  transition cut each moment (`cut_from_segments`) so transitions fall between moments; Veo
+  reels pass it through. Whole-frame joins, audio cut to video: no drift.
+- Checked: a real browser-recorded stinger through `assemble_reel` on synthetic clips (contact
+  sheet looked right; all four styles, audio within 21 ms of video). Not run: a reel from real
+  Hudl or Veo footage (that reads from Hudl/Veo; the owner's first reel is the first real one).
+- Default is Straight cut, not the stinger: the existing studio tests pin today's requests and
+  the rules say not to edit them to pass. One click picks the stinger and it sticks.
+
 ## The ball, five steps: spec 1300 (15 December 2026)
 
 Owner: "do all 5" (measure properly, hidden ball, retrain, restarts pin the ball, sound). Spec

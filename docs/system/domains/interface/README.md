@@ -859,3 +859,15 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   `offset_s`; `PitchMap` `shift` makes its markers follow the Veo video's frames.
 - Gotcha: `hudlTeamStats` keyed throw-ins on the stem "THROW" only; "THROW IN" (the app, some Hudl
   codings) was dropped. Both count now.
+
+## Player reel and reel transitions (spec 1310, owner request 2026-12-15)
+
+- `/clips/reel/player` and the empty Reel Studio show `PlayerReelPicker`: player, moment
+  (`lib/playerReel.ts` over Player Lab's `labRows`, plus "All their tagged moments" and Saves) and
+  number of games (the player's last N games played, owner decision 034). Saves are the
+  opposition's shots on target the goals module counts as saves, in the keeper's spells (or all
+  of them when the owner named the one keeper); a tag holding two saves plays once.
+- The Reel Studio's Transitions panel: Broadcast stinger, Replay flash, Dip to black, Slide,
+  Straight cut. The choice is remembered in `localStorage` (`fm.reel.transition`), Straight cut
+  until one is picked. The stinger (`lib/reelStinger.ts`, card kind `stinger`, 1.2 s) is recorded
+  like a title card; its bands sit on the helper's wipe edge in its first and last quarter.

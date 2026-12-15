@@ -1308,3 +1308,21 @@ native worker. Source credentials/login/pacing remain unchanged.
   download folder or index. `/analysis/<ticket>/info|video` serve only that.
 - Start of every account action resets `analysis_ticket`, so a stale ticket is
   never imported for a new window.
+
+## Reel transitions (spec 1310, owner request 2026-12-15)
+
+- `reel_transitions.py` plans and renders; `assemble_reel(transition=...)` uses it after the usual
+  normalisation (the first pass at CRF 10 when a transition is on, since every part is encoded
+  twice). Each part becomes a body, each join one piece: `xfade` (fadeblack, fadewhite,
+  smoothleft, or a custom diagonal wipe `X + (H - Y) / 2`, B sweeping in left to right) and an
+  `amix` crossfade; the stinger plays between two moments with a 0.3 s diagonal wipe in and out
+  and a pink-noise whoosh. Next to a card every style is a crossfade (cards fade to black).
+- Joins are whole frames (`plan(..., fps)`) and every piece's audio is `apad,atrim` to its video,
+  so a long reel does not drift: measured 21 ms audio-over-video on a whole reel, the AAC tail.
+- Gotcha: `xfade`'s `P` runs from 1 to 0 across the transition (checked on ffmpeg 9.1).
+- Hudl reels with a transition cut each moment with `hudl_exports.cut_from_segments` into a
+  folder per match (segment names repeat across matches) instead of the combined export, so
+  transitions fall between moments. A straight cut keeps the old path, and the page sends no
+  `transition` then, so a helper from before spec 1310 still takes the reel.
+- The helper's request models forbid unknown fields: a new reel option must be added to
+  `ReelSpec` (Hudl) and `VeoAction` (Veo) or the helper answers 400.

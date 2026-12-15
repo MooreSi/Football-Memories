@@ -54,6 +54,13 @@ def _joined(reel: dict[str, Any] | None) -> bool:
     return bool(reel) and not (reel or {}).get("per_match")
 
 
+def _stinger_id(reel: dict[str, Any] | None) -> str | None:
+    """Spec 1310: the recorded stinger card a reel's broadcast transition plays."""
+    value = (reel or {}).get("transition")
+    card = value.get("stinger_card") if isinstance(value, dict) else None
+    return card if isinstance(card, str) and card else None
+
+
 def _clean(text: object) -> str:
     return re.sub(r"[^\w .,()&'-]", "", str(text or "")).strip()[:80]
 
@@ -96,9 +103,11 @@ def _run_batch(
     from app.connectors import hudl_exports
     from app.connectors.hudl_batch import assemble_reel
     from app.connectors.hudl_metadata import canonical_code
+    from app.connectors.reel_transitions import transition_from
 
+    stinger_id = _stinger_id(reel)
     card_ids = [i.get(k) for i in items for k in ("card_id", "stats_card_id")] + (
-        [reel.get("opening_card"), reel.get("closing_card")] if reel else []
+        [reel.get("opening_card"), reel.get("closing_card"), stinger_id] if reel else []
     )
     stats_cards: dict[str, str | None] = {}
     try:
@@ -124,6 +133,15 @@ def _run_batch(
         closing = (
             connection.cards.path(reel["closing_card"])
             if per_match and reel and reel.get("closing_card")
+            else None
+        )
+        # Spec 1310: with a transition each moment stays its own part of the reel.
+        transition = (
+            transition_from(
+                reel.get("transition"),
+                connection.cards.path(stinger_id) if stinger_id else None,
+            )
+            if reel
             else None
         )
         saved = 0
@@ -152,16 +170,30 @@ def _run_batch(
                         "moments", identity, title if isinstance(title, str) else None, chosen
                     )
                 )
-                with hudl_media.tagging(tags):
-                    target = hudl_exports.export_from_segments(
+                pieces: list[Path]
+                if transition is not None:
+                    # Segment names repeat across matches: a folder per match.
+                    own = scratch / f"match-{number:04}"
+                    own.mkdir()
+                    pieces = hudl_exports.cut_from_segments(
                         connection._stream_playlist,
                         connection._fetcher(stream),
                         chosen,
-                        scratch if reel else folder,
-                        combined=True if reel else combined,
-                        match_title=title if isinstance(title, str) else None,
+                        own,
                         progress=connection._reporter(label, number),
                     )
+                else:
+                    with hudl_media.tagging(tags):
+                        target = hudl_exports.export_from_segments(
+                            connection._stream_playlist,
+                            connection._fetcher(stream),
+                            chosen,
+                            scratch if reel else folder,
+                            combined=True if reel else combined,
+                            match_title=title if isinstance(title, str) else None,
+                            progress=connection._reporter(label, number),
+                        )
+                    pieces = [target]
                 if per_match:
                     card = connection.cards.path(card_id) if card_id else None
                     stats = stats_cards.get(identity)
@@ -173,10 +205,15 @@ def _run_batch(
                     step = f"Match {number} of {len(plans)}: assembling its reel"
                     connection.report("exporting", f"{step}…")
                     assemble_reel(
-                        [p for p in (card, target, stats_card, closing) if p is not None],
+                        [
+                            *([card] if card is not None else []),
+                            *pieces,
+                            *[p for p in (stats_card, closing) if p is not None],
+                        ],
                         output,
                         cards=[p for p in (card, stats_card, closing) if p is not None],
                         progress=connection._reporter(step, number),
+                        transition=transition,
                         metadata=connection.media.export_details(
                             "reel",
                             identity,
@@ -199,7 +236,7 @@ def _run_batch(
                     if card_id:
                         cards.append(connection.cards.path(card_id))
                         parts.append(cards[-1])
-                    parts.append(target)
+                    parts.extend(pieces)
                     if stats_cards.get(identity):
                         cards.append(connection.cards.path(str(stats_cards[identity])))
                         parts.append(cards[-1])
@@ -236,6 +273,7 @@ def _run_batch(
                 parts,
                 output,
                 cards=cards,
+                transition=transition,
                 metadata=connection.media.export_details(
                     "reel",
                     None,

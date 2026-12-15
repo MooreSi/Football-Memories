@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.connectors.hudl_batch import _ffmpeg, assemble_reel
 from app.connectors.hudl_capture import CaptureError
+from app.connectors.reel_transitions import transition_from
 from app.services.encode_pool import memory_limit, parallel_encodes
 from app.services.publish import publish_new
 
@@ -165,6 +166,11 @@ def make_reel(
     from ._connection import file_label
 
     cards = connection.cards
+    chosen_transition = reel.get("transition")
+    stinger_id = (
+        chosen_transition.get("stinger_card") if isinstance(chosen_transition, dict) else None
+    )
+    stinger_id = stinger_id if isinstance(stinger_id, str) and stinger_id else None
     try:
         wanted = [str(i) for i in reel.get("moment_ids") or []]
         item, chosen, folder = _prepare(connection, identity, wanted)
@@ -186,11 +192,16 @@ def make_reel(
                 parts.append(card["closing_card"])
             output = reels / f"{label} ({secrets.token_hex(4)}).mp4"
             connection._report(message="Assembling the highlight reel…", progress=None)
+            # Spec 1310: the transition between the parts, and its stinger.
+            transition = transition_from(
+                chosen_transition, cards.path(stinger_id) if stinger_id and cards else None
+            )
             assemble_reel(
                 parts,
                 output,
                 cards=[p for p in card.values() if p is not None],
                 metadata=["-metadata", f"title={label}"],
+                transition=transition,
             )
         if connection.index is not None:
             connection.index.record("reel", identity, label, output, folder, chosen, combined=True)
@@ -203,7 +214,7 @@ def make_reel(
         )
     finally:
         if cards is not None:
-            cards.discard(reel.get(key) for key in CARDS)
+            cards.discard([*(reel.get(key) for key in CARDS), stinger_id])
 
 
 def _clip_name(number: int, moment: dict[str, Any]) -> str:
