@@ -57,3 +57,17 @@ describe("from the ball going out to the throw-in, only the throw (trialFrom, ru
     expect(trial.analytics.map(t => [t.type, t.time_s])).toEqual([["throw", 207.7], ["pass", 210]]);
   });
 });
+
+describe("from the ball going out to a goal kick or corner, only the restart (trialFrom, rule 90)", () => {
+  it("holds a part's saved analytics from Veo's out-of-play to its goal kick", () => {
+    const withVeo: AnalysedRecord = { ...record, match: { ...record.match, team_data: { stats: {}, events: [
+      { type: "OUT OF PLAY", side: "own", time_s: 300, period: 1 }, { type: "GOAL KICK", side: "opponent", time_s: 315, period: 1 }] } } };
+    const saved: LibraryVersion = { source_sha256: "a".repeat(64), review_revision: 1, job_id: "p1", tags: [
+      { id: "e", type: "defensive_third_entry", team: "opponent", time_s: 301.5, end_s: 301.5, track_id: null, evidence: "reader" },
+      { id: "p", type: "pass", team: "opponent", time_s: 304, end_s: 305, track_id: null, evidence: "reader" },
+      { id: "g", type: "goal_kick", team: "opponent", time_s: 315, end_s: 315, track_id: null, evidence: "model" },
+      { id: "q", type: "pass", team: "opponent", time_s: 318, end_s: 319, track_id: null, evidence: "reader" }] };
+    const trial = trialFrom(withVeo, [null, null], [saved, null]);
+    expect(trial.analytics.map(t => [t.type, t.time_s])).toEqual([["goal_kick", 315], ["pass", 318]]);
+  });
+});

@@ -172,3 +172,17 @@ describe("from the ball going out to the throw-in, only the throw (library, rule
     expect(got.map(t => [t.type, t.team, t.time_s, t.job_id, t.run_time_s])).toEqual([["throw", "own", 2013.7, "b", 96.7], ["pass", "own", 2015, "b", 98]]);
   });
 });
+
+describe("from the ball going out to a goal kick or corner, only the restart (library, rule 90)", () => {
+  // Easington, 15 Dec 2026, a part from 3000 s: Veo's out-of-play at 54:08.7 and corner at 54:21.7; the
+  // saved part had an entry, a pass and a chance while the ball was out, and no corner.
+  const setPieces = {
+    goal_kick: { outs: [3248.7], takes: [], restarts: [3261.7] },
+    corner: { outs: [3248.7], takes: [{ time_s: 3261.7, team: "opponent" as const }], restarts: [] },
+  };
+  it("drops the part's calls while the ball is out and calls the club's corner in that part's run time", () => {
+    const v = version([["defensive_third_entry", "opponent", 249.9], ["pass", "opponent", 250.5, 251], ["chance", "opponent", 252.6], ["pass", "opponent", 263, 264]]);
+    const got = appAnalytics([{ window: w("c", 3000, 600), version: v, file: null }], null, null, null, setPieces);
+    expect(got.map(t => [t.type, t.team, t.time_s, t.job_id, t.run_time_s])).toEqual([["corner", "opponent", 3261.7, "c", 261.7], ["pass", "opponent", 3263, "c", 263]]);
+  });
+});

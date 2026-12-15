@@ -8,6 +8,7 @@ import { KINDS, trustedMoment } from "../components/videoLab/matchMoments";
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
 import { afterGoals, type ClubRestarts } from "../components/videoLab/goalRestart";
 import { afterThrowIns, type ClubThrowIns } from "../components/videoLab/throwRestart";
+import { afterSetPieces, type ClubSetPieces } from "../components/videoLab/setPieceRestart";
 
 /* App spec 1280: one match from the app's own analysis. A whole match is analysed as windows of
  * at most ten minutes that overlap by a few seconds (spec 1220); each window's match moments
@@ -133,7 +134,8 @@ export type AppTag = { id: string; type: AnalyticsType; team: Team | null; time_
   track_id?: number | null; to_track_id?: number; metres?: number };
 export type WindowData = { window: PublishedWindow; version: LibraryVersion | null; file?: MatchMoments | null };
 
-export function appAnalytics(windows: WindowData[], kickOff: number | null, club: ClubRestarts | null = null, throwIns: ClubThrowIns | null = null): AppTag[] {
+export function appAnalytics(windows: WindowData[], kickOff: number | null, club: ClubRestarts | null = null, throwIns: ClubThrowIns | null = null,
+  setPieces: ClubSetPieces | null = null): AppTag[] {
   const sorted = [...windows].sort((a, b) => a.window.offset_s - b.window.offset_s);
   const spans = cuts(sorted.map(w => w.window));
   // Every part's analytics in match time, within the part and from kick-off.
@@ -177,9 +179,9 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
     const w = windowAt(sorted.map(s => s.window), added.time_s);
     return { ...added, id: `${(w?.job_id ?? "match").slice(0, 8)}-${added.id}`, job_id: w?.job_id ?? "", run_time_s: Math.round((added.time_s - (w?.offset_s ?? 0)) * 1000) / 1000 };
   };
-  const held = afterThrowIns(afterGoals(sortedOut, club, place), throwIns, place);
+  const held = afterSetPieces(afterThrowIns(afterGoals(sortedOut, club, place), throwIns, place), setPieces, place);
   // A pass at the very moment of a kick-off or throw is that restart's own: the restart is listed first.
-  const kickFirst = (t: AppTag) => t.type === "kick_off" || t.type === "throw" ? 0 : 1;
+  const kickFirst = (t: AppTag) => t.type === "kick_off" || t.type === "throw" || t.type === "goal_kick" || t.type === "corner" ? 0 : 1;
   return held === sortedOut ? sortedOut : held.sort((a, b) => a.time_s - b.time_s || kickFirst(a) - kickFirst(b) || a.id.localeCompare(b.id));
 }
 

@@ -77,3 +77,24 @@ of that time. One place, `components/videoLab/throwRestart.ts` (`clubThrowIns`, 
 - **No club tags**: the app's own out-of-play and throw, the same 30 s and no-restart limits.
 - Out-of-play and throw too far apart, or a restart between: nothing is held (provisional default;
   the app misses some out-of-plays, and a broken pair would swallow real play).
+- **Same restart, late**: on Veo's tags, an app throw up to 4 s *after* Veo's is moved to Veo's time
+  and the hold ends there, so play after the throw is kept (15 December 2026). On Hudl the clip's
+  moment is an estimate, so the app's time stands.
+- **The effort that put the ball out**: a shot, chance, effort on target, goal or cross up to 2 s after
+  the club's out-of-play is kept (Veo tags the ball going out a moment early: Cropredy 42:28.1 out,
+  the app's shot at 42:28.3).
+
+## Before a goal kick or corner (owner, 15 December 2026)
+
+The throw-in hold, the same limits, for goal kicks and corners: from the ball going out to the
+restart the app calls nothing but the out-of-play and the restart. Measured on Veo's tags: calls in
+the dead ball before Cropredy 8 of 12 goal kicks and 5 of 10 corners, Easington 9 of 11 and 13 of
+21 (the keeper fetching the ball, a player walking it to the flag: entries, chances, passes). After:
+none, besides the app's own corner a moment before Veo's. `components/videoLab/setPieceRestart.ts`
+(`clubSetPieces`, `matchSetPieces`, `afterSetPieces`), sharing `holdBefore` with throw-ins, applied
+after `afterThrowIns` in the Lab and the library. Every other restart (throw-ins included) is a stop.
+
+**Free kicks are not held** (provisional): Veo tags the foul when it happens, and with advantage
+played what follows is real play. Measured: dead-ball calls before Cropredy 9 of 14 and Easington 5
+of 6 free kicks. Needs a look on video before a rule.
+

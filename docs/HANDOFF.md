@@ -1,3 +1,14 @@
+## Before a goal kick or corner the app calls only the restart (15 December 2026)
+
+Owner, after the throw-in rule. Measured on the published matches (Veo-tagged): dead-ball calls
+before Cropredy 8/12 goal kicks, 5/10 corners; Easington 9/11, 13/21. New
+`components/videoLab/setPieceRestart.ts` on the throw-in hold (`holdBefore` in throwRestart.ts),
+Lab and library. After: 0 for goal kicks, corners only the app's own corner a moment before Veo's.
+Two fixes to the shared hold (throw-ins too), found by diffing the library before/after: a shot or
+chance up to 2 s after Veo's out-of-play is kept (it put the ball out); an app restart up to 4 s
+after Veo's is moved to Veo's time (Veo runs only) so play after the restart is not dropped.
+Free kicks measured (Cropredy 9/14, Easington 5/6) but not held: Veo's foul tag with advantage.
+
 ## Before a throw-in the app calls only the throw (14 December 2026)
 
 Owner, after the goal rule: same at throw-ins. Measured on the published matches: calls while the

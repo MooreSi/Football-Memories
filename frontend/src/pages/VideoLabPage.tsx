@@ -67,6 +67,7 @@ import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
 import { useRunKickOff } from "../components/videoLab/runKickOff";
 import { afterGoals, clubRestarts } from "../components/videoLab/goalRestart";
 import { afterThrowIns, clubThrowIns } from "../components/videoLab/throwRestart";
+import { afterSetPieces, clubSetPieces } from "../components/videoLab/setPieceRestart";
 import { fromKickOff } from "../lib/broadcast";
 import { libraryVersion, matchKits, useLibraryVersionSave, type LibraryVersion, type SaveState as LibrarySaveState } from "../components/analysed/libraryVersion";
 import { partSide } from "../components/analysed/matchSides";
@@ -345,7 +346,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const restarts = useMemo(() => clubRestarts(hudl?.tags, veo.data), [hudl?.tags, veo.data]);
   // The same from the ball going out to a throw-in (throwRestart.ts).
   const throwIns = useMemo(() => clubThrowIns(hudl?.tags, veo.data), [hudl?.tags, veo.data]);
-  const analytics = useMemo(() => fromKickOff(afterThrowIns(afterGoals(readAnalytics, restarts), throwIns), kickOff), [readAnalytics, restarts, throwIns, kickOff]);
+  // And to a goal kick or corner (setPieceRestart.ts).
+  const setPieces = useMemo(() => clubSetPieces(hudl?.tags, veo.data), [hudl?.tags, veo.data]);
+  const analytics = useMemo(() => fromKickOff(afterSetPieces(afterThrowIns(afterGoals(readAnalytics, restarts), throwIns), setPieces), kickOff),
+    [readAnalytics, restarts, throwIns, setPieces, kickOff]);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
   // placement the pitch reader used: on a whole-pitch run Veo's (or your corrected) placement, in its metres.
   const liveSource = useMemo(() => wholePitch ? veoView?.source ?? null : camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, veoView, camera, marks, pitchSize]);

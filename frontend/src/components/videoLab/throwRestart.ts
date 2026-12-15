@@ -20,7 +20,11 @@ export type ClubThrowIns = { outs: number[]; throws: { time_s: number; team: Tea
 const CLUB_GAP_S = 45;
 /** Longest gap paired from the app's own tags. */
 const APP_GAP_S = 30;
-/** An app throw this close to the club's is the same throw. */
+/** A shot or chance this soon after the club's out-of-play is the effort that put the ball out (Veo tags
+ *  the ball going out a moment early: Cropredy 42:28.1 out, the app's shot at 42:28.3). */
+const OUT_GRACE_S = 2;
+const PUT_OUT = new Set<AnalyticsType>(["shot", "chance", "on_target", "goal", "cross"]);
+/** An app restart this close to the club's is the same restart. */
 const SAME_THROW_S = 4;
 
 const sideOf = (side: string | null | undefined): Team | null => side === "own" || side === "opponent" ? side : null;
@@ -58,46 +62,62 @@ export function matchThrowIns(events: { type: string; side?: string | null; time
 }
 
 type Called = Pick<AnalyticsTag, "id" | "type" | "team" | "time_s" | "end_s" | "evidence">;
-type Hold = { from: number; to: number; team: Team | null; called: boolean; club: boolean };
+type Hold = { from: number; to: number; team: Team | null; called: boolean };
+/** The club's out-of-plays, its restarts of one kind (`takes`) and every other restart (stops). */
+export type ClubHold = { outs: number[]; takes: { time_s: number; team: Team | null }[]; restarts: number[] };
+/** Restarts the app calls: a dead ball never runs across one. */
+const APP_RESTARTS = new Set<AnalyticsType>(["throw", "kick_off", "goal_kick", "corner", "free_kick", "goal"]);
 
 /** The tags with the dead ball before each throw-in taken out: nothing but the out-of-play called from
  *  the ball going out to the throw, possession cut out of it, and the throw called for the club's side
  *  where the app had none. `place` turns a throw this step adds into the caller's kind of tag. */
 export function afterThrowIns<T extends Called>(tags: T[], club: ClubThrowIns | null, place: (t: AnalyticsTag) => T = t => t as unknown as T): T[] {
+  return holdBefore("throw", tags, club && { outs: club.outs, takes: club.throws, restarts: club.restarts }, place, "The club's throw-in after the ball went out");
+}
+
+/** From the ball going out to each restart of `kind`, nothing but the out-of-play and the restart. */
+export function holdBefore<T extends Called>(kind: AnalyticsType, tags: T[], club: ClubHold | null, place: (t: AnalyticsTag) => T, evidence: string): T[] {
   const appOuts = tags.filter(t => t.type === "ball_out_of_play").map(t => t.time_s);
-  const appThrows = tags.filter(t => t.type === "throw");
-  const appRestarts = tags.filter(t => t.type === "throw" || OTHER_RESTARTS.has(t.type)).map(t => t.time_s);
+  const appTakes = tags.filter(t => t.type === kind);
+  const appRestarts = tags.filter(t => APP_RESTARTS.has(t.type)).map(t => t.time_s);
   const lastBefore = (times: number[], t: number, gap: number, stops: number[]) => {
     const from = times.filter(o => o < t && t - o <= gap).pop();
     return from !== undefined && !stops.some(s => s > from && s < t) ? from : undefined;
   };
 
   const holds: Hold[] = [];
+  const lateIds = new Set<string>();
   if (club) {
-    for (const th of club.throws) {
-      const near = appThrows.filter(a => Math.abs(a.time_s - th.time_s) <= SAME_THROW_S).sort((a, b) => Math.abs(a.time_s - th.time_s) - Math.abs(b.time_s - th.time_s))[0];
-      const to = near?.time_s ?? th.time_s;
-      const stops = [...club.restarts, ...club.throws.map(x => x.time_s).filter(x => x !== th.time_s)];
+    for (const th of club.takes) {
+      const near = appTakes.filter(a => Math.abs(a.time_s - th.time_s) <= SAME_THROW_S).sort((a, b) => Math.abs(a.time_s - th.time_s) - Math.abs(b.time_s - th.time_s))[0];
+      // The app's call a moment before the club's ends the hold; one a moment after is late (the restart
+      // was taken at the club's time): it is moved there, so play after the restart is kept. Only on Veo's
+      // tags (they come with out-of-plays): a Hudl clip's moment is an estimate from its lead-in.
+      const late = club.outs.length && near && near.time_s > th.time_s ? near : undefined;
+      const to = late ? th.time_s : near?.time_s ?? th.time_s;
+      const stops = [...club.restarts, ...club.takes.map(x => x.time_s).filter(x => x !== th.time_s)];
       const from = club.outs.length ? lastBefore(club.outs, th.time_s, CLUB_GAP_S, stops) : lastBefore(appOuts, to, APP_GAP_S, [...stops, ...appRestarts.filter(r => r !== to)]);
-      if (from !== undefined && from < to) holds.push({ from, to, team: th.team, called: !!near, club: true });
+      if (from === undefined || from >= to) continue;
+      if (late) lateIds.add(late.id);
+      holds.push({ from, to, team: th.team, called: !!near && !late });
     }
-    // The app's throws the club did not tag (Veo tagged 60 out-of-plays on Cropredy but 6 throw-ins):
+    // The app's restarts the club did not tag (Veo tagged 60 out-of-plays on Cropredy but 6 throw-ins):
     // from the club's out-of-play before it, else the app's, close by with no restart between.
-    for (const th of appThrows) {
-      if (club.throws.some(c => Math.abs(c.time_s - th.time_s) <= SAME_THROW_S)) continue;
-      const stops = [...club.restarts, ...club.throws.map(c => c.time_s), ...appRestarts.filter(r => r !== th.time_s)];
+    for (const th of appTakes) {
+      if (club.takes.some(c => Math.abs(c.time_s - th.time_s) <= SAME_THROW_S)) continue;
+      const stops = [...club.restarts, ...club.takes.map(c => c.time_s), ...appRestarts.filter(r => r !== th.time_s)];
       const from = lastBefore(club.outs, th.time_s, APP_GAP_S, stops) ?? lastBefore(appOuts, th.time_s, APP_GAP_S, stops);
-      if (from !== undefined && from < th.time_s) holds.push({ from, to: th.time_s, team: th.team, called: true, club: false });
+      if (from !== undefined && from < th.time_s) holds.push({ from, to: th.time_s, team: th.team, called: true });
     }
   } else {
-    for (const th of appThrows) {
+    for (const th of appTakes) {
       const from = lastBefore(appOuts, th.time_s, APP_GAP_S, appRestarts.filter(r => r !== th.time_s));
-      if (from !== undefined && from < th.time_s) holds.push({ from, to: th.time_s, team: th.team, called: true, club: false });
+      if (from !== undefined && from < th.time_s) holds.push({ from, to: th.time_s, team: th.team, called: true });
     }
   }
   if (!holds.length) return tags;
 
-  let out = tags;
+  let out = lateIds.size ? tags.filter(t => !lateIds.has(t.id)) : tags;
   for (const h of holds) {
     const kept: T[] = [];
     for (const t of out) {
@@ -107,13 +127,13 @@ export function afterThrowIns<T extends Called>(tags: T[], club: ClubThrowIns | 
         if (t.end_s > h.to) kept.push({ ...t, id: `${t.id}-after`, time_s: h.to });
         continue;
       }
-      if (t.time_s > h.from && t.time_s < h.to && t.type !== "ball_out_of_play") continue;
+      if (t.time_s > h.from && t.time_s < h.to && t.type !== "ball_out_of_play" && !(t.time_s - h.from <= OUT_GRACE_S && PUT_OUT.has(t.type))) continue;
       kept.push(t);
     }
-    if (!h.called) kept.push(place({ id: `throw-club-${Math.round(h.to * 100)}`, type: "throw", team: h.team, time_s: h.to, end_s: h.to, track_id: null, evidence: "The club's throw-in after the ball went out" }));
+    if (!h.called) kept.push(place({ id: `${kind}-club-${Math.round(h.to * 100)}`, type: kind, team: h.team, time_s: h.to, end_s: h.to, track_id: null, evidence }));
     out = kept;
   }
-  // The throw is the first call at its instant (a pass then is the throw itself).
-  const throwFirst = (t: T) => t.type === "throw" ? 0 : 1;
-  return out.sort((a, b) => a.time_s - b.time_s || throwFirst(a) - throwFirst(b) || a.type.localeCompare(b.type));
+  // The restart is the first call at its instant (a pass then is the restart itself).
+  const first = (t: T) => t.type === kind ? 0 : 1;
+  return out.sort((a, b) => a.time_s - b.time_s || first(a) - first(b) || a.type.localeCompare(b.type));
 }
