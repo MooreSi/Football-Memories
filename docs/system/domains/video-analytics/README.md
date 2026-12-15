@@ -1526,6 +1526,10 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
   team (possession 100/0, then 98/2). Parts 1 to 3, with the same seeds, were fine. One opponent label
   fixed part 4; part 5 needed seven, because one player's readings teach a narrow kit (5 people matched
   it, 109 after seven). Check every part's team counts on a whole match, not only the first.
+  Fixed the same day: `publishedSeed` drops a kit from another part or match that sits within 12
+  (`CROWDS`, twice MARGIN) of a team kit the part reads itself; kits kept on Easington and Cropredy
+  lay 18.9 or more away. Replayed on Leamington parts 1, 4 and 5 with no labels, about 1,500 people
+  moved to the team their shirt matches (part 1 had 120 navy players called our keeper, so ours).
 - **Unsure model goals are left out (14 Dec 2026).** Over the whole Easington and Cropredy matches
   every goal Veo had scored 75%+ and every goal Veo did not have 50% or less (Cropredy read 5-2 v
   Veo's 4-0: a wide shot then a goal kick, two free kicks). `GOAL_MIN_SCORE` 0.6 in matchMoments.ts;

@@ -26,6 +26,7 @@ const CARRY_S = 2.0;    // an unreadable sample takes the nearest decided one wi
 const SWAP_S = 2.0;     // a team colour held this long on your dark-kit label is the tracker on someone else
 const MIN_EXAMPLES = 3;
 const NEAR = 4;         // ...and inside an overlap, where the tracklet's vote cannot be trusted
+const CROWDS = 2 * MARGIN; // a kit from elsewhere this near a team kit read in the window leaves it no clear readings
 const OVERLAP = 0.25;    // boxes overlapping this much (intersection over union) hold two people
 // A colourless team kit decides by colour only within its learned spread (z, in spreads)...
 const Z_IN = 3;
@@ -444,12 +445,17 @@ export function windowKits(rows: KitObservation[], kitsAb: number[][] | null | u
  *  other parts' labels taught (`taught`, from their library versions) come before kits remembered
  *  from a run's learned model (a handful of views each; in the parts 5 and 6 overlap they found the
  *  referee 0 times in 18, the taught kits 13). A team kit from elsewhere gives way to this part's own,
- *  and a label used in this part still wins over all of them (learnKits). */
+ *  and a label used in this part still wins over all of them (learnKits).
+ *  A kit from elsewhere that sits on one of this part's own team kits gives way to it: no reading
+ *  is then clearly nearer either, so that team's shirts would decide nothing (Leamington, 15 Dec 2026:
+ *  our keeper's dark kit remembered from Cropredy lay 5.9 from Leamington's navy, and parts 4 and 5
+ *  gave Leamington 0% and 2% of the ball). Kits kept this way lay 18.9 or more from a team kit. */
 export function publishedSeed(fromWindow: KitPrototype[], taught: KitPrototype[], remembered: KitPrototype[] = []): KitPrototype[] {
   const seen = new Set(fromWindow.map(k => keyOf(k.team, k.role)));
   const out = [...fromWindow];
+  const onTeamKit = (k: KitPrototype) => valid(k.lab) && fromWindow.some(w => Math.min(kitDistance(k.lab, w.lab), kitDistance(w.lab, k.lab)) < CROWDS);
   for (const group of [taught, remembered]) {
-    const added = group.filter(k => !seen.has(keyOf(k.team, k.role)));
+    const added = group.filter(k => !seen.has(keyOf(k.team, k.role)) && !onTeamKit(k));
     out.push(...added);
     for (const k of added) seen.add(keyOf(k.team, k.role));
   }

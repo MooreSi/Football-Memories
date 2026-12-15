@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { libraryVersion, matchKits, type LibraryVersion } from "./libraryVersion";
-import { learnKits, publishedSeed, rememberKits, windowKits, type KitPrototype, type SavedModel } from "../videoLab/kits";
+import { kitTimeline, learnKits, publishedSeed, rememberKits, windowKits, type KitPrototype, type SavedModel } from "../videoLab/kits";
 import type { AnalyticsTag } from "../videoLab/analyticsTags";
 
 /* App spec 1280 (revision 2): what a published window keeps for the library, and the kits a
@@ -80,6 +80,26 @@ describe("kits taught in another part of the same match (publishedSeed)", () => 
     const own = seed.filter(k => k.team === "own" && k.role === "player");
     expect(own).toHaveLength(1);
     expect(own[0].lab.slice(1)).toEqual([189, 149]);
+  });
+
+  it("drops a kit from elsewhere that sits on a team kit this part reads, so that team's shirts still decide (Leamington, 15 Dec 2026)", () => {
+    // Our keeper's dark kit remembered from Cropredy (Lab 68,135,103.5) lay 5.9 from Leamington's navy
+    // in part 5 (45,135,102): navy readings were never clearly nearer one of them, so they decided
+    // nothing and almost every person fell to our team (possession 98/2).
+    const navy = [...Array(6)].flatMap(() => [reading(148, 169, 116), reading(135, 102, 45)]);
+    const window5 = windowKits(navy, [[147.7, 168.3], [133.1, 102.5]], 0);
+    const keeper: KitPrototype = { team: "own", role: "goalkeeper", lab: [68, 135, 103.5], examples: 8 };
+    const referee: KitPrototype = { team: null, role: "referee", lab: [40, 128, 129], examples: 40 };
+    const seed = publishedSeed(window5, [], [keeper, referee]);
+    const timeline = kitTimeline([{ track_id: 9, time_s: 0, team_id: null, role: "unknown", colour_lab: [47, 135, 101] }], learnKits([], [], seed), [], new Map());
+    expect(timeline.at(9, 0)?.team).toBe("opponent");
+    expect(seed.map(k => `${k.team}|${k.role}`)).toEqual(["own|player", "opponent|player", "null|referee"]);
+  });
+
+  it("keeps a kit from elsewhere that this part's team kits leave room for (Easington referee, 18.9 from a team kit)", () => {
+    const window2 = windowKits([...Array(6)].flatMap(() => [reading(161, 152, 164), reading(123, 157, 162)]), [[161, 152], [123, 157]], 1);
+    const referee: KitPrototype = { team: null, role: "referee", lab: [150, 145, 140], examples: 40 };
+    expect(publishedSeed(window2, [referee]).map(k => k.role)).toContain("referee");
   });
 
   it("uses the remembered kits when the part has no kits of its own", () => {
