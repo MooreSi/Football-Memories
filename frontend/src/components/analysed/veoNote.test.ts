@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { veoScoreNote } from "./veoNote";
+import { veoFixNote, veoScoreNote } from "./veoNote";
 
 describe("Veo's score under a Trial match", () => {
   it("is Veo's own score", () => {
@@ -20,5 +20,16 @@ describe("Veo's score under a Trial match", () => {
   });
   it("is nothing without a score", () => {
     expect(veoScoreNote({})).toBeNull();
+  });
+});
+
+describe("The line under a Veo match's score when Veo missed half-time (spec 1330)", () => {
+  it("says what Veo showed and why the score differs", () => {
+    expect(veoFixNote({ score: { ours: 0, theirs: 5 }, veo_score: { ours: 2, theirs: 3 },
+      veo_sides_fixed: { from_s: 2210.2, reason: "..." } }))
+      .toBe("Veo missed half-time and had the teams the wrong way round after it; Veo showed 2–3.");
+  });
+  it("is nothing for a match Veo read right", () => {
+    expect(veoFixNote({ score: { ours: 4, theirs: 0 } })).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import type { VeoTeamData } from "../lib/veoTeamSplit";
+import type { VeoSidesFixed } from "../components/analysed/veoNote";
 import { useQuery } from "@tanstack/react-query";
 import { HUDL } from "./hudl";
 import { helperFetch, localiseHelperUrls } from "./helperBase";
@@ -32,7 +33,7 @@ export type VeoHighlight = { id: string; category: string; time_s: number; durat
 export type VeoMatch = {
   id: string; source: "veo"; title: string; team?: string | null; age_group: string; age_groups?: string[]; season_label?: string;
   duration_s?: number; available: boolean; expiration_status?: string | null; home_or_away?: string | null;
-  score?: { ours: number; theirs: number } | null; halves?: number[][]; moments?: VeoHighlight[]; poster_url?: string | null;
+  score?: { ours: number; theirs: number } | null; veo_score?: { ours: number; theirs: number } | null; veo_sides_fixed?: VeoSidesFixed | null; halves?: number[][]; moments?: VeoHighlight[]; poster_url?: string | null;
   team_data?: VeoTeamData | null; // decision 009: Veo's team-sided stats and events
   team_moments?: VeoHighlight[]; // owner request 2026-11-15: team events as moments, from the helper
 };

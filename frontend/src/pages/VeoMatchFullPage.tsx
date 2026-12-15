@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { veoFixNote } from "../components/analysed/veoNote";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Clapperboard, Download, Info, ListVideo, Play, SkipBack, SkipForward, Sparkles, Square } from "lucide-react";
@@ -294,7 +295,7 @@ export function VeoMatchFull({ id }: { id: string }) {
           <p className="mt-2 text-sm text-fg-muted">{[where, match.duration_s ? `${Math.round(match.duration_s / 60)} min recorded` : null,
             ...(match.halves ?? []).map((h, i, all) => `${periodName(i, all.length)} ${formatClock(h[0])}–${formatClock(h[1])}`)].filter(Boolean).join(" · ")}</p>
           {expiry && <p className="mt-1 text-xs text-warn">{expiry}</p>}</div>
-        {match.score && <div className="tile flex items-baseline gap-3 px-5 py-3"><span className="text-3xl font-semibold tabular-nums">{match.score.ours}–{match.score.theirs}</span><span className="text-xs text-fg-subtle">From Veo</span></div>}
+        {match.score && <div className="tile flex items-baseline gap-3 px-5 py-3"><span className="text-3xl font-semibold tabular-nums">{match.score.ours}–{match.score.theirs}</span><span className="text-xs text-fg-subtle">From Veo</span>{veoFixNote(match) && <span className="text-xs text-fg-subtle">{veoFixNote(match)}</span>}</div>}
         {match.available && <Button variant="primary" disabled={busy} onClick={() => action.mutate({ name: "download", label })}><Download size={16} /> Download full match</Button>}
       </header>
       <div ref={player}>{!match.available ? <p className="panel p-5 text-sm text-fg-muted">Veo no longer has the video for this match, so only its details are kept.</p>

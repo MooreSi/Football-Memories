@@ -1624,3 +1624,30 @@ kit taught again (or a per-window check like the publish step's) before its team
 - Two Lab trials exist, off: `ChainContext.hide` (a played ball hidden among players) and
   `ChainContext.restarts` (Veo's restarts pin the ball). `scripts/lab-ball-path.mjs --hide --restarts`
   runs them. Truth sets "Ball check (spec 1300)" judge them; never train on those sets.
+
+## A Veo match with no half-time: sides flip at the break (spec 1320, 15 December 2026)
+
+- **Veo can miss half-time.** In 261213 NL vs Birmingham Rangers every Veo team event is `period` 1
+  and `halves` lists only the second half. Veo's own/opponent then follows attacking direction, so
+  its sides flip at the break: first half right, second half the wrong way round. Signs: the model's
+  side agrees with Veo about 95% in every window of one half and disagrees about 95% in the other,
+  with the same kit split all match. Confirm on video with the kick-off after a goal (the team that
+  conceded takes it).
+- **What was fixed, and where.** The Trial record's copy of Veo (`veo_sides_fixed`, `veo_score`
+  keeps what Veo showed), the training events file (`veo_events_nl-birmingham-rangers.json`,
+  `sides_note`), and the three second-half runs' `veo_tags.json` (Veo's own file kept beside it as
+  `veo_tags.veo-original.json`). The Lab reads a run's own `veo_tags.json` for the club's
+  kick-offs after goals (`clubRestarts`), so a wrong file put the kick-off on the scorer's side.
+  Since spec 1330 the helper finds it itself (`app/connectors/veo/_half_time.py`, applied in
+  `VeoConnection.library()`, so every reader gets it and `library.json` keeps Veo's own data): no
+  period 2, a gap of 120 s or more, and both halves' opening kick-offs (no goal in the 180 s before
+  the second) given to one side. It turns the second half round, counts score, stats and totals
+  again, and marks the match `veo_sides_fixed` with `veo_score`. Of 294 cached matches only this one
+  is flagged; its result equals the hand-corrected Trial copy. The first half is trusted (decision 036).
+- **The owner's hosted library only lists the club's own matches** (its club filter: Racing Club
+  Warwick, 17 matches). An NL match is prepared by the owner's local desktop helper (8765,
+  `POST /helper/veo/action`, Origin 127.0.0.1:8765) and imported with the gateway's own
+  `import_ticket` from a throwaway server inside the gateway container (it cannot reach
+  host.docker.internal; its root filesystem is read-only, so the script sits in the runtime mount).
+- **Kit names from chroma mislead.** "Lime" (122, 185) was yellow and blue; "orange" (154, 146)
+  was red and black. Say what the kit looks like when asking the owner.

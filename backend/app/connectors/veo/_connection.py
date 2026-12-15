@@ -22,6 +22,7 @@ from app.connectors.hudl_metadata import capture_key
 from app.services.crest_image import shrink_crest
 
 from ._client import VeoRefused
+from ._half_time import fix_missed_half_time
 from ._parse import ACTIVE, best_video, library_item, next_page, team_data, team_totals
 
 MAX_PAGES = 100
@@ -248,7 +249,7 @@ class VeoConnection:
         try:
             self._videos.clear()
             self._stream = None
-            shared = [i for i in self.library() if i.get("shared")]
+            shared = [i for i in self._stored() if i.get("shared")]
             keep = {f"{capture_key(str(i.get('id')))}.jpg" for i in shared}
             if self.posters.is_dir():
                 for poster in self.posters.iterdir():
@@ -402,7 +403,7 @@ class VeoConnection:
             for r in recordings
             if r.get("is_accessible") and r.get("expiration_status") in ACTIVE and r.get("slug")
         ]
-        known = {i.get("id"): i for i in self.library()}
+        known = {i.get("id"): i for i in self._stored()}
         self._club_read = False
         library: list[dict[str, Any]] = []
         read = self._progress()
@@ -510,7 +511,7 @@ class VeoConnection:
             if all(item["slug"] != slug for item in links):
                 raise CaptureError("That shared match link is not saved.")
             self._save_links([item for item in links if item["slug"] != slug])
-            library = self.library()
+            library = self._stored()
             gone = [i for i in library if i.get("shared") and i.get("slug") == slug]
             for item in gone:
                 self._videos.pop(str(item.get("id")), None)
@@ -573,8 +574,8 @@ class VeoConnection:
 
     def _refresh_shared(self, api: Any) -> None:
         """Shared matches only, signed out; the account's matches already listed stay."""
-        account = [i for i in self.library() if not i.get("shared")]
-        known = {i.get("id"): i for i in self.library()}
+        account = [i for i in self._stored() if not i.get("shared")]
+        known = {i.get("id"): i for i in self._stored()}
         shared, unread = self._read_shared(api, {i.get("slug") for i in account}, known)
         self._write(account + shared)
         with_video = sum(1 for i in shared if i["available"])
@@ -915,6 +916,11 @@ class VeoConnection:
             Path(temporary).unlink(missing_ok=True)
 
     def library(self) -> list[dict[str, Any]]:
+        """The cached matches as the app uses them: a match where Veo missed half-time has its
+        second half's sides put right (spec 1330). The file keeps what Veo gave."""
+        return [fix_missed_half_time(i) for i in self._stored()]
+
+    def _stored(self) -> list[dict[str, Any]]:
         try:
             data = json.loads(self.path.read_text())
             items = data.get("matches") if isinstance(data, dict) else None
@@ -925,7 +931,7 @@ class VeoConnection:
     def reset(self) -> None:
         # A new account replaces the account's matches; shared links are not the account's.
         self.progress_path.unlink(missing_ok=True)
-        shared = [i for i in self.library() if i.get("shared")]
+        shared = [i for i in self._stored() if i.get("shared")]
         if shared:
             self._write(shared)
         else:
