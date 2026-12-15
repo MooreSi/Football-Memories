@@ -1530,6 +1530,9 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
   (`CROWDS`, twice MARGIN) of a team kit the part reads itself; kits kept on Easington and Cropredy
   lay 18.9 or more away. Replayed on Leamington parts 1, 4 and 5 with no labels, about 1,500 people
   moved to the team their shirt matches (part 1 had 120 navy players called our keeper, so ours).
+  Single runs too: `learnKits` drops a remembered kit within 12 of a kit your labels teach in the
+  run. On the Leamington parts as single runs nothing changed (the one label's kit in part 4 lay 15.4
+  from the keeper kit; part 5 has its own keeper label), so the rule only acts on a close clash.
 - **Unsure model goals are left out (14 Dec 2026).** Over the whole Easington and Cropredy matches
   every goal Veo had scored 75%+ and every goal Veo did not have 50% or less (Cropredy read 5-2 v
   Veo's 4-0: a wide shot then a goal kick, two free kicks). `GOAL_MIN_SCORE` 0.6 in matchMoments.ts;

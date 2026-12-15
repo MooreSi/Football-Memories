@@ -204,6 +204,22 @@ describe("kitTimeline", () => {
     expect(teams.at(41, 6)).toBeUndefined();
     expect(teams.at(42, 6)).toMatchObject({ team: "own", source: "kit" });
   });
+  it("a remembered kit that sits on a kit your labels teach here gives way, so that kit's shirts still decide (Leamington navy, 15 Dec 2026)", () => {
+    // Our keeper's dark kit remembered from Cropredy lay 5.9 from Leamington's navy: with an opponent
+    // labelled in navy, other navy shirts were never clearly nearer one of the two and decided nothing.
+    const keeper = { team: "own" as const, role: "goalkeeper" as const, lab: [68, 135, 103.5], examples: 8 };
+    const referee = { team: null, role: "referee" as const, lab: [9, 128, 125], examples: 40 };
+    const navy = run(2, 0, 4, [45, 135, 102]);
+    const kitsNow = learnKits(navy, [labels[1]], [keeper, referee]);
+    const teams = kitTimeline([...navy, ...run(43, 5, 7, [47, 135, 101])], kitsNow, [labels[1]], none);
+    expect(teams.at(43, 6)).toMatchObject({ team: "opponent", source: "kit" });
+    expect(kitsNow.map(k => `${k.team}|${k.role}`)).toEqual(["opponent|player", "null|referee"]);
+  });
+  it("a remembered kit clear of every kit your labels teach here is kept (Easington referee, 18.9 from a team kit)", () => {
+    const referee = { team: null, role: "referee" as const, lab: [150, 145, 140], examples: 40 };
+    const kitsNow = learnKits(run(2, 0, 4, [161, 152, 164]), [labels[1]], [referee]);
+    expect(kitsNow.map(k => k.role)).toEqual(["player", "referee"]);
+  });
   // 261108 U11 v Stoke (job 5b0125cf): our kit is dark navy, Stoke red and white stripes. Kits and
   // readings below are the run's own numbers. Track 3 was labelled "Our player" but showed as
   // "Not a player": its dark shirt sat inside the colourful "not a player" kit's range, because a

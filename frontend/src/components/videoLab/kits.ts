@@ -54,6 +54,9 @@ export function kitDistance(colour: number[], kit: number[]) {
   return Math.hypot(colour[1] - kit[1], colour[2] - kit[2], light * (colour[0] - kit[0]));
 }
 
+/** Does a kit from elsewhere sit so near one of `kits` that no reading is clearly nearer either? */
+const crowds = (k: { lab: number[] }, kits: { lab: number[] }[]) => kits.some(w => Math.min(kitDistance(k.lab, w.lab), kitDistance(w.lab, k.lab)) < CROWDS);
+
 const median = (values: number[]) => { const s = [...values].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const centre = (points: number[][]) => [0, 1, 2].map(i => median(points.map(p => p[i])));
 
@@ -119,7 +122,9 @@ export function learnKits(rows: KitObservation[], labels: TrackLabel[], remember
     learned.push({ team, role, ...found });
   }
   const here = new Set(labels.map(l => keyOf(l.team, l.role)));
-  return [...learned, ...remembered.filter(k => !here.has(keyOf(k.team, k.role)) && valid(k.lab))];
+  // A remembered kit sitting on a kit your labels teach here gives way to it, as in publishedSeed
+  // (Leamington: our keeper's kit from Cropredy lay 5.9 from the navy you labelled).
+  return [...learned, ...remembered.filter(k => !here.has(keyOf(k.team, k.role)) && valid(k.lab) && !crowds(k, learned))];
 }
 
 const sameKit = (a: KitPrototype, b: KitPrototype) => a.team === b.team && a.role === b.role;
@@ -453,9 +458,8 @@ export function windowKits(rows: KitObservation[], kitsAb: number[][] | null | u
 export function publishedSeed(fromWindow: KitPrototype[], taught: KitPrototype[], remembered: KitPrototype[] = []): KitPrototype[] {
   const seen = new Set(fromWindow.map(k => keyOf(k.team, k.role)));
   const out = [...fromWindow];
-  const onTeamKit = (k: KitPrototype) => valid(k.lab) && fromWindow.some(w => Math.min(kitDistance(k.lab, w.lab), kitDistance(w.lab, k.lab)) < CROWDS);
   for (const group of [taught, remembered]) {
-    const added = group.filter(k => !seen.has(keyOf(k.team, k.role)) && !onTeamKit(k));
+    const added = group.filter(k => !seen.has(keyOf(k.team, k.role)) && !(valid(k.lab) && crowds(k, fromWindow)));
     out.push(...added);
     for (const k of added) seen.add(keyOf(k.team, k.role));
   }
