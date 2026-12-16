@@ -60,8 +60,8 @@ else the second; decision 036, changed 16 Dec), recounts stats, totals and score
 `veo_score`. Veo match page explains the corrected score. 1 of 294 cached matches flagged (NL v
 Birmingham Rangers, 5-0, Veo 2-3). Not
 covered: a match where Veo marks both halves and still gets one wrong; no kick-off after the break.
-Spec `docs/todo/football-memories/1330-veo-missed-half-time.md`. Released (main 1e18914, admin moved,
-8765 rebuilt, helper restarted).
+Spec `docs/todo/football-memories/1330-veo-missed-half-time.md`. Released (main d41c8fa, admin moved,
+8765 rebuilt, helper restarted; live helper shows the match 5-0, half "first").
 
 ## NL vs Birmingham Rangers whole match: spec 1320 (15 December 2026)
 
