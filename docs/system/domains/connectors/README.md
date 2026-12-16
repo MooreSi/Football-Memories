@@ -329,6 +329,14 @@ matched helper output. Prior archive files unchanged; no new full match capture.
   pool from the cap minus 300 MB ran two. `encode_pool.memory_free()` (memory.max minus
   memory.current) now sizes every reel pool, and `hudl_batch._encode_all` retries a failed
   part once on its own (the partial file removed first: ffmpeg runs with `-n`).
+- ffmpeg differs between the Mac and the hosted images (owner report 2026-12-16): the
+  Mac has 9.1, the capture image Debian 7.1. 7.1 refuses an `xfade` input without a
+  constant frame rate, and `settb=AVTB` leaves it unknown ("current rate of 1/0 is
+  invalid"), so every reel transition failed on hosted libraries while the suite (Mac
+  only; GitHub runs no tests) passed. Join inputs now end in `fps=<reel fps>`.
+  `scripts/hosted/reel-smoke-in-image.sh` builds reels with every style, a stinger card
+  and the crest inside the newest capture image with the checkout's code; it failed on
+  6b14ce1's own code and passes with the fix.
 - SMB share gotcha: a file deleted while another process holds it open (here the Docker
   VM, `com.apple.Virtualization.VirtualMachine`, which serves the share to the admin
   container) becomes `.smbdeleteXXXX` and its folder cannot be removed. The `.batch-` and

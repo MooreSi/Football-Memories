@@ -1,3 +1,18 @@
+## Reel transitions failed on every hosted library: ffmpeg 7.1 frame rate (16 December 2026)
+
+Owner: "A reel transition could not be encoded; nothing was saved. - remove any memory
+limitations if this is causing an issue, resolve it once and for all". Not memory (capture
+cgroup `oom_kill 0` this time). Reproduced in the capture image with a real moment from the
+failed run: every style failed on its Debian ffmpeg 7.1 ("xfade: current rate of 1/0 is
+invalid"; `settb=AVTB` drops the frame rate) and passed on the Mac's 9.1. Join inputs now end
+in `fps=<reel fps>` (`reel_transitions.joint_arguments(fps=)`). The suite runs only on the Mac
+and GitHub runs no tests, so `scripts/hosted/reel-smoke-in-image.sh` now builds reels with
+every style, a stinger card and the crest inside the capture image with the checkout's code
+(fails on 6b14ce1's code, passes with this); added to /verify and CLAUDE.md. Memory caps left
+as they are: the earlier OOM is handled by 6b14ce1 and was not the cause here. Backend 1183
+on SQLite and Postgres, ruff check, mypy. `ruff format --check` flags 7 files this change did
+not touch (body_limits, backups and five api tests), already so at a264526.
+
 ## Hosted reels killed for memory: pool sized from free memory, lone retry (16 December 2026)
 
 Owner, after the failed-reel fix: "A reel part could not be encoded; nothing was saved. fix it".

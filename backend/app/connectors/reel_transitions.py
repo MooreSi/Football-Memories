@@ -136,13 +136,21 @@ def _whoosh(length: float) -> str:
 
 
 def joint_arguments(
-    before: Path, before_s: float, after: Path, join: Join, stinger: Path | None
+    before: Path,
+    before_s: float,
+    after: Path,
+    join: Join,
+    stinger: Path | None,
+    *,
+    fps: float,
 ) -> list[str]:
     """ffmpeg inputs and filters for one join (no output options or target)."""
     d, length = join.seconds, join.length
     inputs = ["-ss", f"{before_s - d:.3f}", "-t", f"{d:.3f}", "-i", str(before)]
     inputs += ["-t", f"{d:.3f}", "-i", str(after)]
-    fit = "settb=AVTB,setpts=PTS-STARTPTS"
+    # Owner report 2026-12-16: ffmpeg 7.1 (the hosted images) refuses an xfade input with
+    # no constant frame rate, and settb leaves it unknown; `fps` last sets it again.
+    fit = f"settb=AVTB,setpts=PTS-STARTPTS,fps={fps:g}"
     tail_audio = f"apad,atrim=end={d:.3f},asetpts=PTS-STARTPTS,afade=t=out:st=0:d={d:.3f}"
     head_audio = f"apad,atrim=end={d:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d={d:.3f}"
     if join.stinger_s and stinger is not None:
@@ -202,7 +210,7 @@ def pieces(
         if index in after:
             join = after[index]
             target = scratch / f"piece-{index:04}-b.mp4"
-            arguments = joint_arguments(part, length, parts[index + 1], join, stinger)
+            arguments = joint_arguments(part, length, parts[index + 1], join, stinger, fps=fps)
             jobs.append((target, [*arguments, *encode, str(target)]))
     return jobs
 

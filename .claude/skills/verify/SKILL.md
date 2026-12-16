@@ -17,6 +17,10 @@ cd backend && FM_DATABASE_URL=postgresql+psycopg://memories:memories@127.0.0.1:5
 # frontend
 cd frontend && npm test && npm run typecheck && npm run build
 
+# when reel assembly, transitions, title cards or the crest overlay changed: build reels
+# with every style on the hosted image's own ffmpeg (the Mac's ffmpeg accepts more)
+scripts/hosted/reel-smoke-in-image.sh
+
 # when Docker files, migrations or config changed
 docker compose up -d --build && curl -s http://127.0.0.1:8765/api/health
 ```

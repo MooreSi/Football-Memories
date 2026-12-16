@@ -56,6 +56,7 @@ the open decision.
 cd backend && uv run pytest && uv run ruff check app tests && uv run mypy app
 cd backend && TEST_DATABASE_URL=postgresql+psycopg://memories:memories@127.0.0.1:55432/memories_test uv run pytest
 cd frontend && npm test && npm run typecheck && npm run build
+scripts/hosted/reel-smoke-in-image.sh   # when reel/transition/card/crest code changed
 ```
 
 Everything must pass. **A failing check is not noise.**
