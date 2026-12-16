@@ -8,6 +8,7 @@ import { OURS, THEIRS } from "./teamColours";
  *  /api/team-logo, so the canvas is never tainted. */
 import { fixtureDate, fixtureParts, ukDate } from "./hudlFixture";
 import { FONT, H, type Palette, W, backOut, rand, span } from "./reelDraw";
+import { boxingday, festive, frost, snowfall } from "./reelChristmas";
 import { cinematic, heist, ledboard, primetime, starnight, studio } from "./reelThemes";
 import { STINGER_SECONDS, drawStinger } from "./reelStinger";
 
@@ -28,15 +29,23 @@ export interface CardSpec {
   score?: { ours: number; theirs: number };
   /** Owner request 2026-11-15: a team stats card's rows, us v them. */
   stats?: { label: string; own: number; opponent: number }[];
+  /** Spec 1340: opening and closing cards: the club whose crest sits above the title. */
+  crest?: string;
 }
 export type ThemeId = "floodlights" | "kickoff" | "gold" | "neon" | "matchday" | "minimal"
-  | "primetime" | "studio" | "starnight" | "cinematic" | "ledboard" | "heist";
-export type ThemeGroup = "broadcast" | "classic" | "game";
+  | "primetime" | "studio" | "starnight" | "cinematic" | "ledboard" | "heist"
+  | "snowfall" | "festive" | "frost" | "boxingday";
+export type ThemeGroup = "christmas" | "broadcast" | "classic" | "game";
 export const THEME_GROUPS: { id: ThemeGroup; label: string }[] = [
-  { id: "broadcast", label: "Broadcast" }, { id: "classic", label: "Classic" }, { id: "game", label: "Game style" },
+  { id: "christmas", label: "Christmas" }, { id: "broadcast", label: "Broadcast" }, { id: "classic", label: "Classic" }, { id: "game", label: "Game style" },
 ];
 /** Owner request 2026-11-26: broadcast-quality themes and a GTA 6 style theme (reelThemes.ts). */
 export const THEMES: { id: ThemeId; label: string; blurb: string; group: ThemeGroup }[] = [
+  // Spec 1340 (owner request 2026-12-16): Christmas themes, broadcast quality (reelChristmas.ts).
+  { id: "snowfall", label: "Christmas Night", blurb: "Falling snow, fairy lights, warm gold type", group: "christmas" },
+  { id: "festive", label: "Festive Studio", blurb: "Red and gold show: ribbon slab, holly bug, ticker", group: "christmas" },
+  { id: "frost", label: "Winter Wonderland", blurb: "Aurora, turning snowflakes, frosted type", group: "christmas" },
+  { id: "boxingday", label: "Boxing Day", blurb: "Gift wrap, crossing ribbons, a gift tag title", group: "christmas" },
   { id: "primetime", label: "Prime Time", blurb: "Network graphics: glass panels, light wipe", group: "broadcast" },
   { id: "studio", label: "Studio", blurb: "Highlights show: red slab, replay bug, ticker", group: "broadcast" },
   { id: "starnight", label: "Star Night", blurb: "Cup night: starfield, silver type", group: "broadcast" },
@@ -261,6 +270,7 @@ function minimal(ctx: CanvasRenderingContext2D): Palette {
 
 const BACKGROUNDS: Record<ThemeId, (ctx: CanvasRenderingContext2D, t: number) => Palette> = {
   floodlights, kickoff, gold, neon, matchday, minimal, primetime, studio, starnight, cinematic, ledboard, heist,
+  snowfall, festive, frost, boxingday,
 };
 
 // ---------- type ----------
@@ -345,8 +355,15 @@ export function drawCard(ctx: CanvasRenderingContext2D | null, card: CardSpec, t
   } else if (card.kind === "stats") {
     drawStats(ctx, card, palette, t, enter, rise);
   } else {
+    if (card.crest) {
+      // Spec 1340: the club crest drops in above the title.
+      const drop = backOut(span(t, 0.05, 0.35));
+      ctx.save(); ctx.globalAlpha = enter;
+      crest(ctx, card.crest, crests[card.crest], W / 2, 230 - (1 - drop) * 80, 200, palette.ring);
+      ctx.restore();
+    }
     ctx.save(); ctx.globalAlpha = enter; ctx.translate(0, rise);
-    if (card.kind === "opening") line(ctx, "FOOTBALL MEMORIES", 300, 34, palette.accent, 700, 14, palette.shadow);
+    if (card.kind === "opening") line(ctx, "FOOTBALL MEMORIES", card.crest ? 385 : 300, card.crest ? 30 : 34, palette.accent, 700, 14, palette.shadow);
     const size = fitFont(ctx, card.title, 900, card.kind === "closing" ? 120 : 150, W - 260);
     const width = headline(ctx, card.title, H / 2 - (card.subtitle ? 30 : 0), size, palette, t, theme);
     if (card.subtitle) line(ctx, card.subtitle, H / 2 + size * 0.75, 54, palette.sub, 600, 1, palette.shadow);

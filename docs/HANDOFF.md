@@ -1,3 +1,14 @@
+## Spec 1340: Christmas reel themes and the club crest (16 December 2026)
+
+Owner: "in highlight reels add christmas themes, broadcast quality, also add the option to add in
+the football crest". Frontend only. Four themes in a new **Christmas** group at the top of every
+reel style picker (`frontend/src/lib/reelChristmas.ts`): Christmas Night (snow, fairy lights),
+Festive Studio (red/gold show package with bug and ticker), Winter Wonderland (aurora, snowflakes,
+frosted type), Boxing Day (gift wrap, ribbons crossing bottom-left, gift-tag title). Reel Studio
+opening and closing cards get "Show our crest" (on by default once the club is known; disabled
+with a Settings link when not); `CardSpec.crest` draws it above the title, initials when the club
+has no crest. Not done: a crest bug over the footage itself (needs a helper encode change).
+
 ## Code audit: bugs, hardening, performance and storage (16 December 2026)
 
 Owner: "complete code check, bug fix and hardening, performance and storage, without breaking

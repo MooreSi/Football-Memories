@@ -104,6 +104,21 @@ function ThemePicker({ label, value, onChange }: { label: string; value: ThemeId
   );
 }
 
+/** Spec 1340: the club crest above an opening or closing title. */
+function CrestToggle({ card, club, checked, onChange }: { card: "opening" | "closing"; club: string | null; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="space-y-1">
+      <label className="flex items-center justify-between gap-3 text-sm">
+        <span className="flex items-center gap-2">Show our crest
+          {club && <TeamBadge name={club} size="sm" />}</span>
+        <input type="checkbox" checked={checked} disabled={!club} onChange={(e) => onChange(e.target.checked)} aria-label={`Show our crest on the ${card} card`} />
+      </label>
+      {!club && <p className="text-xs text-fg-muted">Set your club in <Link to="/settings/connections" className="text-accent underline">Settings → Connections</Link> to add its crest.</p>}
+      {club && card === "opening" && <p className="text-xs text-fg-subtle">Wrong or missing crest? Add your own in <Link to="/settings/connections" className="text-accent underline">Settings</Link>.</p>}
+    </div>
+  );
+}
+
 /** Spec 190: build a highlight reel from Hudl moments, with animated opening, match and closing cards. */
 export function ReelStudioPage() {
   const location = useLocation();
@@ -166,6 +181,12 @@ function Studio({ selection }: { selection: ReelSelection }) {
   const [closingText, setClosingText] = useState("Thanks for watching");
   const [closingTheme, setClosingTheme] = useState<ThemeId>("gold");
   const [preview, setPreview] = useState(0);
+  // Spec 1340 (owner request 2026-12-16): the club crest above the opening and closing
+  // titles; on by default once the club is known.
+  const [openingCrestOn, setOpeningCrest] = useState<boolean | null>(null);
+  const [closingCrestOn, setClosingCrest] = useState<boolean | null>(null);
+  const openingCrest = Boolean(club) && (openingCrestOn ?? true);
+  const closingCrest = Boolean(club) && (closingCrestOn ?? true);
   // Spec 1310 (owner request 2026-12-15): broadcast transitions. The last choice is
   // remembered in this browser; a straight cut (as before) until one is picked.
   const [transition, setChosenTransition] = useState<TransitionStyle>(storedTransition);
@@ -186,12 +207,12 @@ function Studio({ selection }: { selection: ReelSelection }) {
   const statRows = rows.map((r) => !r.match ? [] : isVeo ? teamSplit(r.match.team_data) : hudlTeamStats(r.match.moments ?? [], club));
 
   const defaultSubtitle = [seasons.join(" & "), `${rows.length} ${rows.length === 1 ? "match" : "matches"}`, `${totalMoments} moments`].filter(Boolean).join(" · ");
-  const openingCard: CardSpec = { kind: "opening", title: openingTitle ?? name, subtitle: subtitle ?? defaultSubtitle };
+  const openingCard: CardSpec = { kind: "opening", title: openingTitle ?? name, subtitle: subtitle ?? defaultSubtitle, ...(openingCrest && club ? { crest: club } : {}) };
   const matchCards = rows.map((r) => r.match ? matchCard(r.match.title, club, { age: ageOf(r.match), moments: r.moments.length,
     score: showScore ? scoreOf(r.match) : null }) : { kind: "match" as const, title: r.item.match_id });
   const statsCards = rows.map((_, i) => statsOn && statRows[i].length ? statsCard(matchCards[i], statRows[i]) : null);
   const anyStats = statRows.some((r) => r.length > 0);
-  const closingCard: CardSpec = { kind: "closing", title: closingText || " ", subtitle: club || undefined };
+  const closingCard: CardSpec = { kind: "closing", title: closingText || " ", subtitle: club || undefined, ...(closingCrest && club ? { crest: club } : {}) };
   const stinger = stingerCard(club);
   const cards = useMemo(() => [
     ...(opening ? [{ card: openingCard, theme: openingTheme, label: "Opening" }] : []),
@@ -199,10 +220,10 @@ function Studio({ selection }: { selection: ReelSelection }) {
     ...statsCards.flatMap((c, i) => c ? [{ card: c, theme: matchTheme, label: `Stats ${i + 1}` }] : []),
     ...(closing ? [{ card: closingCard, theme: closingTheme, label: "Closing" }] : []),
     ...(transition === "stinger" ? [{ card: stinger, theme: matchTheme, label: "Transition" }] : []),
-  ], [opening, perMatch, closing, openingCard.title, openingCard.subtitle, openingTheme, matchTheme, closingTheme, closingText, club, library.data, showScore, statsOn, corrections.data, transition]);
+  ], [opening, perMatch, closing, openingCard.title, openingCard.subtitle, openingTheme, matchTheme, closingTheme, closingText, club, library.data, showScore, statsOn, corrections.data, transition, openingCrest, closingCrest]);
   const shown = cards[Math.min(preview, cards.length - 1)];
 
-  const names = [...new Set([...matchCards.flatMap((c) => [c.home, c.away]), stinger.home].filter((n): n is string => Boolean(n)))];
+  const names = [...new Set([...matchCards.flatMap((c) => [c.home, c.away]), stinger.home, club].filter((n): n is string => Boolean(n)))];
   useEffect(() => {
     let live = true;
     void Promise.all(names.map(async (n) => [n, await loadCrest(n)] as const)).then((loaded) => { if (live) setCrests(Object.fromEntries(loaded)); });
@@ -342,6 +363,7 @@ function Studio({ selection }: { selection: ReelSelection }) {
             {opening && <>
               <input className="field" aria-label="Opening title" value={openingTitle ?? name} onChange={(e) => setOpeningTitle(e.target.value)} maxLength={80} />
               <input className="field" aria-label="Opening subtitle" value={subtitle ?? defaultSubtitle} onChange={(e) => setSubtitle(e.target.value)} maxLength={120} />
+              <CrestToggle card="opening" club={club} checked={openingCrest} onChange={(v) => { setOpeningCrest(v); setPreview(0); }} />
               <ThemePicker label="Opening style" value={openingTheme} onChange={(t) => { setOpeningTheme(t); setPreview(0); }} />
             </>}
           </div>}
@@ -367,6 +389,7 @@ function Studio({ selection }: { selection: ReelSelection }) {
               <input type="checkbox" checked={closing} onChange={(e) => setClosing(e.target.checked)} aria-label="Closing card" /></label>
             {closing && <>
               <input className="field" aria-label="Closing text" value={closingText} onChange={(e) => setClosingText(e.target.value)} maxLength={80} />
+              <CrestToggle card="closing" club={club} checked={closingCrest} onChange={(v) => { setClosingCrest(v); setPreview(cards.findIndex((c) => c.label === "Closing")); }} />
               <ThemePicker label="Closing style" value={closingTheme} onChange={(t) => { setClosingTheme(t); setPreview(cards.findIndex((c) => c.label === "Closing")); }} />
             </>}
           </div>
