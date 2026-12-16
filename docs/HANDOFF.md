@@ -23,10 +23,8 @@ makes the reel without it and asks for a helper update. Checks: backend 1,146 te
 snapshot (clean worktree), ruff, mypy; frontend 2,213 tests, typecheck, build. Postgres run skipped:
 no database change. Real encode checked on a 4 s cut of a 1080p Hudl download with the Aston Villa crest.
 Released: main 6792f84, updater built `latest`, admin moved (web, backend, capture), 8765 frontend
-rebuilt from a clean worktree. **Desktop helper NOT restarted:** it runs from the shared checkout,
-which held another session's unfinished helper changes (reel failure recovery, `_scratch.py`); that
-session was asked to restart it with its release. Until then the local helper refuses the crest PNG
-and reels are made without it.
+rebuilt from a clean worktree. Desktop helper restarted by the failed-reel session with its release
+(main 89ddc69, contains 6792f84), PID 45684, idle at restart.
 
 ## Spec 1340: Christmas reel themes and the club crest (16 December 2026)
 
