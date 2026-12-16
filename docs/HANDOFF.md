@@ -4,6 +4,8 @@ Owner: "complete code check, bug fix and hardening, performance and storage, wit
 anything". Three read-only audits (API/services, connectors, frontend), then fixes, each with a
 test that failed first. Full checks green: backend 1145 (SQLite and Postgres), ruff, mypy; frontend
 2199 tests, typecheck, build. Nothing run against Hudl or Veo; no browser check of the UI.
+Released: main 16d60d8, updater built `latest`, admin moved, 8765 frontend and backend rebuilt
+from a clean worktree, helper restarted (it was idle). Families take it in their own round.
 - **Library safety:** the importer could overwrite a file that appeared at its target mid-copy
   (now `publish_new`, next free name) and deleted a shared thumbnail it had not made; a restored
   backup could point reel/photo/media paths outside the archive (refused at restore; reel and photo
