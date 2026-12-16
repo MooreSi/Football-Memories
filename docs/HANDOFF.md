@@ -14,6 +14,7 @@ on SQLite and Postgres, ruff check, mypy. `ruff format --check` flags 7 files th
 not touch (body_limits, backups and five api tests), already so at a264526.
 Released: `latest` 0dad7d7 built, admin moved (no reel running; the smoke passes on the
 released image's own code), local helper restarted while idle.
+Confirmed by the owner the same day: the reel was made again on the admin library and saved.
 
 ## Hosted reels killed for memory: pool sized from free memory, lone retry (16 December 2026)
 
