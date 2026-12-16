@@ -12,6 +12,8 @@ every style, a stinger card and the crest inside the capture image with the chec
 as they are: the earlier OOM is handled by 6b14ce1 and was not the cause here. Backend 1183
 on SQLite and Postgres, ruff check, mypy. `ruff format --check` flags 7 files this change did
 not touch (body_limits, backups and five api tests), already so at a264526.
+Released: `latest` 0dad7d7 built, admin moved (no reel running; the smoke passes on the
+released image's own code), local helper restarted while idle.
 
 ## Hosted reels killed for memory: pool sized from free memory, lone retry (16 December 2026)
 
