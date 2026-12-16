@@ -6,7 +6,9 @@ The new logging showed it: the admin capture container killed ffmpeg (exit -9, c
 app reels) now size from `memory_free()` (cap minus current use) and a failed part is retried
 alone before the reel gives up. Backend 1179 on SQLite and Postgres, ruff, mypy; frontend
 unchanged. Mock-target relocation: two existing tests patch `memory_free` instead of
-`memory_limit`. Not checked: a real reel on the admin library (the owner re-runs it).
+`memory_limit`. Not checked: a real reel on the admin library (the owner re-runs it). Released: updater built
+`latest` 6b14ce1, admin moved (capture reads ~2.4 GiB free when idle), local helper restarted
+while idle; 8765 not rebuilt (its backend has no memory cap, so nothing changes there).
 
 ## Failed highlight reel: reported, kept across restarts, scratch swept (16 December 2026)
 
