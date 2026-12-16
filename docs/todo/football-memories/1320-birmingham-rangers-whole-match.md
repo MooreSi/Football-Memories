@@ -84,6 +84,12 @@ with the other unseen whole matches: 0.784/0.766.
 score 0-5 with the note "Veo had the two teams the wrong way round in the second half". One false
 model kick-off at 3556 s (78%) is left in: Veo has the ball out at 3530 s and a corner at 3543 s.
 
+**Missing from the library (owner, 16 Dec: "i can't see it in my library").** Veo gives NL matches no
+team and no age group ("Unclassified"), and the record copied that, so a library filtered to U11
+hid it (the three RCW Trial matches carry U11 and Racing Club Warwick). Set in the record on 16 Dec:
+`team` "NL", `age_group` and `age_groups` U11 (provisional: the same player's age group this
+season; backup of the record before in the session scratchpad). Nothing else in the record changed.
+
 **Training** (MacBook, v9 recipe, 5 centred grouped folds, 4,000 steps, unseen 4-minute clips,
 joint thresholds):
 

@@ -1649,5 +1649,8 @@ kit taught again (or a per-window check like the publish step's) before its team
   `POST /helper/veo/action`, Origin 127.0.0.1:8765) and imported with the gateway's own
   `import_ticket` from a throwaway server inside the gateway container (it cannot reach
   host.docker.internal; its root filesystem is read-only, so the script sits in the runtime mount).
+- **Veo gives NL matches no team and no age group** ("Unclassified"). A Trial record must set
+  `match.team` and `match.age_group`/`age_groups` itself, or a library filtered by age hides it
+  (spec 1320, 16 Dec).
 - **Kit names from chroma mislead.** "Lime" (122, 185) was yellow and blue; "orange" (154, 146)
   was red and black. Say what the kit looks like when asking the owner.
