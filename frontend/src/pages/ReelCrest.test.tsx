@@ -9,8 +9,9 @@ vi.mock("../lib/reelCards", async (original) => ({
   ...(await original<typeof import("../lib/reelCards")>()),
   recordCard: vi.fn(async () => new Blob(["webm"], { type: "video/webm" })),
   loadCrest: vi.fn(async () => null),
+  crestBugImage: vi.fn(async () => new Blob(["PNGDATA"], { type: "image/png" })),
 }));
-import { recordCard } from "../lib/reelCards";
+import { crestBugImage, recordCard } from "../lib/reelCards";
 import { ReelStudioPage } from "./ReelStudioPage";
 
 /** Spec 1340: the club crest on the opening and closing cards. */
@@ -18,16 +19,21 @@ const H = "http://127.0.0.1:8766";
 const library = [{ id: "stoke", title: "261108 U11 v Stoke (A)", age_group: "U11", capture_key: "k", moments: [
   { id: "a", category: "Sam Example", time_s: 1, duration_s: 2 }] }];
 beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null); });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.mocked(recordCard).mockClear(); sessionStorage.clear(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.mocked(recordCard).mockClear(); vi.mocked(crestBugImage).mockClear(); sessionStorage.clear(); });
 
-function renderStudio(club: string | null) {
+function renderStudio(club: string | null, { oldHelper = false } = {}) {
   let n = 0;
   stubFetch({ [`${H}/library`]: library, [`${H}/account`]: { state: "ready", busy: false, configured: true },
     [`${H}/account/batch`]: { accepted: true }, "/api/preferences": { primary_player_id: null },
     "/api/matches": { total: club ? 1 : 0, page: 1, page_size: 1, items: club ? [{ id: 1, team_name: club }] : [] } });
   const base = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation(async (input, init) => {
-    if (String(input) === `${H}/reel/cards`) { n += 1; return new Response(JSON.stringify({ card_id: `card-${n}-xxxxxxxxxxxxxx` }), { status: 200 }); }
+    if (String(input) === `${H}/reel/cards`) {
+      const png = JSON.parse(String(init?.body)).data === btoa("PNGDATA");
+      if (png && oldHelper) return new Response(JSON.stringify({ detail: "Title cards must be a WebM or MP4 video." }), { status: 400 });
+      n += 1;
+      return new Response(JSON.stringify({ card_id: `${png ? "bug" : "card"}-${n}-xxxxxxxxxxxxxx` }), { status: 200 });
+    }
     return base(input, init);
   });
   render(
@@ -76,4 +82,48 @@ it("offers the Christmas styles", async () => {
   for (const label of ["Christmas Night", "Festive Studio", "Winter Wonderland", "Boxing Day"]) {
     expect(screen.getAllByRole("radio", { name: label }).length).toBeGreaterThan(0);
   }
+});
+
+/** Spec 1350: the club crest in the top-right corner of the footage. */
+const batchReel = () => {
+  const call = vi.mocked(fetch).mock.calls.find(([url]) => String(url) === `${H}/account/batch`);
+  return call ? JSON.parse(String(call[1]?.body)).reel : undefined;
+};
+
+it("puts the club crest in the corner of the footage by default", async () => {
+  renderStudio("Aston Villa");
+  const box = await screen.findByRole("checkbox", { name: "Show our crest in the corner of the footage" });
+  await vi.waitFor(() => expect(box).toBeChecked());
+  await userEvent.click(screen.getByRole("button", { name: /Make highlight reel/ }));
+  await vi.waitFor(() => expect(batchReel()).toBeTruthy());
+  expect(vi.mocked(crestBugImage).mock.calls[0][0]).toBe("Aston Villa");
+  expect(batchReel().bug_card).toMatch(/^bug-/);
+});
+
+it("leaves the footage clean when the corner crest is unticked", async () => {
+  renderStudio("Aston Villa");
+  const box = await screen.findByRole("checkbox", { name: "Show our crest in the corner of the footage" });
+  await vi.waitFor(() => expect(box).toBeChecked());
+  await userEvent.click(box);
+  await userEvent.click(screen.getByRole("button", { name: /Make highlight reel/ }));
+  await vi.waitFor(() => expect(batchReel()).toBeTruthy());
+  expect(crestBugImage).not.toHaveBeenCalled();
+  expect(batchReel()).not.toHaveProperty("bug_card");
+});
+
+it("still makes the reel, without the corner crest, on a helper too old for it", async () => {
+  renderStudio("Aston Villa", { oldHelper: true });
+  const box = await screen.findByRole("checkbox", { name: "Show our crest in the corner of the footage" });
+  await vi.waitFor(() => expect(box).toBeChecked());
+  await userEvent.click(screen.getByRole("button", { name: /Make highlight reel/ }));
+  await vi.waitFor(() => expect(batchReel()).toBeTruthy());
+  expect(batchReel()).not.toHaveProperty("bug_card");
+  expect(await screen.findByText(/update the desktop helper/i)).toBeInTheDocument();
+});
+
+it("cannot put a crest on the footage when the club is not known", async () => {
+  renderStudio(null);
+  const box = await screen.findByRole("checkbox", { name: "Show our crest in the corner of the footage" });
+  expect(box).toBeDisabled();
+  expect(box).not.toBeChecked();
 });

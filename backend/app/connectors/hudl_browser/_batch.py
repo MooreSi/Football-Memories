@@ -110,7 +110,9 @@ def _run_batch(
 
     stinger_id = _stinger_id(reel)
     card_ids = [i.get(k) for i in items for k in ("card_id", "stats_card_id")] + (
-        [reel.get("opening_card"), reel.get("closing_card"), stinger_id] if reel else []
+        [reel.get("opening_card"), reel.get("closing_card"), stinger_id, reel.get("bug_card")]
+        if reel
+        else []
     )
     stats_cards: dict[str, str | None] = {}
     try:
@@ -147,6 +149,8 @@ def _run_batch(
             if reel
             else None
         )
+        # Spec 1350: the club crest over every moment.
+        bug = connection.cards.image(reel["bug_card"]) if reel and reel.get("bug_card") else None
         saved = 0
         folder = connection.output / ("reels" if reel else "moments")
         folder.mkdir(parents=True, exist_ok=True)
@@ -217,6 +221,7 @@ def _run_batch(
                         cards=[p for p in (card, stats_card, closing) if p is not None],
                         progress=connection._reporter(step, number),
                         transition=transition,
+                        bug=bug,
                         metadata=connection.media.export_details(
                             "reel",
                             identity,
@@ -277,6 +282,7 @@ def _run_batch(
                 output,
                 cards=cards,
                 transition=transition,
+                bug=bug,
                 metadata=connection.media.export_details(
                     "reel",
                     None,

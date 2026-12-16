@@ -144,6 +144,24 @@ function crest(ctx: CanvasRenderingContext2D, name: string, img: HTMLImageElemen
   ctx.restore();
 }
 
+/** Spec 1350: the square PNG the helper lays over the top-right corner of every moment. */
+export const BUG_SIZE = 512;
+
+/** The club crest on a white disc, centred on a transparent square (no background fill). */
+export function drawCrestBug(ctx: CanvasRenderingContext2D, name: string, img: HTMLImageElement | null | undefined) {
+  ctx.clearRect(0, 0, BUG_SIZE, BUG_SIZE);
+  crest(ctx, name, img, BUG_SIZE / 2, BUG_SIZE / 2, BUG_SIZE * 0.8, "rgba(11,18,48,0.85)");
+}
+
+export function crestBugImage(name: string, img: HTMLImageElement | null | undefined): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = BUG_SIZE; canvas.height = BUG_SIZE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return Promise.reject(new Error("This browser cannot draw the crest."));
+  drawCrestBug(ctx, name, img);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error("The crest could not be drawn.")), "image/png"));
+}
+
 function fitFont(ctx: CanvasRenderingContext2D, text: string, weight: number, max: number, width: number) {
   let size = max;
   ctx.font = `${weight} ${size}px ${FONT}`;

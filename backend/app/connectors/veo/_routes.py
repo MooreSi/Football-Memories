@@ -53,6 +53,7 @@ class VeoAction(BaseModel):
     match_label: str | None = Field(default=None, max_length=200)
     combined: bool = True  # moments: one video, else a ZIP of one file each
     transition: TransitionSpec | None = None  # spec 1310
+    bug_card: str | None = Field(default=None, max_length=64)  # spec 1350: crest over footage
 
 
 @router.get("/account")
@@ -130,6 +131,7 @@ def action(body: VeoAction, request: Request) -> dict[str, bool]:
             **({"stats_card": body.stats_card} if body.stats_card else {}),
             **({"combined": body.combined} if body.action == "moments" else {}),
             **({"transition": body.transition.model_dump()} if body.transition else {}),
+            **({"bug_card": body.bug_card} if body.bug_card else {}),
         }
         state.veo.start(body.action, body.match_id, name=body.name, reel=reel)
     elif body.action in {"watch", "download"}:

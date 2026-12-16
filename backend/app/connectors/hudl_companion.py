@@ -118,6 +118,7 @@ class ReelSpec(BaseModel):
     # Spec 200: one reel file per match instead of one for the whole batch.
     per_match: bool = False
     transition: TransitionSpec | None = None
+    bug_card: str | None = Field(default=None, max_length=64)  # spec 1350: crest over footage
 
 
 class BatchRequest(BaseModel):

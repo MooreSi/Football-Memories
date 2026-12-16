@@ -245,6 +245,8 @@ def make_reel(
                 cards=[p for p in card.values() if p is not None],
                 metadata=["-metadata", f"title={label}"],
                 transition=transition,
+                # Spec 1350: the club crest over every highlight.
+                bug=cards.image(str(reel["bug_card"])) if reel.get("bug_card") and cards else None,
             )
         if connection.index is not None:
             connection.index.record("reel", identity, label, output, folder, chosen, combined=True)
@@ -257,7 +259,7 @@ def make_reel(
         )
     finally:
         if cards is not None:
-            cards.discard([*(reel.get(key) for key in CARDS), stinger_id])
+            cards.discard([*(reel.get(key) for key in CARDS), stinger_id, reel.get("bug_card")])
 
 
 def _clip_name(number: int, moment: dict[str, Any]) -> str:

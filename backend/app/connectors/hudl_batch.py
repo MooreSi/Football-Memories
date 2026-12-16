@@ -39,10 +39,17 @@ _VIDEO_INTERMEDIATE = [
 ]
 _AUDIO = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 _CARD_ID = re.compile(r"[A-Za-z0-9_-]{16,64}")
+_VIDEO_SUFFIXES = (".webm", ".mp4")
+# Spec 1350: the club crest over the footage, top right, sized and inset by the frame's
+# height like a broadcaster's logo, slightly see-through.
+BUG_HEIGHT = 0.12
+BUG_MARGIN = 0.045
+BUG_OPACITY = 0.9
 
 
 class CardStore:
-    """Uploaded title-card videos, kept only until their reel is made."""
+    """Uploaded title-card videos (and, spec 1350, the crest image laid over the
+    footage), kept only until their reel is made."""
 
     MAX_BYTES = 25_000_000
 
@@ -56,6 +63,8 @@ class CardStore:
             suffix = ".webm"
         elif len(data) > 12 and data[4:8] == b"ftyp":
             suffix = ".mp4"
+        elif data.startswith(b"\x89PNG\r\n\x1a\n"):
+            suffix = ".png"
         else:
             raise CaptureError("Title cards must be a WebM or MP4 video.")
         self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -65,9 +74,17 @@ class CardStore:
         return card_id
 
     def path(self, card_id: str) -> Path:
+        """A title-card video; a crest image is never played as a card."""
+        return self._find(card_id, _VIDEO_SUFFIXES)
+
+    def image(self, card_id: str) -> Path:
+        """Spec 1350: the crest image laid over the footage; never a video."""
+        return self._find(card_id, (".png",))
+
+    def _find(self, card_id: str, suffixes: tuple[str, ...]) -> Path:
         if not _CARD_ID.fullmatch(card_id):
             raise CaptureError("Unknown title card.")
-        for suffix in (".webm", ".mp4"):
+        for suffix in suffixes:
             candidate = self.folder / f"{card_id}{suffix}"
             if candidate.is_file() and not candidate.is_symlink():
                 return candidate
@@ -77,7 +94,7 @@ class CardStore:
         for card_id in card_ids:
             if card_id:
                 try:
-                    self.path(card_id).unlink(missing_ok=True)
+                    self._find(card_id, (*_VIDEO_SUFFIXES, ".png")).unlink(missing_ok=True)
                 except CaptureError:
                     pass
 
@@ -177,6 +194,18 @@ def _transitioned(
     return [target for target, _ in jobs]
 
 
+def _bug_filter(fit: str, bug_input: int, height: int) -> str:
+    """Spec 1350: the part fitted to the reel's frame, the crest laid over its top right."""
+    size = max(2, round(height * BUG_HEIGHT))
+    margin = round(height * BUG_MARGIN)
+    return (
+        f"[0:v]{fit}[base];"
+        f"[{bug_input}:v]scale=-1:{size},format=rgba,"
+        f"colorchannelmixer=aa={BUG_OPACITY}[crest];"
+        f"[base][crest]overlay=W-w-{margin}:{margin}:format=auto,format=yuv420p[v]"
+    )
+
+
 def assemble_reel(
     parts: list[Path],
     output: Path,
@@ -185,10 +214,13 @@ def assemble_reel(
     progress: Callable[[int, int], None] | None = None,
     metadata: list[str] | None = None,
     transition: reel_transitions.Transition | None = None,
+    bug: Path | None = None,
 ) -> None:
     """Join cards and clips into one H.264/AAC MP4 at the largest clip's size.
 
-    Spec 1310: with a `transition`, the parts are joined through it (and its stinger)."""
+    Spec 1310: with a `transition`, the parts are joined through it (and its stinger).
+    Spec 1350: a `bug` image (the club crest) sits top right over every clip, never over
+    a card or the stinger."""
     if not parts:
         raise CaptureError("Nothing to put in the reel.")
     card_set = {Path(c) for c in cards}
@@ -221,17 +253,25 @@ def assemble_reel(
         for number, (part, info) in enumerate(zip(sources, infos, strict=True), start=1):
             target = scratch / f"part-{number:04}.mp4"
             silent = info.audio_codec is None
+            fit = (
+                f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+                f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={fps}"
+            )
+            crest = bug is not None and part not in card_set
             arguments = [
                 "-i",
                 str(part),
                 *(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"] if silent else []),
+                *(["-i", str(bug)] if crest else []),
                 "-map",
-                "0:v:0",
+                "[v]" if crest else "0:v:0",
                 "-map",
                 "1:a:0" if silent else "0:a:0",
-                "-vf",
-                f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
-                f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={fps}",
+                *(
+                    ["-filter_complex", _bug_filter(fit, 2 if silent else 1, height)]
+                    if crest
+                    else ["-vf", fit]
+                ),
                 *video,
                 *_AUDIO,
                 *(["-shortest"] if silent else []),

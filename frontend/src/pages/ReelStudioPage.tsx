@@ -10,7 +10,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { fixtureLabel } from "../lib/hudlFixture";
 import {
   CARD_SECONDS, type CardSpec, type Crests, H, STATS_SECONDS, THEME_GROUPS, THEMES, type ThemeId, TRANSITIONS, type TransitionStyle, W,
-  blobToBase64, drawCard, loadCrest, matchCard, recordCard, statsCard, stingerCard,
+  blobToBase64, crestBugImage, drawCard, loadCrest, matchCard, recordCard, statsCard, stingerCard,
 } from "../lib/reelCards";
 import { PlayerReelPicker } from "../components/reels/PlayerReelPicker";
 import { hudlTeamStats } from "../lib/hudlTeamStats";
@@ -119,6 +119,22 @@ function CrestToggle({ card, club, checked, onChange }: { card: "opening" | "clo
   );
 }
 
+/** Spec 1350: the club crest in the top-right corner of every moment, like a TV channel's logo. */
+function FootageCrest({ club, checked, onChange, skipped }: { club: string | null; checked: boolean; onChange: (on: boolean) => void; skipped: boolean }) {
+  return (
+    <div className="tile space-y-2 p-4">
+      <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+        <span className="flex items-center gap-2">Crest on the footage
+          {club && <TeamBadge name={club} size="sm" />}</span>
+        <input type="checkbox" checked={checked} disabled={!club} onChange={(e) => onChange(e.target.checked)} aria-label="Show our crest in the corner of the footage" />
+      </label>
+      <p className="text-xs text-fg-muted">{club ? "Top right over every moment, like a TV channel's logo. Title cards stay clean."
+        : <>Set your club in <Link to="/settings/connections" className="text-accent underline">Settings → Connections</Link> to add its crest.</>}</p>
+      {skipped && <p role="status" className="text-xs text-warn">The last reel was made without the corner crest: update the desktop helper to add it.</p>}
+    </div>
+  );
+}
+
 /** Spec 190: build a highlight reel from Hudl moments, with animated opening, match and closing cards. */
 export function ReelStudioPage() {
   const location = useLocation();
@@ -187,6 +203,10 @@ function Studio({ selection }: { selection: ReelSelection }) {
   const [closingCrestOn, setClosingCrest] = useState<boolean | null>(null);
   const openingCrest = Boolean(club) && (openingCrestOn ?? true);
   const closingCrest = Boolean(club) && (closingCrestOn ?? true);
+  // Spec 1350 (owner request 2026-12-16): the crest over the footage, on by default too.
+  const [footageCrestOn, setFootageCrest] = useState<boolean | null>(null);
+  const footageCrest = Boolean(club) && (footageCrestOn ?? true);
+  const [crestSkipped, setCrestSkipped] = useState(false);
   // Spec 1310 (owner request 2026-12-15): broadcast transitions. The last choice is
   // remembered in this browser; a straight cut (as before) until one is picked.
   const [transition, setChosenTransition] = useState<TransitionStyle>(storedTransition);
@@ -252,18 +272,29 @@ function Studio({ selection }: { selection: ReelSelection }) {
       const stingerId = withStinger ? await upload(stinger, matchTheme) : null;
       // A straight cut sends nothing, so a helper from before spec 1310 still takes the reel.
       const joins = transition === "cut" ? {} : { transition: { style: transition, stinger_card: stingerId } };
+      // A helper from before spec 1350 refuses the crest image: the reel is made without it.
+      let bugId: string | null = null;
+      setCrestSkipped(false);
+      if (footageCrest && club) {
+        setPhase("Preparing the crest for the footage…");
+        try {
+          const png = await crestBugImage(club, crests[club]);
+          bugId = (await hudlRequest<{ card_id: string }>("/reel/cards", { data: await blobToBase64(png) })).card_id;
+        } catch { setCrestSkipped(true); }
+      }
+      const bug = bugId ? { bug_card: bugId } : {};
       if (isVeo) {
         setPhase("Cutting the highlights and assembling the reel…");
         await veoRequest("/action", { action: "reel", match_id: rows[0].item.match_id, moment_ids: rows[0].moments.map((m) => m.id), name,
           match_label: rows[0].match ? fixtureLabel(rows[0].match.title, club, "") : undefined,
-          opening_card: openingId, match_card: ids[0] ?? null, closing_card: closingId, ...(statsIds[0] ? { stats_card: statsIds[0] } : {}), ...joins });
+          opening_card: openingId, match_card: ids[0] ?? null, closing_card: closingId, ...(statsIds[0] ? { stats_card: statsIds[0] } : {}), ...joins, ...bug });
         return;
       }
       setPhase("Fetching moments and assembling the reel…");
       await hudlRequest("/account/batch", {
         items: selection.items.map((item, i) => ({ ...item, ...(ids[i] ? { card_id: ids[i] } : {}), ...(statsIds[i] ? { stats_card_id: statsIds[i] } : {}) })),
         combined: true,
-        reel: { name, opening_card: openingId, closing_card: closingId, ...(separate ? { per_match: true } : {}), ...joins },
+        reel: { name, opening_card: openingId, closing_card: closingId, ...(separate ? { per_match: true } : {}), ...joins, ...bug },
       });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [isVeo ? "veo-account" : "hudl-account"] }),
@@ -353,6 +384,7 @@ function Studio({ selection }: { selection: ReelSelection }) {
             {separate && <p className="text-xs text-fg-muted">Each file starts with its match card and ends with the closing card.</p>}
           </fieldset>}
           <TransitionPicker value={transition} onChange={(t) => { setTransition(t); if (t === "stinger") setPreview(cards.length); }} />
+          <FootageCrest club={club} checked={footageCrest} onChange={setFootageCrest} skipped={crestSkipped} />
           {isVeo && !veoTeam && <p role="note" aria-label="Veo team name" className="rounded-xl border border-warn/30 bg-warn/5 p-4 text-xs text-fg-muted">
             The cards say “Home” because your team's Veo name is not set. Veo may name your club differently from Hudl:
             add it in <Link to="/settings/connections" className="text-accent underline">Settings → Connections → Veo</Link>.</p>}

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { H, THEMES, THEME_GROUPS, drawCard, matchCard } from "./reelCards";
+import { BUG_SIZE, H, THEMES, THEME_GROUPS, drawCard, drawCrestBug, matchCard } from "./reelCards";
 
 it("auto-fills a match card with both clubs, the opponent and the UK date", () => {
   const card = matchCard("261108 U11 v Stoke (A)", "Aston Villa", { age: "U11", moments: 12 });
@@ -89,4 +89,20 @@ it("falls back to the club's initials when its crest has no image", () => {
   const log: { name: string; args: unknown[] }[] = [];
   drawCard(fakeContext(log), { kind: "opening", title: "Season highlights", crest: "Aston Villa" }, "festive", 0.6, {});
   expect(log.some((c) => c.name === "fillText" && c.args[0] === "AV")).toBe(true);
+});
+
+it("draws the corner crest centred on a transparent square, with initials when it has no image", () => {
+  const img = { naturalWidth: 200, naturalHeight: 100 } as HTMLImageElement;
+  const log: { name: string; args: unknown[] }[] = [];
+  drawCrestBug(fakeContext(log), "Aston Villa", img);
+  expect(log.some((c) => c.name === "fillRect")).toBe(false); // the corners stay see-through
+  const [drawn] = log.filter((c) => c.name === "drawImage");
+  const [, x, y, w, h] = drawn.args as number[];
+  expect(x + w / 2).toBeCloseTo(BUG_SIZE / 2, 0);
+  expect(y + h / 2).toBeCloseTo(BUG_SIZE / 2, 0);
+  expect(w / h).toBeCloseTo(2, 5); // the crest keeps its shape
+  const plain: { name: string; args: unknown[] }[] = [];
+  drawCrestBug(fakeContext(plain), "Aston Villa", null);
+  expect(plain.filter((c) => c.name === "drawImage")).toHaveLength(0);
+  expect(plain.some((c) => c.name === "fillText" && c.args[0] === "AV")).toBe(true);
 });

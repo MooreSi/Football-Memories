@@ -1,3 +1,12 @@
+## Spec 1350: the club crest in the corner of reel footage (16 December 2026)
+
+| Task | Status |
+|---|---|
+| Helper: PNG crest in the card store, overlay on clip parts (`assemble_reel(bug=)`), Hudl and Veo wiring | Done. `test_reel_crest_bug.py` (9, seen red) |
+| Reel Studio "Crest on the footage", crest PNG drawn in the browser, older-helper fallback | Done. `reelCards.test.ts` (1), `ReelCrest.test.tsx` (4), seen red |
+| Real encode check | Done: a 4 s cut of a 1080p Hudl download with the real Aston Villa crest, frame checked |
+| Checks and release | Backend 1,171, ruff, mypy; frontend 2,216, typecheck, build. Postgres run skipped (no database change) |
+
 ## Spec 1340: Christmas reel themes and the club crest on title cards (16 December 2026)
 
 | Task | Status |

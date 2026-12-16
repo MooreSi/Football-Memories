@@ -325,6 +325,13 @@ matched helper output. Prior archive files unchanged; no new full match capture.
 - Title cards are recorded in the browser (MediaRecorder WebM/MP4) because the
   Mac's ffmpeg has no text renderer; `assemble_reel` normalises every part to
   the largest clip's size, fps and AAC stereo, then joins with `-c copy`.
+- Spec 1350: the corner crest is a browser-drawn PNG uploaded through the same
+  `/reel/cards` store. `CardStore.path()` returns only videos and `CardStore.image()`
+  only PNGs, so a crest can never be played as a card or a card laid as the crest.
+  `assemble_reel(bug=)` overlays it (top right, 12% of the height, 4.5% inset, 90%
+  opacity) on every part not in `cards`, so title cards and the stinger stay clean.
+  A helper from before 1350 refuses the PNG; the reel page then makes the reel
+  without it and asks for a helper update.
 - Settings > Update uses `git fetch` on the owner's checkout: the GitHub repo
   is private, so the public API returns 404. Apply is `git pull --ff-only`,
   then `docker compose up -d --build`, then the helper re-execs itself.
