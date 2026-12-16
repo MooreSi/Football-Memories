@@ -5,7 +5,7 @@
 | Four Christmas themes (`lib/reelChristmas.ts`, "Christmas" group first in every picker) | Done. `reelCards.test.ts` (seen red); every card kind drawn on every theme |
 | "Show our crest" on opening and closing cards | Done. `ReelCrest.test.tsx` (4, seen red) |
 | Browser check | Done on 5173 against the live helper library (read-only): all four themes, crest, swatches |
-| Checks and release | Frontend 2,208 tests, typecheck, build. Backend not re-run (no backend change) |
+| Checks and release | Frontend 2,208 tests, typecheck, build. Backend not re-run (no backend change). Main 948fe0e released (latest a6746d2, admin, 8765) |
 
 ## Spec 1330: Veo missed half-time, detected automatically (15 December 2026)
 

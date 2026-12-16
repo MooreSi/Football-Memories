@@ -8,6 +8,9 @@ frosted type), Boxing Day (gift wrap, ribbons crossing bottom-left, gift-tag tit
 opening and closing cards get "Show our crest" (on by default once the club is known; disabled
 with a Settings link when not); `CardSpec.crest` draws it above the title, initials when the club
 has no crest. Not done: a crest bug over the footage itself (needs a helper encode change).
+Checks: frontend 2,208 tests, typecheck, build; backend not re-run (no backend change). Browser
+check on 5173 against the live helper library (read-only). Released: main 948fe0e, updater built
+`latest` a6746d2 (contains it), admin moved, 8765 frontend rebuilt from a clean worktree.
 
 ## Code audit: bugs, hardening, performance and storage (16 December 2026)
 
