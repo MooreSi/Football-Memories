@@ -1,3 +1,19 @@
+## Spec 1350: the club crest in the corner of reel footage (16 December 2026)
+
+Owner: "Yes, add it" (the follow-up offered by spec 1340). Reel Studio "Crest on the footage", on by
+default once the club is known: the page draws the crest PNG (`crestBugImage`), uploads it to
+`/reel/cards`, and sends `bug_card` on the Hudl batch reel and the Veo reel action. The helper
+(`assemble_reel(bug=)`) overlays it top right on every clip part, never on cards or the stinger.
+`CardStore.path()` serves videos only, `image()` PNGs only. An older helper refuses the PNG; the page
+makes the reel without it and asks for a helper update. Checks: backend 1,146 tests on the committed
+snapshot (clean worktree), ruff, mypy; frontend 2,213 tests, typecheck, build. Postgres run skipped:
+no database change. Real encode checked on a 4 s cut of a 1080p Hudl download with the Aston Villa crest.
+Released: main 6792f84, updater built `latest`, admin moved (web, backend, capture), 8765 frontend
+rebuilt from a clean worktree. **Desktop helper NOT restarted:** it runs from the shared checkout,
+which held another session's unfinished helper changes (reel failure recovery, `_scratch.py`); that
+session was asked to restart it with its release. Until then the local helper refuses the crest PNG
+and reels are made without it.
+
 ## Spec 1340: Christmas reel themes and the club crest (16 December 2026)
 
 Owner: "in highlight reels add christmas themes, broadcast quality, also add the option to add in
