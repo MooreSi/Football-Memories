@@ -1,11 +1,12 @@
 """Spec 1330: a Veo match where Veo missed half-time, found and put right.
 
 Veo's own/opponent follows attacking direction. When it never marks a second period its sides flip
-at the break (261213 NL vs Birmingham Rangers: Veo showed 2-3, the real result was 0-5, owner
-decision 035). The laws give the second half's kick-off to the team that did not take the first, and
-Veo's own data agrees in every cached match where it can be checked; a match whose two opening
-kick-offs went to the same side has its second half turned round. The first half is trusted
-(owner decision 036, provisional).
+at the break (261213 NL vs Birmingham Rangers: Veo showed 2-3, the real result was 5-0 to NL). The
+laws give the second half's kick-off to the team that did not take the first, and Veo's own data
+agrees in every cached match where it can be checked; a match whose two opening kick-offs went to
+the same side has one half turned round. Which half (owner decision 036): when Veo's `halves` lists
+only the half after the break, that is the half it read (Birmingham Rangers, checked on video), so
+the first half is turned round; otherwise the second.
 """
 
 import copy
@@ -26,6 +27,8 @@ STAT_KINDS = {
     "free_kicks": "FREE KICK",
 }
 OTHER = {"own": "opponent", "opponent": "own"}
+# A listed half "starts at the break" when it starts this close to the first event after it.
+HALF_START_S = 60.0
 
 
 def _break_start(events: list[dict[str, Any]]) -> int | None:
@@ -49,6 +52,21 @@ def _break_start(events: list[dict[str, Any]]) -> int | None:
     return after if first["side"] == second.get("side") else None
 
 
+def _trusted_half(item: dict[str, Any], restart_s: float) -> str:
+    """'second' when Veo's `halves` lists only the half after the break, else 'first'."""
+    halves = item.get("halves")
+    if isinstance(halves, list) and len(halves) == 1:
+        span = halves[0]
+        if (
+            isinstance(span, list)
+            and span
+            and isinstance(span[0], (int, float))
+            and abs(span[0] - restart_s) <= HALF_START_S
+        ):
+            return "second"
+    return "first"
+
+
 def _count(events: list[dict[str, Any]], kind: str) -> dict[str, int]:
     found = {"own": 0, "opponent": 0}
     for e in events:
@@ -58,7 +76,7 @@ def _count(events: list[dict[str, Any]], kind: str) -> dict[str, int]:
 
 
 def fix_missed_half_time(item: dict[str, Any]) -> dict[str, Any]:
-    """The item with Veo's second-half sides turned round when Veo missed half-time; the same item
+    """The item with one half's sides turned round when Veo missed half-time; the same item
     otherwise. Score, key stats and totals are counted again from the corrected events (Veo's equal
     its own event counts); `veo_score` keeps what Veo showed. A fixed item is never fixed again."""
     data = item.get("team_data")
@@ -79,7 +97,9 @@ def fix_missed_half_time(item: dict[str, Any]) -> dict[str, Any]:
 
     fixed = copy.deepcopy(item)
     corrected = [dict(e) for e in events]
-    for e in corrected[after:]:
+    restart_s = corrected[after]["time_s"]
+    turned = "first" if _trusted_half(item, restart_s) == "second" else "second"
+    for e in corrected[:after] if turned == "first" else corrected[after:]:
         if e.get("side") in OTHER:
             e["side"] = OTHER[e["side"]]
     data = fixed["team_data"]
@@ -102,8 +122,9 @@ def fix_missed_half_time(item: dict[str, Any]) -> dict[str, Any]:
         fixed["veo_score"] = dict(item["score"])
         fixed["score"] = {"ours": goals["own"], "theirs": goals["opponent"]}
     fixed["veo_sides_fixed"] = {
-        "from_s": corrected[after]["time_s"],
+        "from_s": restart_s,
+        "half": turned,
         "reason": "Veo missed half-time: both halves' kick-offs went to one team, so its sides "
-        "flipped at the break; the second half is turned round",
+        f"flipped at the break; the {turned} half is turned round",
     }
     return fixed

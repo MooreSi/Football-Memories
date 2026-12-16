@@ -4,7 +4,8 @@
 |---|---|
 | Detect and correct (`_half_time.py`, wired into `library()`) | Done. Tests `test_veo_half_time.py` (10, seen red); on a copy of the real cache only NL v Birmingham Rangers changes, identical to the hand correction |
 | Veo match page note | Done. `veoFixNote`, `VeoPageHalfTime.test.tsx` (seen red) |
-| Checks and release | Backend SQLite and Postgres, ruff, mypy; frontend 2,193 tests, typecheck, build. Main 1e18914 released, live helper shows the match at 0-5 |
+| Checks and release | Backend SQLite and Postgres, ruff, mypy; frontend 2,193 tests, typecheck, build. Main 1e18914 released |
+| Which half (16 Dec) | Trust a lone listed half after the break, else the first. 2 backend + 2 frontend tests seen red; cache: still 1 match, now 5-0 |
 
 ## Spec 1320: NL vs Birmingham Rangers whole match (15 December 2026)
 
@@ -12,7 +13,7 @@
 |---|---|
 | Six whole-pitch windows | Done (Split mode, imported by `import_ticket`) |
 | v9 unseen | Done. 0.784 / 0.766 |
-| Veo's swapped second half | Found and corrected (snapshot, training events, three runs' veo_tags); real 0-5, Veo 2-3 |
+| Veo's missed half-time | Corrected 16 Dec: NL wore yellow/blue, Veo's first half was wrong, real 5-0 (Veo 2-3); record, snapshot, six runs' veo_tags and library versions put right |
 | Trial match | Done. Record acaa87c1, six parts, shared; note on the corrected score (main 211ab5e, released) |
 | Retrain with the match | Done, not deployed: s21 0.730/0.657, s21wide 0.734/0.662 v v9 0.732/0.650 (under noise) |
 

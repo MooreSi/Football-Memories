@@ -44,9 +44,10 @@ Owner: "add automatic detection for Veo missing half-time". `connectors/veo/_hal
 `fix_missed_half_time`, applied in `VeoConnection.library()` (the stored cache stays as Veo sent it;
 internal writers read `_stored()`). Flags a match with no second period, a break of 120 s or more,
 and both halves' opening kick-offs on the same side (a kick-off within 180 s of a goal does not
-count). Flips the sides after the break, recounts stats, totals and score, keeps `veo_score`. Veo
-match page explains the corrected score. Live: 1 of 294 cached matches flagged (NL v Birmingham
-Rangers, 0-5, Veo 2-3). Open: decision 036 (which half to trust; provisional first half). Not
+count). Turns one half round (the first when Veo's `halves` lists only the half after the break,
+else the second; decision 036, changed 16 Dec), recounts stats, totals and score, keeps
+`veo_score`. Veo match page explains the corrected score. 1 of 294 cached matches flagged (NL v
+Birmingham Rangers, 5-0, Veo 2-3). Not
 covered: a match where Veo marks both halves and still gets one wrong; no kick-off after the break.
 Spec `docs/todo/football-memories/1330-veo-missed-half-time.md`. Released (main 1e18914, admin moved,
 8765 rebuilt, helper restarted).
@@ -55,10 +56,11 @@ Spec `docs/todo/football-memories/1330-veo-missed-half-time.md`. Released (main 
 
 Owner: pick the match that best develops the models and analyse it whole. Chosen: 261213 NL v
 Birmingham Rangers (the only cached Veo match with team events the model had never seen). Six
-windows analysed; published as the fourth Trial match (record acaa87c1, 0-5; owner: NL wore
-red/black, decision 035). Veo missed half-time and swapped the teams in the second half (Veo 2-3);
-corrected in the snapshot, training events and the three second-half runs' `veo_tags.json`
-(originals kept as `veo_tags.veo-original.json`). v9 unseen on it 0.784/0.766. Retrain with it
+windows analysed; published as the fourth Trial match (record acaa87c1, team NL, U11). **16 Dec
+correction:** NL wore yellow and blue (orange keeper; the owner's "orange" was the keeper), won
+5-0; Veo missed half-time and had the FIRST half wrong (Veo 2-3). Record kit, Veo snapshot, the
+first-half runs' `veo_tags.json` (Veo's kept as `veo_tags.veo-original.json`; second-half runs
+back to Veo's own) and all six library versions corrected and checked on the Trial page. v9 unseen on it 0.784/0.766. Retrain with it
 (s21wide 0.734/0.662 v v9 0.732/0.650) is under the fold noise: **v9 stays live**. Numbers in
 `docs/todo/football-memories/1320-birmingham-rangers-whole-match.md`.
 

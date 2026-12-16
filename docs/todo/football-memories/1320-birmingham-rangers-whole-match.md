@@ -64,6 +64,17 @@ Veo's first kick-off to just after its last first-half event), second half 2210-
 
 ## Results
 
+**Correction, 16 Dec 2026 (owner: the NL goalkeeper's goal kick at 0:47 was shown as Birmingham
+Rangers').** NL wore yellow and blue with an orange goalkeeper; the owner's "orange" (decision 035)
+was the keeper. Veo had the first half wrong, not the second, and NL won **5-0**. Put right: the
+record's `own_kit_index` 0 in every part, its Veo snapshot turned round (equal to spec 1330's
+automatic fix, 227 events), the three second-half runs' `veo_tags.json` restored to Veo's own and
+the three first-half runs' turned round (Veo's kept as `veo_tags.veo-original.json`), all six
+library versions re-saved. Checked on the Trial page: the 0:47 goal kick is NL's, NL 5 goals, App
+v Veo goals 5-0 and goal kicks 18-11 both. Training and the scores below are unaffected: the
+model learns kit against Veo's events, which were consistent either way. Where the text below says
+red/black is NL or 0-5, read yellow/blue and 5-0.
+
 **Analysis.** Six whole-pitch windows, all Split mode, all finished: runs 598f94a6 (388 s), 72459068
 (976 s), b6465e3e (1564 s), 73a94a7e (2210 s), e458ffd4 (2798 s), bab49e6f (3386 s). The kit split
 put red/black (NL, owner decision 035) on kit index 1 in every window (distance 0.3-4.3 v about 50).

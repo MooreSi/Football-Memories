@@ -207,3 +207,26 @@ def test_the_cached_library_serves_the_match_put_right_and_keeps_veos_own_on_dis
     assert served[0]["veo_score"] == {"ours": 2, "theirs": 3}
     assert served[1] == normal
     assert (tmp_path / "library.json").read_text() == on_disk
+
+
+# 261213 NL vs Birmingham Rangers, on video (owner, 16 Dec 2026): Veo lists only the second half
+# in `halves`, and that is the half it had right; its first half was the one turned round (NL won
+# 5-0). A match whose `halves` covers only the half after the break has its first half put right.
+def test_when_veo_lists_only_the_second_half_the_first_half_is_turned_round() -> None:
+    raw = dict(item(FLIPPED), halves=[[2210.0, 3761.0]])
+    fixed = fix_missed_half_time(raw)
+    sides = [(e["time_s"], e["side"]) for e in fixed["team_data"]["events"]]
+    assert sides[:FIRST_HALF] == [(e["time_s"], OTHER[e["side"]]) for e in FLIPPED[:FIRST_HALF]]
+    assert sides[FIRST_HALF:] == [(e["time_s"], e["side"]) for e in FLIPPED[FIRST_HALF:]]
+    assert fixed["score"] == {"ours": 5, "theirs": 0}
+    assert fixed["veo_score"] == {"ours": 2, "theirs": 3}
+    assert fixed["veo_sides_fixed"]["half"] == "first"
+    assert fixed["team_data"]["totals"]["kick_off"] == {"own": 1, "opponent": 6}
+    assert fixed["team_data"]["stats"]["goals"] == {"own": 5, "opponent": 0}
+
+
+def test_with_both_halves_or_none_listed_the_second_half_is_turned_round() -> None:
+    for halves in (None, [], [[388.0, 1995.0], [2210.0, 3761.0]], [[388.0, 1995.0]]):
+        fixed = fix_missed_half_time(dict(item(FLIPPED), halves=halves))
+        assert fixed["score"] == {"ours": 0, "theirs": 5}, halves
+        assert fixed["veo_sides_fixed"]["half"] == "second", halves

@@ -44,3 +44,10 @@ The Trial record flips Veo's second-half sides (`veo_sides_fixed`) and recounts 
 totals from the corrected events: **0-5 to Birmingham Rangers**, where Veo showed 2-3. Veo's own
 score is kept as `veo_score`, and the page says both. Training uses the same corrected sides.
 If the owner knows the real result was different, say so here.
+
+## Correction (2026-12-16)
+"Orange" was the NL goalkeeper's shirt, not the outfield kit. The owner reported the NL keeper's goal
+kick at 0:47 shown as Birmingham Rangers'; the frame and the owner's own labels in part 1 show NL in
+yellow and blue with an orange keeper. NL won 5-0. The Trial record now takes the yellow kit as
+ours in every part, and Veo's first half (not its second) is the one turned round (decision 036).
+Lesson (mine): name the outfield kit when asking, and check one frame against the answer.

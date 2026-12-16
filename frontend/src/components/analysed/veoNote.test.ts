@@ -33,3 +33,15 @@ describe("The line under a Veo match's score when Veo missed half-time (spec 133
     expect(veoFixNote({ score: { ours: 4, theirs: 0 } })).toBeNull();
   });
 });
+
+describe("When the half Veo had wrong was the first (owner, 16 Dec 2026)", () => {
+  // NL v Birmingham Rangers on video: NL (yellow and blue) won 5-0; Veo's first half was the one
+  // turned round, the half it listed (the second) was right.
+  const fixed = { score: { ours: 5, theirs: 0 }, veo_score: { ours: 2, theirs: 3 }, veo_sides_fixed: { from_s: 2210.2, half: "first" as const, reason: "..." } };
+  it("the Veo page line says before half-time", () => {
+    expect(veoFixNote(fixed)).toBe("Veo missed half-time and had the teams the wrong way round before it; Veo showed 2–3.");
+  });
+  it("the Trial line says the first half", () => {
+    expect(veoScoreNote(fixed)).toBe("Veo had the two teams the wrong way round in the first half, so its figures here are corrected: 5–0 (Veo showed 2–3).");
+  });
+});

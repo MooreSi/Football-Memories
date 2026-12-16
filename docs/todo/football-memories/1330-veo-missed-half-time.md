@@ -45,6 +45,17 @@ Where Veo's matches are read (`VeoConnection.library()`), so cached matches are 
 - The library file on disk is not rewritten by reading it.
 - Existing tests.
 
+## Revision, 16 December 2026: which half
+
+The owner reported the NL goalkeeper's goal kick at 0:47 shown as Birmingham Rangers'. NL wore
+yellow and blue (orange keeper), so Veo's first half was the wrong one and the real result 5-0. The
+rule now trusts the half Veo lists when `halves` holds a single span starting within 60 s of the
+first event after the break, and turns the first half round; otherwise it turns the second half as
+before. `veo_sides_fixed` gains `half`; the Veo page says "before it" or "after it", the Trial line
+"first half" or "second half". Tests written first and seen red: two in
+`test_veo_half_time.py` (now 12), two in `veoNote.test.ts`. Over the real cache: still one match
+flagged, now 5-0, equal to the corrected Trial record. The section below is the 15 Dec state.
+
 ## Results
 
 - `app/connectors/veo/_half_time.py` (`fix_missed_half_time`), applied by `VeoConnection.library()`;
