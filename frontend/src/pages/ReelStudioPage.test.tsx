@@ -23,9 +23,9 @@ const library = [
 beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); sessionStorage.clear(); });
 
-function renderStudio(state: unknown, matches: unknown[] = library) {
+function renderStudio(state: unknown, matches: unknown[] = library, account: unknown = { state: "ready", busy: false, configured: true }) {
   let n = 0;
-  const calls = stubFetch({ [`${H}/library`]: matches, [`${H}/account`]: { state: "ready", busy: false, configured: true },
+  const calls = stubFetch({ [`${H}/library`]: matches, [`${H}/account`]: account,
     [`${H}/account/batch`]: { accepted: true }, "/api/preferences": { primary_player_id: null },
     "/api/matches": { total: 0, page: 1, page_size: 1, items: [] } });
   const base = vi.mocked(fetch).getMockImplementation()!;
@@ -128,4 +128,27 @@ it("shows the closing card when a closing style is picked while the stinger tran
   const radios = within(closing).getAllByRole("radio");
   await userEvent.click(radios.find((r) => !(r as HTMLInputElement).checked)!);
   expect(screen.getByRole("tab", { name: "Closing" })).toHaveAttribute("aria-selected", "true");
+});
+
+// Owner report 2026-12-16: a reel failed while nobody watched, the helper restarted, and
+// Reel Studio showed nothing. The helper's last reel failure is shown when the studio opens.
+const FAILED = { state: "error", busy: false, configured: true, failed_kind: "reel",
+  message: "Your last highlight reel did not finish: A reel part could not be encoded; nothing was saved." };
+
+it("shows the last reel failure when the studio opens", async () => {
+  renderStudio({ items: [{ match_id: "stoke", moment_ids: ["a"] }] }, library, FAILED);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/did not finish: A reel part could not be encoded/);
+});
+
+it("shows the last reel failure when opened without a selection", async () => {
+  renderStudio(null, library, FAILED);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/did not finish/);
+});
+
+it("does not show a helper error that is not about a reel", async () => {
+  renderStudio({ items: [{ match_id: "stoke", moment_ids: ["a"] }] }, library,
+    { state: "error", busy: false, configured: true, message: "Hudl sign-in failed." });
+  await screen.findByRole("list", { name: "Matches in this reel" });
+  await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u) === `${H}/account`)).toBe(true));
+  expect(screen.queryByText("Hudl sign-in failed.")).not.toBeInTheDocument();
 });

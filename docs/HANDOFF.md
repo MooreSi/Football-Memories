@@ -1,3 +1,17 @@
+## Failed highlight reel: reported, kept across restarts, scratch swept (16 December 2026)
+
+Owner: "i created a highlight reel but cant find it or it didn't work". Found: a combined Hudl
+reel (8 matches, with a transition) started 06:51, one encoded part came out 0 bytes at 06:58
+("A reel part could not be encoded; nothing was saved"), and the 07:02 spec 1330 helper restart
+wiped the error. Nothing logged it; ~1.3 GB of scratch (`reels/.batch-x19hf1a6`,
+`reels/.reel-0ikvqm2h`) stayed on the share as `.smbdelete` files held open by the Docker VM.
+Fix: the helper logs the reel's error and the failing ffmpeg's stderr tail (addresses
+redacted), keeps the last batch/reel outcome in `.hudl-account/last-batch.json` and shows it
+once after a restart (`failed_kind`), Reel Studio shows that failure, scratch cleanup errors no
+longer replace the reel's error, and the helper sweeps its own scratch older than 24 h at
+startup (`hudl_browser/_scratch.py`). The cause of the 0-byte part is not known (the card files
+were discarded); the next failure will log it. Notes in the connectors domain README.
+
 ## Spec 1350: the club crest in the corner of reel footage (16 December 2026)
 
 Owner: "Yes, add it" (the follow-up offered by spec 1340). Reel Studio "Crest on the footage", on by

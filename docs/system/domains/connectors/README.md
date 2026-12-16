@@ -314,6 +314,21 @@ matched helper output. Prior archive files unchanged; no new full match capture.
   files still in the folder are reported. Old `hudl-<key>-highest-*.mp4`
   captures are recognised by name. `/files/<scope>/moments|reels/<name>` only
   serves indexed (or just finished) files.
+- Failed reels (owner report 2026-12-16, "i created a highlight reel but cant find it"):
+  a combined reel failed at 06:58 when one part's ffmpeg wrote 0 bytes, then a release
+  restarted the helper at 07:02 and the status went back to "idle"; nothing was logged.
+  Now a batch/reel writes `.hudl-account/last-batch.json` (running, then error or removed
+  on success); the next helper start shows it once as `state: error`, `failed_kind:
+  reel|batch` (Reel Studio shows it). `hudl_batch._ffmpeg` logs the last 400 chars of a
+  failing ffmpeg's stderr with any `scheme://...` replaced by `<address>`. The CaptureError
+  message is logged too (our own text; unexpected errors still log only type and place).
+- SMB share gotcha: a file deleted while another process holds it open (here the Docker
+  VM, `com.apple.Virtualization.VirtualMachine`, which serves the share to the admin
+  container) becomes `.smbdeleteXXXX` and its folder cannot be removed. The `.batch-` and
+  `.reel-` scratch folders use `ignore_cleanup_errors=True` so that never replaces the
+  job's own error, and the helper sweeps its own hidden scratch folders (prefixes in
+  `hudl_browser/_scratch.py`, never `.part` files) older than 24 h at startup, in
+  `<folder>`, `reels/` and `moments/` only.
 - Spec 200: `reel.per_match` makes one reel per match instead of one for the batch:
   each is `[match card] + moments + [closing card]` (no opening card), assembled and
   verified right after that match is fetched, named `<reel> - <match title> (<hex>).mp4`

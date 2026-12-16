@@ -18,6 +18,8 @@ from typing import TYPE_CHECKING, Any
 from app.connectors import hudl_media
 from app.connectors.hudl_capture import CaptureError
 
+from . import _scratch
+
 if TYPE_CHECKING:
     from ._account import BrowserConnection
 
@@ -45,8 +47,15 @@ def start_batch(
             download_name=None,
             download_kind=None,
             match_id=None,
+            failed_kind=None,
         )
+    # Owner report 2026-12-16: a restart mid-reel must not leave the helper saying "idle".
+    _scratch.mark_running(connection.cache, _kind(reel))
     connection._executor.submit(connection._run_batch, items, combined, reel)
+
+
+def _kind(reel: dict[str, Any] | None) -> str:
+    return "reel" if reel else "batch"
 
 
 def _joined(reel: dict[str, Any] | None) -> bool:
@@ -154,7 +163,11 @@ def _run_batch(
         saved = 0
         folder = connection.output / ("reels" if reel else "moments")
         folder.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=".batch-", dir=folder) as scratch_name:
+        # A cleanup failure (an SMB file held open elsewhere) must not replace the job's own
+        # outcome; what it leaves is swept at a later helper start (_scratch.sweep_scratch).
+        with tempfile.TemporaryDirectory(
+            prefix=".batch-", dir=folder, ignore_cleanup_errors=True
+        ) as scratch_name:
             scratch = Path(scratch_name)
             parts: list[Path] = []
             cards: list[Path] = []
@@ -314,16 +327,26 @@ def _run_batch(
             "done", f"Highlight reel ready: {len(moments)} moments from {len(plans)} matches."
         )
     except CaptureError as error:
-        connection.report("error", str(error))
+        logging.getLogger(__name__).warning("Batch or reel failed: %s", error)
+        _failed(connection, reel, str(error))
     except Exception as error:
-        connection.report(
-            "error", f"The batch stopped ({_cause(error)}). Files already saved are kept."
+        _failed(
+            connection, reel, f"The batch stopped ({_cause(error)}). Files already saved are kept."
         )
+    else:
+        _scratch.mark_finished(connection.cache)
     finally:
         connection.cards.discard(card_ids)
         with connection._lock:
             connection._pending -= 1
             connection._progress = None
+
+
+def _failed(connection: BrowserConnection, reel: dict[str, Any] | None, message: str) -> None:
+    with connection._lock:
+        connection._state["failed_kind"] = _kind(reel)
+    connection.report("error", message)
+    _scratch.mark_failed(connection.cache, _kind(reel), message)
 
 
 def _export_worker(

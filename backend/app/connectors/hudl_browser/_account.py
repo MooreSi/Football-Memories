@@ -36,7 +36,7 @@ from app.connectors.hudl_index import DownloadIndex
 from app.connectors.hudl_media import MediaLibrary, sync_downloads
 from app.connectors.hudl_metadata import MatchCache, capture_key, optional_moments
 
-from . import _analysis, _angles, _batch, _tags
+from . import _analysis, _angles, _batch, _scratch, _tags
 from ._capture import (
     LOGIN_URL,
     UNAVAILABLE_RETRY_S,
@@ -130,6 +130,8 @@ class BrowserConnection:
             "stream_url": None,
             "filename": None,
         }
+        # Owner report 2026-12-16: a reel that failed or was cut short by a restart says so.
+        self._state.update(_scratch.restored(self.cache) or {})
 
     def status(self) -> dict[str, Any]:
         with self._lock:

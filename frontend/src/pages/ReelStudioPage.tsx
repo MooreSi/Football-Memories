@@ -142,6 +142,7 @@ export function ReelStudioPage() {
   useEffect(() => { if (selection?.items?.length) sessionStorage.setItem(KEY, JSON.stringify(selection)); }, [selection]);
   if (!selection?.items?.length) {
     return <div className="space-y-6">
+      <LastReelFailure />
       <EmptyState icon={Clapperboard} title="Choose moments first">
         Pick a player below, pick moments on a match in <Link to="/clips" className="text-accent underline">Clips</Link> and press Make Highlight Reel, or use Batch download.
       </EmptyState>
@@ -149,6 +150,14 @@ export function ReelStudioPage() {
     </div>;
   }
   return <Studio selection={selection} />;
+}
+
+/** Owner report 2026-12-16: a reel that failed while nobody watched (or was cut short by a
+ * helper restart) said nothing; the helper keeps its last reel failure until the next reel. */
+function LastReelFailure() {
+  const status = useHudlStatus();
+  if (status.data?.state !== "error" || status.data.failed_kind !== "reel") return null;
+  return <p role="alert" className="panel p-4 text-sm text-danger">{status.data.message}</p>;
 }
 
 function Studio({ selection }: { selection: ReelSelection }) {
@@ -327,6 +336,8 @@ function Studio({ selection }: { selection: ReelSelection }) {
           <Sparkles size={16} aria-hidden /> {makeLabel}
         </Button>
       </header>
+
+      {!isVeo && !make.isPending && !phase && !progress && <LastReelFailure />}
 
       {(make.isPending || phase || progress || finished || savedMany || make.isError) && (
         <section aria-label="Reel progress" className="panel space-y-2 p-4">

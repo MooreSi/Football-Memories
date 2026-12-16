@@ -24,6 +24,7 @@ from app.connectors import hudl_downloads, hudl_media
 from app.connectors.browser_launch import hosted
 from app.connectors.hudl_account import Catalogue, Credentials
 from app.connectors.hudl_browser import BrowserConnection, match_id, run
+from app.connectors.hudl_browser._scratch import sweep_scratch
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.hudl_downloads import DownloadFolder
 from app.connectors.hudl_keychain import secret_store
@@ -278,6 +279,14 @@ def _publish_index(app: FastAPI) -> None:
 def create_companion(output: Path) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        # Owner report 2026-12-16: a failed reel's scratch stayed on the network share.
+        # Off the event loop: a share that is slow to answer must not hold up startup.
+        threading.Thread(
+            target=sweep_scratch,
+            args=(application.state.downloads.folder,),
+            name="scratch-sweep",
+            daemon=True,
+        ).start()
         yield
         application.state.account.close()
         application.state.veo.close()

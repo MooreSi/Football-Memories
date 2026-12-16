@@ -9,6 +9,7 @@ reel is linked into place only after it probes as valid H.264/AAC.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import secrets
@@ -107,8 +108,17 @@ def _ffmpeg(arguments: list[str]) -> bool:
             timeout=1800,
             check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.TimeoutExpired) as error:
+        logging.getLogger(__name__).warning("Reel ffmpeg did not run: %s", type(error).__name__)
         return False
+    if done.returncode != 0:
+        # Owner report 2026-12-16: a reel part failed and nothing said why. No address
+        # goes in the log (rule 1): Veo cuts read through a local relay.
+        tail = (done.stderr or b"").decode(errors="replace").strip()[-400:]
+        tail = re.sub(r"[a-z][a-z0-9+.-]*://\S+", "<address>", tail, flags=re.IGNORECASE)
+        logging.getLogger(__name__).warning(
+            "Reel ffmpeg failed (exit %s): %s", done.returncode, tail
+        )
     return done.returncode == 0
 
 
@@ -247,7 +257,10 @@ def assemble_reel(
         except MediaError as error:
             raise CaptureError("The transition could not be read; nothing was saved.") from error
         sources.append(Path(stinger))
-    with tempfile.TemporaryDirectory(prefix=".reel-", dir=output.parent) as folder:
+    # A cleanup failure (an SMB file held open elsewhere) must not hide why the reel failed.
+    with tempfile.TemporaryDirectory(
+        prefix=".reel-", dir=output.parent, ignore_cleanup_errors=True
+    ) as folder:
         scratch = Path(folder)
         jobs = []
         for number, (part, info) in enumerate(zip(sources, infos, strict=True), start=1):
