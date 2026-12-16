@@ -17,6 +17,7 @@ ENCODE_BYTES_1080P = 760 * 1024**2
 MIN_ENCODE_BYTES = 240 * 1024**2
 RESERVED_BYTES = 300 * 1024**2  # the backend itself, ffprobe and the concat step
 CGROUP_MEMORY_MAX = Path("/sys/fs/cgroup/memory.max")
+CGROUP_MEMORY_CURRENT = Path("/sys/fs/cgroup/memory.current")
 
 
 def memory_limit(path: Path = CGROUP_MEMORY_MAX) -> int | None:
@@ -25,6 +26,24 @@ def memory_limit(path: Path = CGROUP_MEMORY_MAX) -> int | None:
         return int(path.read_text().strip())
     except (OSError, ValueError):
         return None
+
+
+def memory_free(
+    limit_path: Path = CGROUP_MEMORY_MAX, current_path: Path = CGROUP_MEMORY_CURRENT
+) -> int | None:
+    """The memory the container can still use, in bytes, or None when it has no known limit.
+
+    Owner report 2026-12-16: the hosted capture container (2.5 GiB) had reel encodes killed
+    for memory because its open Hudl browser already used much of the cap; sizing from the
+    cap alone ran two 1080p encodes. What the container already uses is taken off."""
+    limit = memory_limit(limit_path)
+    if limit is None:
+        return None
+    try:
+        used = int(current_path.read_text().strip())
+    except (OSError, ValueError):
+        return limit
+    return max(0, limit - used)
 
 
 def parallel_encodes(

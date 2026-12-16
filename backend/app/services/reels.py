@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session, selectinload, sessionmaker
 from app.config import Settings
 from app.models import Event, Match, Reel, ReelItem
 from app.services import app_settings
-from app.services.encode_pool import memory_limit, parallel_encodes
+from app.services.encode_pool import memory_free, parallel_encodes
 from app.services.moments import moment_load_options
 from app.services.paths import sanitize_component, stored_file
 from app.services.players import NotFound, full_match_media
@@ -472,7 +472,7 @@ def _render(
             card_segment(closing, "closing")
 
         steps = len(parts) + 1
-        workers = parallel_encodes(len(parts), width, height, os.cpu_count(), memory_limit())
+        workers = parallel_encodes(len(parts), width, height, os.cpu_count(), memory_free())
         with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="reel-encode") as pool:
             futures = [pool.submit(_ffmpeg, [*args, seg], work) for seg, args in parts]
             try:

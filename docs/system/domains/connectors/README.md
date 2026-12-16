@@ -322,6 +322,13 @@ matched helper output. Prior archive files unchanged; no new full match capture.
   reel|batch` (Reel Studio shows it). `hudl_batch._ffmpeg` logs the last 400 chars of a
   failing ffmpeg's stderr with any `scheme://...` replaced by `<address>`. The CaptureError
   message is logged too (our own text; unexpected errors still log only type and place).
+- Hosted reel memory (owner report 2026-12-16, admin library): "A reel part could not be
+  encoded" was the capture container's OOM killer (ffmpeg exit -9, cgroup `oom_kill 2`, cap
+  2.5 GiB). One 1080p reel-part encode peaks near 570 MB (measured in the capture image,
+  crf 10 intermediate), but the open Hudl browser session uses much of the cap, so sizing the
+  pool from the cap minus 300 MB ran two. `encode_pool.memory_free()` (memory.max minus
+  memory.current) now sizes every reel pool, and `hudl_batch._encode_all` retries a failed
+  part once on its own (the partial file removed first: ffmpeg runs with `-n`).
 - SMB share gotcha: a file deleted while another process holds it open (here the Docker
   VM, `com.apple.Virtualization.VirtualMachine`, which serves the share to the admin
   container) becomes `.smbdeleteXXXX` and its folder cannot be removed. The `.batch-` and

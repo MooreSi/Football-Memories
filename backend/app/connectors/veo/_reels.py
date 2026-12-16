@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 from app.connectors.hudl_batch import _ffmpeg, assemble_reel
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.reel_transitions import transition_from
-from app.services.encode_pool import memory_limit, parallel_encodes
+from app.services.encode_pool import memory_free, parallel_encodes
 from app.services.media import MediaError, probe
 from app.services.publish import publish_new
 
@@ -129,7 +129,7 @@ def _cut_all(
     # Veo footage is assumed 1080p for the memory estimate; it is not probed first.
     workers = min(
         VEO_PARALLEL_READS,
-        parallel_encodes(len(chosen), 1920, 1080, os.cpu_count(), memory_limit()),
+        parallel_encodes(len(chosen), 1920, 1080, os.cpu_count(), memory_free()),
     )
     report(0)
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="veo-cut") as pool:

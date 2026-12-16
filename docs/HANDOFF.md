@@ -1,3 +1,13 @@
+## Hosted reels killed for memory: pool sized from free memory, lone retry (16 December 2026)
+
+Owner, after the failed-reel fix: "A reel part could not be encoded; nothing was saved. fix it".
+The new logging showed it: the admin capture container killed ffmpeg (exit -9, cgroup
+`oom_kill 2`, 2.5 GiB cap) while the Hudl browser session was open. Reel pools (Hudl, Veo,
+app reels) now size from `memory_free()` (cap minus current use) and a failed part is retried
+alone before the reel gives up. Backend 1179 on SQLite and Postgres, ruff, mypy; frontend
+unchanged. Mock-target relocation: two existing tests patch `memory_free` instead of
+`memory_limit`. Not checked: a real reel on the admin library (the owner re-runs it).
+
 ## Failed highlight reel: reported, kept across restarts, scratch swept (16 December 2026)
 
 Owner: "i created a highlight reel but cant find it or it didn't work". Found: a combined Hudl

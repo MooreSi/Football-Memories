@@ -445,7 +445,7 @@ def test_reel_parts_are_encoded_at_the_same_time_and_joined_in_order(
     from app.connectors import hudl_batch
 
     monkeypatch.setattr(os, "cpu_count", lambda: 9)
-    monkeypatch.setattr(hudl_batch, "memory_limit", lambda: None)
+    monkeypatch.setattr(hudl_batch, "memory_free", lambda: None)
     lock, state = threading.Lock(), {"active": 0, "peak": 0}
     made: dict[str, str] = {}
     joined: list[str] = []

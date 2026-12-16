@@ -21,7 +21,7 @@ from pathlib import Path
 
 from app.connectors import reel_transitions
 from app.connectors.hudl_capture import CaptureError
-from app.services.encode_pool import memory_limit, parallel_encodes
+from app.services.encode_pool import memory_free, parallel_encodes
 from app.services.media import MediaError, MediaInfo, probe
 from app.services.publish import publish_new
 
@@ -193,15 +193,45 @@ def _transitioned(
     jobs = reel_transitions.pieces(
         normalised, durations, joins, stinger, scratch, [*_VIDEO, *_AUDIO], fps
     )
-    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="reel-join") as pool:
-        futures = {pool.submit(_ffmpeg, arguments): target for target, arguments in jobs}
-        for done, future in enumerate(as_completed(futures), start=1):
-            if not future.result() or not futures[future].is_file():
-                for other in futures:
-                    other.cancel()
-                raise CaptureError("A reel transition could not be encoded; nothing was saved.")
-            report(min(done, len(normalised)))
+    _encode_all(
+        jobs,
+        workers,
+        "reel-join",
+        lambda done: report(min(done, len(normalised))),
+        "A reel transition could not be encoded; nothing was saved.",
+    )
     return [target for target, _ in jobs]
+
+
+def _encode_all(
+    jobs: list[tuple[Path, list[str]]],
+    workers: int,
+    name: str,
+    report: Callable[[int], None],
+    failure: str,
+) -> None:
+    """Encode every job, `workers` at a time; a job that fails is tried once more on its own.
+
+    Owner report 2026-12-16: in the hosted capture container a part was killed for memory
+    (exit -9) while others encoded beside it; alone it has the memory to finish. A job
+    that fails twice ends the reel with `failure`."""
+    failed: list[tuple[Path, list[str]]] = []
+    done = 0
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix=name) as pool:
+        futures = {pool.submit(_ffmpeg, job[1]): job for job in jobs}
+        for future in as_completed(futures):
+            target, arguments = futures[future]
+            if future.result() and target.is_file():
+                done += 1
+                report(done)
+            else:
+                failed.append((target, arguments))
+    for target, arguments in failed:
+        target.unlink(missing_ok=True)  # ffmpeg runs with -n: a partial file would block it
+        if not _ffmpeg(arguments) or not target.is_file():
+            raise CaptureError(failure)
+        done += 1
+        report(done)
 
 
 def _bug_filter(fit: str, bug_input: int, height: int) -> str:
@@ -293,15 +323,14 @@ def assemble_reel(
             jobs.append((target, arguments))
         # Spec 840: parts are encoded at the same time, sized to CPU and memory; the
         # join below uses the planned order, whichever part finishes first.
-        workers = parallel_encodes(len(jobs), width, height, os.cpu_count(), memory_limit())
-        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="reel-part") as pool:
-            futures = {pool.submit(_ffmpeg, arguments): target for target, arguments in jobs}
-            for done, future in enumerate(as_completed(futures), start=1):
-                if not future.result() or not futures[future].is_file():
-                    for other in futures:
-                        other.cancel()
-                    raise CaptureError("A reel part could not be encoded; nothing was saved.")
-                report(done, total)
+        workers = parallel_encodes(len(jobs), width, height, os.cpu_count(), memory_free())
+        _encode_all(
+            jobs,
+            workers,
+            "reel-part",
+            lambda done: report(done, total),
+            "A reel part could not be encoded; nothing was saved.",
+        )
         normalised = [target for target, _ in jobs]
         if transition is not None:
             normalised = _transitioned(

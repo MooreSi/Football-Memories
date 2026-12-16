@@ -399,7 +399,7 @@ def test_a_reel_reads_several_highlights_from_veo_at_once_but_never_more_than_th
     from app.connectors.veo import _reels
 
     monkeypatch.setattr(os, "cpu_count", lambda: 30)  # room for more than three by CPU
-    monkeypatch.setattr(_reels, "memory_limit", lambda: None)
+    monkeypatch.setattr(_reels, "memory_free", lambda: None)
     media = OverlapMedia(long_video.read_bytes())
     veo, _, _, folder, _ = _ready(tmp_path, media)
     _five_highlights(veo)
@@ -428,7 +428,7 @@ def test_highlights_from_a_saved_match_are_cut_at_the_same_time(
     from app.connectors.veo import _reels
 
     monkeypatch.setattr(os, "cpu_count", lambda: 9)
-    monkeypatch.setattr(_reels, "memory_limit", lambda: None)
+    monkeypatch.setattr(_reels, "memory_free", lambda: None)
     overlap, real = _Overlap(), _reels._ffmpeg
 
     def slow_ffmpeg(arguments: list[str]) -> bool:
