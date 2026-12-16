@@ -446,3 +446,68 @@ def test_highlights_from_a_saved_match_are_cut_at_the_same_time(
     assert veo.status()["state"] == "done", veo.status()["message"]
     assert overlap.peak >= 2
     assert media.ranges == []
+
+
+def test_a_relay_failure_ends_the_cut_even_when_ffmpeg_exits_cleanly(tmp_path: Path) -> None:
+    """A Veo read that fails mid-cut leaves ffmpeg with a short input, and ffmpeg can
+    still exit 0. The relay's recorded failure must fail the job, never publish a short
+    clip as a success."""
+    from unittest.mock import MagicMock, patch
+
+    from app.connectors.veo import _reels
+    from app.connectors.veo._ranges import RelayState
+
+    relay = RelayState()
+    relay.failure = CaptureError("Veo stopped answering. Nothing was retried.")
+
+    def clean_exit(source, start, length, target, progress=None):  # noqa: ANN001, ANN202
+        target.write_bytes(b"a short clip")
+
+    chosen = [{"id": "h-1", "time_s": 2.0, "duration_s": 3.0}]
+    with (
+        patch.object(_reels, "_cut", side_effect=clean_exit),
+        pytest.raises(CaptureError, match="Veo stopped answering"),
+    ):
+        _reels._cut_all(MagicMock(), chosen, ("http://127.0.0.1:9/x.mp4", relay), tmp_path)
+
+
+def test_a_clip_that_does_not_probe_as_video_is_not_zipped_and_published(
+    tmp_path: Path, match_video: Path
+) -> None:
+    from unittest.mock import patch
+
+    from app.connectors.veo import _reels
+
+    veo, _, _, folder, index = _ready(tmp_path, FakeMedia())
+    _seed_download(veo, folder, index, match_video)
+
+    def junk(source, start, length, target, progress=None):  # noqa: ANN001, ANN202
+        target.write_bytes(b"not a video at all")
+
+    with patch.object(_reels, "_cut", side_effect=junk):
+        veo.start("moments", IDENTITY, name="x", reel={"moment_ids": ["h-1"], "combined": False})
+    status = veo.status()
+    assert status["state"] == "error"
+    assert not any(p.suffix == ".zip" for p in (folder / "moments").iterdir())
+    assert not [e for e in index.entries(folder) if e["kind"] == "moments"]
+
+
+def test_a_clip_much_shorter_than_its_highlight_is_not_zipped_and_published(
+    tmp_path: Path, match_video: Path
+) -> None:
+    from unittest.mock import patch
+
+    from app.connectors.veo import _reels
+
+    veo, _, _, folder, index = _ready(tmp_path, FakeMedia())
+    _seed_download(veo, folder, index, match_video)
+    real_cut = _reels._cut
+
+    def truncated(source, start, length, target, progress=None):  # noqa: ANN001, ANN202
+        real_cut(source, start, 1.0, target)  # 1 s of a 4 s highlight
+
+    with patch.object(_reels, "_cut", side_effect=truncated):
+        veo.start("moments", IDENTITY, name="x", reel={"moment_ids": ["h-2"], "combined": False})
+    status = veo.status()
+    assert status["state"] == "error"
+    assert not any(p.suffix == ".zip" for p in (folder / "moments").iterdir())

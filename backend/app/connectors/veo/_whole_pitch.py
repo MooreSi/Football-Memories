@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app.connectors.hudl_capture import CaptureError
-from app.services.publish import publish_new
 
+from ._analysis import publish_part
 from ._encoding import encode
 from ._ranges import RelayState, range_relay
 from ._reels import VEO_PARALLEL_READS
@@ -276,7 +276,7 @@ def prepare(
                 "The whole-pitch window did not start on its first frame; its partial files"
                 " were kept."
             )
-    publish_new(output / "panorama.part.mp4", output / "panorama.mp4")
+    publish_part(output / "panorama.part.mp4", output / "panorama.mp4")
     camera = {
         "version": 1,
         "calibration": calibration,

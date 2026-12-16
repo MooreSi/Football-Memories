@@ -314,3 +314,93 @@ def test_starting_the_app_makes_the_daily_automatic_backup(
                 break
             time.sleep(0.02)
         assert [b["kind"] for b in c.get("/api/backups").json()] == ["auto"]
+
+
+@pytest.mark.parametrize(
+    "created_at",
+    [None, "not a date", "2026-01-01T00:00:00"],
+    ids=["missing", "unparseable", "no-timezone"],
+)
+def test_upload_without_a_valid_timezone_aware_created_at_is_refused(
+    client: TestClient, populated: dict, created_at: str | None  # type: ignore[type-arg]
+) -> None:
+    _make(client)
+    doc = {"format": backups.FORMAT, "format_version": backups.FORMAT_VERSION, "tables": {}}
+    if created_at is not None:
+        doc["created_at"] = created_at
+    r = client.post(
+        "/api/backups/upload",
+        files={"file": ("x.json", json.dumps(doc).encode(), "application/json")},
+    )
+    assert r.status_code == 400
+    listed = client.get("/api/backups")
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
+
+
+def test_a_damaged_backup_in_the_folder_does_not_break_the_list(
+    client: TestClient, populated: dict, settings: Settings  # type: ignore[type-arg]
+) -> None:
+    good = _make(client)
+    bad = settings.library_root / "Backups" / "uploaded-20200101-000000.json"
+    doc = json.loads((settings.library_root / "Backups" / good).read_bytes())
+    doc["created_at"] = "2026-01-01T00:00:00"
+    doc["counts"] = "lots"
+    bad.write_text(json.dumps(doc))
+    r = client.get("/api/backups")
+    assert r.status_code == 200
+    assert [b["name"] for b in r.json()] == [good]
+
+
+@pytest.mark.parametrize(
+    ("table", "column", "value"),
+    [
+        ("media_assets", "relative_path", "../../outside/secret.txt"),
+        ("media_assets", "relative_path", "/etc/passwd"),
+        ("media_assets", "thumbnail_relpath", "Thumbnails/../../x.jpg"),
+    ],
+)
+def test_a_backup_pointing_outside_the_archive_is_refused_and_changes_nothing(
+    client: TestClient,
+    populated: dict,  # type: ignore[type-arg]
+    settings: Settings,
+    session_factory: sessionmaker[Session],  # type: ignore[type-arg]
+    table: str,
+    column: str,
+    value: str,
+) -> None:
+    name = _make(client)
+    path = settings.library_root / "Backups" / name
+    doc = json.loads(path.read_text())
+    doc["tables"][table][0][column] = value
+    path.write_text(json.dumps(doc))
+    before = _snapshot(session_factory)
+    r = _restore(client, name)
+    assert r.status_code == 400
+    assert _snapshot(session_factory) == before
+
+
+def test_listing_backups_reads_each_unchanged_file_once(
+    client: TestClient,
+    populated: dict,  # type: ignore[type-arg]
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = _make(client)
+    client.get("/api/backups")
+    reads: list[str] = []
+    real = backups._read
+
+    def counting(path: Path) -> dict:  # type: ignore[type-arg]
+        reads.append(path.name)
+        return real(path)
+
+    monkeypatch.setattr(backups, "_read", counting)
+    assert [b["name"] for b in client.get("/api/backups").json()] == [name]
+    assert reads == []
+    path = settings.library_root / "Backups" / name
+    doc = json.loads(path.read_text())
+    doc["counts"]["matches"] = 99
+    path.write_text(json.dumps(doc))
+    assert client.get("/api/backups").json()[0]["matches"] == 99  # a changed file is re-read
+    assert reads == [name]

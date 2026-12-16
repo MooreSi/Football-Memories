@@ -14,7 +14,8 @@ from app.config import Settings
 from app.connectors.hudl_names import download_name
 from app.models import Reel
 from app.schemas import ReelDetail, ReelIn, ReelItemOut, ReelPatch, ReelSummary
-from app.services import players, reels
+from app.services import app_settings, players, reels
+from app.services.app_settings import ClipTiming
 
 router = APIRouter(prefix="/api")
 Db = Annotated[Session, Depends(get_db)]
@@ -22,9 +23,9 @@ Cfg = Annotated[Settings, Depends(get_settings)]
 
 
 def _summary(
-    db: Session, settings: Settings, reel: Reel
+    db: Session, settings: Settings, reel: Reel, timing: ClipTiming | None = None
 ) -> tuple[ReelSummary, list[reels.ClipPlan]]:
-    clips = reels.plan(db, settings, reel)
+    clips = reels.plan(db, settings, reel, timing)
     has_video = bool(
         reel.output_relpath and (settings.archive_root / reel.output_relpath).is_file()
     )
@@ -92,10 +93,8 @@ HANDLED = (players.NotFound, reels.ReelBusy, reels.ReelInvalid)
 
 @router.get("/reels", response_model=list[ReelSummary])
 def list_reels(db: Db, settings: Cfg) -> list[ReelSummary]:
-    from sqlalchemy import select
-
-    ids = db.scalars(select(Reel.id).order_by(Reel.updated_at.desc(), Reel.id.desc())).all()
-    return [_summary(db, settings, reels.get(db, i))[0] for i in ids]
+    timing = app_settings.clip_timing(db)
+    return [_summary(db, settings, reel, timing)[0] for reel in reels.all_reels(db)]
 
 
 @router.post("/reels", response_model=ReelDetail, status_code=status.HTTP_201_CREATED)

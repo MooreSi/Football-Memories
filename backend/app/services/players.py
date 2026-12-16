@@ -36,6 +36,10 @@ class NameTaken(ValueError):
     pass
 
 
+class InvalidName(ValueError):
+    pass
+
+
 # ---------- preferences ----------
 
 
@@ -137,6 +141,8 @@ def update_player(
     player = get_player(db, player_id)
     if "display_name" in fields and display_name is not None:
         name = display_name.strip()
+        if not name:
+            raise InvalidName("a player needs a name")
         clash = db.scalars(
             select(Player).where(Player.display_name == name, Player.id != player_id)
         ).first()

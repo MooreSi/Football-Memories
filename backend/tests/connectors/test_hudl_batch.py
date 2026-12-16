@@ -474,3 +474,15 @@ def test_reel_parts_are_encoded_at_the_same_time_and_joined_in_order(
     assert state["peak"] >= 2
     assert [made[name] for name in joined] == [str(p) for p in parts]
     assert 7.5 < probe(tmp_path / "reel.mp4").duration_s < 9.5
+
+
+def test_a_reel_name_never_starts_a_hidden_or_option_like_file_name():
+    """A reel named ".Season" was saved as a hidden file the page could not serve."""
+    from app.connectors.hudl_browser._batch import _clean
+
+    assert _clean(".Season") == "Season"
+    assert _clean("..-. Season 2026") == "Season 2026"
+    assert _clean("-rf Season") == "rf Season"
+    assert _clean("...") == ""  # falls back to the caller's default name
+    # Negative control: an ordinary name, inner dots and dashes are left alone.
+    assert _clean("U11 v Town - St. Neots (A)") == "U11 v Town - St. Neots (A)"

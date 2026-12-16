@@ -127,3 +127,32 @@ def test_delete_requires_the_local_app_origin(tmp_path):
         )
     assert response.status_code == 403
     assert (inbox / "a.mp4").exists()
+
+
+def test_mac_folder_picker_passes_the_current_folder_as_an_argument_not_script_text(tmp_path):
+    """A quote in a folder name must not break (or inject into) the AppleScript: the
+    path travels as an argv item, as the Windows picker passes it in the environment."""
+    import subprocess as real_subprocess
+    from unittest.mock import patch
+
+    from app.connectors import hudl_downloads
+
+    current = tmp_path / 'Dad\'s "Football" " & do shell script "touch pwned'
+    calls: list[list[str]] = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return real_subprocess.CompletedProcess(command, 0, stdout="/Volumes/Chosen/\n")
+
+    with (
+        patch.object(hudl_downloads.platform, "system", return_value="Darwin"),
+        patch.object(hudl_downloads.subprocess, "run", side_effect=fake_run),
+    ):
+        chosen = hudl_downloads.choose_folder(current)
+    assert chosen == Path("/Volumes/Chosen")
+    [command] = calls
+    assert command[0] == "osascript"
+    assert command[-1] == str(current)  # handed over as data
+    script = " ".join(command[1:-1])
+    assert str(current) not in script and "pwned" not in script
+    assert "on run argv" in script and "item 1 of argv" in script

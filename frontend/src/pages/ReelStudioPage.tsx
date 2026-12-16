@@ -367,7 +367,7 @@ function Studio({ selection }: { selection: ReelSelection }) {
               <input type="checkbox" checked={closing} onChange={(e) => setClosing(e.target.checked)} aria-label="Closing card" /></label>
             {closing && <>
               <input className="field" aria-label="Closing text" value={closingText} onChange={(e) => setClosingText(e.target.value)} maxLength={80} />
-              <ThemePicker label="Closing style" value={closingTheme} onChange={(t) => { setClosingTheme(t); setPreview(cards.length - 1); }} />
+              <ThemePicker label="Closing style" value={closingTheme} onChange={(t) => { setClosingTheme(t); setPreview(cards.findIndex((c) => c.label === "Closing")); }} />
             </>}
           </div>
           <p className="text-xs text-fg-subtle">Cards are animated in this browser, recorded, and joined to the moments by the desktop helper. Keep this tab open while the cards record (a few seconds each).</p>

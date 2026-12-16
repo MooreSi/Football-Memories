@@ -26,3 +26,26 @@ def test_make_thumbnail_writes_a_jpeg(tiny_video: Path, tmp_path: Path) -> None:
     out = tmp_path / "thumbs" / "t.jpg"
     make_thumbnail(tiny_video, out, at_s=1.0)
     assert out.read_bytes()[:3] == b"\xff\xd8\xff"
+
+
+def test_two_thumbnails_for_the_same_moment_at_once_both_succeed(
+    tiny_video: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two requests for one uncached thumbnail must not share a temp file."""
+    from app.services import media
+
+    real = media._run
+    dest = tmp_path / "thumbs" / "e1.jpg"
+    nested = {"done": False}
+
+    def interleaved(args: list[str], timeout: float):  # type: ignore[no-untyped-def]
+        proc = real(args, timeout)
+        if not nested["done"]:
+            nested["done"] = True
+            make_thumbnail(tiny_video, dest, 0.5)  # the second request finishes first
+        return proc
+
+    monkeypatch.setattr(media, "_run", interleaved)
+    make_thumbnail(tiny_video, dest, 0.5)
+    assert dest.read_bytes()[:2] == b"\xff\xd8"
+    assert [p.name for p in dest.parent.iterdir()] == ["e1.jpg"]

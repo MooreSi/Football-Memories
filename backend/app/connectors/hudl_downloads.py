@@ -67,13 +67,21 @@ def choose_folder(current: Path) -> Path | None:
             return None
         chosen = result.stdout.strip()
         return Path(chosen) if result.returncode == 0 and chosen else None
-    script = (
-        'POSIX path of (choose folder with prompt "Choose where Football Memories saves downloads"'
-        f' default location POSIX file "{current}")'
-    )
+    # The path travels as an argument (item 1 of argv), never inside the script text, so
+    # a quote in a folder name cannot break or inject into the AppleScript.
+    script = [
+        "on run argv",
+        'return POSIX path of (choose folder with prompt "Choose where Football Memories saves'
+        ' downloads" default location ((item 1 of argv) as POSIX file))',
+        "end run",
+    ]
     try:
         result = subprocess.run(
-            ["osascript", "-e", script], capture_output=True, text=True, timeout=600, check=False
+            ["osascript", *(part for line in script for part in ("-e", line)), str(current)],
+            capture_output=True,
+            text=True,
+            timeout=600,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

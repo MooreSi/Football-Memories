@@ -24,6 +24,7 @@ from app.connectors.hudl_batch import _ffmpeg, assemble_reel
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.reel_transitions import transition_from
 from app.services.encode_pool import memory_limit, parallel_encodes
+from app.services.media import MediaError, probe
 from app.services.publish import publish_new
 
 from ._encoding import encode
@@ -157,7 +158,49 @@ def _cut_all(
                     else CaptureError("Veo's video could not be read. Nothing was retried.")
                 ) from None
             raise
+    # A read that failed mid-cut can still leave ffmpeg exiting 0 with a short clip
+    # (mirrors _whole_pitch): the relay's failure fails the job.
+    if relay is not None and relay.failure is not None:
+        failure = relay.failure
+        raise (
+            failure
+            if isinstance(failure, CaptureError)
+            else CaptureError("Veo's video could not be read. Nothing was retried.")
+        ) from None
     return targets
+
+
+# A cut clip may come out a little shorter than asked (it ends on a frame boundary).
+_LENGTH_TOLERANCE_S = 0.5
+
+
+def _verify_clips(
+    clips: list[Path], chosen: list[dict[str, Any]], source: tuple[str, RelayState | None]
+) -> None:
+    """Each clip is H.264 video about as long as its highlight, before anything is
+    published. A highlight running past the end of a saved match is held to what the
+    match has left; over the relay the length is not checked (no extra Veo reads)."""
+    address, relay = source
+    match_length: float | None = None
+    if relay is None:
+        try:
+            match_length = probe(Path(address)).duration_s
+        except MediaError:
+            match_length = None
+    for clip, moment in zip(clips, chosen, strict=True):
+        start = float(moment.get("time_s") or 0)
+        wanted = float(moment.get("duration_s") or 0) or DEFAULT_LENGTH
+        if match_length is not None:
+            wanted = min(wanted, match_length - max(0.0, start))
+        try:
+            info = probe(clip)
+        except MediaError:
+            raise CaptureError("A highlight did not verify as video; nothing was saved.") from None
+        # Over the relay the match length is unknown, so a highlight past full-time may
+        # rightly be short; a broken read there is caught by the relay's failure instead.
+        short = match_length is not None and info.duration_s < wanted - _LENGTH_TOLERANCE_S
+        if info.video_codec != "h264" or info.duration_s <= 0 or short:
+            raise CaptureError("A highlight came out incomplete; nothing was saved.")
 
 
 def make_reel(
@@ -250,6 +293,7 @@ def save_moments(
         if combined:
             assemble_reel(clips, output, metadata=["-metadata", f"title={label}"])
         else:
+            _verify_clips(clips, chosen, source)
             packed = scratch / "moments.zip"
             with zipfile.ZipFile(packed, "x", zipfile.ZIP_STORED) as archive:
                 for number, (clip, moment) in enumerate(zip(clips, chosen, strict=True), start=1):

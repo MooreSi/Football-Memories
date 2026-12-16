@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
@@ -26,7 +26,7 @@ from app.models import Event, Match, Reel, ReelItem
 from app.services import app_settings
 from app.services.encode_pool import memory_limit, parallel_encodes
 from app.services.moments import moment_load_options
-from app.services.paths import sanitize_component
+from app.services.paths import sanitize_component, stored_file
 from app.services.players import NotFound, full_match_media
 
 CARD_SECONDS = 3.0
@@ -75,8 +75,10 @@ class ClipPlan:
     fps: float | None
 
 
-def plan(db: Session, settings: Settings, reel: Reel) -> list[ClipPlan]:
-    timing = app_settings.clip_timing(db)
+def plan(
+    db: Session, settings: Settings, reel: Reel, timing: app_settings.ClipTiming | None = None
+) -> list[ClipPlan]:
+    timing = timing or app_settings.clip_timing(db)
     out = []
     for item in reel.items:
         e = item.event
@@ -117,14 +119,12 @@ def _set_items(reel: Reel, items: list[tuple[int, float | None, float | None]]) 
         reel.items.append(ReelItem(event_id=event_id, position=pos, pre_s=pre, post_s=post))
 
 
+def _with_clips() -> Any:
+    return selectinload(Reel.items).selectinload(ReelItem.event).options(*moment_load_options())
+
+
 def get(db: Session, reel_id: int) -> Reel:
-    reel = db.scalars(
-        select(Reel)
-        .where(Reel.id == reel_id)
-        .options(
-            selectinload(Reel.items).selectinload(ReelItem.event).options(*moment_load_options())
-        )
-    ).first()
+    reel = db.scalars(select(Reel).where(Reel.id == reel_id).options(_with_clips())).first()
     if reel is None:
         raise NotFound(f"reel {reel_id}")
     return reel
@@ -204,12 +204,19 @@ def recover(db: Session) -> int:
     return len(stuck)
 
 
+def all_reels(db: Session) -> list[Reel]:
+    """Every reel with its clips, newest first, in a handful of queries."""
+    query = select(Reel).options(_with_clips()).order_by(Reel.updated_at.desc(), Reel.id.desc())
+    return list(db.scalars(query).all())
+
+
 def delete(db: Session, settings: Settings, reel_id: int) -> None:
     reel = get(db, reel_id)
     if reel.status == "rendering":
         raise ReelBusy("wait for the render to finish before deleting")
-    if reel.output_relpath:
-        (settings.archive_root / reel.output_relpath).unlink(missing_ok=True)
+    output = stored_file(settings.archive_root, reel.output_relpath, compilations_dir(settings))
+    if output is not None:
+        output.unlink(missing_ok=True)
     for kind in CARD_KINDS:
         card_path(settings, reel.id, kind).unlink(missing_ok=True)
     db.delete(reel)
@@ -326,9 +333,30 @@ def process_next(factory: sessionmaker[Session], settings: Settings) -> int | No
             r.status, r.progress, r.error = "done", 1.0, None
             r.rendered_at = datetime.now(UTC)
             db.commit()
-            if old and old != r.output_relpath:
-                (settings.archive_root / old).unlink(missing_ok=True)
+            stale = stored_file(settings.archive_root, old, compilations_dir(settings))
+            if stale is not None and old != r.output_relpath:
+                stale.unlink(missing_ok=True)
     return reel_id
+
+
+def _probe_output(path: Path) -> dict:  # type: ignore[type-arg]
+    proc = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-print_format",
+            "json",
+            "-show_format",
+            "-show_streams",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    return json.loads(proc.stdout)  # type: ignore[no-any-return]
 
 
 def _render(
@@ -479,27 +507,18 @@ def _render(
         slug = re.sub(r"\s+", " ", sanitize_component(name))[:80]
         final = out_dir / f"{slug} ({reel_id}).mp4"
         part = final.with_name(final.name + ".part")
-        shutil.move(str(work / "out.mp4"), part)
-        os.replace(part, final)
-        probe = json.loads(
-            subprocess.run(
-                [
-                    "ffprobe",
-                    "-v",
-                    "error",
-                    "-print_format",
-                    "json",
-                    "-show_format",
-                    "-show_streams",
-                    str(final),
-                ],
-                capture_output=True,
-                text=True,
-                check=True,
-                timeout=60,
-            ).stdout
-        )
-        video = next(s for s in probe["streams"] if s.get("codec_type") == "video")
+        out = work / "out.mp4"
+        # Checked before it is published: a failed probe must not replace the previous output.
+        probe = _probe_output(out)
+        video = next((s for s in probe["streams"] if s.get("codec_type") == "video"), None)
+        if video is None:
+            raise ReelInvalid("the rendered reel has no video")
+        shutil.move(str(out), part)
+        try:
+            os.replace(part, final)
+        except OSError:
+            part.unlink(missing_ok=True)
+            raise
         return RenderResult(
             relpath=final.relative_to(settings.archive_root).as_posix(),
             size_bytes=final.stat().st_size,

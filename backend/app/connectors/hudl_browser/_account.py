@@ -76,6 +76,9 @@ class BrowserConnection:
         self.loader = loader
         self.catalogue = catalogue
         self.output = output
+        # Fixed at startup: the companion serves /analysis/{ticket} from here, whatever
+        # download folder the owner chooses later (self.output follows that choice).
+        self.cache = output.parent / ".hudl-account"
         self.details = MatchCache(output.parent / ".hudl-account" / "details")
         self.index = DownloadIndex(output.parent / ".hudl-account" / "downloads-index.json")
         self.cards = CardStore(output.parent / ".hudl-account" / "reel-cards")

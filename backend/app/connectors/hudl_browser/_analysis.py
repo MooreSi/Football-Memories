@@ -41,7 +41,8 @@ def check_window(window: dict[str, Any] | None) -> tuple[float, float]:
 
 
 def analysis_root(connection: BrowserConnection) -> Path:
-    return connection.output.parent / ".hudl-account" / "analysis"
+    """The startup cache the companion serves, not the (changeable) download folder."""
+    return connection.cache / "analysis"
 
 
 def export_window(

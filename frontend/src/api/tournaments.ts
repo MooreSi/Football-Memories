@@ -3,7 +3,8 @@ import type { Tournament } from "./types";
 
 async function request(path = "", init?: RequestInit): Promise<Tournament[]> {
   const response = await fetch(`/api/tournaments${path}`, {...init, headers: {"Content-Type": "application/json"}});
-  const data = await response.json();
+  const data = await response.json().catch(() => undefined);
+  if (data === undefined) throw new Error(response.ok ? "Tournaments came back unreadable. Please retry." : "Could not save tournaments. Please retry.");
   if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "Could not save tournaments. Please retry.");
   return Array.isArray(data) ? data : [];
 }

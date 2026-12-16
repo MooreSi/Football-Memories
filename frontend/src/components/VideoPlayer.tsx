@@ -37,6 +37,13 @@ interface Props {
   onTime?: (time: number, duration: number) => void;
 }
 
+/** The moment after the playing one in today's list: the filter may have changed since it started. */
+function nextMoment(events: MatchEvent[], w: { id: number; time: number }): number {
+  const at = events.findIndex((e) => e.id === w.id);
+  if (at >= 0) return at + 1 < events.length ? at + 1 : -1;
+  return events.findIndex((e) => e.time_s > w.time);
+}
+
 const RESUME_KEY = (id: number) => `fm.resume.${id}`;
 
 function readResume(id: number): number {
@@ -47,9 +54,11 @@ function readResume(id: number): number {
   }
 }
 
-function writeResume(id: number, t: number): void {
+function writeResume(id: number, t: number, duration: number): void {
   try {
-    localStorage.setItem(RESUME_KEY(id), String(Math.floor(t)));
+    // Only a point worth resuming is kept, so finished matches do not pile up keys.
+    if (t <= 5 || (duration > 0 && t >= duration - 5)) localStorage.removeItem(RESUME_KEY(id));
+    else localStorage.setItem(RESUME_KEY(id), String(Math.floor(t)));
   } catch {
     /* storage unavailable: resume is a convenience only */
   }
@@ -75,7 +84,7 @@ export function VideoPlayer({
   const videoRef = useRef<HTMLVideoElement>(null);
   useHlsSource(videoRef, src);
   const shellRef = useRef<HTMLDivElement>(null);
-  const windowRef = useRef<{ start: number; end: number; index: number } | null>(null);
+  const windowRef = useRef<{ start: number; end: number; id: number; time: number } | null>(null);
   useRotateFullscreen(videoRef, shellRef);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -102,10 +111,10 @@ export function VideoPlayer({
       const e = events[index];
       if (!el || !e) return;
       const w = clipWindow(e, buffers, el.duration || Number.MAX_SAFE_INTEGER);
-      windowRef.current = { ...w, index };
+      windowRef.current = { ...w, id: e.id, time: e.time_s };
       onActiveEvent(e.id);
       seek(w.start);
-      void el.play();
+      void el.play()?.catch(() => undefined);
     },
     [events, buffers, onActiveEvent, seek],
   );
@@ -139,8 +148,8 @@ export function VideoPlayer({
     if (w && el.currentTime >= w.end) {
       if (loop) {
         seek(w.start);
-      } else if (momentsOnly && w.index + 1 < events.length) {
-        playWindow(w.index + 1);
+      } else if (momentsOnly && nextMoment(events, w) >= 0) {
+        playWindow(nextMoment(events, w));
       } else if (momentsOnly) {
         el.pause();
         windowRef.current = null;
@@ -149,7 +158,8 @@ export function VideoPlayer({
         windowRef.current = null;
       }
     }
-    if (Math.floor(el.currentTime) % 5 === 0) writeResume(mediaId, el.currentTime);
+    const d = el.duration || 0;
+    if (Math.floor(el.currentTime) % 5 === 0 || (d > 0 && el.currentTime >= d - 5)) writeResume(mediaId, el.currentTime, d);
   };
 
   const onLoaded = () => {
@@ -164,7 +174,7 @@ export function VideoPlayer({
   const togglePlay = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
-    if (el.paused) void el.play();
+    if (el.paused) void el.play()?.catch(() => undefined);
     else el.pause();
   }, []);
 

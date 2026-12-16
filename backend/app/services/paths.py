@@ -21,6 +21,25 @@ def safe_join(root: Path, name: str) -> Path:
     return candidate
 
 
+def plain_relative(rel: str) -> bool:
+    """A stored path that stays where it is put: relative, no "..", no drive or NUL."""
+    if not rel or "\x00" in rel or rel.startswith("/") or re.match(r"^[A-Za-z]:", rel):
+        return False
+    return ".." not in Path(rel).parts
+
+
+def stored_file(root: Path, rel: str | None, folder: Path) -> Path | None:
+    """`root/rel` when the stored path is plain and lies under `folder`, else None.
+
+    Lexical on purpose: a library folder that is itself a symlink (a NAS mount) still works,
+    while a path from the database can never reach outside the folder it belongs to.
+    """
+    if rel is None or not plain_relative(rel):
+        return None
+    path = root / rel
+    return path if path.is_relative_to(folder) and path != folder else None
+
+
 _RESERVED = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
 
 

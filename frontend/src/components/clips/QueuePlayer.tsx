@@ -45,15 +45,16 @@ export function QueuePlayer({ queue, index, onIndex, playToken, windowOf }: Prop
     const start = () => {
       el.currentTime = win.start;
       el.playbackRate = speed;
-      if (playToken > 0) void el.play();
+      if (playToken > 0) el.play()?.catch(() => undefined);
     };
     if (el.getAttribute("src") !== m.stream_url) {
       el.setAttribute("src", m.stream_url);
       el.load();
       el.addEventListener("loadedmetadata", start, { once: true });
-    } else {
-      start();
+      // A newer moment must not be dragged back to this one when the metadata arrives late.
+      return () => el.removeEventListener("loadedmetadata", start);
     }
+    start();
   }, [m?.event_id, playToken]);
 
   if (!m) {
@@ -77,7 +78,7 @@ export function QueuePlayer({ queue, index, onIndex, playToken, windowOf }: Prop
           playsInline
           preload="metadata"
           poster={m.thumbnail_url ?? undefined}
-          onClick={() => (video.current?.paused ? void video.current.play() : video.current?.pause())}
+          onClick={() => (video.current?.paused ? void video.current.play()?.catch(() => undefined) : video.current?.pause())}
           onPlay={() => {
             setPlaying(true);
             if (!m.viewed) api.markViewed(m.event_id).then(() => qc.invalidateQueries({ queryKey: ["moments"] }), () => undefined);
@@ -125,7 +126,7 @@ export function QueuePlayer({ queue, index, onIndex, playToken, windowOf }: Prop
         <button
           type="button"
           aria-label={playing ? "Pause" : "Play"}
-          onClick={() => (video.current?.paused ? void video.current.play() : video.current?.pause())}
+          onClick={() => (video.current?.paused ? void video.current.play()?.catch(() => undefined) : video.current?.pause())}
           className="grid size-12 place-items-center rounded-full bg-gradient-to-r from-[#2563eb] to-accent-strong text-white shadow-[0_8px_24px_-8px_rgb(37_99_235/0.9)]"
         >
           {playing ? <Pause size={20} /> : <Play size={20} className="ml-0.5" />}

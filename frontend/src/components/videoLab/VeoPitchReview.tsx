@@ -32,7 +32,7 @@ export function useVideoStill(src: string, time: number): { url: string | null; 
     }, { once: true });
     video.addEventListener("error", fail, { once: true });
     video.src = src;
-    return () => { alive = false; video.removeAttribute("src"); };
+    return () => { alive = false; video.removeAttribute("src"); video.load(); };
   }, [src, time]);
   return state;
 }

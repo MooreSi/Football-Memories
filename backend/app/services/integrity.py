@@ -29,7 +29,7 @@ class VerifyResult:
     media_id: int
     match_id: int
     opponent: str
-    result: Literal["ok", "changed", "missing"]
+    result: Literal["ok", "changed", "missing", "unreadable"]
 
 
 @dataclass
@@ -73,17 +73,25 @@ def start_verify(factory: sessionmaker[Session], settings: Settings) -> bool:
         _state = VerifyState(state="running", total=len(jobs), started_at=datetime.now(UTC))
 
     def work() -> None:
-        for media_id, match_id, opponent, path, digest in jobs:
-            if not path.is_file():
-                result: Literal["ok", "changed", "missing"] = "missing"
-            else:
-                result = "ok" if sha256_of(path) == digest else "changed"
+        try:
+            for media_id, match_id, opponent, path, digest in jobs:
+                result: Literal["ok", "changed", "missing", "unreadable"]
+                try:
+                    if not path.is_file():
+                        result = "missing"
+                    else:
+                        result = "ok" if sha256_of(path) == digest else "changed"
+                except OSError:
+                    # A failing drive or a refused read is reported, never taken as intact.
+                    result = "unreadable"
+                with _lock:
+                    _state.results.append(VerifyResult(media_id, match_id, opponent, result))
+                    _state.checked += 1
+        finally:
+            # Whatever happens, the run ends so a new one can start.
             with _lock:
-                _state.results.append(VerifyResult(media_id, match_id, opponent, result))
-                _state.checked += 1
-        with _lock:
-            _state.state = "done"
-            _state.finished_at = datetime.now(UTC)
+                _state.state = "done"
+                _state.finished_at = datetime.now(UTC)
 
     threading.Thread(target=work, name="verify-archive", daemon=True).start()
     return True
@@ -117,7 +125,9 @@ def relink_missing(db: Session, settings: Settings) -> tuple[int, int]:
     relinked = 0
     for m in missing:
         for p in by_size.get(m.size_bytes, []):
-            digest = hashes.setdefault(p, sha256_of(p))
+            if p not in hashes:
+                hashes[p] = sha256_of(p)
+            digest = hashes[p]
             if digest == m.sha256:
                 m.relative_path = p.relative_to(settings.archive_root).as_posix()
                 relinked += 1

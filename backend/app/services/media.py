@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import uuid
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -77,7 +78,8 @@ def probe(path: Path) -> MediaInfo:
 
 def make_thumbnail(src: Path, dest: Path, at_s: float, width: int = 640) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_name(dest.name + ".part.jpg")
+    # A temp name of its own: two requests for one thumbnail must not share a file.
+    tmp = dest.with_name(f"{dest.name}.{uuid.uuid4().hex}.part.jpg")
     proc = _run(
         [
             "ffmpeg",

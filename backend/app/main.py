@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.backup_routes import router as backup_router
+from app.api.body_limits import BodyLimitMiddleware
 from app.api.logo_routes import router as logo_router
 from app.api.moment_routes import router as moment_router
 from app.api.player_minutes_routes import router as player_minutes_router
@@ -49,12 +50,15 @@ async def _auto_backup_loop(factory: sessionmaker[Session], settings: Settings) 
 
 def _render_loop(factory: sessionmaker[Session], settings: Settings, stop: threading.Event) -> None:
     """One background renderer. Recovers renders interrupted by a crash, then polls the queue."""
-    with factory() as db:
-        recovered = reels.recover(db)
-    if recovered:
-        log.info("re-queued %d interrupted reel render(s)", recovered)
+    recovered: int | None = None
     while not stop.is_set():
         try:
+            if recovered is None:
+                # Retried like any other failure: a database not yet up must not end the renderer.
+                with factory() as db:
+                    recovered = reels.recover(db)
+                if recovered:
+                    log.info("re-queued %d interrupted reel render(s)", recovered)
             if reels.process_next(factory, settings) is None:
                 stop.wait(2.0)
         except Exception:
@@ -113,6 +117,7 @@ def create_app(
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type", "Range"],
     )
+    app.add_middleware(BodyLimitMiddleware)
     app.include_router(router)
     app.include_router(logo_router)
     app.include_router(player_router)

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import os
 import shutil
 from dataclasses import dataclass
 from datetime import date
@@ -25,6 +24,7 @@ from app.models import Event, Match, MediaAsset, Player, Season, TagDefinition, 
 from app.services import quota
 from app.services.media import MediaError, make_thumbnail, probe
 from app.services.paths import UnsafePath, safe_join, sanitize_component
+from app.services.publish import publish_new
 from app.services.sidecar import SidecarError, SidecarRow, parse_sidecar
 
 log = logging.getLogger(__name__)
@@ -74,6 +74,20 @@ def _free_target(directory: Path, filename: str) -> Path:
         candidate = directory / f"{stem} ({n}){suffix}"
         n += 1
     return candidate
+
+
+def _publish(part: Path, final: Path, directory: Path, filename: str) -> Path:
+    """Put the verified copy in place without ever replacing a file that is already there.
+    If another writer claimed the name meanwhile, the copy takes the next free name."""
+    for _ in range(100):
+        try:
+            publish_new(part, final)
+        except FileExistsError:
+            final = _free_target(directory, filename)
+            continue
+        part.unlink(missing_ok=True)  # the hard link's second name; the data stays at final
+        return final
+    raise InvalidImport("could not find a free file name in the match folder")
 
 
 def _get_or_create_team(db: Session, name: str) -> Team:
@@ -176,17 +190,20 @@ def import_match(db: Session, settings: Settings, req: ImportRequest) -> Match:
         shutil.copyfile(source, part)
         if sha256_of(part) != digest:
             raise InvalidImport("copy verification failed: checksum mismatch")
-        os.replace(part, final)
+        final = _publish(part, final, match_dir, sanitize_component(source.name))
         created.append(final)
 
         thumb_rel: str | None = None
         thumb = settings.library_root / "Thumbnails" / digest[:2] / f"{digest}.jpg"
-        try:
-            make_thumbnail(final, thumb, at_s=min(info.duration_s * 0.1, 60.0))
-            created.append(thumb)
+        if thumb.is_file():  # left by an earlier import of this footage: reuse, never remove
             thumb_rel = thumb.relative_to(settings.archive_root).as_posix()
-        except MediaError:
-            log.warning("thumbnail extraction failed for %s", final.name)
+        else:
+            try:
+                make_thumbnail(final, thumb, at_s=min(info.duration_s * 0.1, 60.0))
+                created.append(thumb)
+                thumb_rel = thumb.relative_to(settings.archive_root).as_posix()
+            except MediaError:
+                log.warning("thumbnail extraction failed for %s", final.name)
 
         # 3. index
         team = _get_or_create_team(db, req.team_name.strip())

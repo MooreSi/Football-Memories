@@ -35,3 +35,29 @@ def test_sanitize_component_removes_separators_and_reserved_characters() -> None
 def test_sanitize_component_never_returns_a_dot_name_or_empty() -> None:
     assert sanitize_component("..") == "untitled"
     assert sanitize_component("   ") == "untitled"
+
+
+@pytest.mark.parametrize(
+    "rel", ["Matches/2026/a.mp4", "Compilations/Best (3).mp4", "Players/1/photo-ab.jpg", "a..b.mp4"]
+)
+def test_plain_relative_accepts_ordinary_stored_paths(rel: str) -> None:
+    from app.services.paths import plain_relative
+
+    assert plain_relative(rel)
+
+
+@pytest.mark.parametrize("rel", ["", "/etc/passwd", "../x", "Matches/../../x", "C:/x", "a\x00b"])
+def test_plain_relative_refuses_paths_that_could_leave_the_archive(rel: str) -> None:
+    from app.services.paths import plain_relative
+
+    assert not plain_relative(rel)
+
+
+def test_stored_file_keeps_a_path_inside_its_own_folder_only(tmp_path: Path) -> None:
+    from app.services.paths import stored_file
+
+    folder = tmp_path / "Library" / "Compilations"
+    assert stored_file(tmp_path, "Library/Compilations/r.mp4", folder) == folder / "r.mp4"
+    assert stored_file(tmp_path, "Library/Matches/m.mp4", folder) is None
+    assert stored_file(tmp_path, "Library/Compilations", folder) is None
+    assert stored_file(tmp_path, None, folder) is None

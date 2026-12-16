@@ -119,3 +119,13 @@ it("sends a team stats card for each match that has side-named tags", async () =
   const body = JSON.parse(String(vi.mocked(fetch).mock.calls.find(([u]) => String(u) === `${H}/account/batch`)![1]?.body));
   expect(body.items[0].stats_card_id).toMatch(/^card-/);
 });
+
+it("shows the closing card when a closing style is picked while the stinger transition is on", async () => {
+  renderStudio({ items: [{ match_id: "stoke", moment_ids: ["a"] }] });
+  await screen.findByRole("list", { name: "Matches in this reel" });
+  await userEvent.click(screen.getByRole("radio", { name: "Broadcast stinger" }));
+  const closing = screen.getByRole("group", { name: "Closing style" });
+  const radios = within(closing).getAllByRole("radio");
+  await userEvent.click(radios.find((r) => !(r as HTMLInputElement).checked)!);
+  expect(screen.getByRole("tab", { name: "Closing" })).toHaveAttribute("aria-selected", "true");
+});

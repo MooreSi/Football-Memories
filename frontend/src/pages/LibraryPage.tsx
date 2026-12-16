@@ -40,6 +40,7 @@ import { matchScore, useScoreCorrections } from "../lib/matchScore";
 import type { MatchSummary } from "../api/types";
 
 import { useArchiveFilters } from "../lib/archiveFilters";
+import { storageRemove } from "../lib/safeStorage";
 
 const PAGE_SIZE = 24;
 
@@ -126,7 +127,7 @@ function LibraryContent() {
   const displayedItems = tournament.tournamentId ? tournamentItems : items;
   const ageGroups = [...new Set([...(remote.data ?? []).flatMap(hudlAgeGroups), ...items.map(m => m.age_group), ...(latest.data?.items ?? []).map(m => m.age_group)].filter((a): a is string => Boolean(a)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   const seasonLabels = [...new Set([...(seasons.data ?? []).map(s => s.name), ...(remote.data ?? []).map(m => m.season_label || "Unclassified")])].sort().reverse();
-  useEffect(() => { if (remote.isSuccess && !remote.isFetching && ageGroup && ageGroups.length && !ageGroups.includes(ageGroup)) {setAgeGroup("");localStorage.removeItem("fm.hudl.age");} }, [remote.data, latest.data, ageGroup]);
+  useEffect(() => { if (remote.isSuccess && !remote.isFetching && ageGroup && ageGroups.length && !ageGroups.includes(ageGroup)) {setAgeGroup("");storageRemove("fm.hudl.age");} }, [remote.data, latest.data, ageGroup]);
   const total = seasonLabel && seasonId === undefined ? 0 : matches.data?.pages[0]?.total ?? 0;
   const remoteShown = (remote.data ?? []).filter(m => (!ageGroup || hudlAgeGroups(m).includes(ageGroup)) && (!seasonLabel || (m.season_label || "Unclassified") === seasonLabel) && tournament.includes(`${m.source === "veo" ? "veo" : "hudl"}:${m.id}`) && (!q || m.title.toLowerCase().includes(q.toLowerCase())));
   const remoteCount = remoteShown.length;

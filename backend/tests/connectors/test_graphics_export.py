@@ -119,3 +119,61 @@ def test_route_refuses_a_match_that_is_not_downloaded(tmp_path, tiny_video):
         refused = client.post("/graphics/export", json=body, headers=ORIGIN)
     assert refused.status_code == 400
     assert "Download the full match first" in refused.json()["detail"]
+
+
+def _layers(tmp_path):
+    red = _png(tmp_path, "red", "960x540")
+    return [red], [Layer(x=0, y=0, spans=[(0, 4, 0)])]
+
+
+def test_render_never_pipes_ffmpeg_stderr_it_does_not_read(tmp_path, tiny_video, monkeypatch):
+    """An unread stderr pipe fills and stalls ffmpeg for good on a long match."""
+    from app.connectors import graphics_export
+
+    real = subprocess.Popen
+    seen: list[object] = []
+
+    def spy(command, **kwargs):
+        if "-progress" in command:  # the render itself, not ffprobe
+            seen.append(kwargs.get("stderr"))
+        return real(command, **kwargs)
+
+    monkeypatch.setattr(graphics_export.subprocess, "Popen", spy)
+    images, layers = _layers(tmp_path)
+    render(tiny_video, images, layers, tmp_path / "out.mp4")
+    assert seen == [subprocess.DEVNULL]
+
+
+def test_a_failure_while_reading_progress_stops_ffmpeg(tmp_path, tiny_video):
+    processes: list[subprocess.Popen] = []
+
+    def broken(_: float) -> None:
+        raise RuntimeError("the page went away")
+
+    images, layers = _layers(tmp_path)
+    out = tmp_path / "out.mp4"
+    with pytest.raises(RuntimeError):
+        render(tiny_video, images, layers, out, progress=broken, started=processes.append)
+    assert len(processes) == 1
+    assert processes[0].poll() is not None  # not left running
+    assert not out.exists()
+
+
+def test_an_output_that_is_not_video_is_not_published(tmp_path, tiny_video, monkeypatch):
+    """ffmpeg's exit code alone is not verification: a file that does not probe as video
+    with a duration is never published."""
+    from app.connectors import graphics_export
+
+    real = subprocess.Popen
+
+    def junk(command, **kwargs):
+        if "-progress" not in command:  # ffprobe runs as it is
+            return real(command, **kwargs)
+        return real(["/bin/sh", "-c", 'printf junk > "$0"', command[-1]], **kwargs)
+
+    monkeypatch.setattr(graphics_export.subprocess, "Popen", junk)
+    images, layers = _layers(tmp_path)
+    out = tmp_path / "out.mp4"
+    with pytest.raises(CaptureError):
+        render(tiny_video, images, layers, out)
+    assert not out.exists()

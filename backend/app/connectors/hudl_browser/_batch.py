@@ -62,7 +62,10 @@ def _stinger_id(reel: dict[str, Any] | None) -> str | None:
 
 
 def _clean(text: object) -> str:
-    return re.sub(r"[^\w .,()&'-]", "", str(text or "")).strip()[:80]
+    # No leading "." (a hidden file the page cannot serve) or "-" (read as an option),
+    # as veo._connection.file_label.
+    cleaned = re.sub(r"[^\w .,()&'-]", "", str(text or "")).strip()
+    return cleaned.lstrip(" .-")[:80].strip()
 
 
 def _cause(error: BaseException) -> str:

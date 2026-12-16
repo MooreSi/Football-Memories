@@ -10,6 +10,7 @@ import { fixtureDate, fixtureParts, ordinalDate } from "../../lib/hudlFixture";
 import { matchScore, useScoreCorrections } from "../../lib/matchScore";
 
 import { TournamentSelect, useTournamentSelection } from "../library/Tournaments";
+import { storageGet, storageRemove, storageSet } from "../../lib/safeStorage";
 
 export type HudlFilters = { age: string; season: string; search: string; offlineOnly?: boolean };
 
@@ -21,7 +22,7 @@ export function HudlLibrary({ filters, club = null }: { filters?: HudlFilters; c
   const status = useHudlStatus();
   const saved = downloadState(useDownloadIndex().data);
   const qc = useQueryClient();
-  const [savedAge, setSavedAge] = useState(() => localStorage.getItem("fm.hudl.age") || "");
+  const [savedAge, setSavedAge] = useState(() => storageGet("fm.hudl.age") || "");
   const [savedSeason, setSavedSeason] = useState("");
   const [shown, setShown] = useState(12);
   const videos = library.data ?? [];
@@ -39,7 +40,7 @@ export function HudlLibrary({ filters, club = null }: { filters?: HudlFilters; c
   }, [status.data?.busy, qc]);
   useEffect(() => {
     if (!filters && videos.length && savedAge && !groups.includes(savedAge)) {
-      setSavedAge(""); localStorage.removeItem("fm.hudl.age");
+      setSavedAge(""); storageRemove("fm.hudl.age");
     }
   }, [library.data, filters, savedAge]);
   const matches = videos.filter(m => (tournament?.includes(`hudl:${m.id}`) ?? true) && !filters?.offlineOnly && (!age || hudlAgeGroups(m).includes(age))
@@ -54,7 +55,7 @@ export function HudlLibrary({ filters, club = null }: { filters?: HudlFilters; c
         <p className="mt-1 text-xs text-fg-subtle">{matches.length} of {videos.length} cached videos · Stream or download</p></div>
       {!filters && <>
         <label className="text-xs text-fg-muted">Age group<select aria-label="Hudl age group" className="field mt-1 w-auto" value={savedAge}
-          onChange={e => { setSavedAge(e.target.value); localStorage.setItem("fm.hudl.age", e.target.value); }}>
+          onChange={e => { setSavedAge(e.target.value); storageSet("fm.hudl.age", e.target.value); }}>
           <option value="">All age groups</option>{groups.map(g => <option key={g}>{g}</option>)}
         </select></label>
         <label className="text-xs text-fg-muted">Season<select aria-label="Hudl season" className="field mt-1 w-auto" value={savedSeason} onChange={e => setSavedSeason(e.target.value)}>

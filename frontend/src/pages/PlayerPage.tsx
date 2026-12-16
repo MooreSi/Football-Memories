@@ -8,6 +8,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 
 import { TaggedPlayerPicker } from "../components/player/TaggedPlayerPicker";
+import { storageGet, storageRemove } from "../lib/safeStorage";
 
 /** /player: opens the primary player's hub, or lets the owner choose one. */
 export function PlayerPage({ choose = false }: { choose?: boolean }) {
@@ -16,7 +17,7 @@ export function PlayerPage({ choose = false }: { choose?: boolean }) {
   const prefs = useQuery({ queryKey: ["preferences"], queryFn: api.preferences });
   const players = useQuery({ queryKey: ["players"], queryFn: api.players });
   const pick = useMutation({
-    mutationFn: (id: number) => { localStorage.removeItem("fm.hudl.player"); return api.setPrimaryPlayer(id); },
+    mutationFn: (id: number) => { storageRemove("fm.hudl.player"); return api.setPrimaryPlayer(id); },
     onSuccess: (r) => {
       void qc.invalidateQueries();
       navigate(`/player/${r.primary_player_id}`);
@@ -25,7 +26,7 @@ export function PlayerPage({ choose = false }: { choose?: boolean }) {
 
   if (prefs.isPending || players.isPending) return <Spinner />;
   const primary = prefs.data?.primary_player_id;
-  const remotePlayer = localStorage.getItem("fm.hudl.player");
+  const remotePlayer = storageGet("fm.hudl.player");
   if (remotePlayer && !choose) return <Navigate to={`/player/hudl/${encodeURIComponent(remotePlayer)}`} replace />;
   if (primary && !choose) return <Navigate to={`/player/${primary}`} replace />;
 

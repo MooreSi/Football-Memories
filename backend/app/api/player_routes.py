@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import distinct, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_db, get_settings
 from app.config import Settings
@@ -125,7 +125,10 @@ def tagged_codes(db: Db) -> list[dict[str, object]]:
 @router.post("/players/from-tag")
 def choose_tagged_player(body: TaggedPlayerIn, db: Db) -> dict[str, int]:
     events = db.scalars(
-        select(Event).join(TagDefinition).where(TagDefinition.name == body.category)
+        select(Event)
+        .join(TagDefinition)
+        .where(TagDefinition.name == body.category)
+        .options(selectinload(Event.players))
     ).all()
     if not events:
         raise HTTPException(400, "Select a code actually tagged in your videos.")
@@ -161,7 +164,10 @@ def choose_hudl_tagged_player(body: TaggedPlayerIn, db: Db) -> dict[str, int]:
         db.add(player)
         db.flush()
     events = db.scalars(
-        select(Event).join(TagDefinition).where(func.upper(TagDefinition.name) == name.upper())
+        select(Event)
+        .join(TagDefinition)
+        .where(func.upper(TagDefinition.name) == name.upper())
+        .options(selectinload(Event.players))
     ).all()
     for event in events:
         if player not in event.players:
@@ -198,6 +204,8 @@ def patch_player(player_id: int, body: PlayerPatch, db: Db) -> PlayerProfileOut:
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail=f"another player is already called {exc}"
         ) from exc
+    except players.InvalidName as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 def _moment_out(e: Event, marks: dict[int, EventMark]) -> PlayerMomentOut:

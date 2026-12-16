@@ -18,7 +18,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await helperFetch(`${BASE}${path}`, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(path === "/account/action" ? scopedHudlAction(body) : body),
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => ({ detail: "Hudl helper unavailable. Start it on the Mac, then try again." }));
   if (!response.ok) throw new Error(data.detail || "Hudl request failed.");
   return data;
 }

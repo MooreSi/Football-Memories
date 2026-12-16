@@ -427,3 +427,46 @@ def test_title_text_is_saved_and_can_be_edited(client: TestClient, archive: dict
     )
     r = client.put(f"/api/reels/{reel['id']}", json={"closing_text": "Thanks for watching"}).json()
     assert (r["opening_title"], r["closing_text"]) == ("Best saves", "Thanks for watching")
+
+
+def test_a_rerender_whose_output_cannot_be_probed_keeps_the_previous_output(
+    client: TestClient,
+    archive: dict,  # type: ignore[type-arg]
+    settings: Settings,
+    session_factory: sessionmaker[Session],  # type: ignore[type-arg]
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reel = _create(client, [{"event_id": archive["Claim"]}])
+    first = _render(client, reel["id"], session_factory, settings)
+    good = settings.archive_root / first["output_relpath"]
+    before = good.read_bytes()
+
+    def broken_probe(path: Path) -> dict:  # type: ignore[type-arg]
+        raise subprocess.CalledProcessError(1, ["ffprobe"])
+
+    monkeypatch.setattr(reels, "_probe_output", broken_probe, raising=False)
+    items = [{"event_id": archive["Claim"], "pre_s": 1}]
+    client.put(f"/api/reels/{reel['id']}", json={"items": items})
+    failed = _render(client, reel["id"], session_factory, settings)
+    assert failed["status"] == "failed"
+    assert good.read_bytes() == before
+    assert list((settings.library_root / "Compilations").rglob("*.part*")) == []
+
+
+def test_deleting_a_reel_whose_output_path_points_at_footage_never_deletes_the_footage(
+    client: TestClient,
+    archive: dict,  # type: ignore[type-arg]
+    settings: Settings,
+    session_factory: sessionmaker[Session],  # type: ignore[type-arg]
+) -> None:
+    before = _sources(settings)
+    reel = _create(client, [{"event_id": archive["Save"]}])
+    footage = next((settings.library_root / "Matches").rglob("*.mp4"))
+    with session_factory() as db:
+        row = db.get(Reel, reel["id"])
+        assert row is not None
+        row.output_relpath = footage.relative_to(settings.archive_root).as_posix()
+        db.commit()
+    assert client.delete(f"/api/reels/{reel['id']}").status_code == 204
+    assert footage.is_file()
+    assert _sources(settings) == before

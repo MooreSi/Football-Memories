@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import secrets
 from pathlib import Path
@@ -23,6 +24,19 @@ if TYPE_CHECKING:
     from ._connection import VeoConnection
 
 router = APIRouter()
+
+
+def publish_part(part: Path, target: Path) -> None:
+    """publish_new, then drop the .part name when it is only a second hard link to the
+    published file (same inode), so the cache does not keep it for good. On a drive
+    without hard links publish_new moved it and there is nothing to drop."""
+    publish_new(part, target)
+    try:
+        linked = part.exists() and os.path.samefile(part, target)
+    except OSError:
+        return
+    if linked:
+        part.unlink()
 
 
 def export_sample(connection: VeoConnection, identity: str, window: dict[str, Any]) -> None:
@@ -53,7 +67,7 @@ def export_sample(connection: VeoConnection, identity: str, window: dict[str, An
     if info.video_codec != "h264" or abs(info.duration_s - duration) > 0.1:
         raise CaptureError("The analysis clip was incomplete; its partial file was kept.")
     target = output / "sample.mp4"
-    publish_new(partial, target)
+    publish_part(partial, target)
     with target.open("rb") as stream:
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
     metadata = {

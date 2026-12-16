@@ -345,3 +345,36 @@ def test_download_says_when_it_is_writing_the_match_details(tmp_path: Path) -> N
     veo.start("download", IDENTITY)
     assert veo.status()["state"] == "done"
     assert seen and seen[0].startswith("Writing the match details into the saved file")
+
+
+def test_a_file_that_appears_on_a_drive_without_hard_links_is_never_overwritten(
+    tmp_path: Path,
+) -> None:
+    """On a drive without hard links (SMB) the download is moved into place. A file that
+    takes the name after the existence check must stay as it is: the name is claimed
+    exclusively, never by a rename that replaces what is there."""
+    import errno
+    from unittest.mock import patch
+
+    veo, _, _, folder, index = setup(tmp_path, FakeMedia())
+    veo.start("refresh")
+    folder.mkdir(parents=True)
+    target = folder / "Riverside U11 vs Northgate 2026-11-08.mp4"
+    target.write_bytes(b"owner's copy, written by another program")
+    real_exists = Path.exists
+
+    def raced(self: Path, *args: Any, **kwargs: Any) -> bool:
+        # The other program's file "is not there yet" whenever the app looks.
+        return False if self == target else real_exists(self, *args, **kwargs)
+
+    def no_links(src: Any, dst: Any, *args: Any, **kwargs: Any) -> None:
+        raise OSError(errno.ENOTSUP, "Operation not supported")
+
+    with (
+        patch.object(Path, "exists", raced),
+        patch("os.link", side_effect=no_links),
+    ):
+        veo.start("download", IDENTITY)
+    assert target.read_bytes() == b"owner's copy, written by another program"
+    assert veo.status()["state"] == "error"
+    assert index.entries(folder) == []

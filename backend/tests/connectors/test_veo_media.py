@@ -1,6 +1,7 @@
 """Spec 260 tasks 2-3: Veo's video files, read through _client only. A fake opener stands
 in for c.veocdn.com (owner-approved check 2026-11-13: public MP4, Range answered 206)."""
 
+import http.client
 import io
 import shutil
 import struct
@@ -216,3 +217,62 @@ def test_reads_a_signed_still_on_veos_video_host_only() -> None:
     with pytest.raises(CaptureError) as error:
         media_image(signed, opener=refused)
     assert "s3cr3t" not in str(error.value)
+
+
+class _Breaks(io.BytesIO):
+    """A 200 answer whose body fails part-way, as a dropped connection does."""
+
+    def __init__(self, error: BaseException) -> None:
+        super().__init__(b"m" * (3 << 20))
+        self.status = 200
+        self.headers = {"Content-Length": str(10 << 20)}
+        self.error = error
+        self.reads = 0
+
+    def read(self, size: int | None = -1) -> bytes:
+        self.reads += 1
+        if self.reads > 2:
+            raise self.error
+        return super().read(size)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [TimeoutError("timed out"), ConnectionResetError(54, "reset"), http.client.IncompleteRead(b"")],
+)
+def test_a_transfer_that_breaks_mid_read_is_a_capture_error_and_keeps_no_part(
+    tmp_path: Path, error: BaseException
+) -> None:
+    opener = Opener(lambda h: _Breaks(error))
+    part = tmp_path / "Riverside v Northgate.mp4.part"
+    with pytest.raises(CaptureError, match="nothing partial was kept"):
+        media_download(URL, part, lambda d, t: None, opener=opener)
+    assert not part.exists()
+    assert len(opener.sent) == 1  # nothing retried
+
+
+def test_a_short_download_keeps_no_part_and_says_so(tmp_path: Path) -> None:
+    opener = Opener(lambda h: Response(200, {"Content-Length": "5000"}, b"m" * 100))
+    part = tmp_path / "x.part"
+    with pytest.raises(CaptureError, match="nothing partial was kept"):
+        media_download(URL, part, lambda d, t: None, opener=opener)
+    assert not part.exists()
+
+
+def test_a_refused_download_leaves_another_file_untouched(tmp_path: Path) -> None:
+    """Negative control for the clean-up: a failure before the part file is opened
+    removes nothing, and a published file beside it is never touched."""
+
+    def refuse(headers: dict[str, str]) -> Response:
+        raise urllib.error.HTTPError(URL, 403, "no", {}, None)  # type: ignore[arg-type]
+
+    published = tmp_path / "Riverside v Northgate.mp4"
+    published.write_bytes(b"the saved match")
+    with pytest.raises(CaptureError):
+        media_download(
+            URL,
+            tmp_path / "Riverside v Northgate (2).mp4.part",
+            lambda d, t: None,
+            opener=Opener(refuse),
+        )
+    assert published.read_bytes() == b"the saved match"

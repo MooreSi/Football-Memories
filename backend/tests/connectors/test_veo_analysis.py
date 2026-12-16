@@ -109,3 +109,36 @@ def test_remote_analysis_reports_veo_refusal_not_a_saved_match_failure(tmp_path,
     assert "saved match" not in status["message"]
     assert not list((veo.directory / "analysis").rglob("sample.mp4"))
     assert media.downloads == []
+
+
+def test_a_published_analysis_clip_leaves_no_second_part_link_behind(tmp_path):
+    """publish_new hard-links the verified clip; the .part name is then a second link
+    to the same bytes, left in the cache for good unless it is removed."""
+    veo, _, _, folder, index = _ready(tmp_path, FakeMedia())
+    _seed_download(veo, folder, index, _video(tmp_path / "synthetic.mp4", 8))
+    veo.start("analysis", IDENTITY, reel={"start_s": 2, "duration_s": 3})
+    status = veo.status()
+    assert status["state"] == "done", status["message"]
+    ticket = veo.directory / "analysis" / status["analysis_ticket"]
+    assert sorted(p.name for p in ticket.iterdir()) == ["info.json", "sample.mp4"]
+    assert (ticket / "sample.mp4").stat().st_nlink == 1
+
+
+def test_a_clip_that_fails_verification_keeps_its_part_file(tmp_path, monkeypatch):
+    """Negative control: the clean-up is only after a publish; a refused clip keeps
+    its partial file, as its message says."""
+    from app.connectors.veo import _analysis
+
+    veo, _, _, folder, index = _ready(tmp_path, FakeMedia())
+    _seed_download(veo, folder, index, _video(tmp_path / "synthetic.mp4", 8))
+    real = _analysis.probe
+
+    def short(path):
+        info = real(path)
+        return type(info)(**{**info.__dict__, "duration_s": info.duration_s - 1})
+
+    monkeypatch.setattr(_analysis, "probe", short)
+    veo.start("analysis", IDENTITY, reel={"start_s": 2, "duration_s": 3})
+    assert veo.status()["state"] == "error"
+    assert list((veo.directory / "analysis").rglob("sample.part.mp4"))
+    assert not list((veo.directory / "analysis").rglob("sample.mp4"))

@@ -168,3 +168,47 @@ def test_team_keeps_its_history_when_it_changes_age_group_between_seasons(
     )
     assert first.team_id == second.team_id
     assert (first.age_group, second.age_group) == ("U12", "U13")
+
+
+def test_a_file_appearing_at_the_target_during_the_copy_is_never_overwritten(
+    db: Session, settings: Settings, inbox_video: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another writer (a second import, a shared folder) may claim the name mid-copy."""
+    import app.services.importer as importer
+
+    real_copy = shutil.copyfile
+
+    def copy_then_squat(src: Path, dst: Path) -> Path:
+        out = real_copy(src, dst)
+        Path(dst).with_name(Path(dst).name.removesuffix(".part")).write_bytes(b"arrived meanwhile")
+        return Path(out)
+
+    monkeypatch.setattr(importer.shutil, "copyfile", copy_then_squat)
+    match = import_match(db, settings, _req())
+    target_dir = (
+        settings.archive_root
+        / "FootballMemories/Matches/2026-27/Riverside U12/2026-10-18 vs Rovers"
+    )
+    assert (target_dir / "U12 v Rovers 2026-10-18.mp4").read_bytes() == b"arrived meanwhile"
+    asset = db.scalars(select(MediaAsset).where(MediaAsset.match_id == match.id)).one()
+    assert _sha(settings.archive_root / asset.relative_path) == _sha(inbox_video)
+    assert list(target_dir.glob("*.part")) == []
+
+
+def test_a_failed_import_keeps_a_thumbnail_it_did_not_create(
+    db: Session, settings: Settings, inbox_video: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.services.importer as importer
+
+    digest = _sha(inbox_video)
+    thumb = settings.library_root / "Thumbnails" / digest[:2] / f"{digest}.jpg"
+    thumb.parent.mkdir(parents=True)
+    thumb.write_bytes(b"\xff\xd8\xffkept")
+
+    def broken(db: Session, name: str) -> object:
+        raise RuntimeError("database went away")
+
+    monkeypatch.setattr(importer, "_get_or_create_team", broken)
+    with pytest.raises(RuntimeError):
+        import_match(db, settings, _req())
+    assert thumb.read_bytes() == b"\xff\xd8\xffkept"

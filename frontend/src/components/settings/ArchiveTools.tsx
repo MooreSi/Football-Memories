@@ -43,7 +43,7 @@ export function ArchiveTools() {
                   {problems.map((r) => (
                     <li key={r.media_id} className="text-danger">
                       <Link to={`/matches/${r.match_id}`} className="underline">vs {r.opponent}</Link>:{" "}
-                      {r.result === "missing" ? "file missing" : "file has changed since import"}
+                      {r.result === "missing" ? "file missing" : r.result === "unreadable" ? "file could not be read (check the drive)" : "file has changed since import"}
                     </li>
                   ))}
                 </ul>

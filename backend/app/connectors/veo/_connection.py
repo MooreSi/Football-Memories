@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 from app.connectors.hudl_capture import CaptureError
 from app.connectors.hudl_metadata import capture_key
 from app.services.crest_image import shrink_crest
+from app.services.publish import publish_new
 
 from ._client import VeoRefused
 from ._half_time import fix_missed_half_time
@@ -874,17 +875,18 @@ class VeoConnection:
                 f"The downloaded video could not be read, so it was kept as {part.name}."
             )
         try:
-            os.link(part, target)  # fails if the target appeared meanwhile: never overwrite
+            # Hard link, or on a drive without them an exclusively claimed name: a file
+            # that appeared meanwhile is never overwritten.
+            publish_new(part, target)
         except FileExistsError:
             raise CaptureError(
                 f"{target.name} appeared during the download; the new copy is {part.name}."
             ) from None
         except OSError:
-            if target.exists():
-                raise CaptureError(f"{target.name} already exists; kept {part.name}.") from None
-            os.rename(part, target)
-        else:
-            part.unlink()
+            raise CaptureError(
+                f"{target.name} could not be saved; the new copy is {part.name}."
+            ) from None
+        part.unlink(missing_ok=True)  # the second link after a hard-link publish
         if self.index is not None:
             # The index writes the match details into the file (a full copy of it), which
             # takes minutes on a network drive; say so rather than look stuck at 100%.

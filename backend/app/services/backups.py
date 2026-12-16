@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import Base
-from app.services.paths import UnsafePath, safe_join
+from app.services.paths import UnsafePath, plain_relative, safe_join
 
 FORMAT = "football-memories-backup"
 FORMAT_VERSION = 1
@@ -154,7 +154,25 @@ def _read(path: Path) -> dict[str, Any]:
         raise BackupError("this file is not a Football Memories backup")
     if doc.get("format_version") != FORMAT_VERSION or not isinstance(doc.get("tables"), dict):
         raise BackupError("this backup was made by a different version of the app")
+    _created_at(doc)
+    counts = doc.get("counts", {})
+    if not isinstance(counts, dict) or not all(
+        isinstance(counts.get(k, 0), int) for k in ("matches", "moments")
+    ):
+        raise BackupError("this backup's summary is damaged")
     return doc
+
+
+def _created_at(doc: dict[str, Any]) -> datetime:
+    """When the backup was made: an ISO time with a zone, or the file is not a backup we made."""
+    raw = doc.get("created_at")
+    try:
+        when = datetime.fromisoformat(raw) if isinstance(raw, str) else None
+    except ValueError:
+        when = None
+    if when is None or when.tzinfo is None:
+        raise BackupError("this backup has no valid creation time")
+    return when
 
 
 def list_backups(settings: Settings) -> list[BackupInfo]:
@@ -167,21 +185,35 @@ def list_backups(settings: Settings) -> list[BackupInfo]:
         if not m or not p.is_file():
             continue
         try:
-            doc = _read(p)
-        except BackupError:
+            stat = p.stat()
+        except OSError:
             continue
-        counts = doc.get("counts", {})
-        out.append(
-            BackupInfo(
+        key = (p, stat.st_size, stat.st_mtime_ns)
+        info = _LISTED.get(key)
+        if info is None:
+            try:
+                doc = _read(p)
+            except BackupError:
+                continue
+            counts = doc.get("counts", {})
+            info = BackupInfo(
                 name=p.name,
                 kind=KIND_LABEL[m.group(1)],
-                created_at=datetime.fromisoformat(doc["created_at"]),
-                size_bytes=p.stat().st_size,
+                created_at=_created_at(doc),
+                size_bytes=stat.st_size,
                 matches=int(counts.get("matches", 0)),
                 moments=int(counts.get("moments", 0)),
             )
-        )
+            if len(_LISTED) > 1000:
+                _LISTED.clear()
+            _LISTED[key] = info
+        out.append(info)
     return sorted(out, key=lambda b: (b.created_at, b.name), reverse=True)
+
+
+# Summaries of backup files already read, by path, size and modification time: a backup
+# is parsed whole (it can be hundreds of MB) only when it is new or has changed.
+_LISTED: dict[tuple[Path, int, int], BackupInfo] = {}
 
 
 def backup_path(settings: Settings, name: str) -> Path:
@@ -232,9 +264,15 @@ def _check_compatible(tables: dict[str, list[dict[str, Any]]]) -> None:
         if tname not in known:
             raise BackupError(newer)
         columns = set(known[tname].columns.keys())
+        paths = {c for c in columns if c == "relative_path" or c.endswith("_relpath")}
         for row in rows:
             if not isinstance(row, dict) or not set(row) <= columns:
                 raise BackupError(newer)
+            for c in paths & set(row):
+                if row[c] is not None and not (
+                    isinstance(row[c], str) and plain_relative(row[c])
+                ):
+                    raise BackupError("this backup points at files outside the archive")
 
 
 def restore(db: Session, settings: Settings, name: str) -> str:

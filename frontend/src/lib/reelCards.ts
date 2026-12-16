@@ -404,6 +404,7 @@ export async function recordCard(card: CardSpec, theme: ThemeId, crests: Crests,
   canvas.width = W; canvas.height = H;
   canvas.style.cssText = "position:fixed;left:-99999px;top:0;width:480px;height:270px;";
   document.body.appendChild(canvas);
+  let stream: MediaStream | undefined;
   try {
     const ctx = canvas.getContext("2d");
     if (!ctx || typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) {
@@ -411,7 +412,7 @@ export async function recordCard(card: CardSpec, theme: ThemeId, crests: Crests,
     }
     const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"]
       .find((m) => MediaRecorder.isTypeSupported(m));
-    const stream = canvas.captureStream(30);
+    stream = canvas.captureStream(30);
     const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 14_000_000 });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -419,19 +420,24 @@ export async function recordCard(card: CardSpec, theme: ThemeId, crests: Crests,
     drawCard(ctx, card, theme, 0, crests);
     recorder.start(250);
     const start = performance.now();
-    await new Promise<void>((resolve) => {
-      const frame = () => {
-        const t = (performance.now() - start) / (seconds * 1000);
-        drawCard(ctx, card, theme, Math.min(1, t), crests);
-        if (t >= 1) resolve(); else requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    });
-    recorder.stop();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const frame = () => {
+          try {
+            const t = (performance.now() - start) / (seconds * 1000);
+            drawCard(ctx, card, theme, Math.min(1, t), crests);
+            if (t >= 1) resolve(); else requestAnimationFrame(frame);
+          } catch (error) { reject(error); }
+        };
+        requestAnimationFrame(frame);
+      });
+    } finally {
+      if (recorder.state !== "inactive") recorder.stop();
+    }
     await stopped;
-    stream.getTracks().forEach((track) => track.stop());
     return new Blob(chunks, { type: recorder.mimeType || mime || "video/webm" });
   } finally {
+    stream?.getTracks().forEach((track) => track.stop());
     canvas.remove();
   }
 }

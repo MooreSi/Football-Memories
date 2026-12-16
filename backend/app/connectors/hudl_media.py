@@ -334,8 +334,16 @@ class MediaLibrary:
                     continue
                 details = self.details(entry, titles)
                 record = manifest.get(relative)
-                folder = library / str(record["folder"]) if record else None
-                if folder is None or folder.is_symlink() or not folder.is_dir():
+                folder = library / str(record.get("folder", "")) if record else None
+                # As folder_for: only a direct child of the library this app made. A record
+                # naming anything else is treated as missing, and never acted on.
+                if (
+                    folder is None
+                    or folder.parent != library
+                    or folder.name in {"", ".", ".."}
+                    or folder.is_symlink()
+                    or not folder.is_dir()
+                ):
                     folder = _new_folder(library, details.name)
                     record = {"folder": folder.name, "files": []}
                     manifest[relative] = record
@@ -355,33 +363,38 @@ class MediaLibrary:
                 if extra:
                     copied += 1
                     copied_bytes += extra
-                match_ids = [str(m) for m in entry.get("matches") or []]
-                image = poster(match_ids[-1]) if match_ids else None
-                target = folder / "poster.jpg"
-                if image and not target.exists() and _is_jpeg(image):
-                    _publish(target, image.read_bytes())
-                    ours.append(target.name)
-                    created += 1
-                for video in sorted(folder.glob("*.mp4")):
-                    if video.name not in ours:
-                        continue
-                    text = (
-                        details.clip(*_clip_number(video.name)).nfo()
-                        if source.suffix.lower() == ".zip"
-                        else details.nfo()
-                    )
-                    nfo = video.with_suffix(".nfo")
-                    if nfo.name not in ours:
-                        if nfo.exists() or nfo.is_symlink():
-                            continue  # someone else's file: never replaced
-                        _publish(nfo, text.encode())
-                        ours.append(nfo.name)
+                try:
+                    match_ids = [str(m) for m in entry.get("matches") or []]
+                    image = poster(match_ids[-1]) if match_ids else None
+                    target = folder / "poster.jpg"
+                    if image and not target.exists() and _is_jpeg(image):
+                        _publish(target, image.read_bytes())
+                        ours.append(target.name)
                         created += 1
-                    elif not nfo.is_symlink() and (
-                        not nfo.is_file() or nfo.read_text(errors="replace") != text
-                    ):
-                        _write_atomic(nfo, text.encode())
-                        updated += 1
+                    for video in sorted(folder.glob("*.mp4")):
+                        if video.name not in ours:
+                            continue
+                        text = (
+                            details.clip(*_clip_number(video.name)).nfo()
+                            if source.suffix.lower() == ".zip"
+                            else details.nfo()
+                        )
+                        nfo = video.with_suffix(".nfo")
+                        if nfo.name not in ours:
+                            if nfo.exists() or nfo.is_symlink():
+                                continue  # someone else's file: never replaced
+                            _publish(nfo, text.encode())
+                            ours.append(nfo.name)
+                            created += 1
+                        elif not nfo.is_symlink() and (
+                            not nfo.is_file() or nfo.read_text(errors="replace") != text
+                        ):
+                            _write_atomic(nfo, text.encode())
+                            updated += 1
+                except OSError:
+                    # The video(s) are already in the folder: keep the record, so the
+                    # next sync finishes this one instead of copying it again.
+                    failed.append(relative)
             _write_atomic(library / MANIFEST, json.dumps(manifest).encode())
         return {
             "folder": str(library),

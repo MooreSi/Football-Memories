@@ -1,3 +1,41 @@
+## Code audit: bugs, hardening, performance and storage (16 December 2026)
+
+Owner: "complete code check, bug fix and hardening, performance and storage, without breaking
+anything". Three read-only audits (API/services, connectors, frontend), then fixes, each with a
+test that failed first. Full checks green: backend 1145 (SQLite and Postgres), ruff, mypy; frontend
+2199 tests, typecheck, build. Nothing run against Hudl or Veo; no browser check of the UI.
+- **Library safety:** the importer could overwrite a file that appeared at its target mid-copy
+  (now `publish_new`, next free name) and deleted a shared thumbnail it had not made; a restored
+  backup could point reel/photo/media paths outside the archive (refused at restore; reel and photo
+  unlinks now only inside `Compilations/` and `Players/`, `paths.stored_file`); a failed reel
+  re-render replaced the previous output before probing it (probe first now); Veo download fallback
+  could rename over a file (`publish_new`); Hudl media sync acted on unchecked manifest folders.
+- **Bugs:** a backup without a valid zoned `created_at` broke the list and stopped daily backups;
+  archive verify stuck on "running" after one read error (now `unreadable`, shown in Settings); the
+  reel renderer died for good if startup recovery failed; Hudl analysis windows were written to a
+  folder never served after the download folder changed; Veo reels/moment ZIPs could publish short
+  or empty clips; graphics export could hang on a full stderr pipe; Mac folder picker broke on a
+  quote in a folder name (AppleScript now takes it as argv); blank player names accepted; reel
+  names starting "." were hidden. Frontend: the clips queue jumped back to an old moment on a late
+  `loadedmetadata`; Moments only played the wrong moment after a filter change; Reel Studio showed
+  the stinger when a closing style was picked; title-card recording could hang; blocked
+  localStorage crashed the Library (`lib/safeStorage.ts`); HLS chunk load failures unhandled.
+- **Performance/storage:** moment thumbnails at most 3 ffmpeg at once (`THUMBNAIL_SLOTS`), unique
+  temp names; oversized uploads refused before spooling (`api/body_limits.py`, 413); crest upload
+  off the event loop; reel list in one query; tag-to-player eager loads; "find moved files" no
+  longer re-hashes each candidate per missing file; backup list cached by size/mtime; failed Veo
+  downloads leave no hidden `.part`; Veo analysis drops the spare `.part` hard link; resume points
+  removed at the start/end of a match.
+- **Behaviour changes to know:** a Veo download whose hard link fails for a reason other than "no
+  hard links here" (disk full) now fails with the `.part` kept instead of renaming; a Veo moments
+  ZIP from a saved match refuses a clip more than 0.5 s shorter than its highlight.
+- **Not done (follow-ups):** Video Lab rebuilds live calls and scans whole-pitch sightings every
+  frame (`liveCalls.ts`, `ballWhole.ts`; memoise plus binary search); watched-moments list re-parsed
+  each render (`hudlWatched.ts`); Hudl capture copies and hashes a full match twice
+  (`hudl_capture.save_capture`); upload/fsync and quota walk on the event loop (`uploads.py`);
+  backup upload held in memory; a reel whose plan fails stays "rendering" until restart; no stall
+  timeout on graphics export; importer `IntegrityError` on a true concurrent duplicate is a 500.
+
 ## Veo missed half-time detected automatically: spec 1330 (15 December 2026)
 
 Owner: "add automatic detection for Veo missing half-time". `connectors/veo/_half_time.py`

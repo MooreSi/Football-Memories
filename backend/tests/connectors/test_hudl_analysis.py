@@ -234,3 +234,35 @@ def test_the_analysis_clip_is_encoded_near_source_size_and_exports_keep_theirs(t
     assert arguments[arguments.index("-c:v") + 1] == "libx264"
     assert arguments[arguments.index("-crf") + 1] == "20"
     assert hudl_exports._VIDEO[hudl_exports._VIDEO.index("-crf") + 1] == "18"
+
+
+def test_analysis_window_lands_in_the_served_cache_after_the_download_folder_changes(
+    tmp_path, fmp4
+):
+    """The companion serves /analysis/{ticket} from the startup cache. Choosing another
+    download folder must not move analysis windows somewhere never served (a 404), nor
+    leave a stray .hudl-account beside the chosen folder."""
+    playlist, segments = fmp4
+    connection = _connection(tmp_path)
+    chosen = tmp_path / "chosen" / "Football"
+    chosen.mkdir(parents=True)
+    connection.output = chosen  # what the companion does when the owner picks a folder
+    _open_stream(connection, playlist, segments)
+
+    def fetch(context, url):
+        return segments[int(re.search(r"/(\d+)\.ts", url)[1])]
+
+    with (
+        patch.object(connection, "_download", side_effect=AssertionError("no full download")),
+        patch.object(connection, "_observe", side_effect=AssertionError("stream already open")),
+        patch("app.connectors.hudl_browser._account.fetch_media", side_effect=fetch),
+    ):
+        connection.start("analysis", "match", window={"start_s": 1.0, "duration_s": 2.0})
+        status = _wait(connection)
+    assert status["state"] == "done", status["message"]
+    served = tmp_path / ".hudl-account" / "analysis" / status["analysis_ticket"]
+    assert (served / "sample.mp4").is_file()
+    assert (served / "info.json").is_file()
+    assert not (chosen.parent / ".hudl-account").exists()
+    assert not list(chosen.iterdir())
+    connection._executor.shutdown()

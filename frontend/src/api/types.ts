@@ -243,7 +243,7 @@ export interface VerifyState {
   total: number;
   started_at: string | null;
   finished_at: string | null;
-  results: { media_id: number; match_id: number; opponent: string; result: "ok" | "changed" | "missing" }[];
+  results: { media_id: number; match_id: number; opponent: string; result: "ok" | "changed" | "missing" | "unreadable" }[];
 }
 
 export interface ReelItem {

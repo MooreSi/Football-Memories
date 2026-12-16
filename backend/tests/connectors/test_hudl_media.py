@@ -448,3 +448,64 @@ def test_a_copy_is_dated_on_the_match_day_and_the_original_keeps_its_date(
     copy = folder / f"{folder.name}.mp4"
     assert dt.date.fromtimestamp(copy.stat().st_mtime).isoformat() == "2026-07-12"
     assert snapshot(root) == before  # the original's mtime is unchanged
+
+
+def test_sync_does_not_act_on_a_manifest_folder_outside_the_media_library(tmp_path, tiny_video):
+    """folder_for refuses a record whose folder is not a direct child of the media
+    library; sync must refuse it too, and never write beside or above the library."""
+    root, entries, poster = _root(tmp_path, tiny_video)
+    library = root / "Media library"
+    library.mkdir()
+    outside = root / "reels"  # an existing folder of the owner's, outside the library
+    before = sorted(p.name for p in outside.iterdir())
+    bad = {"folder": "../reels", "files": []}
+    (library / ".football-memories.json").write_text(json.dumps({entries[0]["file"]: bad}))
+    media = MediaLibrary(tmp_path / "cache")
+    media.configure(enabled=True, context=CONTEXT)
+    summary = media.sync(root, entries[:1], TITLES, lambda match_id: poster)
+    assert summary["failed"] == []
+    assert sorted(p.name for p in outside.iterdir()) == before  # nothing written there
+    assert not list(library.glob("*.mp4")) and not list(library.glob("*.nfo"))
+    folder = media.folder_for(root, entries[0]["file"])
+    assert folder is not None and folder.parent == library
+    assert len(list(folder.glob("*.mp4"))) == 1
+
+
+def test_sync_with_an_empty_folder_name_never_writes_into_the_library_root(tmp_path, tiny_video):
+    root, entries, poster = _root(tmp_path, tiny_video)
+    library = root / "Media library"
+    library.mkdir()
+    (library / ".football-memories.json").write_text(
+        json.dumps({entries[0]["file"]: {"folder": "", "files": []}})
+    )
+    media = MediaLibrary(tmp_path / "cache")
+    media.configure(enabled=True, context=CONTEXT)
+    media.sync(root, entries[:1], TITLES, lambda match_id: poster)
+    assert not [p for p in library.iterdir() if p.is_file() and not p.name.startswith(".")]
+
+
+def test_a_failed_nfo_write_keeps_the_record_of_the_copied_video(tmp_path, tiny_video, monkeypatch):
+    """The video is already in its folder when the .nfo write fails. Its record must
+    still be saved, or the next sync makes the same video again in "<name> (2)"."""
+    from app.connectors import hudl_media
+
+    root, entries, poster = _root(tmp_path, tiny_video)
+    media = MediaLibrary(tmp_path / "cache")
+    media.configure(enabled=True, context=CONTEXT)
+    real = hudl_media._publish
+
+    def full_disk(target, content):
+        if target.suffix == ".nfo":
+            raise OSError(28, "No space left on device")
+        return real(target, content)
+
+    monkeypatch.setattr(hudl_media, "_publish", full_disk)
+    first = media.sync(root, entries[:1], TITLES, lambda match_id: poster)
+    assert first["failed"] == [entries[0]["file"]]
+    monkeypatch.setattr(hudl_media, "_publish", real)
+    media.sync(root, entries[:1], TITLES, lambda match_id: poster)
+    library = root / "Media library"
+    folders = sorted(p.name for p in library.iterdir() if p.is_dir())
+    assert folders == ["2026-07-12 Aston Villa vs. Cambridge United U11 - Full match"]
+    name = folders[0]
+    assert (library / name / f"{name}.nfo").is_file()  # made on the second pass

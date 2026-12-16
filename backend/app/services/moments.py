@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -192,7 +193,21 @@ def event_thumbnail(db: Session, settings: Settings, event_id: int) -> Path:
         raise MediaMissing("the match video file is missing")
     at = min(max(event.time_s, 0.0), max(media.duration_s - 0.1, 0.0))
     try:
-        make_thumbnail(source, cached, at_s=at, width=480)
+        cached_thumbnail(source, cached, at)
     except MediaError as exc:
         raise MediaMissing(str(exc)) from exc
     return cached
+
+
+# ffmpeg runs for uncached moment thumbnails at once. A Clip Explorer page asks for hundreds;
+# unbounded, they would take every worker thread and stall the rest of the app.
+THUMBNAIL_SLOTS = 3
+_THUMBNAIL_GATE = threading.BoundedSemaphore(THUMBNAIL_SLOTS)
+
+
+def cached_thumbnail(source: Path, dest: Path, at_s: float) -> None:
+    """Make `dest` from `source` unless it exists, a few extractions at a time."""
+    with _THUMBNAIL_GATE:
+        if dest.is_file():  # made by another request while this one waited
+            return
+        make_thumbnail(source, dest, at_s=at_s, width=480)

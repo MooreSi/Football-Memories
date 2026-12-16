@@ -179,3 +179,36 @@ def test_moment_thumbnail_when_the_match_file_is_missing_is_a_410(
 
 def test_thumbnail_for_unknown_event_is_404(client: TestClient) -> None:
     assert client.get("/api/events/999/thumbnail").status_code == 404
+
+
+
+def test_uncached_moment_thumbnails_are_made_a_few_at_a_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A page of uncached moments must not fill the server's whole worker pool with ffmpeg."""
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    import app.services.moments as moments_service
+
+    lock = threading.Lock()
+    state = {"active": 0, "peak": 0, "made": 0}
+
+    def slow(src: Path, dest: Path, at_s: float, width: int = 640) -> None:
+        with lock:
+            state["active"] += 1
+            state["made"] += 1
+            state["peak"] = max(state["peak"], state["active"])
+        time.sleep(0.1)
+        dest.write_bytes(b"\xff\xd8\xff")
+        with lock:
+            state["active"] -= 1
+
+    monkeypatch.setattr(moments_service, "make_thumbnail", slow)
+    dests = [tmp_path / f"{i}.jpg" for i in range(10)] + [tmp_path / "0.jpg"] * 4
+    with ThreadPoolExecutor(len(dests)) as pool:
+        list(pool.map(lambda d: moments_service.cached_thumbnail(tmp_path / "v.mp4", d, 1), dests))
+    assert all(d.is_file() for d in dests)
+    assert 1 < state["peak"] <= moments_service.THUMBNAIL_SLOTS
+    assert state["made"] == 10  # a thumbnail made while waiting is not made again

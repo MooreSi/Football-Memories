@@ -229,3 +229,12 @@ def test_unknown_card_style_is_rejected_and_changes_nothing(
     r = client.patch(f"/api/players/{pid}", json={"card_style": "rainbow-glitter"})
     assert r.status_code == 422
     assert client.get(f"/api/players/{pid}").json()["card_style"] == "classic"
+
+
+@pytest.mark.parametrize("blank", ["   ", "\t"])
+def test_renaming_to_a_blank_name_is_refused_and_keeps_the_name(
+    client: TestClient, two_matches: dict, blank: str  # type: ignore[type-arg]
+) -> None:
+    r = client.patch(f"/api/players/{two_matches['sam']}", json={"display_name": blank})
+    assert r.status_code == 400
+    assert client.get(f"/api/players/{two_matches['sam']}").json()["display_name"] == "Sam"

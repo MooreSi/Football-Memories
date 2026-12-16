@@ -10,6 +10,7 @@ storage state, response body or URL is written or logged here.
 
 from __future__ import annotations
 
+import http.client
 import re
 import time
 import urllib.error
@@ -337,19 +338,36 @@ def media_range(
 def media_download(
     url: str, target: Path, progress: Callable[[int, int], None], opener: Opener | None = None
 ) -> int:
-    """The whole video into `target` (the caller's .part file). Returns its size."""
+    """The whole video into `target` (the caller's .part file). Returns its size.
+
+    A transfer that fails once `target` is opened removes that .part file (the one this
+    call opened, never anything else), so a retry does not pile up hidden partials."""
     with _fetch(url, {}, opener, 120, signed=True) as response:
         length = response.headers.get("Content-Length")
         if response.status != 200 or not str(length or "").isdigit():
             raise CaptureError("Veo's video answered in a way the app does not expect.")
         total, done = int(length), 0
-        with target.open("wb") as out:
-            while chunk := response.read(1 << 20):
-                out.write(chunk)
-                done += len(chunk)
-                progress(done, total)
-    if done != total:
-        raise CaptureError("The Veo download was incomplete. Nothing was retried.")
+        out = target.open("wb")  # an open that fails touches nothing to remove
+        try:
+            with out:
+                try:
+                    while chunk := response.read(1 << 20):
+                        out.write(chunk)
+                        done += len(chunk)
+                        progress(done, total)
+                except (OSError, http.client.HTTPException):
+                    raise CaptureError(
+                        "The Veo download stopped before it finished; nothing partial was"
+                        " kept. Nothing was retried."
+                    ) from None
+            if done != total:
+                raise CaptureError(
+                    "The Veo download was incomplete; nothing partial was kept."
+                    " Nothing was retried."
+                )
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
     return total
 
 

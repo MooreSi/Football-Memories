@@ -479,3 +479,19 @@ def test_a_cut_that_starts_late_is_refused_not_published(tmp_path, clips, monkey
     assert "first frame" in status["message"]
     folder = next((veo.directory / "analysis").iterdir())
     assert not (folder / "panorama.mp4").exists() and not (folder / "sample.mp4").exists()
+
+
+def test_a_whole_pitch_window_leaves_no_second_part_links_behind(tmp_path, clips):
+    media = WholePitchMedia(clips)
+    veo, *_ = ready(tmp_path, media)
+    status = run(veo, start_s=2.0, duration_s=3.0)
+    assert status["state"] == "done", status["message"]
+    folder = veo.directory / "analysis" / status["analysis_ticket"]
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "info.json",
+        "panorama.mp4",
+        "sample.mp4",
+        "veo_camera.json",
+    ]
+    assert (folder / "panorama.mp4").stat().st_nlink == 1
+    assert (folder / "sample.mp4").stat().st_nlink == 1

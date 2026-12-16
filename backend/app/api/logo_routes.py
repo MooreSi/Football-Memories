@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
 from app.api.deps import get_settings
@@ -35,7 +36,8 @@ async def upload_team_logo(
     """Owner request 2026-11-13: a crest the owner supplies for a club."""
     data = await file.read(CREST_LIMIT + 1)
     try:
-        save_crest(name, data, settings.library_root / "TeamLogos")
+        # Off the event loop: save_crest waits for any running web crest lookup.
+        await run_in_threadpool(save_crest, name, data, settings.library_root / "TeamLogos")
     except ValueError as error:
         raise HTTPException(400, str(error)) from None
     return {"saved": name}

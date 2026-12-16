@@ -103,3 +103,18 @@ def test_rebuild_recreates_a_deleted_match_thumbnail(
     thumb.unlink()
     assert client.post("/api/storage/rebuild-thumbnails").json() == {"rebuilt": 1, "failed": 0}
     assert thumb.read_bytes()[:3] == b"\xff\xd8\xff"
+
+
+def test_verify_finishes_and_reports_a_file_that_cannot_be_read(
+    client: TestClient, match: dict, monkeypatch: pytest.MonkeyPatch  # type: ignore[type-arg]
+) -> None:
+    from app.services import integrity
+
+    def unreadable(path: Path) -> str:
+        raise PermissionError("read refused")
+
+    monkeypatch.setattr(integrity, "sha256_of", unreadable)
+    state = _verify(client)
+    assert [r["result"] for r in state["results"]] == ["unreadable"]
+    assert client.post("/api/storage/verify").status_code in {200, 202}
+    assert client.get("/api/storage/verify").json()["state"] in {"running", "done"}

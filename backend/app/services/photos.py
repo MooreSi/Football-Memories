@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.models import Player
+from app.services.paths import stored_file
 from app.services.players import NotFound
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -47,10 +48,8 @@ def photo_url(player: Player) -> str | None:
 
 
 def photo_path(settings: Settings, player: Player) -> Path | None:
-    if not player.photo_relpath:
-        return None
-    path = settings.archive_root / player.photo_relpath
-    return path if path.is_file() else None
+    path = stored_file(settings.archive_root, player.photo_relpath, _players_dir(settings))
+    return path if path is not None and path.is_file() else None
 
 
 def _probe_is_still_image(path: Path) -> None:

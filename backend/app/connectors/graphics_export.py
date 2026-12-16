@@ -126,19 +126,34 @@ def render(
             "-map", f"[{last}]", "-map", "0:a?", *_VIDEO, "-c:a", "copy",
             "-movflags", "+faststart", "-t", f"{info.duration_s:.3f}", str(temporary),
         ]  # fmt: skip
+        # stderr is never read, so it is not piped (a full pipe would stall ffmpeg).
         process = subprocess.Popen(
-            command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
         )
-        started(process)
-        assert process.stdout is not None
-        for line in process.stdout:
-            if line.startswith("out_time_us=") and info.duration_s > 0:
-                value = line.split("=", 1)[1].strip()
-                if value.isdigit():
-                    progress(min(0.99, int(value) / 1e6 / info.duration_s))
-        process.wait()
+        try:
+            started(process)
+            assert process.stdout is not None
+            for line in process.stdout:
+                if line.startswith("out_time_us=") and info.duration_s > 0:
+                    value = line.split("=", 1)[1].strip()
+                    if value.isdigit():
+                        progress(min(0.99, int(value) / 1e6 / info.duration_s))
+            process.wait()
+        finally:
+            if process.poll() is None:  # stopped early: never leave ffmpeg running
+                process.kill()
+                process.wait()
+            if process.stdout is not None:
+                process.stdout.close()
+        failed = CaptureError("The video with graphics could not be made. The match is unchanged.")
         if process.returncode != 0 or not temporary.is_file():
-            raise CaptureError("The video with graphics could not be made. The match is unchanged.")
+            raise failed
+        try:
+            made = probe(temporary)
+        except MediaError:
+            raise failed from None
+        if not made.video_codec or made.duration_s <= 0:
+            raise failed
         publish_new(temporary, output)
     progress(1.0)
 
