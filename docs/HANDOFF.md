@@ -11,6 +11,8 @@ moments, and a summary with running time. Spec 1310's quick player reel stays un
 other entry point still opens straight into styling; nothing sent to the helper changed.
 Frontend 2,224 (one unrelated `TournamentSquadChoice` failure in one full run, green alone 4x
 and in two later full runs), typecheck, build.
+Released: `latest` 10c830b built, admin moved (no ffmpeg running in its capture), 8765 frontend
+rebuilt from a clean worktree and serving the new bundle. Helper not restarted (no helper change).
 
 ## Reel transitions failed on every hosted library: ffmpeg 7.1 frame rate (16 December 2026)
 
