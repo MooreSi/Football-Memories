@@ -9,6 +9,7 @@ the score bug and straps behind. `MatchDrawing` (all three match pages) now mark
 screen with the player and its graphics. Checked on the Trial page at 375x812 (read-only
 harness): graphics over the video in full screen, the browser's button greyed and inert. Not
 checked on a real iPhone; the `webkitbeginfullscreen` hand-over is tested with a simulated event.
+Released 0fc25d9: admin moved, 8765 rebuilt; both served bundles carry the hand-over. Helper unchanged.
 
 ## Veo matches in the Reel Studio's picker: spec 1370 (17 December 2026)
 
