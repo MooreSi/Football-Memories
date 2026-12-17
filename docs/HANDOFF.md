@@ -1,3 +1,17 @@
+## Reel Studio in the top bar, with its own footage picker: spec 1360 (17 December 2026)
+
+Owner: "add reel studio into the main title bar so its easily accessible, from the reel studio
+enable the user to select player, moments, matches or several of etc. make it a professional
+setup". "Reel Studio" now sits in the top bar after Downloaded (`/clips/reel/new`). With
+nothing chosen, or from the new "Change footage" button, the studio opens a four-step picker
+(`components/reels/ReelSourcePicker.tsx`, logic `lib/reelSource.ts`): matches (search, season,
+age group, Last 5; none ticked = every match), players and kinds of moment (any number; with
+players the kinds are Player Lab's, as spec 1310's player reel), a review that unticks single
+moments, and a summary with running time. Spec 1310's quick player reel stays under it. Every
+other entry point still opens straight into styling; nothing sent to the helper changed.
+Frontend 2,224 (one unrelated `TournamentSquadChoice` failure in one full run, green alone 4x
+and in two later full runs), typecheck, build.
+
 ## Reel transitions failed on every hosted library: ffmpeg 7.1 frame rate (16 December 2026)
 
 Owner: "A reel transition could not be encoded; nothing was saved. - remove any memory

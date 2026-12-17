@@ -33,3 +33,15 @@ it("puts Stats in the main navigation right after Library", () => {
   expect(names.slice(0, 3)).toEqual(["Library", "Stats", "Downloaded"]);
   expect(links[1]).toHaveAttribute("href", "/opponents");
 });
+
+// Spec 1360 (owner request 2026-12-17): the Reel Studio is one click from anywhere.
+it("puts the Reel Studio in the main navigation", () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/"]}><AppShell /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  expect(within(nav).getByRole("link", { name: /Reel Studio/ })).toHaveAttribute("href", "/clips/reel/new");
+});

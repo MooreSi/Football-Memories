@@ -1,18 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Clapperboard, Download, Sparkles } from "lucide-react";
+import { Download, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { hudlBlocked, hudlRequest, useHudlLibrary, useHudlStatus, hudlAgeGroups } from "../api/hudl";
 import { useVeoLibrary, useVeoStatus, veoRequest } from "../api/veo";
 import { TeamBadge } from "../components/TeamBadge";
 import { Button } from "../components/ui/Button";
-import { EmptyState } from "../components/ui/EmptyState";
 import { fixtureLabel } from "../lib/hudlFixture";
 import {
   CARD_SECONDS, type CardSpec, type Crests, H, STATS_SECONDS, THEME_GROUPS, THEMES, type ThemeId, TRANSITIONS, type TransitionStyle, W,
   blobToBase64, crestBugImage, drawCard, loadCrest, matchCard, recordCard, statsCard, stingerCard,
 } from "../lib/reelCards";
 import { PlayerReelPicker } from "../components/reels/PlayerReelPicker";
+import { ReelSourcePicker } from "../components/reels/ReelSourcePicker";
+import { EMPTY_SOURCE, type ReelSource } from "../lib/reelSource";
 import { hudlTeamStats } from "../lib/hudlTeamStats";
 import { matchScore, useScoreCorrections } from "../lib/matchScore";
 import { type VeoTeamData, teamSplit } from "../lib/veoTeamSplit";
@@ -24,7 +25,8 @@ import { FILL_CLASS } from "../components/match/statsUi";
 
 export type ReelItem = { match_id: string; moment_ids?: string[]; codes?: string[] };
 /** `source: "veo"`: one Veo match, cut by the helper from the saved full match (owner request 2026-11-13). */
-export type ReelSelection = { items: ReelItem[]; name?: string; per_match?: boolean; source?: "veo" };
+/** `picked`: the studio's own footage choice (spec 1360), so "Change footage" reopens it as it was. */
+export type ReelSelection = { items: ReelItem[]; name?: string; per_match?: boolean; source?: "veo"; picked?: ReelSource };
 const KEY = "fm.reel.selection";
 
 const TRANSITION_KEY = "fm.reel.transition";
@@ -135,21 +137,39 @@ function FootageCrest({ club, checked, onChange, skipped }: { club: string | nul
   );
 }
 
-/** Spec 190: build a highlight reel from Hudl moments, with animated opening, match and closing cards. */
+/** Spec 190: build a highlight reel from Hudl moments, with animated opening, match and closing cards.
+ *  Spec 1360: in the top bar; with nothing chosen (or on "Change footage") it opens its own
+ *  footage picker: matches, players and kinds of moment, several of each. */
 export function ReelStudioPage() {
   const location = useLocation();
-  const selection = (location.state as ReelSelection | null) ?? storedSelection();
+  const [selection, setSelection] = useState<ReelSelection | null>(() => (location.state as ReelSelection | null) ?? storedSelection());
+  const [picking, setPickingNow] = useState(false);
+  const [round, setRound] = useState(0);
+  // The picker and the studio are long pages: each opens at its top.
+  const toTop = () => { if (!navigator.userAgent.includes("jsdom")) window.scrollTo({ top: 0 }); };
+  const setPicking = (on: boolean) => { setPickingNow(on); toTop(); };
+  // Another page may open the studio with a selection while it is already open.
+  const arrived = location.state as ReelSelection | null;
+  useEffect(() => { if (arrived?.items?.length) { setSelection(arrived); setPicking(false); setRound((n) => n + 1); } }, [location.key]);
   useEffect(() => { if (selection?.items?.length) sessionStorage.setItem(KEY, JSON.stringify(selection)); }, [selection]);
-  if (!selection?.items?.length) {
+  if (picking || !selection?.items?.length) {
+    const initial = selection?.picked ?? (selection?.items?.length && selection.source !== "veo"
+      ? { ...EMPTY_SOURCE, matches: selection.items.map((i) => i.match_id) } : EMPTY_SOURCE);
     return <div className="space-y-6">
+      <header>
+        <p className="screen-eyebrow">HIGHLIGHT REEL STUDIO</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Choose the footage</h1>
+        <p className="mt-1 text-sm text-fg-muted">Choose moments first: tick matches, pick players and kinds of moment, then untick anything you do not want.
+          {" "}<Link to="/clips" className="text-accent hover:underline">Or pick moments in Clips</Link>.</p>
+      </header>
       <LastReelFailure />
-      <EmptyState icon={Clapperboard} title="Choose moments first">
-        Pick a player below, pick moments on a match in <Link to="/clips" className="text-accent underline">Clips</Link> and press Make Highlight Reel, or use Batch download.
-      </EmptyState>
+      <ReelSourcePicker initial={initial} onCancel={selection?.items?.length ? () => setPicking(false) : undefined}
+        onPick={(footage) => { setSelection(footage); setPicking(false); setRound((n) => n + 1); }} />
+      {/* Spec 1310's shortcut stays: one player's moments from the last games they played. */}
       <PlayerReelPicker />
     </div>;
   }
-  return <Studio selection={selection} />;
+  return <Studio key={round} selection={selection} onChangeFootage={() => setPicking(true)} />;
 }
 
 /** Owner report 2026-12-16: a reel that failed while nobody watched (or was cut short by a
@@ -160,7 +180,7 @@ function LastReelFailure() {
   return <p role="alert" className="panel p-4 text-sm text-danger">{status.data.message}</p>;
 }
 
-function Studio({ selection }: { selection: ReelSelection }) {
+function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onChangeFootage: () => void }) {
   const isVeo = selection.source === "veo";
   const hudlLibrary = useHudlLibrary();
   const veoLibrary = useVeoLibrary();
@@ -325,7 +345,8 @@ function Studio({ selection }: { selection: ReelSelection }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
           {isVeo ? <Link to={`/veo/${encodeURIComponent(rows[0]?.item.match_id ?? "")}`} className="text-sm text-fg-muted hover:text-fg">← Veo match</Link>
-            : <span className="flex gap-4 text-sm"><Link to="/clips" className="text-fg-muted hover:text-fg">← Clips</Link><Link to="/clips/reel/player" className="text-accent hover:underline">Player reel</Link></span>}
+            : <span className="flex flex-wrap items-center gap-4 text-sm"><Link to="/clips" className="text-fg-muted hover:text-fg">← Clips</Link>
+              <Button variant="subtle" onClick={onChangeFootage} disabled={make.isPending}><SlidersHorizontal size={14} aria-hidden /> Change footage</Button></span>}
           <p className="screen-eyebrow mt-3">HIGHLIGHT REEL STUDIO</p>
           <input aria-label="Reel name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
             className="mt-1 block w-full max-w-2xl bg-transparent text-3xl font-semibold tracking-tight outline-none focus:ring-1 focus:ring-accent/50" />

@@ -57,7 +57,7 @@ function saveIds(row: LabRow, name: string, club: string | null, entries: GoalsE
 const window = (rows: ReelRow[], games: number) => (games > 0 ? rows.slice(0, games) : rows);
 
 /** The match's own moments for one kind, in match order; and how many had no clip. */
-function clipsOf(row: ReelRow, kind: string, name: string): { ids: string[]; unclipped: number } {
+export function playerClips(row: ReelRow, kind: string, name: string): { ids: string[]; unclipped: number } {
   const moments = row.match.moments ?? [];
   if (kind === "saves") {
     const at = new Map(moments.map((m) => [m.id, m.time_s]));
@@ -75,7 +75,7 @@ function clipsOf(row: ReelRow, kind: string, name: string): { ids: string[]; unc
 
 export function playerReelMoments(rows: ReelRow[], name: string, games: number): PlayerReelMoment[] {
   const chosen = window(rows, games);
-  return KINDS.map((k) => ({ ...k, count: chosen.reduce((n, r) => n + clipsOf(r, k.key, name).ids.length, 0) }))
+  return KINDS.map((k) => ({ ...k, count: chosen.reduce((n, r) => n + playerClips(r, k.key, name).ids.length, 0) }))
     .filter((k) => k.count > 0);
 }
 
@@ -84,7 +84,7 @@ export function playerReel(rows: ReelRow[], name: string, kind: string, games: n
   const items: PlayerReel["items"] = [];
   let unclipped = 0;
   for (const row of [...chosen].reverse()) {
-    const found = clipsOf(row, kind, name);
+    const found = playerClips(row, kind, name);
     unclipped += found.unclipped;
     if (found.ids.length) items.push({ match_id: row.match.id, moment_ids: found.ids });
   }

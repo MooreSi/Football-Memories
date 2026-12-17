@@ -2,7 +2,7 @@ import { PlayerLabLink } from "./PlayerLabAccess";
 import { VideoLabLink } from "./VideoLabAccess";
 import { useHudlAutoCheck } from "./hudl/useHudlAutoCheck";
 import { useVeoAutoCheck } from "./veo/useVeoAutoCheck";
-import { FolderInput, HardDriveDownload, Library, Search, Settings, Swords, UserRound } from "lucide-react";
+import { Clapperboard, FolderInput, HardDriveDownload, Library, Search, Settings, Swords, UserRound } from "lucide-react";
 import { Fragment, type FormEvent, useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { Brand } from "./BrandMark";
@@ -23,6 +23,9 @@ const ALL_NAV = [
   // Owner request 2026-12-08: renamed Stats; the address stays /opponents.
   { to: "/opponents", label: "Stats", icon: Swords, end: false },
   { to: "/downloaded", label: "Downloaded", icon: HardDriveDownload, end: false, helper: true },
+  // Spec 1360 (owner request 2026-12-17): the Reel Studio, one click from anywhere. A reel
+  // needs the helper, so a hosted copy shows it once Hudl or Veo is connected.
+  { to: "/clips/reel/new", label: "Reel Studio", icon: Clapperboard, end: true, helper: true },
   { to: "/player", label: "My Player", icon: UserRound, end: false },
   { to: "/import", label: "Import", icon: FolderInput, end: false },
   { to: "/settings", label: "Settings", icon: Settings, end: false },

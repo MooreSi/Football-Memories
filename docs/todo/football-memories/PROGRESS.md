@@ -1,3 +1,12 @@
+## Spec 1360: Reel Studio in the top bar, with its own footage picker (17 December 2026)
+
+| Task | Status |
+|---|---|
+| "Reel Studio" in the top bar after Downloaded (hidden in a hosted copy until Hudl or Veo is connected) | Done. `AppShell.nav.test.tsx` (1, seen red) |
+| Footage picker: matches, players, kinds of moment (several of each), review with single moments left out, "Change footage" | Done. `lib/reelSource.ts`, `ReelSourcePicker.tsx`; `ReelStudioPicker.test.tsx` (7, seen red) |
+| Browser check | Done on 5173 against the live helper library (read-only, no reel made) |
+| Checks and release | Frontend 2,224, typecheck, build; backend untouched |
+
 ## Spec 1350: the club crest in the corner of reel footage (16 December 2026)
 
 | Task | Status |
