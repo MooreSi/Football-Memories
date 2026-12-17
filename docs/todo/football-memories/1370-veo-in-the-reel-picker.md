@@ -53,3 +53,13 @@ saved on this computer. The owner makes one when wanted (read-only).
 - [x] browser check on 5173 against the live helper library (no reel made): 57 Veo matches,
   Last 5 + GOAL gave 31 moments in 5 matches; without GOAL the 150-per-match limit showed.
   The check found the first match's club on every card; fixed with a test.
+
+## Follow-up: blank Veo list (owner report, 17 December 2026)
+
+The owner saw the Veo match list empty on the admin library (17 matches counted, no rows).
+Cause found: the list kept the scroll position of the long Hudl list when the footage
+switched, so the short Veo list's rows were above the view (Chromium clamps; the owner's
+browser showed blank). The list is now keyed by footage and filters, so it starts at the top.
+Test: "starts the match list at the top when the footage changes" (red first, 4000 vs 0).
+Checked in Chromium on 5173: Hudl scrolled to 16,553 px, switch to Veo gives scrollTop 0.
+The blank paint itself was not reproduced in Chromium.

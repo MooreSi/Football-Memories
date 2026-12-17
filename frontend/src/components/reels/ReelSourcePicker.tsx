@@ -143,7 +143,8 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
             <button type="button" className="text-accent hover:underline" onClick={() => set({ matches: [...new Set([...source.matches, ...shown.map((m) => m.id)])] })}>Select shown ({shown.length})</button>
             <button type="button" className="text-fg-muted hover:text-fg" disabled={!source.matches.length} onClick={() => set({ matches: [] })}>Clear</button>
           </div>
-          <ul className="max-h-80 divide-y divide-white/5 overflow-y-auto rounded-xl border border-white/10">
+          {/* Keyed so a new footage or filter starts the list at the top: a long list scrolled to its foot left a short one out of view (owner report 2026-12-17). */}
+          <ul key={`${footage}|${query}|${season}|${age}`} className="max-h-80 divide-y divide-white/5 overflow-y-auto rounded-xl border border-white/10">
             {shown.map((m) => {
               const on = source.matches.includes(m.id);
               return <li key={m.id}><label className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${on ? "bg-accent/10" : "hover:bg-white/5"}`}>

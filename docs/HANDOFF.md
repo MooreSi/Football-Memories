@@ -1,5 +1,7 @@
 ## Veo matches in the Reel Studio's picker: spec 1370 (17 December 2026)
 
+Follow-up (17 Dec): the Veo list showed blank on the admin library; it kept the Hudl list's scroll position. The list now starts at the top on a footage or filter change (see the spec's follow-up).
+
 Owner: "add Veo matches to the reel studio picker". The picker has a Hudl | Veo switch; on Veo
 it lists the Veo matches still available, their kinds of moment (highlights and team events),
 no players step. The helper's `/veo/action` now takes `matches` for one reel from several Veo

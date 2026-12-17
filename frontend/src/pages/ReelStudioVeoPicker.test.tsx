@@ -127,3 +127,15 @@ it("names each Veo match's card with the club that match is for", async () => {
   expect(within(list).getByText(/Norton Lindsay v Northgate CB/)).toBeInTheDocument();
   expect(within(list).queryByText(/Norton Lindsay v Cropredy/)).toBeNull();
 });
+
+// Owner report 2026-12-17: the Veo list showed blank. Switching from a long Hudl list scrolled
+// to its foot kept that scroll on the short Veo list, so the rows sat out of view.
+it("starts the match list at the top when the footage changes", async () => {
+  renderStudio();
+  const hudlBox = await screen.findByRole("group", { name: "Matches" });
+  await within(hudlBox).findByRole("checkbox", { name: /Stoke/ });
+  within(hudlBox).getByRole("list").scrollTop = 4000;
+  const box = await veoTab();
+  await within(box).findByRole("checkbox", { name: /Northgate/ });
+  expect(within(box).getByRole("list").scrollTop).toBe(0);
+});
