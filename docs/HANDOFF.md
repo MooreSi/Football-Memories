@@ -1,3 +1,15 @@
+## Phone full screen keeps the match graphics (17 December 2026)
+
+Owner: on a mobile device, an analysed match in full screen showed no graphics. The analysed
+page's player is the Video Lab's plain `<video controls>` (no `playsinline`): an iPhone plays it
+in its own full-screen player on play, and the browser's own full-screen button anywhere leaves
+the score bug and straps behind. `MatchDrawing` (all three match pages) now marks its video
+`playsinline` and `controlslist="nofullscreen"`; if the iPhone's player opens anyway
+(`webkitbeginfullscreen`) or the video alone goes full screen, it closes that and fills the
+screen with the player and its graphics. Checked on the Trial page at 375x812 (read-only
+harness): graphics over the video in full screen, the browser's button greyed and inert. Not
+checked on a real iPhone; the `webkitbeginfullscreen` hand-over is tested with a simulated event.
+
 ## Veo matches in the Reel Studio's picker: spec 1370 (17 December 2026)
 
 Follow-up (17 Dec): the Veo list showed blank on the admin library; it kept the Hudl list's scroll position. The list now starts at the top on a footage or filter change (see the spec's follow-up). Released af5398f: admin (auto round), 8765 rebuilt; both served bundles carry the keyed list. Helper unchanged.

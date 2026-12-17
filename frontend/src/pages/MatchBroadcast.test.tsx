@@ -7,6 +7,7 @@ import * as graphicsExport from "../lib/graphicsExport";
 import { renderWithProviders, stubFetch } from "../test/render";
 import { App } from "../App";
 import { HudlMatchPage } from "./HudlMatchPage";
+import { MatchDrawing } from "../components/match/MatchDrawing";
 
 // Owner request 3 December 2026: broadcast graphics over a Hudl or Veo match. The moment at the
 // playhead on a strap, switched by a button beside Screenshot; the score at that point in the
@@ -205,6 +206,52 @@ it("fills the window with the player when the browser never answers the full scr
 });
 
 // Spec 1050 (owner request 4 December 2026): download the match with the graphics burned in.
+// Owner report 17 December 2026: on a phone, full screen showed the video without its graphics.
+// The browser's own player took over: an iPhone plays a video full screen unless it may play in
+// the page, and the video's own full-screen button leaves everything laid over it behind.
+describe("Full screen on a phone keeps the graphics", () => {
+  it("plays the video in the page and leaves full screen to the app's own button", () => {
+    // The analysed match's player is the Video Lab's, a plain video with the browser's controls.
+    renderWithProviders(<MatchDrawing matchId="m" title="NL v BR" notes={[]} now={0} saving={false} onSave={() => undefined} onGoTo={() => undefined}
+      overlay={<div role="group" aria-label="Score: NL 0, BR 0" />}><video controls aria-label="Match video" /></MatchDrawing>);
+    const video = screen.getByLabelText("Match video");
+    expect(video.hasAttribute("playsinline")).toBe(true);
+    expect(video.getAttribute("controlslist") ?? "").toContain("nofullscreen");
+  });
+
+  it("takes the player and its graphics full screen when the iPhone's own player opens", async () => {
+    openHudl();
+    await screen.findByRole("group", { name: /^Score:/ });
+    const exit = vi.fn();
+    Object.assign(hudlVideo(), { webkitExitFullscreen: exit });
+    act(() => { hudlVideo().dispatchEvent(new Event("webkitbeginfullscreen")); });
+    const stage = await screen.findByRole("region", { name: "Match video, full screen" });
+    expect(exit).toHaveBeenCalled();
+    expect(stage.contains(hudlVideo())).toBe(true);
+    expect(stage.contains(screen.getByRole("group", { name: /^Score:/ }))).toBe(true);
+  });
+
+  it("takes the player and its graphics full screen when the video alone went full screen", async () => {
+    const exit = vi.fn(async () => {
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, value: null });
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exit });
+    try {
+      openHudl();
+      await screen.findByRole("group", { name: /^Score:/ });
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, value: hudlVideo() });
+      act(() => { document.dispatchEvent(new Event("fullscreenchange")); });
+      const stage = await screen.findByRole("region", { name: "Match video, full screen" });
+      expect(exit).toHaveBeenCalled();
+      expect(stage.contains(screen.getByRole("group", { name: /^Score:/ }))).toBe(true);
+    } finally {
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, value: null });
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+});
+
 describe("Download with graphics", () => {
   function openWith(downloaded: boolean) {
     const posts: { url: string; body: unknown }[] = [];

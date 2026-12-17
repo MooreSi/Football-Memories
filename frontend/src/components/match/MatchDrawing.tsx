@@ -57,9 +57,35 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
   // cannot go full screen (iPhone).
   const [full, setFull] = useState<"off" | "native" | "fill">("off");
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => { videoRef.current = stage.current?.querySelector("video") ?? null; });
+  // Owner report 17 December 2026: on a phone the browser's own player took the video full screen
+  // without its graphics. An iPhone does that on play unless the video may play in the page, and
+  // the video's own full-screen button does it anywhere. So the video plays in the page, its
+  // controls offer no full screen, and where the browser's player opens anyway it is closed and
+  // the player, graphics and all, fills the screen instead.
   useEffect(() => {
-    const onChange = () => setFull((f) => (document.fullscreenElement && document.fullscreenElement === stage.current ? "native" : f === "native" ? "off" : f));
+    const el = (stage.current?.querySelector("video") ?? null) as (HTMLVideoElement & { webkitExitFullscreen?: () => void }) | null;
+    videoRef.current = el;
+    if (!el) return;
+    if (!el.hasAttribute("playsinline")) el.setAttribute("playsinline", "");
+    const list = el.getAttribute("controlslist") ?? "";
+    if (!list.split(/\s+/).includes("nofullscreen")) el.setAttribute("controlslist", `${list} nofullscreen`.trim());
+    const onNative = () => {
+      setTimeout(() => { try { el.webkitExitFullscreen?.(); } catch { /* already closed */ } }, 0);
+      setFull("fill");
+    };
+    el.addEventListener("webkitbeginfullscreen", onNative);
+    return () => el.removeEventListener("webkitbeginfullscreen", onNative);
+  });
+  useEffect(() => {
+    const onChange = () => {
+      const now = document.fullscreenElement;
+      if (now && now !== stage.current && now instanceof HTMLVideoElement && stage.current?.contains(now)) {
+        void document.exitFullscreen?.().catch(() => undefined);
+        setFull("fill");
+        return;
+      }
+      setFull((f) => (now && now === stage.current ? "native" : f === "native" ? "off" : f));
+    };
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);

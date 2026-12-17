@@ -1,3 +1,10 @@
+## Phone full screen keeps the match graphics (17 December 2026)
+
+| Task | Status |
+|---|---|
+| Video plays in the page (`playsinline`), its controls offer no full screen; the iPhone's player or a video-alone full screen hands over to the player with its graphics (`MatchDrawing`) | Done. `MatchBroadcast.test.tsx` (3, seen red) |
+| Checks | Frontend 2,234, typecheck, build; Trial page at 375x812 through the read-only harness |
+
 ## Spec 1370: Veo matches in the Reel Studio's picker (17 December 2026)
 
 | Task | Status |
