@@ -2,16 +2,24 @@ import { ArrowRight, Check, Film, ListChecks, Search, UsersRound } from "lucide-
 import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { type HudlMatch, hudlAgeGroups, useHudlLibrary } from "../../api/hudl";
+import { type VeoMatch, useVeoLibrary, veoExpired } from "../../api/veo";
 import { useGoalEntries } from "../../lib/goals";
 import { fixtureLabel, latestFirst } from "../../lib/hudlFixture";
 import {
-  type KindChoice, type ReelSource, anyChoice, clock, leftOutKey, matchDate, sourceGroups, sourceItems, sourceKinds, sourceName, sourcePlayers,
+  type KindChoice, type ReelSource, VEO_MATCH_LIMIT, anyChoice, clock, leftOutKey, matchDate, sourceGroups, sourceItems, sourceKinds, sourceName, sourcePlayers,
 } from "../../lib/reelSource";
 import { ALL_TAGGED } from "../../lib/playerReel";
 import { useHomeClub } from "../../lib/useHomeClub";
 import { Button } from "../ui/Button";
 
-export type PickedFootage = { items: { match_id: string; moment_ids: string[] }[]; name: string; picked: ReelSource };
+export type PickedFootage = { items: { match_id: string; moment_ids: string[] }[]; name: string; picked: ReelSource; source?: "veo" };
+
+/** Spec 1370: a Veo match in the picker's shape. Its team events are footage like its highlights,
+ *  as on its match page; Veo matches name no players. */
+function veoAsMatch(m: VeoMatch): HudlMatch {
+  return { id: m.id, title: m.title, age_group: m.age_group, age_groups: m.age_groups, capture_key: "", season_label: m.season_label,
+    moments: [...(m.moments ?? []), ...(m.team_moments ?? [])].map(({ id, category, time_s, duration_s }) => ({ id, category, time_s, duration_s })) };
+}
 
 /** "4 min", "1 h 05 min". */
 const runningTime = (seconds: number) => {
@@ -70,17 +78,23 @@ function Chips({ name, choices, picked, all, onToggle, onAll }: { name: string; 
 
 /** Spec 1360 (owner request 2026-12-17): choose a reel's footage in the studio itself. */
 export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelSource; onPick: (footage: PickedFootage) => void; onCancel?: () => void }) {
-  const library = useHudlLibrary();
+  const hudl = useHudlLibrary();
+  const veo = useVeoLibrary();
   const club = useHomeClub();
   const entries = useGoalEntries();
   const [source, setSource] = useState<ReelSource>(initial);
   const [query, setQuery] = useState("");
   const [season, setSeason] = useState("");
   const [age, setAge] = useState("");
-  const all = useMemo(() => latestFirst(library.data ?? []), [library.data]);
+  const hudlMatches = useMemo(() => latestFirst(hudl.data ?? []), [hudl.data]);
+  const veoMatches = useMemo(() => latestFirst((veo.data ?? []).filter((m) => !veoExpired(m)).map(veoAsMatch)), [veo.data]);
+  // Spec 1370 (owner request 2026-12-17): Hudl or Veo footage; the helper makes them apart.
+  const footage = source.footage ?? (hudlMatches.length || !veoMatches.length ? "hudl" : "veo");
+  const isVeo = footage === "veo";
+  const all = isVeo ? veoMatches : hudlMatches;
   const seasons = [...new Set(all.map((m) => m.season_label).filter((s): s is string => Boolean(s)))];
   const ages = [...new Set(all.flatMap((m) => hudlAgeGroups(m)).filter((a) => a && a !== "Unclassified"))].sort();
-  const labelOf = (m: HudlMatch) => fixtureLabel(m.title, club, hudlAgeGroups(m)[0] ?? "");
+  const labelOf = (m: HudlMatch) => isVeo ? m.title.replace(/^\d{6}\s+/, "") : fixtureLabel(m.title, club, hudlAgeGroups(m)[0] ?? "");
   const shown = all.filter((m) => (!season || m.season_label === season) && (!age || hudlAgeGroups(m).includes(age))
     && (!query.trim() || `${labelOf(m)} ${m.title}`.toLowerCase().includes(query.trim().toLowerCase())));
   const players = useMemo(() => sourcePlayers(all, source), [all, source.matches, source.players]);
@@ -91,16 +105,26 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
   const seconds = groups.reduce((n, g) => n + g.moments.filter((t) => !source.left_out.includes(leftOutKey(g.match.id, t.id))).reduce((s, t) => s + Math.max(0, t.duration_s), 0), 0);
   const name = sourceName(source, kinds, source.matches.length);
   const set = (patch: Partial<ReelSource>) => setSource((s) => ({ ...s, ...patch }));
+  const overLimit = isVeo ? groups.map((g) => ({ g, kept: g.moments.filter((t) => !source.left_out.includes(leftOutKey(g.match.id, t.id))).length }))
+    .find(({ kept }) => kept > VEO_MATCH_LIMIT) : undefined;
+  const n = (step: number) => (isVeo && step > 1 ? step - 1 : step);
 
-  if (library.isPending) return <section className="panel p-6 text-sm text-fg-muted">Loading the Hudl library…</section>;
+  // A source that is not connected never loads (its query is off), so wait only for one that is loading.
+  if (!hudlMatches.length && !veoMatches.length && (hudl.isLoading || veo.isLoading)) return <section className="panel p-6 text-sm text-fg-muted">Loading your matches…</section>;
   if (!all.length) return <section className="panel space-y-2 p-6 text-sm">
-    <p className="font-semibold">No Hudl matches yet</p>
-    <p className="text-fg-muted">Connect Hudl in <Link to="/settings/connections" className="text-accent underline">Settings → Connections</Link> and its matches appear here. A Veo reel is made from its Veo match page.</p>
+    <p className="font-semibold">No matches yet</p>
+    <p className="text-fg-muted">Connect Hudl or Veo in <Link to="/settings/connections" className="text-accent underline">Settings → Connections</Link> and their matches appear here.</p>
   </section>;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-4">
+        {hudlMatches.length > 0 && veoMatches.length > 0 && <div role="group" aria-label="Footage from" className="inline-flex rounded-full border border-white/10 p-1">
+          {(["hudl", "veo"] as const).map((f) => <button key={f} type="button" aria-pressed={footage === f}
+            onClick={() => { if (f !== footage) { setSource({ matches: [], players: [], kinds: [], left_out: [], footage: f }); setQuery(""); setSeason(""); setAge(""); } }}
+            className={`rounded-full px-4 py-1.5 text-sm ${footage === f ? "bg-accent/20 font-semibold text-fg ring-1 ring-accent/50" : "text-fg-muted hover:text-fg"}`}>
+            {f === "hudl" ? "Hudl" : "Veo"}</button>)}
+        </div>}
         <Step n={1} label="Matches" title="Matches" icon={<Film size={16} aria-hidden />}
           hint={source.matches.length ? `${source.matches.length} of ${all.length} ticked` : `None ticked: every match (${all.length})`}>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_11rem]">
@@ -133,14 +157,15 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
           </ul>
         </Step>
 
-        <Step n={2} label="Players" title="Players" icon={<UsersRound size={16} aria-hidden />}
+        {isVeo ? <p role="note" aria-label="Veo footage" className="px-1 text-xs text-fg-muted">Veo matches do not name players: pick matches and kinds of moment. One reel takes Hudl or Veo footage, not both.</p>
+          : <Step n={2} label="Players" title="Players" icon={<UsersRound size={16} aria-hidden />}
           hint="Any number. Their moments join; none picked keeps every moment.">
           {players.length ? <Chips name="a player" choices={players} picked={source.players} all="Every player" onAll={() => set({ players: [], kinds: [] })}
             onToggle={(p) => set({ players: toggle(source.players, p), kinds: [] })} />
             : <p className="text-sm text-fg-muted">No player is tagged in these matches.</p>}
-        </Step>
+        </Step>}
 
-        <Step n={3} label="Moments" title="Moments" icon={<ListChecks size={16} aria-hidden />}
+        <Step n={n(3)} label="Moments" title="Moments" icon={<ListChecks size={16} aria-hidden />}
           hint={source.players.length ? "What the players did. None picked: each player's own tagged moments." : "Kinds of moment, any number."}>
           {kinds.length ? <Chips name="a kind of moment" choices={kinds.filter((k) => k.key !== ALL_TAGGED)} picked={source.kinds}
             all={source.players.length ? "Their tagged moments" : "Every moment"} onAll={() => set({ kinds: [] })} onToggle={(k) => set({ kinds: toggle(source.kinds, k) })} />
@@ -149,7 +174,7 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
 
         <section aria-label="Moments in this reel" className="panel space-y-3 p-5">
           <div className="flex items-start gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent/15 text-sm font-semibold text-accent">4</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent/15 text-sm font-semibold text-accent">{n(4)}</span>
             <div><p className="text-base font-semibold">Review</p><p className="text-xs text-fg-muted">Untick any moment to leave it out.</p></div>
           </div>
           {!anyChoice(source) ? <p className="text-sm text-fg-muted">Tick matches, or pick players or kinds of moment, to see the moments here.</p>
@@ -181,12 +206,14 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
             <span className="block text-sm text-fg-muted">{items.length} {items.length === 1 ? "match" : "matches"} · about {runningTime(seconds)} of footage</span>
           </p>
           {anyChoice(source) && <p className="text-sm"><span className="block text-xs text-fg-subtle">Name</span>{name}</p>}
-          {moments > 150 && <p className="text-xs text-warn">A long reel. Pick players or kinds of moment for a shorter one.</p>}
-          <Button variant="primary" className="w-full justify-center" disabled={!moments} onClick={() => onPick({ items, name, picked: source })}>
+          {overLimit ? <p role="alert" className="text-xs text-warn">A reel takes at most {VEO_MATCH_LIMIT} highlights from one Veo match: {labelOf(overLimit.g.match)} has {overLimit.kept}. Pick kinds of moment or untick some.</p>
+            : moments > 150 && <p className="text-xs text-warn">A long reel. Pick {isVeo ? "" : "players or "}kinds of moment for a shorter one.</p>}
+          <Button variant="primary" className="w-full justify-center" disabled={!moments || Boolean(overLimit)}
+            onClick={() => onPick({ items, name, picked: { ...source, footage }, ...(isVeo ? { source: "veo" as const } : {}) })}>
             Style the reel <ArrowRight size={16} aria-hidden />
           </Button>
           {onCancel && <button type="button" className="w-full text-center text-xs text-fg-muted hover:text-fg" onClick={onCancel}>Keep the current footage</button>}
-          <p className="text-xs text-fg-subtle">Next: title cards, transitions and the crest. Veo reels are made from a Veo match page.</p>
+          <p className="text-xs text-fg-subtle">Next: title cards, transitions and the crest.</p>
         </div>
       </aside>
     </div>

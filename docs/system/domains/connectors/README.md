@@ -968,6 +968,13 @@ not through a real encode, so the suite does not depend on machine speed.
   `reel`; `/veo/account` adds `download_url` for a finished `reels/` file.
 - Open: whether Veo's `time_s` is the start of the action or its middle. Cuts
   start at `time_s`; if reels open late, pad before it.
+- Spec 1370 (2026-12-17): `VeoAction.matches` (at most 40, each 1-150 highlights with its own
+  `match_card`/`stats_card`) makes one reel from several Veo matches (`_make_several`). Every
+  match is checked (available, highlights cached) before anything is read; then each is cut
+  in turn through `_match_source` with the same per-read limit, so Veo sees the reads of
+  several one-match reels one after another, never more at once. One match still uses the
+  old one-match request, so an older helper keeps working. A reel never mixes Hudl and Veo:
+  they are separate helper jobs with separate busy locks.
 
 ## Crest lookups beyond Wikipedia titles (owner request 2026-11-13)
 

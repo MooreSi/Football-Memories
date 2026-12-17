@@ -203,11 +203,112 @@ def _verify_clips(
             raise CaptureError("A highlight came out incomplete; nothing was saved.")
 
 
+def _plan_matches(
+    connection: VeoConnection, entries: list[dict[str, Any]]
+) -> list[tuple[str, dict[str, Any], list[dict[str, Any]]]]:
+    """Spec 1370: every match of a several-match reel checked before anything is read."""
+    plans = []
+    for entry in entries:
+        identity = str(entry.get("match_id") or "")
+        item = connection._match(identity)
+        title = str((item or {}).get("title") or "One of the matches")
+        if item is None or not item.get("available") or not item.get("slug"):
+            raise CaptureError(f"{title}: Veo has no video for this match; nothing was saved.")
+        try:
+            _, chosen, _ = _prepare(
+                connection, identity, [str(i) for i in entry.get("moment_ids") or []]
+            )
+        except CaptureError as error:
+            raise CaptureError(f"{title}: {error}") from None
+        plans.append((identity, entry, chosen))
+    return plans
+
+
+def _make_several(connection: VeoConnection, name: str | None, reel: dict[str, Any]) -> None:
+    """Spec 1370 (owner request 2026-12-17): one reel from several Veo matches. Each match is
+    cut in turn, with the same reads as a one-match reel; the parts join like a Hudl combined
+    reel: opening, then per match its card, highlights and stats card, then closing."""
+    from ._connection import file_label
+
+    cards = connection.cards
+    entries = [e for e in reel.get("matches") or [] if isinstance(e, dict)]
+    chosen_transition = reel.get("transition")
+    stinger_id = (
+        chosen_transition.get("stinger_card") if isinstance(chosen_transition, dict) else None
+    )
+    stinger_id = stinger_id if isinstance(stinger_id, str) and stinger_id else None
+    used = [reel.get("opening_card"), reel.get("closing_card"), stinger_id, reel.get("bug_card")]
+    used += [e.get(key) for e in entries for key in ("match_card", "stats_card")]
+
+    def card(card_id: object) -> Path | None:
+        return cards.path(str(card_id)) if card_id and cards is not None else None
+
+    try:
+        plans = _plan_matches(connection, entries)
+        folder = connection._folder()
+        label = file_label(name, "Veo highlights")
+        reels = folder / "reels"
+        reels.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".veo-reel-", dir=reels) as scratch_name:
+            scratch = Path(scratch_name)
+            parts: list[Path] = []
+            if (opening := card(reel.get("opening_card"))) is not None:
+                parts.append(opening)
+            for n, (identity, entry, chosen) in enumerate(plans, start=1):
+                connection._report(
+                    state="working", message=f"Match {n} of {len(plans)}: preparing…", progress=None
+                )
+                if (match_card := card(entry.get("match_card"))) is not None:
+                    parts.append(match_card)
+                match_scratch = scratch / f"match-{n:02}"
+                match_scratch.mkdir()
+                with _match_source(connection, identity, folder) as source:
+                    parts += _cut_all(connection, chosen, source, match_scratch)
+                if (stats := card(entry.get("stats_card"))) is not None:
+                    parts.append(stats)
+            if (closing := card(reel.get("closing_card"))) is not None:
+                parts.append(closing)
+            output = reels / f"{label} ({secrets.token_hex(4)}).mp4"
+            connection._report(message="Assembling the highlight reel…", progress=None)
+            card_files = [
+                p
+                for p in (card(c) for c in used if c != stinger_id and c != reel.get("bug_card"))
+                if p is not None
+            ]
+            assemble_reel(
+                parts,
+                output,
+                cards=card_files,
+                metadata=["-metadata", f"title={label}"],
+                transition=transition_from(chosen_transition, card(stinger_id)),
+                bug=cards.image(str(reel["bug_card"])) if reel.get("bug_card") and cards else None,
+            )
+        every = [m for _, _, chosen in plans for m in chosen]
+        if connection.index is not None:
+            connection.index.record(
+                "reel", plans[0][0], label, output, folder, every, combined=True,
+                matches=[identity for identity, _, _ in plans],
+            )  # fmt: skip
+        connection._report(
+            state="done",
+            progress=None,
+            match_id=plans[0][0],
+            filename=f"reels/{output.name}",
+            message=f"Highlight reel ready: {len(every)} highlights from {len(plans)} matches.",
+        )
+    finally:
+        if cards is not None:
+            cards.discard(used)
+
+
 def make_reel(
     connection: VeoConnection, identity: str, name: str | None, reel: dict[str, Any]
 ) -> None:
     from ._connection import file_label
 
+    if reel.get("matches"):
+        _make_several(connection, name, reel)
+        return
     cards = connection.cards
     chosen_transition = reel.get("transition")
     stinger_id = (

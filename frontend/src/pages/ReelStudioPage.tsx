@@ -24,7 +24,7 @@ import { useVeoClubOf } from "../lib/useVeoClub";
 import { FILL_CLASS } from "../components/match/statsUi";
 
 export type ReelItem = { match_id: string; moment_ids?: string[]; codes?: string[] };
-/** `source: "veo"`: one Veo match, cut by the helper from the saved full match (owner request 2026-11-13). */
+/** `source: "veo"`: Veo matches, cut by the helper (owner request 2026-11-13); several in one reel since spec 1370. */
 /** `picked`: the studio's own footage choice (spec 1360), so "Change footage" reopens it as it was. */
 export type ReelSelection = { items: ReelItem[]; name?: string; per_match?: boolean; source?: "veo"; picked?: ReelSource };
 const KEY = "fm.reel.selection";
@@ -153,8 +153,8 @@ export function ReelStudioPage() {
   useEffect(() => { if (arrived?.items?.length) { setSelection(arrived); setPicking(false); setRound((n) => n + 1); } }, [location.key]);
   useEffect(() => { if (selection?.items?.length) sessionStorage.setItem(KEY, JSON.stringify(selection)); }, [selection]);
   if (picking || !selection?.items?.length) {
-    const initial = selection?.picked ?? (selection?.items?.length && selection.source !== "veo"
-      ? { ...EMPTY_SOURCE, matches: selection.items.map((i) => i.match_id) } : EMPTY_SOURCE);
+    const initial = selection?.picked ?? (selection?.items?.length
+      ? { ...EMPTY_SOURCE, matches: selection.items.map((i) => i.match_id), footage: selection.source === "veo" ? "veo" as const : "hudl" as const } : EMPTY_SOURCE);
     return <div className="space-y-6">
       <header>
         <p className="screen-eyebrow">HIGHLIGHT REEL STUDIO</p>
@@ -196,7 +196,7 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
   const blocked = isVeo ? Boolean(veoStatus.data?.busy) : hudlBlocked(hudlStatus.data);
   const ageOf = (m: { age_group?: string; age_groups?: string[] }) => isVeo
     ? (m.age_group && m.age_group !== "Unclassified" ? m.age_group : undefined) : hudlAgeGroups(m as Parameters<typeof hudlAgeGroups>[0])[0];
-  const rows = (isVeo ? selection.items.slice(0, 1) : selection.items).map((item) => {
+  const rows = selection.items.map((item) => {
     const match = (library.data as { id: string; title: string; season_label?: string; age_group?: string; age_groups?: string[];
       moments?: { id: string; category: string; time_s: number; duration_s: number }[]; score?: { ours: number; theirs: number } | null; team_data?: VeoTeamData | null;
       team_moments?: { id: string; category: string; time_s: number; duration_s: number }[] }[] | undefined)?.find((m) => m.id === item.match_id);
@@ -257,7 +257,9 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
 
   const defaultSubtitle = [seasons.join(" & "), `${rows.length} ${rows.length === 1 ? "match" : "matches"}`, `${totalMoments} moments`].filter(Boolean).join(" · ");
   const openingCard: CardSpec = { kind: "opening", title: openingTitle ?? name, subtitle: subtitle ?? defaultSubtitle, ...(openingCrest && club ? { crest: club } : {}) };
-  const matchCards = rows.map((r) => r.match ? matchCard(r.match.title, club, { age: ageOf(r.match), moments: r.moments.length,
+  // Spec 1370: a reel of several Veo matches names each match's own club (they may differ).
+  const clubFor = (m: NonNullable<(typeof rows)[number]["match"]>) => isVeo ? veoClubOf(m as { title: string; team?: unknown }) : club;
+  const matchCards = rows.map((r) => r.match ? matchCard(r.match.title, clubFor(r.match), { age: ageOf(r.match), moments: r.moments.length,
     score: showScore ? scoreOf(r.match) : null }) : { kind: "match" as const, title: r.item.match_id });
   const statsCards = rows.map((_, i) => statsOn && statRows[i].length ? statsCard(matchCards[i], statRows[i]) : null);
   const anyStats = statRows.some((r) => r.length > 0);
@@ -312,6 +314,14 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
         } catch { setCrestSkipped(true); }
       }
       const bug = bugId ? { bug_card: bugId } : {};
+      if (isVeo && rows.length > 1) {
+        // Spec 1370: several Veo matches in one reel, each with its own cards.
+        setPhase("Cutting the highlights and assembling the reel…");
+        await veoRequest("/action", { action: "reel", name, opening_card: openingId, closing_card: closingId,
+          matches: rows.map((r, i) => ({ match_id: r.item.match_id, moment_ids: r.moments.map((m) => m.id),
+            ...(ids[i] ? { match_card: ids[i] } : {}), ...(statsIds[i] ? { stats_card: statsIds[i] } : {}) })), ...joins, ...bug });
+        return;
+      }
       if (isVeo) {
         setPhase("Cutting the highlights and assembling the reel…");
         await veoRequest("/action", { action: "reel", match_id: rows[0].item.match_id, moment_ids: rows[0].moments.map((m) => m.id), name,
@@ -344,9 +354,10 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
-          {isVeo ? <Link to={`/veo/${encodeURIComponent(rows[0]?.item.match_id ?? "")}`} className="text-sm text-fg-muted hover:text-fg">← Veo match</Link>
-            : <span className="flex flex-wrap items-center gap-4 text-sm"><Link to="/clips" className="text-fg-muted hover:text-fg">← Clips</Link>
-              <Button variant="subtle" onClick={onChangeFootage} disabled={make.isPending}><SlidersHorizontal size={14} aria-hidden /> Change footage</Button></span>}
+          <span className="flex flex-wrap items-center gap-4 text-sm">
+            {isVeo && !selection.picked && rows.length === 1 ? <Link to={`/veo/${encodeURIComponent(rows[0]?.item.match_id ?? "")}`} className="text-fg-muted hover:text-fg">← Veo match</Link>
+              : !isVeo && <Link to="/clips" className="text-fg-muted hover:text-fg">← Clips</Link>}
+            <Button variant="subtle" onClick={onChangeFootage} disabled={make.isPending}><SlidersHorizontal size={14} aria-hidden /> Change footage</Button></span>
           <p className="screen-eyebrow mt-3">HIGHLIGHT REEL STUDIO</p>
           <input aria-label="Reel name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
             className="mt-1 block w-full max-w-2xl bg-transparent text-3xl font-semibold tracking-tight outline-none focus:ring-1 focus:ring-accent/50" />

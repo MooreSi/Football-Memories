@@ -26,6 +26,15 @@ class VeoCredentials(BaseModel):
     password: SecretStr = Field(min_length=1, max_length=1024)
 
 
+class VeoReelMatch(BaseModel):
+    """Spec 1370: one match of a reel made from several Veo matches."""
+
+    match_id: str = Field(min_length=1, max_length=200)
+    moment_ids: list[str] = Field(min_length=1, max_length=150)
+    match_card: str | None = Field(default=None, max_length=64)
+    stats_card: str | None = Field(default=None, max_length=64)
+
+
 class VeoAction(BaseModel):
     action: Literal[
         "test",
@@ -54,6 +63,8 @@ class VeoAction(BaseModel):
     combined: bool = True  # moments: one video, else a ZIP of one file each
     transition: TransitionSpec | None = None  # spec 1310
     bug_card: str | None = Field(default=None, max_length=64)  # spec 1350: crest over footage
+    # Spec 1370 (owner request 2026-12-17): a reel from several Veo matches, in this order.
+    matches: list[VeoReelMatch] = Field(default_factory=list, max_length=40)
 
 
 @router.get("/account")
@@ -110,7 +121,8 @@ def action(body: VeoAction, request: Request) -> dict[str, bool]:
         if body.action == "refresh" and state.veo.shared_links():
             state.veo.start("shared")
             return {"accepted": True}
-        if not (body.action == "shared" or state.veo.is_shared(body.match_id)):
+        named: list[str | None] = [m.match_id for m in body.matches] or [body.match_id]
+        if not (body.action == "shared" or all(state.veo.is_shared(m) for m in named)):
             raise CaptureError("Save the Veo email and password first.")
     if body.action == "analysis":
         if not body.match_id:
@@ -119,6 +131,19 @@ def action(body: VeoAction, request: Request) -> dict[str, bool]:
         if body.panorama:
             window["panorama"] = True
         state.veo.start("analysis", body.match_id, reel=window)
+    elif body.action == "reel" and body.matches:
+        state.veo.start(
+            "reel",
+            body.matches[0].match_id,
+            name=body.name,
+            reel={
+                "opening_card": body.opening_card,
+                "closing_card": body.closing_card,
+                "matches": [m.model_dump() for m in body.matches],
+                **({"transition": body.transition.model_dump()} if body.transition else {}),
+                **({"bug_card": body.bug_card} if body.bug_card else {}),
+            },
+        )
     elif body.action in {"reel", "moments"}:
         if not body.match_id or not body.moment_ids:
             raise CaptureError("Choose the Veo highlights for the reel first.")

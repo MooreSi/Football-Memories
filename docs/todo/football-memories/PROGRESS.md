@@ -1,3 +1,11 @@
+## Spec 1370: Veo matches in the Reel Studio's picker (17 December 2026)
+
+| Task | Status |
+|---|---|
+| Helper: one reel from several Veo matches (`VeoAction.matches`, `_make_several`) | Done. `test_veo_multi_match_reel.py` (5, seen red) |
+| Picker: Hudl / Veo switch, Veo matches and kinds, 150-per-match limit; studio sends several Veo matches, per-match club | Done. `ReelStudioVeoPicker.test.tsx` (6, seen red) |
+| Checks | Backend 1,188 SQLite and Postgres, ruff, mypy, reel smoke in image; frontend 2,230, typecheck, build |
+
 ## Spec 1360: Reel Studio in the top bar, with its own footage picker (17 December 2026)
 
 | Task | Status |

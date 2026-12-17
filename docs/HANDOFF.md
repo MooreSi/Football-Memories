@@ -1,3 +1,14 @@
+## Veo matches in the Reel Studio's picker: spec 1370 (17 December 2026)
+
+Owner: "add Veo matches to the reel studio picker". The picker has a Hudl | Veo switch; on Veo
+it lists the Veo matches still available, their kinds of moment (highlights and team events),
+no players step. The helper's `/veo/action` now takes `matches` for one reel from several Veo
+matches (cut one match after another, same read limit; every match checked first). One match
+still sends the old request. Each Veo match card names that match's own club (the browser check
+caught the first match's club on every card). Backend 1,188 on SQLite and Postgres, ruff,
+mypy, reel smoke in the image; frontend 2,230, typecheck, build. Not done: a several-match Veo
+reel on the real account (the owner makes one).
+
 ## Reel Studio in the top bar, with its own footage picker: spec 1360 (17 December 2026)
 
 Owner: "add reel studio into the main title bar so its easily accessible, from the reel studio

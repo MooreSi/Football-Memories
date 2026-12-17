@@ -9,7 +9,11 @@ import { ALL_TAGGED, playerClips, playerReelMoments, playerReelRows } from "./pl
  *  Matches, players and kinds narrow each other; several of one join. An empty list means
  *  "every": every match, every moment (or, with players, each player's own tagged moments).
  *  `left_out` holds `match/moment` ids unticked by hand. Hudl only. */
-export type ReelSource = { matches: string[]; players: string[]; kinds: string[]; left_out: string[] };
+export type ReelSource = { matches: string[]; players: string[]; kinds: string[]; left_out: string[];
+  /** Spec 1370: a reel is Hudl or Veo footage (the helper makes them apart). Unset is Hudl. */
+  footage?: "hudl" | "veo" };
+/** The helper cuts at most this many highlights from one Veo match. */
+export const VEO_MATCH_LIMIT = 150;
 export const EMPTY_SOURCE: ReelSource = { matches: [], players: [], kinds: [], left_out: [] };
 
 export type KindChoice = { key: string; label: string; count: number };
