@@ -8,6 +8,8 @@ still sends the old request. Each Veo match card names that match's own club (th
 caught the first match's club on every card). Backend 1,188 on SQLite and Postgres, ruff,
 mypy, reel smoke in the image; frontend 2,230, typecheck, build. Not done: a several-match Veo
 reel on the real account (the owner makes one).
+Released: `latest` 89cf314 built, admin moved (its capture ran no ffmpeg: checked through
+/proc, as the image has no `ps`), local helper restarted while idle, 8765 rebuilt from a clean worktree.
 
 ## Reel Studio in the top bar, with its own footage picker: spec 1360 (17 December 2026)
 
@@ -22,7 +24,8 @@ moments, and a summary with running time. Spec 1310's quick player reel stays un
 other entry point still opens straight into styling; nothing sent to the helper changed.
 Frontend 2,224 (one unrelated `TournamentSquadChoice` failure in one full run, green alone 4x
 and in two later full runs), typecheck, build.
-Released: `latest` 10c830b built, admin moved (no ffmpeg running in its capture), 8765 frontend
+Released: `latest` 10c830b built, admin moved (the idle check there used `ps`, which the capture
+image lacks, so it proved nothing; nothing was reported broken), 8765 frontend
 rebuilt from a clean worktree and serving the new bundle. Helper not restarted (no helper change).
 
 ## Reel transitions failed on every hosted library: ffmpeg 7.1 frame rate (16 December 2026)
