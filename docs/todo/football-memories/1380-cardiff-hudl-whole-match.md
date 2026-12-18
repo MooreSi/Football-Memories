@@ -94,10 +94,23 @@ improve its model". New rule [85](../../system/rules/85-hudl-teaches-moments.md)
   replaces them in the repo. Scores are on whole windows, not 4-minute clips, so they are
   compared only with runs of this tool, never with v9's 0.732 / 0.650.
 
+**Cardiff's pitch is a wrong fit (18 Dec, window 1).** All 37 trusted painted-line keyframes put
+the whole picture inside 3 to 7 m just below the mast: a zoomed, steeply tilted fit that holds
+only the near touchline scores precision 1.0 and full grass coverage, so the trust gate passes it.
+The pitch is a 3G with other pitches' white lines; a bound on what the camera frames (picture
+centre 12 m or more away, 15 m of ground across) removes the close-up answer but the 11v11
+template then latches onto the other lines. Consequences: Cardiff teaches the moments model
+nothing until it is re-fitted (offline, from each run's `sample.mp4`, no Hudl); the app's own
+analytics and the Lab's automatic pitch for Cardiff use the same wrong keyframes. The worker's
+Hudl loader now refuses any keyframe whose picture spans under 15 m across the ground (worker
+15832bf), so a wrong fit never teaches.
+
 **Plan:**
 1. Veo-only folds (21 matches, v9 recipe): the reference (running).
-2. Five whole Hudl matches: Cardiff, Sheffield Wednesday Pitch 1 and 2, Stoke, West Brom
-   (queued one after another; any helper error stops the queue).
+2. Whole Hudl matches, reordered 18 Dec to those whose fit spec 1150 measured as good: Stoke,
+   Man City, West Brom, then Cardiff's remaining windows (`scratch-1380/queue2.sh`; any helper
+   error stops the queue). Sheffield Wednesday 261129 dropped: spec 1150 records that venue as
+   an indoor dome fitted wrongly and still trusted.
 3. v9 and the Veo-only fold models on the Hudl matches unseen: the number to beat on Hudl.
 4. Veo + Hudl folds: deploy only if Hudl rises beyond the noise and Veo does not fall (rule 85).
 5. Then Hudl runs get model moments beside Hudl's codings in the Lab (rule 80).

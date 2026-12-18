@@ -1669,6 +1669,10 @@ kit taught again (or a per-window check like the publish step's) before its team
   TARGET sits inside a CHANCE (so chances are the shots); BALL OUT OF PLAY has no side (take
   the side opposite the next restart); most matches code only the period kick-offs, so the
   stretch after a goal is unknown for kick-offs, not "none".
+- **Gotcha: a wrong painted-line fit can be trusted.** On 261115 Cardiff (3G with other pitches'
+  lines) every trusted keyframe was a zoomed close-up of the near touchline below the mast
+  (precision 1.0, coverage 1.0). Check a run's keyframes put the picture centre tens of metres
+  out before believing them; the Hudl moments loader drops keyframes spanning under 15 m.
 - The old fold-scoring scripts (`eval_matches.py`, `honest_clips.py`, events files) lived in
   scratch and are gone; Veo's team events for every training match are in the helper's cached
   `library.json` (23 matches). `tools/moments_folds.py` in the worker repo replaces them.
