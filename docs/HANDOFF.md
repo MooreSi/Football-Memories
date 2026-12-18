@@ -24,7 +24,9 @@ rest (`scratch-1380/queue2.sh`, log `log.txt`). v9 zero-shot on Stoke window 1: 
 **TO FINISH:** when Stoke and Man City are done: copy their runs' `result` folders without
 videos to the MacBook (`rsync --exclude '*.mp4' --exclude bundle.zip`), build the Hudl manifest
 (`moments_folds.py manifest --hudl-runtime <copy> --hudl-details <tag cache copy>`), merge it
-with `data/veo-oriented.json` (Hudl sides need no orientation: the app's `codeSides` names them),
+with `data/veo-oriented.json`, orient each Hudl match's sides (the model's "own" is the kit
+nearest v9's training colour, a 151/178 orange-red; Hudl's "own" is Villa; check one frame per
+match: at Stoke, Villa wear black and Stoke red-white, so Stoke's teacher flips),
 run folds `--sources veo,hudl` and `--sources veo` on the same manifest (with `--zero-shot`
 v9), deploy only if Hudl rises beyond noise and Veo holds (rule 85). The Hudl tag-cache copy lives
 in the session scratchpad; re-copy read-only from the admin library if gone, delete after use.
