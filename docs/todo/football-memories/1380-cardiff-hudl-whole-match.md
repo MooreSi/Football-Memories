@@ -130,3 +130,21 @@ predicts 5; **kind F1 0.125** (kick-off within 0.7 s of Hudl's). The Veo-trained
 carry over to the Hudl camera: this is what Hudl's codings have to teach.
 
 **Queue stopped (18 Dec, 16:29 UTC):** the helper failed a video transfer on Stoke window 3 (a transport error, not a Hudl sign-in, verification or rate-limit page). Stoke windows 1 and 2 are analysed; nothing was retried. One Hudl match with 20 minutes cannot be scored unseen, so the Veo + Hudl folds wait until the owner reconnects the helper and Stoke and Man City finish.
+
+## Owner, 18 Dec: "analyse a full match with analytics and make it available in the library just for the admin user" (both)
+
+Asked which: **both** a Veo match now and Stoke (Hudl) once it can show app analytics.
+
+- **Veo: 261024 Racing Club Warwick vs. Wolverhampton city** (257 team events, RCW, never
+  published). Queued in the app's own whole-match queue (spec 1230) at 17:04 UTC: 7 windows over
+  Veo's halves 147-1913 s and 2103-3959 s. It shares the worker with the Hudl queue, one window
+  at a time. `scratch-1380/drive.py` now holds `.veo-import-hudl1380` while it prepares a Hudl
+  window (the app's queue waits on `.veo-import-*`) and waits while the app's queue is preparing,
+  so neither queue's window can be taken by the other (old driver kept as `drive.py.before-shared`).
+  When done: published as a Trial record with `shared_with` empty (the admin only), media built
+  (`match.mp4`, `poster.jpg`, `timeline.json`) as spec 1280 revision 2.
+- **Stoke (Hudl):** Hudl runs have no app moments (the moments model does not read Hudl yet;
+  `events.json` is empty on Hudl runs), so a Trial page now would show an empty app list and a
+  0-0 "score from the app". It is published once a Hudl-reading model exists (rule 85 step 4),
+  with that model's moments from the fold that never saw Stoke. Frontend ready (main f4655a4):
+  a record whose snapshot has `provider: "hudl"` compares the app with Hudl, not Veo.
