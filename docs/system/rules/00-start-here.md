@@ -22,6 +22,7 @@ below. Current state: [../../HANDOFF.md](../../HANDOFF.md).
 | 7 | [70-file-organisation.md](70-file-organisation.md) | when a file is too big |
 | 8 | [80-veo-hudl-parity.md](80-veo-hudl-parity.md) | before any Video Lab change: Veo and Hudl runs get the same tools |
 | 9 | [90-kick-off.md](90-kick-off.md) | before any on-video graphic or analytics surface: nothing before kick-off |
+| 10 | [95-folder-layout.md](95-folder-layout.md) | before creating a worktree, scratch or research folder, or moving any folder on either Mac |
 
 ## The thirty-second version
 

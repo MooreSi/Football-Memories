@@ -1,3 +1,15 @@
+## Home folders tidied on both Macs: rule 95 (18 December 2026)
+
+Owner: tidy the Football Memories folders on both Macs into a couple of main folders, break
+nothing, and make it a rule. New rule [95-folder-layout.md](system/rules/95-folder-layout.md):
+everything that is not live goes in `~/Football-Memories-Workspace` (worktrees/, research/,
+training/, legacy/, MOVED.tsv). Mini: 50 items moved (38 worktrees via `git worktree move`,
+Football-Ball-Model, fm-eval, 7 .pt weights, 3 old Football Analysis folders); MacBook: 2 old
+copies and the training runtime mirror. Research scripts' hard-coded paths rewritten (121 files,
+backups in the workspace). Not moved: the seven live mini folders listed in rule 95 (each needs a
+restart window). Checked after: worker running with local and remote ready, gateway health 200,
+8765 200, share mounted, no prunable worktrees. Older notes name old paths: see MOVED.tsv.
+
 ## Phone full screen keeps the match graphics (17 December 2026)
 
 Owner: on a mobile device, an analysed match in full screen showed no graphics. The analysed
@@ -210,8 +222,8 @@ both app trials are off, and the 17 whole-match parts' ball paths are byte-ident
 - **Owner to do:** on Video Lab's Label frames page, the 17 "Ball check (spec 1300) ..." sets (360
   frames: draw the match ball, or confirm with no box when none is in sight) and the 11 "Ball or not
   (spec 1300) ..." sets (71 frames: keep a box only on a real ball). About 90 minutes in all.
-- **Then (agent):** `score.py ~/fm-eval/t1300/sets base hide` and `... base pin` (tools in
-  `~/fm-eval/t1300/tools`, worker Python, `PYTHONPATH=~/Football-Video-Coordinator-730/src`); switch on
+- **Then (agent):** `score.py ~/Football-Memories-Workspace/research/fm-eval/t1300/sets base hide` and `... base pin` (tools in
+  `~/Football-Memories-Workspace/research/fm-eval/t1300/tools`, worker Python, `PYTHONPATH=~/Football-Video-Coordinator-730/src`); switch on
   a trial only on GO; `retrain.sh` for the ball model (refuses under 100 confirmed crops), scored on
   the 130 held-out frames before any deploy.
 - Findings worth knowing: Veo's follow-cam homography takes picture fractions; these matches use yellow

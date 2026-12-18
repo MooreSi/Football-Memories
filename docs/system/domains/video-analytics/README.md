@@ -871,7 +871,7 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
   least exact at the far touchline: a ball players are on there is kept.
 - A result folder published twice lists its own old manifest as a file, and every later stage
   refuses it: remove `manifest.json` before `publish` when adding a file to a finished result.
-- Scoring a ball change: `~/Football-Ball-Model/eval/{rcw,stoke,wolves}` labelled frames; the
+- Scoring a ball change: `~/Football-Memories-Workspace/research/Football-Ball-Model/eval/{rcw,stoke,wolves}` labelled frames; the
   research files and by-eye lists are scratch only (footage of children is never committed).
 
 ## Ball chains on Hudl footage: camera step, zoom, spares (spec 960, 3 December 2026)
@@ -928,7 +928,7 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - A later batch is `batchOf(moments, requests already sent for this run)`. The ball path moves
   when the pitch or teams are corrected, so a later batch can repeat a frame; a retrain should
   drop frames of one run at the same time.
-- Labels made this way do nothing yet. The retrain is offline work in `~/Football-Ball-Model`
+- Labels made this way do nothing yet. The retrain is offline work in `~/Football-Memories-Workspace/research/Football-Ball-Model`
   and must be taught to read confirmed frames from `label-sets/*/labels.json`.
 - Browser check without admin sign-in: the read-only harness answers the label-set and training
   routes from a scratch worker root (a real folder for the run holding a link to its `result`,
@@ -1304,7 +1304,7 @@ Offline only; nothing live changed. On the 130 held-out frames:
   runs the 1120 filter forward from the end and backward in time from the next chain's start
   (`BallFilter(reverse=True)`: rolling balls speed up backwards) and reweights each cloud by the
   other. The Lab prefers a bridge when both its ends are on its own path; else the 1130 guess.
-- Judged on held-out frames (RCW, Stoke, Wolves; `~/fm-eval/t990/tools/t1140_judge.py`): both ends
+- Judged on held-out frames (RCW, Stoke, Wolves; `~/Football-Memories-Workspace/research/fm-eval/t990/tools/t1140_judge.py`): both ends
   beat the forward guess everywhere. Every "smarter" switch made a match worse and is off: youth
   drag/rolling/bounce physics, time to intercept, carry/pass/roll/loft stories, team shape, and a
   context model trained on the 1120 training windows. Gotcha: truer physics loses to the trial's
@@ -1506,7 +1506,7 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
   clear-cut on all six: 0/23, 30/0, 19/1, 3/32, 1/36, 0/20).
 - **Scoring/training by the nearest-to-yellow rule flips the team labels**: live v9 scored the
   match 0.755 / 0.206 (kind / team) that way, 0.750 / 0.711 with the right sides. The MacBook eval
-  (`~/fm-eval/align/eval_matches.py`, `own_for`) now takes a match's `own_ref` from its
+  (`~/Football-Memories-Workspace/research/fm-eval/align/eval_matches.py`, `own_for`) now takes a match's `own_ref` from its
   `veo_events_<name>.json`; only rcw-easington has one.
 
 ### A match in the library is edited in the Lab (spec 1280 revision 2, 14 Dec 2026)
