@@ -1,3 +1,19 @@
+## First whole Hudl match: 261115 U11 v Cardiff (A) (9v9), spec 1380 (18 December 2026)
+
+Owner: pick the Hudl match the models learn most from and analyse it; change settings for
+accuracy over speed. Chosen: Cardiff 9v9 (never analysed, even in every coded kind: goals 6-4,
+chances 24-24, on target 12-12; 834 player actions). No Hudl match had been analysed whole before.
+Settings changed in `runtime/execution.json` (backup `execution.json.before-cardiff-1380`):
+player matching Core AI to **Standard** (FP32 reference; Core AI regrouped players on 2 of 6
+benchmark games), camera and pitch GPU to **CPU** (reference path). Split, YOLO26-L, ball-v2,
+gap fill and moments v9 kept. Running: `runtime/scratch-1380/drive.py` inside the gateway
+container (one window at a time, helper `/account/action` then `import_ticket("hudl")`, stops on
+any helper error); 9 windows over 0-4964 s, about 7-9 h; log and state in that folder. Window 1
+is run 6fb78221. **TO FINISH:** after the last window, score the app's analytics (third and box
+entries, chances, on target, possession) against Hudl's codings for this match (tag cache copy in
+the admin capture container); fill the spec's Results. The match moments model cannot run on Hudl
+(it needs Veo geometry); see the domain README.
+
 ## Home folders tidied on both Macs: rule 95 (18 December 2026)
 
 Owner: tidy the Football Memories folders on both Macs into a couple of main folders, break

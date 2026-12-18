@@ -1658,3 +1658,15 @@ kit taught again (or a per-window check like the publish step's) before its team
   (spec 1320, 16 Dec).
 - **Kit names from chroma mislead.** "Lime" (122, 185) was yellow and blue; "orange" (154, 146)
   was red and black. Say what the kit looks like when asking the owner.
+
+## A whole Hudl match (spec 1380, 18 December 2026)
+
+- **The match moments model reads Veo only.** `match_moments.load_window` needs the panorama's
+  `pitch_tracks.json` and `veo_geometry.json` (Veo's calibration and camera aim), and the worker
+  passes the model only to Veo whole-pitch windows. A Hudl run gets no model moments; its
+  analytics come from the app's own reading of the run. Hudl's codings use the same names as that
+  reading (third entries, penalty-area entries, chance, on target, possession), so they score it.
+- Hudl full-match videos are cut to the playing periods: Cardiff 9v9 has four 20-minute periods
+  marked by `PERIOD START` / `END HALF` tags, with kick-off tags a few seconds after each start.
+- Hudl windows are imported with no tags (`samples/<id>.tags.json` is `[]`); the codings live in
+  the helper's tag cache (`.hudl-account/details/<sha256 of match id>.json`).
