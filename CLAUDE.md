@@ -99,6 +99,7 @@ file and the code disagree, the code is the fact: fix the file and say so.
 | **Handoff between agents** | [docs/system/rules/60-handoff.md](docs/system/rules/60-handoff.md) |
 | Splitting a big file | [docs/system/rules/70-file-organisation.md](docs/system/rules/70-file-organisation.md) |
 | **Veo/Hudl parity in Video Lab** | [docs/system/rules/80-veo-hudl-parity.md](docs/system/rules/80-veo-hudl-parity.md) |
+| **Hudl's codings teach the moments model** | [docs/system/rules/85-hudl-teaches-moments.md](docs/system/rules/85-hudl-teaches-moments.md) |
 | **Analytics start at kick-off** | [docs/system/rules/90-kick-off.md](docs/system/rules/90-kick-off.md) |
 | **Folder layout on both Macs** | [docs/system/rules/95-folder-layout.md](docs/system/rules/95-folder-layout.md) |
 

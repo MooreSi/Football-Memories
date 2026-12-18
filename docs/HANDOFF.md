@@ -9,10 +9,18 @@ benchmark games), camera and pitch GPU to **CPU** (reference path). Split, YOLO2
 gap fill and moments v9 kept. Running: `runtime/scratch-1380/drive.py` inside the gateway
 container (one window at a time, helper `/account/action` then `import_ticket("hudl")`, stops on
 any helper error); 9 windows over 0-4964 s, about 7-9 h; log and state in that folder. Window 1
-is run 6fb78221. **TO FINISH:** after the last window, score the app's analytics (third and box
-entries, chances, on target, possession) against Hudl's codings for this match (tag cache copy in
-the admin capture container); fill the spec's Results. The match moments model cannot run on Hudl
-(it needs Veo geometry); see the domain README.
+is run 6fb78221. Queue after it (`scratch-1380/queue.sh`, starts only after Cardiff ends with
+every window done): Sheffield Wednesday Pitch 1, Stoke, Sheffield Wednesday Pitch 2, West Brom.
+
+**Then the owner: "hudl matches can learn from hudl moments though".** New rule 85: Hudl's
+codings teach the moments model. Worker branch `hudl-moments-1380` (not deployed, not on main
+yet): `hudl_teacher` (codings to events, correlated on 296 cached matches), unknown targets in
+training, `hudl_moments` (a Hudl run as the model's window), `moments_eval` and
+`tools/moments_folds.py` (the old scratch fold scripts are gone). Veo-only baseline folds
+running on the MacBook (`~/Football-Memories-Workspace/research/fm-eval/t1380`, `run-veo.sh`,
+logs there). **TO FINISH:** when the Hudl matches are in, build the Hudl manifest
+(`moments_folds.py manifest --hudl-runtime`), copy those runs' small files to the MacBook,
+score v9 and the Veo-only folds on them, run Veo+Hudl folds, deploy only on a win (spec 1380 plan).
 
 ## Home folders tidied on both Macs: rule 95 (18 December 2026)
 

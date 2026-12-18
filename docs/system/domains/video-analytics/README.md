@@ -1661,11 +1661,17 @@ kit taught again (or a per-window check like the publish step's) before its team
 
 ## A whole Hudl match (spec 1380, 18 December 2026)
 
-- **The match moments model reads Veo only.** `match_moments.load_window` needs the panorama's
-  `pitch_tracks.json` and `veo_geometry.json` (Veo's calibration and camera aim), and the worker
-  passes the model only to Veo whole-pitch windows. A Hudl run gets no model moments; its
-  analytics come from the app's own reading of the run. Hudl's codings use the same names as that
-  reading (third entries, penalty-area entries, chance, on target, possession), so they score it.
+- **The live model (v9) reads Veo only; Hudl teaches it from spec 1380 (rule 85).**
+  `match_moments.load_window` needed the panorama's `pitch_tracks.json` and `veo_geometry.json`;
+  worker branch `hudl-moments-1380` adds `hudl_moments.load_hudl_window` (painted-line pitch,
+  camera motion) and `hudl_teacher` (Hudl codings as teacher events). Not deployed yet.
+- **Hudl codings, read as teacher events:** a foul's side is the fouling team (as Veo); ON
+  TARGET sits inside a CHANCE (so chances are the shots); BALL OUT OF PLAY has no side (take
+  the side opposite the next restart); most matches code only the period kick-offs, so the
+  stretch after a goal is unknown for kick-offs, not "none".
+- The old fold-scoring scripts (`eval_matches.py`, `honest_clips.py`, events files) lived in
+  scratch and are gone; Veo's team events for every training match are in the helper's cached
+  `library.json` (23 matches). `tools/moments_folds.py` in the worker repo replaces them.
 - Hudl full-match videos are cut to the playing periods: Cardiff 9v9 has four 20-minute periods
   marked by `PERIOD START` / `END HALF` tags, with kick-off tags a few seconds after each start.
 - Hudl windows are imported with no tags (`samples/<id>.tags.json` is `[]`); the codings live in

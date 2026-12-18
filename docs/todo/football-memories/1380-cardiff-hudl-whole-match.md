@@ -1,6 +1,8 @@
-# 1380: 261115 U11 v Cardiff (A) (9v9), the first whole Hudl match
+# 1380: whole Hudl matches, and Hudl's codings teaching the moments model
 
-**Status:** Running (18 December 2026): window analysis under way; scoring follows.
+**Status:** Running (18 December 2026): Hudl windows under way (Cardiff, then four more);
+worker code built on worker branch `hudl-moments-1380`; Veo-only baseline folds running on the
+MacBook. Nothing deployed.
 **Sensitive:** Hudl reads, read only: the admin library's helper opens the match stream once and
 fetches only the segments each window covers, as the Video Lab's "Analyse selected match" does.
 One window at a time; any helper error stops the match (no retry against Hudl). Nothing on Hudl
@@ -59,13 +61,46 @@ held-out frames), ball gap fill, moments model v9.
 own `import_ticket("hudl", ...)`; waits for the run before the next. Log and state in the same
 folder.
 
-## Then
+## Hudl's codings teach the moments model (owner, 18 Dec: rule 85)
 
-1. Score live models on the whole match against Hudl's codings before anything learns from it.
-2. Record what the first whole fixed-camera match shows (pitch fit, ball, teams) in the domain
-   README.
-3. Anything trained from it deploys only if it beats the live model on unseen data by more than
-   the noise.
+Owner, after the first plan said the moments model could not read Hudl: "hudl matches can learn
+from hudl moments though so build this into the rules and ensure it learns and correlates to
+improve its model". New rule [85](../../system/rules/85-hudl-teaches-moments.md).
+
+**Correlated on the 296 cached Hudl matches before teaching (18 Dec):**
+- A foul's side is the team that committed it, as Veo's: the next free kick is the other side's
+  1,429 of 1,648 times (Veo: 14 of 15).
+- "ON TARGET" sits inside a "CHANCE" 1,877 of 2,072 times, so chances are the shots; a goal or
+  on-target with no chance beside it counts as a shot too (Veo logs every goal as a shot).
+- "BALL OUT OF PLAY" has no side: it takes the side opposite the next restart within 45 s, as
+  Veo's does (113 of 117); else no side (teaches the kind, not the team).
+- Hudl codes only the period kick-offs on Cardiff (4 for 10 goals): the 150 s after a goal with
+  no coded kick-off is **unknown** for KICK OFF, never "no kick-off". Kinds a match never codes
+  are unknown for the whole match.
+- Times: each code's moment is its clip start plus the lead-in the app already measured
+  (`hudlMomentAt`, throws 5 s, corners 7, goal kicks 5, kick-offs 2, goals and chances 20).
+
+**Worker (branch `hudl-moments-1380`, not deployed):**
+- `hudl_teacher.py`: codings to teacher events, halves, unknown spans (port of `codeSides`).
+- `match_moments`: unknown targets (-1) cost nothing in training; an event with no side teaches
+  no team; `people_steps` shared by both loaders. Veo training is unchanged (Veo events always
+  carry a side, nothing unknown).
+- `hudl_moments.py`: a Hudl run as the model's window (painted-line pitch keyframes carried by
+  the camera motion, never across a cut; kits from torso colour; physical camera features).
+  `load_window` dispatches to it for a run with no Veo geometry.
+- `moments_eval.py` + `tools/moments_folds.py`: the spec 900 measure (same kind within 3 s, one
+  to one; with team), grouped folds dealt per source, per-match orientation of the teacher's
+  sides (stand-in for the taught kit). The old fold scripts were scratch and are gone; this
+  replaces them in the repo. Scores are on whole windows, not 4-minute clips, so they are
+  compared only with runs of this tool, never with v9's 0.732 / 0.650.
+
+**Plan:**
+1. Veo-only folds (21 matches, v9 recipe): the reference (running).
+2. Five whole Hudl matches: Cardiff, Sheffield Wednesday Pitch 1 and 2, Stoke, West Brom
+   (queued one after another; any helper error stops the queue).
+3. v9 and the Veo-only fold models on the Hudl matches unseen: the number to beat on Hudl.
+4. Veo + Hudl folds: deploy only if Hudl rises beyond the noise and Veo does not fall (rule 85).
+5. Then Hudl runs get model moments beside Hudl's codings in the Lab (rule 80).
 
 ## Results
 
