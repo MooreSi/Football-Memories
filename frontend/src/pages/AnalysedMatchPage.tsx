@@ -227,7 +227,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
         matchStats={rows.length ? <div className="space-y-4">
           <MatchStatsPanel rows={rows} events={app.events} halves={record.match.halves} saves={app.saves} territory={app.territory}
             duration={record.match.duration_s ?? 0} ours={team} theirs="Opponent" onSeek={seekMatch} source="App" previous={[]} />
-          {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} />
+          {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} source={record.match.provider === "hudl" ? "Hudl" : "Veo"} />
             {veoNote && <p className="mt-2 text-xs text-fg-subtle">{veoNote}</p>}</div>}
         </div> : null}
         goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} />} />

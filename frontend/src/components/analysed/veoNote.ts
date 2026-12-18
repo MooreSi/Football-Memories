@@ -9,11 +9,12 @@ type Score = { ours: number; theirs: number };
 export type VeoSidesFixed = string | { from_s: number; half?: "first" | "second"; reason: string };
 /** The half that was turned round: a record corrected by hand in words was the second half. */
 const fixedHalf = (f: VeoSidesFixed) => typeof f === "object" && f.half === "first" ? "first" : "second";
-export type VeoScoreSource = { score?: Score | null; veo_sides_swapped?: boolean; veo_sides_fixed?: VeoSidesFixed | null; veo_score?: Score | null };
+export type VeoScoreSource = { provider?: "veo" | "hudl"; score?: Score | null; veo_sides_swapped?: boolean; veo_sides_fixed?: VeoSidesFixed | null; veo_score?: Score | null };
 
 export function veoScoreNote(match: VeoScoreSource): string | null {
   const s = match.score;
   if (!s) return null;
+  if (match.provider === "hudl") return `Hudl's score from its codings for the whole match: ${s.ours}–${s.theirs}.`;
   const v = match.veo_score;
   if (match.veo_sides_fixed && v) return `Veo had the two teams the wrong way round in the ${fixedHalf(match.veo_sides_fixed)} half, so its figures here are corrected: ${s.ours}–${s.theirs} (Veo showed ${v.ours}–${v.theirs}).`;
   if (match.veo_sides_swapped) return `Veo had the two teams the wrong way round for this match, so its figures here are swapped: ${s.ours}–${s.theirs} (Veo showed ${s.theirs}–${s.ours}).`;

@@ -45,3 +45,7 @@ describe("When the half Veo had wrong was the first (owner, 16 Dec 2026)", () =>
     expect(veoScoreNote(fixed)).toBe("Veo had the two teams the wrong way round in the first half, so its figures here are corrected: 5–0 (Veo showed 2–3).");
   });
 });
+
+it("gives Hudl's score from its codings for a Hudl match", () => {
+  expect(veoScoreNote({ provider: "hudl", score: { ours: 3, theirs: 2 } })).toBe("Hudl's score from its codings for the whole match: 3–2.");
+});

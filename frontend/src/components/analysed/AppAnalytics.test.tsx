@@ -32,3 +32,13 @@ it("counts the app and Veo side by side and marks where they differ", () => {
   const corners = screen.getByRole("rowheader", { name: "Corners" }).closest("tr")!;
   expect(within(corners).getAllByRole("cell").map(c => c.textContent)).toEqual(["0–1", "0–0"]);
 });
+
+it("names Hudl, not Veo, when the match's own tags are Hudl's codings", () => {
+  renderWithProviders(<SourceCompare ours="Riverside" theirs="Rovers" source="Hudl"
+    app={{ stats: {}, events: [{ type: "SHOT", side: "own", time_s: 610, period: 1 }]}}
+    veo={{ stats: {}, events: [{ type: "SHOT", side: "own", time_s: 612, period: 1 }]}} />);
+  const table = screen.getByRole("region", { name: "App analytics and Hudl compared" });
+  expect(within(table).getByRole("heading", { name: "App v Hudl" })).toBeInTheDocument();
+  expect(within(table).getByRole("columnheader", { name: "Hudl" })).toBeInTheDocument();
+  expect(within(table).queryByText(/Veo/)).toBeNull();
+});

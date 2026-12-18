@@ -45,17 +45,18 @@ export function AppMomentList({ moments, activeId, onPlay, compact }: { moments:
     empty="The app's analysis found no moments here." />;
 }
 
-/** Each row's counts from the app and from Veo, side by side, over the same minutes. */
-export function SourceCompare({ app, veo, ours, theirs }: { app: VeoTeamData; veo: VeoTeamData | null | undefined; ours: string; theirs: string }) {
+/** Each row's counts from the app and from the match's own tags (Veo's, or Hudl's codings for a
+ *  Hudl match, spec 1380), side by side, over the same minutes. */
+export function SourceCompare({ app, veo, ours, theirs, source = "Veo" }: { app: VeoTeamData; veo: VeoTeamData | null | undefined; ours: string; theirs: string; source?: "Veo" | "Hudl" }) {
   const appRows = teamSplit(app), veoRows = teamSplit(veo);
   const labels = [...new Set([...veoRows, ...appRows].map(r => r.label))];
   const of = (rows: TeamRow[], label: string) => rows.find(r => r.label === label);
   const pair = (r: TeamRow | undefined) => r ? `${r.own}–${r.opponent}` : "0–0";
   if (!labels.length) return null;
-  return <section aria-label="App analytics and Veo compared" className="space-y-2">
-    <h3 className="text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">App v Veo</h3>
+  return <section aria-label={`App analytics and ${source} compared`} className="space-y-2">
+    <h3 className="text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">App v {source}</h3>
     <table className="w-full text-xs tabular-nums">
-      <thead><tr className="text-fg-subtle"><th className="py-1 text-left font-normal">{ours} – {theirs}</th><th className="w-12 py-1 pl-3 text-right font-normal">App</th><th className="w-12 py-1 pl-3 text-right font-normal">Veo</th></tr></thead>
+      <thead><tr className="text-fg-subtle"><th className="py-1 text-left font-normal">{ours} – {theirs}</th><th className="w-12 py-1 pl-3 text-right font-normal">App</th><th className="w-12 py-1 pl-3 text-right font-normal">{source}</th></tr></thead>
       <tbody>{labels.map(label => {
         const a = of(appRows, label), v = of(veoRows, label);
         const differs = pair(a) !== pair(v);
@@ -63,6 +64,6 @@ export function SourceCompare({ app, veo, ours, theirs }: { app: VeoTeamData; ve
           <td className={`py-1.5 pl-3 text-right ${differs ? "text-warn" : ""}`}>{pair(a)}</td><td className="py-1.5 pl-3 text-right">{pair(v)}</td></tr>;
       })}</tbody>
     </table>
-    <p className="text-[11px] text-fg-subtle">Counted over the minutes the app analysed. App figures are the model's unconfirmed suggestions; amber where they differ from Veo.</p>
+    <p className="text-[11px] text-fg-subtle">Counted over the minutes the app analysed. App figures are the model's unconfirmed suggestions; amber where they differ from {source}.</p>
   </section>;
 }

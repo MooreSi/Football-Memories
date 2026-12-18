@@ -19,7 +19,8 @@ export const TRIAL_PREFIX = "analysed-";
 export type AnalysedRecord = {
   id: string; title: string; label: string; veo_match_id: string; created_at: string;
   windows: PublishedWindow[]; kit_runs: string[];
-  match: Partial<VeoMatch> & { kit_titles?: Record<string, string> };
+  /** provider "hudl" (spec 1380): a Hudl match, its snapshot's events are Hudl's codings as Veo kinds. */
+  match: Partial<VeoMatch> & { kit_titles?: Record<string, string>; provider?: "veo" | "hudl" };
   mine: boolean; shared_by?: string; shared_count?: number;
 };
 /** A published match as the library reads it: a Veo-shaped match whose score, events and team
