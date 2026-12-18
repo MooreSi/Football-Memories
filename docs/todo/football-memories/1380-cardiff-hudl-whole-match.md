@@ -102,8 +102,10 @@ centre 12 m or more away, 15 m of ground across) removes the close-up answer but
 template then latches onto the other lines. Consequences: Cardiff teaches the moments model
 nothing until it is re-fitted (offline, from each run's `sample.mp4`, no Hudl); the app's own
 analytics and the Lab's automatic pitch for Cardiff use the same wrong keyframes. The worker's
-Hudl loader now refuses any keyframe whose picture spans under 15 m across the ground (worker
-15832bf), so a wrong fit never teaches.
+Hudl loader now drops a keyframe whose picture centre lies over 50 degrees below the mast and
+refuses a window whose placed people cover under 30% of the game's length (worker 0403c80;
+Cardiff window 1 20%, refused; Stoke window 1 loads). A span gate was tried first and dropped:
+Hudl zooms in, so right Stoke pictures span only 10 to 20 m of ground.
 
 **Plan:**
 1. Veo-only folds (21 matches, v9 recipe): the reference (running).
@@ -117,4 +119,12 @@ Hudl loader now refuses any keyframe whose picture spans under 15 m across the g
 
 ## Results
 
-(to fill)
+**Veo-only reference (18 Dec, MacBook, `research/fm-eval/t1380/out-veo-only`):** 21 Veo
+matches, 5 grouped folds, v9 recipe (4,000 steps, 6 seeds, v9 thresholds, 2 randomised copies,
+no dense ball), every match scored unseen on its analysed windows: **kind F1 0.726, team F1
+0.662**. Teacher sides oriented per match by v9 (6 of 21 flipped; agreement 0.02 to 0.21 or 0.85 to
+1.0, Easington 0.69). Whole windows, not 4-minute clips, so not comparable with v9's 0.732/0.650.
+
+**v9 zero-shot on Hudl (Stoke window 1, 0 to 600 s):** 30 Hudl teacher events in the window, v9
+predicts 5; **kind F1 0.125** (kick-off within 0.7 s of Hudl's). The Veo-trained model does not
+carry over to the Hudl camera: this is what Hudl's codings have to teach.

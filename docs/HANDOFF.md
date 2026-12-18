@@ -18,9 +18,16 @@ yet): `hudl_teacher` (codings to events, correlated on 296 cached matches), unkn
 training, `hudl_moments` (a Hudl run as the model's window), `moments_eval` and
 `tools/moments_folds.py` (the old scratch fold scripts are gone). Veo-only baseline folds
 running on the MacBook (`~/Football-Memories-Workspace/research/fm-eval/t1380`, `run-veo.sh`,
-logs there). **TO FINISH:** when the Hudl matches are in, build the Hudl manifest
-(`moments_folds.py manifest --hudl-runtime`), copy those runs' small files to the MacBook,
-score v9 and the Veo-only folds on them, run Veo+Hudl folds, deploy only on a win (spec 1380 plan).
+logs there). Veo-only reference: kind F1 0.726, team 0.662 (21 matches unseen). Cardiff's
+pitch fit is wrong (spec 1380), so the queue now runs Stoke, Man City, West Brom, then Cardiff's
+rest (`scratch-1380/queue2.sh`, log `log.txt`). v9 zero-shot on Stoke window 1: kind F1 0.125.
+**TO FINISH:** when Stoke and Man City are done: copy their runs' `result` folders without
+videos to the MacBook (`rsync --exclude '*.mp4' --exclude bundle.zip`), build the Hudl manifest
+(`moments_folds.py manifest --hudl-runtime <copy> --hudl-details <tag cache copy>`), merge it
+with `data/veo-oriented.json` (Hudl sides need no orientation: the app's `codeSides` names them),
+run folds `--sources veo,hudl` and `--sources veo` on the same manifest (with `--zero-shot`
+v9), deploy only if Hudl rises beyond noise and Veo holds (rule 85). The Hudl tag-cache copy lives
+in the session scratchpad; re-copy read-only from the admin library if gone, delete after use.
 
 ## Home folders tidied on both Macs: rule 95 (18 December 2026)
 
