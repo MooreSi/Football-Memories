@@ -128,3 +128,5 @@ no dense ball), every match scored unseen on its analysed windows: **kind F1 0.7
 **v9 zero-shot on Hudl (Stoke window 1, 0 to 600 s):** 30 Hudl teacher events in the window, v9
 predicts 5; **kind F1 0.125** (kick-off within 0.7 s of Hudl's). The Veo-trained model does not
 carry over to the Hudl camera: this is what Hudl's codings have to teach.
+
+**Queue stopped (18 Dec, 16:29 UTC):** the helper failed a video transfer on Stoke window 3 (a transport error, not a Hudl sign-in, verification or rate-limit page). Stoke windows 1 and 2 are analysed; nothing was retried. One Hudl match with 20 minutes cannot be scored unseen, so the Veo + Hudl folds wait until the owner reconnects the helper and Stoke and Man City finish.

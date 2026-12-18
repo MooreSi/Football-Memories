@@ -21,6 +21,7 @@ running on the MacBook (`~/Football-Memories-Workspace/research/fm-eval/t1380`, 
 logs there). Veo-only reference: kind F1 0.726, team 0.662 (21 matches unseen). Cardiff's
 pitch fit is wrong (spec 1380), so the queue now runs Stoke, Man City, West Brom, then Cardiff's
 rest (`scratch-1380/queue2.sh`, log `log.txt`). v9 zero-shot on Stoke window 1: kind F1 0.125.
+**Queue stopped 18 Dec 16:29 UTC:** helper error on Stoke window 3 ("Video transfer failed; reconnect before trying a new capture.", a transport exception in `hudl_browser/_capture.py`, not a sign-in, access or rate-limit page). Stoke windows 1-2 done (runs 4390d8df, d0bfbc37). Nothing was retried. Restart only after the owner has reconnected the helper: `drive.py` resumes from `state-stoke.json`, then run Man City, West Brom, Cardiff as `queue2.sh` does.
 **TO FINISH:** when Stoke and Man City are done: copy their runs' `result` folders without
 videos to the MacBook (`rsync --exclude '*.mp4' --exclude bundle.zip`), build the Hudl manifest
 (`moments_folds.py manifest --hudl-runtime <copy> --hudl-details <tag cache copy>`), merge it
