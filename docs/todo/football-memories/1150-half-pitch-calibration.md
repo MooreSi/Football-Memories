@@ -157,6 +157,16 @@ Owner, answering decision 031: "try both". Judged by eye on sheets of full frame
 - An owner mark replaces every automatic keyframe; merging them (keep the automatic ones elsewhere)
   is possible later.
 - Runtime: 5 to 15 minutes a clip on top of camera tracking (175 s on d312f4d0).
+- **Offline re-fit (spec 1380, 19 December 2026):** worker `line_calibration_refit` and
+  `football-video refit-pitch <result> [--apply]` fix 261115 Cardiff (trusted close-ups of the
+  near touchline; now 67 frames on the paint) and keep 261108 Stoke right (105 x 68, mast found
+  by a coarse search). Live analysis keeps the old fit. Details: video-analytics domain README.
+- **Make the re-fit fast enough for the live path.** It takes 4 to 5 hours a 10-minute window
+  on the busy mini (two masts, each fitted at two sizes over 120 frames, plus a second pass).
+  Ideas: fit every other frame for the route choice, drop the losing route early, cache the
+  distance transforms per frame.
+- The re-fit has not been tried on Sheffield Wednesday's dome; the indoor gate above is still not
+  built.
 
 ## Open questions (owner)
 

@@ -1365,8 +1365,9 @@ Offline only; nothing live changed. On the 130 held-out frames:
   within 1 m of the pitch.
 - PnLCalib (benchmark only, D-700) finds 2 to 4 keypoints a frame from a mast near the goal line, and
   its `pnl_inference` can crash on a NaN (`json.dump(allow_nan=False)`); unfixed in the worker.
-- Lens distortion and pitch size were tried and do not matter for these fits (best k1 0, scores flat
-  across sizes).
+- Lens distortion was tried and does not matter for these fits (best k1 0). Pitch size does
+  matter on some grounds (261115 Cardiff measures about 101 x 66.5): the offline re-fit
+  (spec 1380, below) measures it; the live fit keeps 105 x 68.
 
 ## One player across a whole Veo match (spec 1220, 12 December 2026)
 
@@ -1674,7 +1675,9 @@ kit taught again (or a per-window check like the publish step's) before its team
   (precision 1.0, coverage 1.0). Check a run's keyframes put the picture centre tens of metres
   out before believing them. The Hudl moments loader drops keyframes over 50 degrees below the
   mast and refuses windows whose play covers under 30% of the game's length. Do not gate on
-  ground span: Hudl zooms in (right Stoke pictures span 10 to 20 m).
+  ground span at the near edge: Hudl zooms in (right Stoke pictures span 10 to 20 m there).
+  The offline re-fit gates on the picture's middle row instead (below), where right Stoke fits
+  span 23 m or more.
 - The old fold-scoring scripts (`eval_matches.py`, `honest_clips.py`, events files) lived in
   scratch and are gone; Veo's team events for every training match are in the helper's cached
   `library.json` (23 matches). `tools/moments_folds.py` in the worker repo replaces them.
@@ -1682,3 +1685,37 @@ kit taught again (or a per-window check like the publish step's) before its team
   marked by `PERIOD START` / `END HALF` tags, with kick-off tags a few seconds after each start.
 - Hudl windows are imported with no tags (`samples/<id>.tags.json` is `[]`); the codings live in
   the helper's tag cache (`.hudl-account/details/<sha256 of match id>.json`).
+
+## The painted-line pitch, re-fitted offline (spec 1380, 19 December 2026)
+
+- **Live fit unchanged (worker becd79e).** The analysis pipeline still runs `line_calibration` as it was. The
+  better fit is `line_calibration_refit`, run only by `refit-pitch` over finished Hudl runs,
+  because it takes about 4 to 5 hours a 10-minute window on the mini under the gateway queue's
+  load (1.5 to 3.2 hours a route). Making it fast enough for the live path is open.
+- **What was wrong on 261115 Cardiff (camera at the halfway line, about 9 m up):** every trusted
+  keyframe was a zoomed close-up of the near touchline below the mast. The paint filter dropped
+  the far lines (they reach it as dashes), lines drawn into sky or fence cost nothing, and the
+  pitch is smaller than 105 x 68.
+- **What the re-fit does:** never trusts a framing whose picture centre meets the ground under
+  12 m from the mast or whose middle row spans under 15 m; joins dashed paint; counts lines off
+  the grass as half misses; measures the pitch (90 to 110 by 55 to 75 m, markings keep their
+  painted size) but keeps 105 x 68 unless the measured size raises the clip's trusted total 5%;
+  re-fits from the 8 best trusted frames; and runs two masts the whole way, the grid's best start
+  and a coarse search (4 m then 2 m steps) from it, keeping whichever the whole clip trusts more.
+- **Gotcha: polishing cannot leave a wrong mast.** On 261108 Stoke the grid start sat 6 m behind
+  the mast; 1.5 m polish steps never left it and the measured size drifted to 109 x 72 with the
+  mast 16 m up. The search alone broke Cardiff (pitch 73.5 m wide). The clip's trusted total
+  picked the right route on both (Stoke 44.8 against 39.7, Cardiff 26.2 against 23.8).
+- **Gotcha: a narrow view cannot place the mast within 2 m.** A camera 2 m further back and
+  zoomed in draws almost the same lines; tests of the mast use wide views.
+- **Results (judged by eye on the drawn template):** Cardiff 67 of 120 frames trusted (stored
+  fit 37, all wrong), 101 x 66.5; 57.5, 127.5, 402.5 and 597.5 s on the paint, 17.5 and 227.5 s
+  untrusted. Stoke 87 trusted, 105 x 68, mast (52, -7.25, 14); 62.5, 107.5 and 402.5 s on the
+  paint, 592.5 s trusted with the circle off, 17.5 and 537.5 s untrusted. The stored Stoke fit
+  trusted 114 under the old trust rule (about 5 wrong). Man City had no run on disk to check.
+- **Re-fit a finished Hudl run:** in a worker checkout, `uv run football-video refit-pitch
+  <runtime>/jobs/<id>/result [--apply]` fits again from the run's own `sample.mp4` and detected
+  people; nothing is asked of Hudl. Without `--apply` it only reports before and after. With it,
+  camera_motion.json, summary.json and manifest.json are kept as `<name>.before-pitch-refit` (a
+  later re-fit never replaces the first original), then rewritten; manifest hashes follow;
+  bundle.zip stays as built. Run it at nice 20 on the mini.
