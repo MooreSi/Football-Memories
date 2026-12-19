@@ -1,3 +1,20 @@
+## Analysed runs keep the analytics, not copies of the video: spec 1390 (19 December 2026)
+
+Owner (19 Dec, after the disk ran low): could analysed games store only the analytics and draw
+over the streamed video unless the match is downloaded? Spec
+[1390](todo/football-memories/1390-analysed-runs-keep-analytics.md) answers it with the code and
+today's sizes: the share's 44 runs are 314 GB, 271 GB of it `bundle.zip`, `annotated.mp4` and
+`analysis-base/` (nothing reads `analysis-base` after a job succeeds; the gateway reads `result/`
+only). Streaming the clip instead of storing it is not recommended: families cannot use the
+owner's helper, Veo videos expire, Hudl playback would lean on the account, and most Lab tools
+read frames on the Mac. **Built, not deployed:** worker WORKER_SHA (`store_downloads`: new runs
+write no render and no bundle unless asked; later stages follow `summary.json`), and the app's
+"where it ran" panel drops "Video render" for such runs. **TO FINISH:** deploy the worker to both
+Macs once the spec 1380 Hudl queue is idle (worker main also carries becd79e, offline-only);
+then measure one new run. Gateway bundle-on-request and APFS clones are the next steps.
+**Owner's yes needed** before any clean-up of existing runs (spec step 5: 18.7 of 21 GB on the
+mini, 271 of 314 GB on the share; listed, nothing deleted).
+
 ## First whole Hudl match: 261115 U11 v Cardiff (A) (9v9), spec 1380 (18 December 2026)
 
 Owner: pick the Hudl match the models learn most from and analyse it; change settings for
@@ -22,6 +39,8 @@ logs there). Veo-only reference: kind F1 0.726, team 0.662 (21 matches unseen). 
 pitch fit is wrong (spec 1380), so the queue now runs Stoke, Man City, West Brom, then Cardiff's
 rest (`scratch-1380/queue2.sh`, log `log.txt`). v9 zero-shot on Stoke window 1: kind F1 0.125.
 **Veo whole match published admin-only 19 Dec 03:30:** 261024 RCW vs Wolverhampton City, record 83e9ca46 (spec 1380). The mini's disk filled once (window 6 OSError); 11 old runs archived to the MacBook share, 85 GB free.
+
+**19 Dec 21:30, Hudl queue stopped (spec 1380):** after the owner's clean-up (both TM local snapshots deleted on request; mini 284 GB free), Man City window 2 (run 09f14404) failed at once with `ValueError` (the worker stores only the type) and window 3 hit the helper's "Video transfer failed" again. Window 2's clip is fine (600 s, the usual Hudl 4 s gaps) and a local re-run of it in a scratch runtime ran normally for 150 s, so the cause is unknown. `state-man-city.json` is set to redo window 2 (next 1, phase stopped): after the owner reconnects, set phase waiting and start `scratch-1380/queue3.sh`. Also on owner's request: the admin's Veo (22) and Hudl (27) prepared windows, the local test app's 40 Veo windows, the uv cache and Docker build cache deleted; Google Drive's local `~/My Drive` removed (3 unsynced notes kept in `~/Documents/From My Drive (not synced)`; the app itself needs the owner's password to remove).
 
 **Disk, 19 Dec evening (spec 1380):** both Macs ran low. The guard's first version could not archive (archive-runs refuses while any job runs); fixed to hold drive.py between windows (`scratch-1380/disk-hold`), it then moved 17 runs to the MacBook share (MacBook down to 9 GB). Freed on owner's request: 16 unused clips (no run, no labels; 11 GB; list `scratch-1380/ids16.txt`, clip list backup `scratch-1380/samples.json.before-clip-cleanup`) and 47 Veo helper prepared windows already imported (about 48 GB; `scratch-1380/veo-dup-tickets-removed.txt`). Mini space stays low until the two Time Machine local snapshots of 19 Dec 17:03 and 18:18 go (they hold the moved and deleted files). The guard is now hold-only (under 30 GB free = no new window). Hudl queue held before Man City window 2. Re-fit queue deletes each MacBook copy after copy-back.
 **Hudl queue restarted 19 Dec 11:41** after the owner reconnected: Stoke window 6 imported as run 288fac84; then windows 7-11, Man City, West Brom, Cardiff (`scratch-1380/queue3.sh`). A disk guard (`scratch-1380/disk-guard.sh`, nohup on the mini; stop with `touch scratch-1380/disk-guard.stop`) archives finished runs over 12 h old to the MacBook share whenever under 40 GB is free. Earlier stops: helper transfer errors on Stoke windows 3 and 6.
