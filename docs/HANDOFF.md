@@ -23,7 +23,7 @@ pitch fit is wrong (spec 1380), so the queue now runs Stoke, Man City, West Brom
 rest (`scratch-1380/queue2.sh`, log `log.txt`). v9 zero-shot on Stoke window 1: kind F1 0.125.
 **Veo whole match published admin-only 19 Dec 03:30:** 261024 RCW vs Wolverhampton City, record 83e9ca46 (spec 1380). The mini's disk filled once (window 6 OSError); 11 old runs archived to the MacBook share, 85 GB free.
 
-**Queue stopped again 19 Dec 00:58 UTC:** the same helper error ("Video transfer failed; reconnect before trying a new capture.") on Stoke window 6, the second in 9 hours (first: window 3, 18 Dec 16:29). Stoke windows 1-5 done (runs 4390d8df, d0bfbc37, then 3: 743d3521 is window 4, 7666a92e window 5). Nothing was retried. Restart only after the owner reconnects: set `state-stoke.json` phase back to waiting and run `scratch-1380/queue3.sh` in the gateway (Stoke resumes at window 6, then Man City, West Brom, Cardiff). The Veo whole-match queue (Wolverhampton City) is separate and keeps running.
+**Hudl queue restarted 19 Dec 11:41** after the owner reconnected: Stoke window 6 imported as run 288fac84; then windows 7-11, Man City, West Brom, Cardiff (`scratch-1380/queue3.sh`). A disk guard (`scratch-1380/disk-guard.sh`, nohup on the mini; stop with `touch scratch-1380/disk-guard.stop`) archives finished runs over 12 h old to the MacBook share whenever under 40 GB is free. Earlier stops: helper transfer errors on Stoke windows 3 and 6.
 **TO FINISH:** when Stoke and Man City are done: copy their runs' `result` folders without
 videos to the MacBook (`rsync --exclude '*.mp4' --exclude bundle.zip`), build the Hudl manifest
 (`moments_folds.py manifest --hudl-runtime <copy> --hudl-details <tag cache copy>`), merge it
