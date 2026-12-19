@@ -1,6 +1,6 @@
 # 1190: Video Lab runs without duplicate video, so a full Veo match fits on the mini
 
-**Status:** Draft
+**Status:** Draft, folded into [spec 1390](1390-analysed-runs-keep-analytics.md) (19 Dec 2026), which builds its items 2-3 first.
 **Sensitive:** no. Worker run folders under `runtime/` and the gateway's run file route only. No
 Hudl or Veo request, credential, session or library file is touched. The one-off clean-up of
 existing runs rewrites run files, so it runs dry first and only `--apply`s on the owner's word.

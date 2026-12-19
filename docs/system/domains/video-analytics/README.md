@@ -1719,3 +1719,19 @@ kit taught again (or a per-window check like the publish step's) before its team
   camera_motion.json, summary.json and manifest.json are kept as `<name>.before-pitch-refit` (a
   later re-fit never replaces the first original), then rewritten; manifest hashes follow;
   bundle.zip stays as built. Run it at nice 20 on the mini.
+
+## What a run keeps on disk (spec 1390, 19 December 2026)
+
+A run is the analytics (about 0.16 GB for a 10-minute Hudl window) and one clean clip. Until
+spec 1390 each also kept `annotated.mp4` (raw boxes burned in; nothing plays it), `bundle.zip`
+(the folder zipped uncompressed, rebuilt by every stage) and `analysis-base/` (the job's
+staging copy of the first result). The share's 44 runs were 314 GB, 271 GB of it those three.
+`analysis-base/` is read only while its job runs and when a failed job is debugged; the gateway
+reads `result/` only, and child jobs read their parent's `result/`. New runs (worker with
+`store_downloads`) write no render and no bundle unless the request sets `store_downloads: true`;
+`summary.json` then says `"store_downloads": false` and every later stage's `publish` follows
+it. Gotcha for any clean-up: `annotated.mp4` is listed in old runs' manifests, and `inherit`
+checks every listed file, so deleting it without rewriting the manifest breaks child jobs on
+that run. `bundle.zip` is never listed. The clean clip cannot be streamed instead of stored:
+families cannot use the owner's helper, Veo videos expire, Hudl playback would lean on the
+account, and most Lab tools read the clip's frames on the Mac.

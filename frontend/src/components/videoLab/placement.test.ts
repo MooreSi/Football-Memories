@@ -41,6 +41,11 @@ describe("ranPlacement (a finished run, from what it recorded)", () => {
     expect(rows.find(r => r.stage === "Player detection")?.compute).toBe("GPU (Metal)");
     expect(rows.find(r => r.stage === "Video render")?.compute).toBe("CPU (software H.264)");
   });
+  it("a run that kept no built downloads made no render, so it lists none (spec 1390)", () => {
+    const rows = ranPlacement({ ...stoke, render: { encoder: null }, store_downloads: false })!;
+    expect(rows.map(r => r.stage)).not.toContain("Video render");
+    expect(rows.map(r => r.stage)).toContain("Player detection");
+  });
   it("Core AI player matching asks for the Neural Engine", () => {
     const rows = ranPlacement({ ...stoke, review_preparation: { model: { preferred_compute_unit: "neural-engine" } } })!;
     expect(rows.find(r => r.stage === "Player matching")?.compute).toBe("Neural Engine (Core AI)");

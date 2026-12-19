@@ -1,3 +1,14 @@
+## Spec 1390: analysed runs keep the analytics, not copies (19 December 2026)
+
+| Task | Status |
+|---|---|
+| Spec: what reads analysis-base, streaming instead of storing, disk per option | Done |
+| 1. Worker: new runs write no annotated.mp4 or bundle.zip unless asked (`store_downloads`) | Built, worker 0fb6c4b; not deployed. `test_stored_downloads.py` (5, seen red) |
+| 1. App: no "Video render" row for such runs | Done. `placement.test.ts` (seen red) |
+| 2. Gateway: bundle.zip built on request | Open |
+| 3. Worker: APFS clones for same-disk copies | Open |
+| 5. Clean up existing runs | Owner's yes needed; not built |
+
 ## Phone full screen keeps the match graphics (17 December 2026)
 
 | Task | Status |

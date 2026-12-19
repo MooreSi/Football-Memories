@@ -42,7 +42,8 @@ export function ranPlacement(summary: unknown): Placement[] | null {
       ...(shared ? { detail: `${MINI} ${mini} frames (${Math.round((mini / (mini + macbook)) * 100)}%), ${MACBOOK} ${macbook} frames (${Math.round((macbook / (mini + macbook)) * 100)}%)` } : {}),
     },
     { stage: "Tracking and kit colours", where: shared ? MINI : host(ex.tracking ?? ex.detection_tracking), compute: "CPU" },
-    { stage: "Video render", where: shared ? MINI : host(ex.tracking ?? ex.detection_tracking), compute: encoder === "h264_videotoolbox" ? "Media engine (hardware H.264)" : encoder === "libx264" ? "CPU (software H.264)" : "Not recorded" },
+    // Spec 1390: a run that keeps no built downloads renders no annotated.mp4.
+    ...(s.store_downloads === false ? [] : [{ stage: "Video render", where: shared ? MINI : host(ex.tracking ?? ex.detection_tracking), compute: encoder === "h264_videotoolbox" ? "Media engine (hardware H.264)" : encoder === "libx264" ? "CPU (software H.264)" : "Not recorded" }]),
   ];
   const cameraDevice = rec(rec(s.camera_tracking).compute).device;
   if (s.camera_tracking) rows.push({ stage: "Camera and pitch", where: host(ex.camera_pitch), compute: cameraDevice === "cpu" ? "CPU" : cameraDevice === "gpu" ? "GPU (Metal) for line finding; CPU for camera motion and the solve" : "Not recorded" });

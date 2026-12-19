@@ -7,7 +7,7 @@ today's sizes: the share's 44 runs are 314 GB, 271 GB of it `bundle.zip`, `annot
 `analysis-base/` (nothing reads `analysis-base` after a job succeeds; the gateway reads `result/`
 only). Streaming the clip instead of storing it is not recommended: families cannot use the
 owner's helper, Veo videos expire, Hudl playback would lean on the account, and most Lab tools
-read frames on the Mac. **Built, not deployed:** worker WORKER_SHA (`store_downloads`: new runs
+read frames on the Mac. **Built, not deployed:** worker 0fb6c4b (`store_downloads`: new runs
 write no render and no bundle unless asked; later stages follow `summary.json`), and the app's
 "where it ran" panel drops "Video render" for such runs. **TO FINISH:** deploy the worker to both
 Macs once the spec 1380 Hudl queue is idle (worker main also carries becd79e, offline-only);
