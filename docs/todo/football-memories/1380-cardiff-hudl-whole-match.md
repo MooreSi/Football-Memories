@@ -148,3 +148,11 @@ Asked which: **both** a Veo match now and Stoke (Hudl) once it can show app anal
   0-0 "score from the app". It is published once a Hudl-reading model exists (rule 85 step 4),
   with that model's moments from the fold that never saw Stoke. Frontend ready (main f4655a4):
   a record whose snapshot has `provider: "hudl"` compares the app with Hudl, not Veo.
+
+## 19 Dec: the Veo whole match is in the admin library
+
+- **261024 Racing Club Warwick vs. Wolverhampton city** published as record `83e9ca466eb1473b9c12a54de28c2081` (label Trial, `shared_with: []`, so only the admin sees it). 7 windows: 7e1c02ba, 812bf729, eb86e070, 999baa35, abeff5f5, e77bce5b, f2ec3cd4. Kit runs: three 261130 RCW vs Cropredy runs (4413d7d9, 7a8a056c, 085afd6a). Veo's score 3-2.
+- own_kit_index 0 for every window, from Veo's own sides of the same moments within 5 s (keep/swap 33-0, 25-1, 43-0, 41-0, 33-3, 35-1, 5-0). No half-time flip.
+- Media built beside the record: match.mp4 (3622 s, 3.2 GB), poster.jpg, timeline.json.
+- Window 6 first failed (run f329750e, `OSError`, no result): the mini's disk was at 99% (11 GB free). 11 runs over 2 days old were moved to the MacBook share with `archive-runs` (85 GB free after) and window 6 re-run alone as e77bce5b. f329750e is left failed; the 7-window queue is kept as `whole-match/.wolverhampton-7windows.json.bak`.
+- Publish script: `runtime/scratch-1380/pub/publish1381.py` (ARGS record_id, jobs, shared_with, apply).
