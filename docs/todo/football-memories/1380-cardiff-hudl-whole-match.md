@@ -156,3 +156,10 @@ Asked which: **both** a Veo match now and Stoke (Hudl) once it can show app anal
 - Media built beside the record: match.mp4 (3622 s, 3.2 GB), poster.jpg, timeline.json.
 - Window 6 first failed (run f329750e, `OSError`, no result): the mini's disk was at 99% (11 GB free). 11 runs over 2 days old were moved to the MacBook share with `archive-runs` (85 GB free after) and window 6 re-run alone as e77bce5b. f329750e is left failed; the 7-window queue is kept as `whole-match/.wolverhampton-7windows.json.bak`.
 - Publish script: `runtime/scratch-1380/pub/publish1381.py` (ARGS record_id, jobs, shared_with, apply).
+
+## 19 Dec: Hudl training windows re-fitted on the MacBook (owner: "yes, re-fit them on the MacBook")
+
+- Worker becd79e (offline-only two-route fit) is exported to `~/Football-Memories-Workspace/research/refit-1380/src` on the MacBook and run with the node's venv; the node's own src is untouched.
+- `runtime/scratch-1380/refit-queue.py` (nohup on the mini; stop with `touch scratch-1380/refit.stop`) takes each finished run in the drive.py state files (Stoke, Man City, West Brom, Cardiff), two at a time: copies request.json and the result (no annotated.mp4, bundle.zip) over, runs `refit-pitch --apply` there, and when the new fit has a pitch copies camera_motion.json, summary.json and manifest.json back over the live run (mini or share), keeping each original as `<name>.before-pitch-refit`. Log `refit-log.txt`, done marks `refit-done/<id>.json`.
+- About 1 hour a window on the MacBook (4 to 5 on the busy mini).
+- Trial, Stoke window 1 (4390d8df): the live fit already had the camera right, (51.9, -7.6, 13.9), 114 trusted; the re-fit agrees, (52.0, -7.25, 14.0), and trusts 87 under the stricter check. Only the pitch fields and the manifest hashes changed.
