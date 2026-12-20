@@ -23,6 +23,10 @@ bundle-on-request, APFS clones.
 **Owner's yes needed** before any clean-up of existing runs (spec step 5: 18.7 of 21 GB on the
 mini, 271 of 314 GB on the share; listed, nothing deleted).
 
+## 20 Dec: whole Hudl matches on the Video Lab button (spec 1400)
+
+The Video Lab's "Analyse whole match" now takes Hudl matches; the gateway queue (`app/whole_match.py`, source "hudl") reconnects after a dropped transfer within decision 037's bounds (`app/hudl_reconnect.py`). Live: gateway image wholehudl-bf114b2 via `~/fm-archive-gateway/images-wholehudl.yaml` (previous images-gate.yaml), admin app 93c3ae1 (families take it on their own). The spec 1380 scratch queue was restarted inside the recreated gateway at Man City window 8.
+
 ## 20 Dec: the Hudl queue reconnects itself (decision 037)
 
 The spec 1380 queue (`runtime/scratch-1380/queue3.sh`, Man City then West Brom then Cardiff) now presses Connect itself after a dropped transfer, within decision 037's bounds, so it no longer waits for the owner. It still stops on any Hudl check, a failed Connect, or the same window failing twice. State: `state-man-city.json`; log `log.txt`.

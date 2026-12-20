@@ -27,5 +27,7 @@ my computer - fix it"
 - The window that failed is asked for once more. If that same window fails again, the queue stops.
 
 ## What changes if the answer differs
-Tighter limits are the constants at the top of `reconnect_policy.py`. The app's own whole-match
-queue (spec 1230) does not reconnect yet; it still stops on a helper error.
+Tighter limits are the constants at the top of `reconnect_policy.py` (scratch queue) and the
+gateway's `app/hudl_reconnect.py`. Since spec 1400 (20 Dec) the Video Lab's "Analyse whole match"
+button takes Hudl matches and the gateway queue reconnects within the same bounds; Veo queues still
+stop on a helper error.

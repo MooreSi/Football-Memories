@@ -1,6 +1,6 @@
 # Spec 1400: Hudl matches on the Video Lab's "Analyse whole match" button
 
-**Status:** built 20 Dec 2026: gateway bf114b2 (791 tests), frontend (2,238 tests)
+**Status:** live 20 Dec 2026: gateway bf114b2 as image wholehudl-bf114b2 (override `~/fm-archive-gateway/images-wholehudl.yaml`), admin app 93c3ae1. Gateway 791 tests, frontend 2,238. Not yet seen against a real drop; not checked in a browser (the component test renders the real picker).
 **Owner request (20 Dec):** "Add Hudl to the button", after decision 037 ("you need to reconnect it
 yourself if it disconnects as i can't do this manually when im away from my computer").
 
