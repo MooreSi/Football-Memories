@@ -7,11 +7,19 @@ today's sizes: the share's 44 runs are 314 GB, 271 GB of it `bundle.zip`, `annot
 `analysis-base/` (nothing reads `analysis-base` after a job succeeds; the gateway reads `result/`
 only). Streaming the clip instead of storing it is not recommended: families cannot use the
 owner's helper, Veo videos expire, Hudl playback would lean on the account, and most Lab tools
-read frames on the Mac. **Built, not deployed:** worker 0fb6c4b (`store_downloads`: new runs
-write no render and no bundle unless asked; later stages follow `summary.json`), and the app's
-"where it ran" panel drops "Video render" for such runs. **TO FINISH:** deploy the worker to both
-Macs once the spec 1380 Hudl queue is idle (worker main also carries becd79e, offline-only);
-then measure one new run. Gateway bundle-on-request and APFS clones are the next steps.
+read frames on the Mac. **Live 19 Dec 22:00:** worker 0fb6c4b on both Macs (`store_downloads`: new runs
+write no render and no bundle unless asked; later stages follow `summary.json`; it also carried
+becd79e and the hudl-moments commits), app ed1b982 on admin and 8765 (the "where it ran" panel
+drops "Video render" for such runs). **Measured:** Man City window 2's clip, re-run in a scratch
+runtime (`~/Football-Memories-Workspace/research/run-storage-1390`, local mode): 1.19 GB (no
+annotated.mp4 or bundle.zip; result 0.46, analysis-base 0.37, analysis-camera 0.37) against 4.2 GB
+for a Hudl window before; a Split run keeps no analysis-camera, so about 0.84 GB. **Restored:** the
+worker crash-looped after the restart because the owner's clean-up had removed the live
+`~/Football Analysis v2` (rule 95: ReID weights, OCR models and the .venv the jersey and
+spotter configs run). Rebuilt from the MacBook's hash-pinned copies and its v2-requirements
+(env digest equal to the MacBook's); that missing folder is the likely cause of Man City
+window 2's instant `ValueError` (the scratch re-run of that clip completed). Next steps: gateway
+bundle-on-request, APFS clones.
 **Owner's yes needed** before any clean-up of existing runs (spec step 5: 18.7 of 21 GB on the
 mini, 271 of 314 GB on the share; listed, nothing deleted).
 

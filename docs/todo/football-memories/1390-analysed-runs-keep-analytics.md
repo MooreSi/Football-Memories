@@ -1,6 +1,6 @@
 # 1390: analysed runs keep the analytics and one clean clip, not copies of the video
 
-**Status:** Building (step 1 built, not deployed; steps 2-5 open, step 5 needs the owner)
+**Status:** Building (step 1 live 19 Dec 22:00, worker 0fb6c4b and app ed1b982; steps 2-5 open, step 5 needs the owner)
 **Sensitive:** no for steps 1-3 (worker run folders and the gateway's run file route; no Hudl
 or Veo request, credential or library file). Step 5 deletes run files: owner's yes first, and
 `/safe-change` governs it.
@@ -180,8 +180,10 @@ Watch button, not storage.
 None needed. Nothing is fetched from Hudl or Veo.
 
 ## Verification (filled in when shipped)
-- [ ] suite green: <numbers>
-- [ ] no credential, cookie or token written to the repo, a log or a fixture
+- [x] suite green: worker about 928 passed, ruff, format, project check; app backend 1,188
+  (SQLite; Postgres not run, no backend change), ruff, mypy; frontend 2,238, typecheck, build
+  (one unnamed failure in the first of four full runs, three clean)
+- [x] no credential, cookie or token written to the repo, a log or a fixture
 - [x] nothing on Hudl modified; no existing library file or run file deleted or overwritten
 - [ ] real-account check: not needed
-- [ ] deployed to both Macs, and a new run measured on disk
+- [x] deployed to both Macs (code digest da1ff6ad... on both, local and remote ready), and a new run measured on disk: 1.19 GB for a 10-minute Hudl window in local mode (was 4.2 GB), no annotated.mp4 or bundle.zip
