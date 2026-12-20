@@ -734,6 +734,13 @@ of the video element only. The match is tagged, so it opened in the classic play
 So no panoramic reaches this account. Whole-pitch work on Hudl footage still goes through the
 stitched panorama (spec 680).
 
+## Long Hudl jobs reconnect themselves (decision 037, 2026-12-20)
+
+The admin helper's transfers drop about every 4.5 hours with "Video transfer failed; reconnect
+before trying a new capture." (a generic exception in `fetch_media`, not a Hudl check). The spec
+1380 whole-match queue now presses Connect itself (action `test`) after such a drop, within the
+bounds in decision 037, and asks the failed window once more. A Hudl check still stops it.
+
 ## Veo (spec 250, D-035)
 
 Learned from a read-only look at the owner's account (owner signed in, 2026-11-13):

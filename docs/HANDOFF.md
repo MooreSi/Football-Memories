@@ -23,6 +23,10 @@ bundle-on-request, APFS clones.
 **Owner's yes needed** before any clean-up of existing runs (spec step 5: 18.7 of 21 GB on the
 mini, 271 of 314 GB on the share; listed, nothing deleted).
 
+## 20 Dec: the Hudl queue reconnects itself (decision 037)
+
+The spec 1380 queue (`runtime/scratch-1380/queue3.sh`, Man City then West Brom then Cardiff) now presses Connect itself after a dropped transfer, within decision 037's bounds, so it no longer waits for the owner. It still stops on any Hudl check, a failed Connect, or the same window failing twice. State: `state-man-city.json`; log `log.txt`.
+
 ## First whole Hudl match: 261115 U11 v Cardiff (A) (9v9), spec 1380 (18 December 2026)
 
 Owner: pick the Hudl match the models learn most from and analyse it; change settings for

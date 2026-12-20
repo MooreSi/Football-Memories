@@ -163,3 +163,8 @@ Asked which: **both** a Veo match now and Stoke (Hudl) once it can show app anal
 - `runtime/scratch-1380/refit-queue.py` (nohup on the mini; stop with `touch scratch-1380/refit.stop`) takes each finished run in the drive.py state files (Stoke, Man City, West Brom, Cardiff), two at a time: copies request.json and the result (no annotated.mp4, bundle.zip) over, runs `refit-pitch --apply` there, and when the new fit has a pitch copies camera_motion.json, summary.json and manifest.json back over the live run (mini or share), keeping each original as `<name>.before-pitch-refit`. Log `refit-log.txt`, done marks `refit-done/<id>.json`.
 - About 1 hour a window on the MacBook (4 to 5 on the busy mini).
 - Trial, Stoke window 1 (4390d8df): the live fit already had the camera right, (51.9, -7.6, 13.9), 114 trusted; the re-fit agrees, (52.0, -7.25, 14.0), and trusts 87 under the stricter check. Only the pitch fields and the manifest hashes changed.
+
+## 20 Dec: the queue reconnects the helper itself (owner decision 037)
+
+- Today's drops came about 4.5 hours after each reconnect (09:04 to 13:33, 14:53 to 19:23), each after 3 windows. Man City window 2 was re-run from its stored clip (sha matches) after Hudl answered HTTP 500 on the re-ask.
+- Owner: "you need to reconnect it yourself if it disconnects ... fix it". `scratch-1380/reconnect_policy.py` (7 tests, `test_reconnect_policy.py`, watched red against an always-stop stub) decides; `drive.py` (backup `drive.py.before-reconnect`) adds a `reconnecting` phase: two minutes' wait, one Connect (helper action `test`), wait for `ready`, ask the failed window once more. Bounds in decision 037. The driver switched over at 20:00 with Man City window 8 (c5960154) analysing.
