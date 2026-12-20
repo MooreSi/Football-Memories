@@ -8,7 +8,8 @@ import { AnalysisProgress } from "./AnalysisProgress";
 import { scanPlan } from "./preAnalysis";
 import { wholeMatchPlan, type PlanWindow } from "./matchIdentities";
 
-/** App spec 1230: a whole match analysed window by window by the server, with no page open. */
+/** App spec 1230: a whole match analysed window by window by the server, with no page open.
+ *  Spec 1400: Hudl matches too (`source: "hudl"`); the server reconnects after a dropped transfer. */
 type WholeQueue = { match_id: string; title: string; windows: PlanWindow[]; next: number; phase: string; stop: boolean; message: string };
 const WHOLE_ACTIVE = ["waiting", "preparing", "analysing"];
 /** Spec 1220's page-driven queue; removed so no page drives a match the server now runs. */
@@ -63,13 +64,14 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
   useEffect(()=>{localStorage.removeItem(OLD_WHOLE_KEY);},[]);
   const wholeState=useQuery({queryKey:["video-lab-whole-match"],retry:false,queryFn:()=>wholeRequest("/whole-match"),refetchInterval:q=>WHOLE_ACTIVE.includes(q.state.data?.phase??"")?5000:false,refetchIntervalInBackground:true});
   const whole=wholeState.data??null, wholeActive=!!whole&&WHOLE_ACTIVE.includes(whole.phase);
-  const wholeStart=useMutation({mutationFn:(plan:{match_id:string;title:string;windows:PlanWindow[]})=>wholeRequest("/whole-match",plan),onSuccess:q=>{wholeState.refetch();if(q)setError("");},onError:e=>setError(e.message)});
+  const wholeStart=useMutation({mutationFn:(plan:{match_id:string;title:string;source?:Source;windows:PlanWindow[]})=>wholeRequest("/whole-match",plan),onSuccess:q=>{wholeState.refetch();if(q)setError("");},onError:e=>setError(e.message)});
   const wholeStop=useMutation({mutationFn:()=>wholeRequest("/whole-match/stop",{}),onSuccess:()=>wholeState.refetch(),onError:e=>setError(e.message)});
   const begin=useMutation({mutationFn:(window:{start_s:number;duration_s:number})=>{
     const body={action:"analysis",match_id:match,...window,...(source==="veo"&&wholePitch?{panorama:true}:{})};
     return source==="hudl"?hudlRequest("/account/action",body):veoRequest("/action",body);
   },onSuccess:()=>{ importing.current=false;setPending({match,source,serial:Date.now()});setError(""); },onError:e=>setError(e.message)});
-  const wholePlan=source==="veo"&&chosen?.available?wholeMatchPlan(chosen.duration_s,chosen.halves):[];
+  // Spec 1400: a Hudl match is planned over its whole recording (the picker has no Hudl halves).
+  const wholePlan=chosen?.available?wholeMatchPlan(chosen.duration_s,source==="veo"?chosen.halves:null):[];
   useEffect(()=>{
     const current=status.data;
     if(!pending || importing.current || !current || current.busy) return;
@@ -99,13 +101,13 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
       <label className="text-sm">Start minute<input type="number" min={0} step={1} value={start} onChange={e=>setStart(e.target.value)} disabled={!!pending} className="mt-1 block w-24 rounded-lg border border-line bg-ink-900 p-2"/></label>
       <label className="text-sm">Minutes to analyse<input type="number" min={1} max={10} step={1} value={minutes} onChange={e=>setMinutes(e.target.value)} disabled={!!pending} className="mt-1 block w-24 rounded-lg border border-line bg-ink-900 p-2"/></label>
       <Button variant="primary" aria-describedby={blockedReason ? "veo-analysis-blocked" : undefined} disabled={!valid||busy||!!pending||begin.isPending||wholeActive} onClick={()=>{setPreWindow(null);begin.mutate({start_s:offset,duration_s:duration});}}>{pending&&!preWindow?"Preparing clip…":begin.isPending?"Starting…":"Analyse selected match"}</Button>
-      {source==="veo" && <Button aria-describedby="whole-match-plan" disabled={!wholePlan.length||busy||!!pending||begin.isPending||wholeActive||wholeStart.isPending} onClick={()=>{if(!chosen)return;wholeStart.mutate({match_id:match,title:chosen.title,windows:wholePlan});}}>Analyse whole match</Button>}
+      {!!match && <Button aria-describedby="whole-match-plan" disabled={!wholePlan.length||busy||!!pending||begin.isPending||wholeActive||wholeStart.isPending} onClick={()=>{if(!chosen)return;wholeStart.mutate({match_id:match,title:chosen.title,...(source==="hudl"?{source}:{}),windows:wholePlan});}}>Analyse whole match</Button>}
       <Button aria-describedby="pre-analysis-plan" disabled={!plan||busy||!!pending||begin.isPending} onClick={()=>{if(!plan)return;const w={start_s:plan.start_s,duration_s:plan.duration_s};setPreWindow(w);begin.mutate(w);}}>{(pending||begin.isPending)&&preWindow?`Pre-analysing ${clock(preWindow.start_s)}–${clock(preWindow.start_s+preWindow.duration_s)}…`:"Pre-analysis"}</Button>
     </div>
     {source==="veo" && !!match && <label className="flex flex-wrap items-center gap-2 text-sm"><input type="checkbox" checked={wholePitch} disabled={!!pending} onChange={e=>setWholePitch(e.target.checked)}/>Whole pitch (Veo panorama)
       <span className="text-xs text-fg-muted">Everyone on the pitch with exact positions from Veo's own calibration. About 0.6 GB more read from Veo and about three times the detection time per window.</span></label>}
     <p className="text-xs text-fg-muted">Choose 1–10 minutes anywhere in the match. Only the selected footage is fetched, plus the video index and a small seeking buffer; an existing saved match is reused. The lab prepares camera tracking and multiple player views.</p>
-    {wholePlan.length>0 && !wholeActive && <p id="whole-match-plan" className="text-xs text-fg-muted">Analyse whole match runs {wholePlan.length} whole-pitch windows of up to ten minutes ({wholePlan.map(w=>clock(w.start_s)).join(", ")}), overlapping by 12 s, one after another. Each takes the usual time for a window, so a match is an overnight job. The server runs it: you can close this page or lock your phone.</p>}
+    {wholePlan.length>0 && !wholeActive && <p id="whole-match-plan" className="text-xs text-fg-muted">Analyse whole match runs {wholePlan.length} {source==="veo"?"whole-pitch ":""}windows of up to ten minutes ({wholePlan.map(w=>clock(w.start_s)).join(", ")}), overlapping by 12 s, one after another. Each takes the usual time for a window, so a match is an overnight job. The server runs it: you can close this page or lock your phone.{source==="hudl"?" If Hudl drops the connection, the server reconnects and carries on; a Hudl sign-in check stops it for you.":""}</p>}
     {whole && <div role="status" aria-label="Whole match progress" className="flex flex-wrap items-center gap-2 text-sm"><span className="font-medium">{whole.title}:</span><span>{whole.message}</span>{wholeActive && <span className="text-fg-muted">Read shirt numbers on each window, then build the match players from any window.</span>}{wholeActive && !whole.stop && <Button disabled={wholeStop.isPending} onClick={()=>wholeStop.mutate()}>Stop after this window</Button>}</div>}
     {plan && <p id="pre-analysis-plan" className="text-xs text-fg-muted">Pre-analysis scans {clock(plan.start_s)}–{clock(plan.start_s+plan.duration_s)}: {plan.reason} It builds the stitched pitch, outline and bird's-eye, and finds people, the ball and look-alike groups; the run then shows a pre-analysis check.</p>}
     {blockedReason && <p id="veo-analysis-blocked" role="status" className="text-sm text-fg-muted">{blockedReason}</p>}

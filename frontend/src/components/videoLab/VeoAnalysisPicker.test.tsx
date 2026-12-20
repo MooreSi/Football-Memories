@@ -362,3 +362,26 @@ it("keeps checking a window being prepared while the tab is hidden (12 Dec 2026)
   expect(posts.length).toBe(1);
  } finally { focusManager.setFocused(undefined); }
 },10000);
+
+it("hands a whole Hudl match to the server with its source (app spec 1400)",async()=>{
+ localStorage.clear();
+ const plans:unknown[]=[];let saved:unknown=null;
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.endsWith('/me'))return Response.json({csrf_token:'fake'});
+  if(url.endsWith('/veo/library'))return Response.json([]);
+  if(url.endsWith('/library'))return Response.json([{id:'hudl-whole',title:'261206 U11 v Synthetic (A)',age_group:'U11',season_label:'2026/27',capture_key:'k1',duration_s:1500}]);
+  if(url.endsWith('/whole-match')&&init?.method==='POST'){const body=JSON.parse(init.body as string);plans.push(body);saved={...body,next:0,phase:'waiting',stop:false,jobs:[],message:'Waiting to start the first window.'};return Response.json(saved,{status:202});}
+  if(url.endsWith('/whole-match'))return Response.json(saved);
+  if(url.endsWith('/account'))return Response.json({busy:false,state:'idle',configured:true,message:''});
+  return Response.json([]);
+ }));
+ const {VeoAnalysisPicker}=await import('./VeoAnalysisPicker');
+ renderWithProviders(<VeoAnalysisPicker busy={false} onQueued={()=>undefined}/>);
+ const select=await screen.findByRole('combobox',{name:'Match'});
+ await within(select).findByRole('group',{name:'Hudl · U11 2026/27'});
+ await userEvent.selectOptions(select,'hudl:hudl-whole');
+ expect(screen.getByText(/Analyse whole match runs 3 windows/)).toBeInTheDocument();
+ await userEvent.click(screen.getByRole('button',{name:'Analyse whole match'}));
+ await waitFor(()=>expect(plans).toEqual([{match_id:'hudl-whole',title:'261206 U11 v Synthetic (A)',source:'hudl',windows:[{start_s:0,duration_s:600},{start_s:588,duration_s:600},{start_s:1176,duration_s:324}]}]));
+ expect(await screen.findByRole('status',{name:'Whole match progress'})).toHaveTextContent('Waiting to start the first window.');
+});
