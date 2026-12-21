@@ -245,3 +245,12 @@ geometry disagrees with the run's own team_a/team_b there. Look at frames before
 (2) orient each window from the codings' geometry instead of match-level flips; (3) check
 West Brom's pitch fits (kind 0.034 suggests the 4 accepted windows are wrong too); (4) rerun the folds;
 (5) deploy only if Hudl team accuracy is well above chance and Veo holds, then publish Stoke admin-only.
+
+## 21 Dec: RCW vs Stratford Town, whole match for the admin and Lambro
+
+Owner, 21 Dec: "do a complete analysis of the racing club warwick vs stratford, once done publish
+this into the library for the admin and lambro". Veo match 261219 RCW vs Stratford Town
+(`veo-86b3adf1-aa7c-4e01-b310-05f28e18eef0`, Veo score 5-0, 166 team events, halves 785-2290 s and
+2502-4002 s). Queued 22:18 UTC in the admin's whole-match queue (spec 1230), the Wolverhampton
+route: 6 windows (785, 1373, 1961 for 329 s, 2502, 3090, 3678 for 324 s), 12 s overlaps. Live
+model v9. Publish with `runtime/scratch-1380/pub/publish-stratford.py`, shared with Lambro.
