@@ -191,3 +191,10 @@ Restarted 01:30 without Stoke window 11 (01bcad0f): the loader's gate refuses it
 - Veo: per match the change is -0.003 kind (sd 0.038, se 0.008) and -0.004 team (se 0.007), inside the noise, but 15 of 21 matches went down.
 - **Decision: v9 stays.** Hudl rises far beyond the noise, but Veo gains nothing and leans down, and a Hudl model at 0.21 (a third of its moments right, a sixth of Hudl's found) is not good enough to put moments on a library page. Stoke is not published yet. Second round when West Brom and Cardiff are analysed (each Hudl match then learns from three others), also trying Hudl's own thresholds (the v9 cut-offs under-predict on Hudl: 304 against 618).
 - Fold models kept in `t1380/out-veo-hudl/fold-*`, reference in `out-veo-ref`.
+
+## 21 Dec 09:35: West Brom's last window ran past the video
+
+- The scratch queue planned West Brom to 4989 s (last tag + 10 s). The video is 4984.0 s (the tag cache's `duration_s`), so the helper refused window 9 before fetching anything ("The analysis window extends past this match").
+- Fixed by ending West Brom at 4983 s in `queue3.sh`; window 9 (4704 s, 279 s) was asked once more and imported as run 55399c6e. Cardiff's planned end, 4964 s, is inside its 5004.7 s video.
+- Lesson: plan a Hudl whole match from the recording length, not the tags. The app's button (spec 1400) already does: it uses the account listing's `duration_s`.
+- Cardiff's state was set to resume at window 3 (its window 2 run, 8d4e9708, is archived on the share and complete).
