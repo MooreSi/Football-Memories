@@ -4,10 +4,12 @@ Owner's yes, 21 Dec: `analysis-base/` deleted from the 39 complete archived runs
 (`~/Football-Analytics-Store/jobs`, 130 GB by `du`; list in the MacBook's
 `~/Football-Memories-Workspace/analysis-base-removed-2026-12-21.txt`). Every other file unchanged
 by size; the gateway container still reads the archive. Failed run f329750e keeps its copy.
-Free space rose only from 11 to 54 GB: about 78 GB is still held, with no snapshots. Likely, not
-proven (needs admin on the MacBook): its SMB server holds deleted files the mini's Docker VM had
-open. Next: a MacBook restart when idle, then check the share is mounted on the mini and readable
-in the gateway. Not approved, not touched: `bundle.zip` (90 GB), `annotated.mp4` (46 GB), and the
+Free space rose from 11 to 54 GB at first; a MacBook restart released the rest: **147 GB free**.
+After that restart the Thunderbolt link stayed down until 20:41 (the owner allowed the accessory),
+the share remounted itself, and the gateway saw "Bad file descriptor" on `/analytics-archive`
+until `docker restart fm-gateway-gateway-1` (owner's yes, 20:45, about 3 s). Checked after: 44 runs
+and 43 clips readable in the gateway, public page answers, both Macs ready.
+Not approved, not touched: `bundle.zip` (90 GB), `annotated.mp4` (46 GB), and the
 mini's own runs.
 
 ## Analysed runs keep the analytics, not copies of the video: spec 1390 (19 December 2026)
