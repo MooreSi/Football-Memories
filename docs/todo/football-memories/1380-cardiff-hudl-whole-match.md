@@ -176,3 +176,18 @@ Asked which: **both** a Veo match now and Stoke (Hudl) once it can show app anal
 - Training copy on the MacBook: `research/fm-eval/t1380/hudl-runtime` (Man City and the last 4 Stoke windows copied without videos; the 7 archived Stoke windows linked from `~/Football-Analytics-Store/jobs`), worker origin/main f21e94e exported to `t1380/main`, Hudl tag details for the two matches in `t1380/data/hudl-details`.
 - Sides: Villa wore black at Man City too (frame at Villa's goal kick, 1653 s: the yellow keeper plays it short to a black shirt), and the model reads the white kit as "own" (kits [125,153] vs [138,113]), so both Hudl teachers are flipped (`t1380/merge.py`). Stoke 339 teacher events, Man City 367.
 - `t1380/run-hudl.sh` (started 01:08): folds `--sources veo,hudl` into `out-veo-hudl`, and `--sources veo --zero-shot v9` into `out-veo-ref`, on the same manifest `data/veo-hudl.json` (23 matches), v9 thresholds. Deploy only if Hudl rises beyond noise and Veo holds (rule 85).
+
+## 21 Dec: first joint folds, results (not deployed)
+
+Restarted 01:30 without Stoke window 11 (01bcad0f): the loader's gate refuses its pitch fit (all play within 29% of the length), so it neither trains nor is scored. 21 Veo matches, Stoke (10 windows) and Man City (11), 5 grouped folds, v9 recipe and thresholds, every match scored unseen. Finished 02:55.
+
+| Model (scored unseen) | Veo kind | Veo team | Hudl kind | Hudl team |
+|---|---|---|---|---|
+| Veo only (same code, same manifest) | 0.7264 | 0.6621 | 0.046 | 0.028 |
+| Veo + Hudl | 0.7179 | 0.6530 | **0.213** | **0.109** |
+| v9 as deployed (Hudl only; its Veo number is not unseen) | | | 0.031 | 0.015 |
+
+- Hudl: Stoke 0.089 to 0.249, Man City 0.006 to 0.180 (kind). Each Hudl match learnt from only the other one. Veo + Hudl predicts 304 Hudl moments where Hudl coded 618: precision 0.32, recall 0.16.
+- Veo: per match the change is -0.003 kind (sd 0.038, se 0.008) and -0.004 team (se 0.007), inside the noise, but 15 of 21 matches went down.
+- **Decision: v9 stays.** Hudl rises far beyond the noise, but Veo gains nothing and leans down, and a Hudl model at 0.21 (a third of its moments right, a sixth of Hudl's found) is not good enough to put moments on a library page. Stoke is not published yet. Second round when West Brom and Cardiff are analysed (each Hudl match then learns from three others), also trying Hudl's own thresholds (the v9 cut-offs under-predict on Hudl: 304 against 618).
+- Fold models kept in `t1380/out-veo-hudl/fold-*`, reference in `out-veo-ref`.
