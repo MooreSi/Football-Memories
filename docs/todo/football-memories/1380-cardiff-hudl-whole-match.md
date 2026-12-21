@@ -209,3 +209,39 @@ Restarted 01:30 without Stoke window 11 (01bcad0f): the loader's gate refuses it
 - `thr.py`: Hudl cut-offs chosen fairly (each Hudl match scored at the cut-off scale that did best on the other Hudl matches' held-out predictions). On round one: Hudl kind 0.213 -> 0.251.
 - After 4 of 5 folds: Hudl kind 0.323 (round one 0.213).
 - Next: if Hudl rises beyond noise and Veo holds against `out2-veo-ref`, train the final model on everything, deploy via the worker deploy route, publish Stoke admin-only. If Veo slips, keep v9 for Veo and pick the model by source (worker change, test first).
+
+## 21 Dec 20:15: second joint folds, results (NOT deployed: team labels are wrong)
+
+Every match unseen by the model scoring it; 21 Veo matches, Hudl 34 windows of 4 matches.
+
+| Model | Veo kind | Veo team | Hudl kind | Hudl team |
+|---|---|---|---|---|
+| Veo only | 0.7264 | 0.6621 | 0.017 | 0.008 |
+| Veo + Hudl | 0.7186 | 0.6575 | 0.323 | 0.137 |
+| Veo + Hudl, Hudl cut-offs x0.85 (chosen leave-one-match-out) | | | 0.362 | 0.160 |
+| v9 zero-shot | | | 0.021 | 0.011 |
+
+- Veo per match: kind +0.0004 (se 0.009, 14 of 21 down), team +0.003 (se 0.009). Holds within noise.
+- Hudl kind per match: Cardiff 0.420, Man City 0.331, Stoke 0.286, West Brom 0.034.
+- Of the 245 Hudl kinds found, only 104 (42%) have the right team; Stoke 27%. Worse than chance, so v9 stays and Stoke is not published.
+
+**Cause: the kit finder, not just the flips.** `learn_kits` clusters chroma (a, b) only and drops
+tracks under 15 chroma units, so a team in dark shirts is not learned.
+- Man City and Cardiff: "kit 0" near (125,154) / (129,162) holds about 3 to 10% of the people, probably turf
+  showing through. The other kit is the blue opponent; most of Villa has no team.
+- Stoke: kits differ by window; in several both look like Stoke's own shirt split in two.
+- So the match-level flips in `merge.py` (both rounds) are not valid, and Man City's looks wrong
+  (the blue kit is the model's second). The "which kit is Villa" notes above are superseded.
+
+**What is reliable:** Villa's end from Hudl's codings (goal kicks, corners, shots, goals against the
+camera aim). Nearly unanimous per window, and it swaps at half time (`t1380/sides.py`; that script
+misspells CORNER KICK, `kitproto.py` has it right).
+
+**Prototype (`t1380/kitproto.py`):** 2-means on full Lab, brightness included. Stoke splits cleanly into dark
+(about L 70) and light (about L 150). Man City does not yet: the dark group is small and the
+geometry disagrees with the run's own team_a/team_b there. Look at frames before trusting it.
+
+**Next:** (1) a Hudl kit finder that uses brightness, in the worker, test first, Veo untouched;
+(2) orient each window from the codings' geometry instead of match-level flips; (3) check
+West Brom's pitch fits (kind 0.034 suggests the 4 accepted windows are wrong too); (4) rerun the folds;
+(5) deploy only if Hudl team accuracy is well above chance and Veo holds, then publish Stoke admin-only.
