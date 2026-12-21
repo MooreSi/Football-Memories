@@ -1,3 +1,15 @@
+## 21 Dec: archived runs' working copies removed from the MacBook (spec 1390 step 5, part)
+
+Owner's yes, 21 Dec: `analysis-base/` deleted from the 39 complete archived runs on the MacBook
+(`~/Football-Analytics-Store/jobs`, 130 GB by `du`; list in the MacBook's
+`~/Football-Memories-Workspace/analysis-base-removed-2026-12-21.txt`). Every other file unchanged
+by size; the gateway container still reads the archive. Failed run f329750e keeps its copy.
+Free space rose only from 11 to 54 GB: about 78 GB is still held, with no snapshots. Likely, not
+proven (needs admin on the MacBook): its SMB server holds deleted files the mini's Docker VM had
+open. Next: a MacBook restart when idle, then check the share is mounted on the mini and readable
+in the gateway. Not approved, not touched: `bundle.zip` (90 GB), `annotated.mp4` (46 GB), and the
+mini's own runs.
+
 ## Analysed runs keep the analytics, not copies of the video: spec 1390 (19 December 2026)
 
 Owner (19 Dec, after the disk ran low): could analysed games store only the analytics and draw
