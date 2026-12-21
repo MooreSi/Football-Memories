@@ -198,3 +198,14 @@ Restarted 01:30 without Stoke window 11 (01bcad0f): the loader's gate refuses it
 - Fixed by ending West Brom at 4983 s in `queue3.sh`; window 9 (4704 s, 279 s) was asked once more and imported as run 55399c6e. Cardiff's planned end, 4964 s, is inside its 5004.7 s video.
 - Lesson: plan a Hudl whole match from the recording length, not the tags. The app's button (spec 1400) already does: it uses the account listing's `duration_s`.
 - Cardiff's state was set to resume at window 3 (its window 2 run, 8d4e9708, is archived on the share and complete).
+
+## 21 Dec 18:30: second joint folds running (all four Hudl matches)
+
+- Queue finished: West Brom 9 windows, Cardiff 9 (done 17:55). Re-fits done; `refit-queue.py` stopped (`refit.stop`).
+- Re-fit queue bug, fixed: it copied back a re-fit with 0 trusted frames (no pitch) over 8 West Brom runs. Restored each from `<name>.before-pitch-refit` (the empty fit kept as `<name>.empty-refit`); the check now also requires `after.game` and `after.trusted`.
+- Gate refuses 6 runs (`t1380/refused.txt`): West Brom 030f6f42, 2b39831e, 53d1d8a6, b00050c9, efc5109e (play within 14-21%), Stoke 01bcad0f. West Brom teaches with 4 windows.
+- Villa's kit from a frame at a Villa goal kick: claret at West Brom (model kit 1, flipped), claret at Cardiff (kit 0, not flipped; Cardiff's blue matches kit 1 at (136,108)). Flips: Stoke, Man City, West Brom.
+- MacBook `t1380/run-hudl2.sh` (nohup): manifest, `gate.py`, `merge.py`, then folds into `out2-veo-hudl` (Veo+Hudl, v9 cut-offs) and `out2-veo-ref` (Veo only, v9 zero-shot), then `thr.py` into `thr2.log`; writes `run-hudl2.exit` when done.
+- `thr.py`: Hudl cut-offs chosen fairly (each Hudl match scored at the cut-off scale that did best on the other Hudl matches' held-out predictions). On round one: Hudl kind 0.213 -> 0.251.
+- After 4 of 5 folds: Hudl kind 0.323 (round one 0.213).
+- Next: if Hudl rises beyond noise and Veo holds against `out2-veo-ref`, train the final model on everything, deploy via the worker deploy route, publish Stoke admin-only. If Veo slips, keep v9 for Veo and pick the model by source (worker change, test first).
