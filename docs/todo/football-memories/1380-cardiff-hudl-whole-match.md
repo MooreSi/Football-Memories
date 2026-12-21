@@ -168,3 +168,11 @@ Asked which: **both** a Veo match now and Stoke (Hudl) once it can show app anal
 
 - Today's drops came about 4.5 hours after each reconnect (09:04 to 13:33, 14:53 to 19:23), each after 3 windows. Man City window 2 was re-run from its stored clip (sha matches) after Hudl answered HTTP 500 on the re-ask.
 - Owner: "you need to reconnect it yourself if it disconnects ... fix it". `scratch-1380/reconnect_policy.py` (7 tests, `test_reconnect_policy.py`, watched red against an always-stop stub) decides; `drive.py` (backup `drive.py.before-reconnect`) adds a `reconnecting` phase: two minutes' wait, one Connect (helper action `test`), wait for `ready`, ask the failed window once more. Bounds in decision 037. The driver switched over at 20:00 with Man City window 8 (c5960154) analysing.
+
+## 21 Dec: Man City done; joint Veo + Hudl folds running
+
+- Man City finished 00:58 (11 windows). The first automatic reconnect worked: window 9 dropped at 21:25, Connect ended ready, the window was asked once more at 21:28 and analysed. West Brom started 00:58.
+- Every Stoke and Man City window re-fitted on the MacBook before training (Man City 11, the 223 s tail, kept 1 trusted keyframe after the re-fit, between_boxes).
+- Training copy on the MacBook: `research/fm-eval/t1380/hudl-runtime` (Man City and the last 4 Stoke windows copied without videos; the 7 archived Stoke windows linked from `~/Football-Analytics-Store/jobs`), worker origin/main f21e94e exported to `t1380/main`, Hudl tag details for the two matches in `t1380/data/hudl-details`.
+- Sides: Villa wore black at Man City too (frame at Villa's goal kick, 1653 s: the yellow keeper plays it short to a black shirt), and the model reads the white kit as "own" (kits [125,153] vs [138,113]), so both Hudl teachers are flipped (`t1380/merge.py`). Stoke 339 teacher events, Man City 367.
+- `t1380/run-hudl.sh` (started 01:08): folds `--sources veo,hudl` into `out-veo-hudl`, and `--sources veo --zero-shot v9` into `out-veo-ref`, on the same manifest `data/veo-hudl.json` (23 matches), v9 thresholds. Deploy only if Hudl rises beyond noise and Veo holds (rule 85).
