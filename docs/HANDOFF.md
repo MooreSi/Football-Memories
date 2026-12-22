@@ -16,6 +16,7 @@ switch had done the reverse: score and strap went, the player rings and ball sta
 score and strap, on screen, full screen and in Screenshot. It is remembered apart (`fm.playerGraphics`)
 from the plain Hudl and Veo pages' switch (`fm.matchGraphics`), which still hides the score and strap: they are the
 only graphics there. A drawing the owner saved still shows at its own moment. App only.
+**Live 22 Dec 19:25 UTC:** app 87e4f5c on admin (`_move`) and 8765; families update themselves.
 
 ## 22 Dec: goals, chances and on target (spec 1420)
 
