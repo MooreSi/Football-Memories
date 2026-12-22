@@ -1,3 +1,11 @@
+## 22 Dec: keepers and referee by position, momentum with Hudl's moments (spec 1410)
+
+Spec [1410](todo/football-memories/1410-keepers-and-referee-by-position.md) has causes, numbers and what is
+open. App only. A label always shows; keepers and referee come from position in every view; attack direction
+follows the right keepers; an analysed Veo match's bar has the app's entries with Veo's chances and goals.
+Saved library versions refresh when any part of a match is opened in the Lab (not re-saved by hand).
+**Owner to answer:** Warwick's kit v Stratford (labels say orange, Veo and the record say white and yellow).
+
 ## 21 Dec: archived runs' working copies removed from the MacBook (spec 1390 step 5, part)
 
 Owner's yes, 21 Dec: `analysis-base/` deleted from the 39 complete archived runs on the MacBook

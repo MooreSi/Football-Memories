@@ -54,7 +54,7 @@ import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
 import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../components/videoLab/ballWhole";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
-import { keeperView, pitchKeepers, type PitchSeen } from "../components/videoLab/keepers";
+import { officialsView, type PitchSeen } from "../components/videoLab/officials";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
 import { markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
 import { VeoPitchReview } from "../components/videoLab/VeoPitchReview";
@@ -212,7 +212,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const peopleDense = dense.data?.balls ? undefined : dense.data;
   const allRows = useMemo(() => mergeDense(assignments.data?.observations ?? [], peopleDense), [assignments.data, peopleDense]);
   // Spec 760: the team and ball decisions live in decisions.ts, so a benchmark exporter scores exactly what this page shows.
-  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [], people: persons, pitch: people, pitchSize: pitchTracks.data?.pitch }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries, persons, people, pitchTracks.data]);
+  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [], people: persons, pitch: people, pitchSize: pitchTracks.data?.pitch ?? geometry.data?.pitch }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries, persons, people, pitchTracks.data, geometry.data]);
   const offPitch = useMemo(() => labOffPitch(teamInputs), [camera, marks, boundaries, automaticBoundaries, assignments.data]);
   // Spec 660: shirt colours learned from your labels decide teams moment by moment; the appearance
   // model settles only what colour cannot (dark kits). Kits you taught in related runs are reused.
@@ -229,16 +229,13 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const taughtElsewhere = published?.taught;
   const kitSeed = useMemo(() => published ? publishedSeed(fromWindow, taughtElsewhere ?? [], remembered) : remembered, [published ? 1 : 0, fromWindow, taughtElsewhere, remembered]);
   const kits = useMemo(() => labKits(rows, review, kitSeed, undefined, persons), [rows, review?.track_labels, kitSeed, persons]);
-  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, people]);
+  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, people, pitchTracks.data, geometry.data]);
   const teams = timeline.tracks;
-  // Spec 1260: at most one goalkeeper at each goal, found by where the pitch tracks stand.
-  const keepers = useMemo(() => {
-    const size = pitchTracks.data?.pitch ?? geometry.data?.pitch;
-    return size && people.length ? keeperView(pitchKeepers(people, size, kits, review?.track_labels ?? []), people) : undefined;
-  }, [people, pitchTracks.data, geometry.data, kits, review?.track_labels]);
+  // Specs 1260 and 1410: the keepers and the referee found on the pitch, the same ones the video shows.
+  const officials = useMemo(() => timeline.officials ? officialsView(timeline.officials) : undefined, [timeline]);
   // A pitch track's team: its follow-cam person's decision at that moment, else the one it was last
-  // linked to, else the kit colour you taught (both shown fainter), else none. A keeper by position
-  // shows as goalkeeper unless you labelled that person (spec 1260).
+  // linked to, else the kit colour you taught (both shown fainter), else none. A keeper or the
+  // referee found by position shows as that unless you labelled the person.
   const veoView = useMemo<VeoPitchView | undefined>(() => {
     if (!geometry.data || !pitchTracks.data) return undefined;
     // Your confirmed corners or pitch marks place everyone (at the size you choose); else Veo's calibration.
@@ -259,12 +256,12 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
       const p = byId.get(id);
       if (!p) return { basis: null };
       const seen = seenAt(p, t);
-      return keepers ? keepers(id, t, seen) : seen;
+      return officials ? officials(id, t, seen) : seen;
     };
     const pitchOf = (follow: number, t: number) => { for (const p of people) { const link = linkAt(p, t); if (link.now && link.follow === follow) return p.id; } return null; };
     const source = (veoData && camera && pitchSource(camera, marks, size)) || veoSource(geometry.data);
     return { source, paths: veoData ? placePeople(people, geometry.data, camera, size) : pitchPaths(people), size, corrected, veoSize, infoAt, followOf, pitchOf };
-  }, [geometry.data, pitchTracks.data, people, timeline, teams, kits, keepers, veoData, camera, marks, review?.pitch_size]);
+  }, [geometry.data, pitchTracks.data, people, timeline, teams, kits, officials, veoData, camera, marks, review?.pitch_size]);
   // The whole-pitch view draws your corrected pitch and accepted boundary; Veo's lines until you correct it.
   const viewLines = useMemo(() => {
     const m = veoData && camera && veoView?.corrected ? markedPitch(camera, veoView.size, at) : null;

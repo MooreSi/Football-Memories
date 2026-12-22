@@ -1,3 +1,4 @@
+import type { PitchBasis } from "./officials";
 import { useMemo, useState, type RefObject } from "react";
 import { clock, teamName, type Assignment, type Observation } from "./labTypes";
 import { TEAM_COLOUR, colourFor, useFrameTime } from "./LabVideo";
@@ -19,7 +20,7 @@ export type VeoPitchView = {
   source: PitchSource; paths: Map<number, PitchPoint[]>; size: PitchSize;
   /** App spec 910: your confirmed corners or pitch marks place the pitch (at the size you choose), not Veo's calibration. */
   corrected?: boolean; veoSize?: PitchSize;
-  infoAt: (id: number, time: number) => { info?: Assignment; basis: "follow" | "earlier" | "kit" | "keeper" | null };
+  infoAt: (id: number, time: number) => { info?: Assignment; basis: PitchBasis };
   followOf: (id: number, time: number) => number | null;
   pitchOf: (follow: number, time: number) => number | null;
 };
@@ -135,7 +136,7 @@ export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, 
   const trail = view === "live" && keep !== null && paths.get(keep) ? trailOf(paths.get(keep)!, now, 3) : [];
   const ballNow = view === "live" && ballTrack.length ? pointAt(ballTrack, now, 0.2) : null;
   const where = (x: number, y: number) => !known ? "on the pitch" : `at ${source?.exact ? "" : "about "}${Math.round(x)} m along, ${Math.round(y)} m in`;
-  const BASIS = { follow: "", earlier: " (last linked on the follow-cam)", kit: " (from kit colour)", keeper: " (goalkeeper by position)" } as const;
+  const BASIS = { follow: "", earlier: " (last linked on the follow-cam)", kit: " (from kit colour)", keeper: " (goalkeeper by position)", referee: " (referee by position)" } as const;
   return <section className="panel space-y-3 p-3" aria-label="Pitch map">
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="font-semibold">Pitch map</h2>

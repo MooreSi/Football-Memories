@@ -1,3 +1,13 @@
+## Spec 1410: keepers and referee by position, momentum with Hudl's moments (22 December 2026)
+
+| Task | Status |
+|---|---|
+| Labels are never overruled by shirt colour | Done. `kitLabels.test.ts` (4) |
+| Keepers and referee from pitch tracks, one answer for all views | Done. `officials.test.ts` (12), `keepers.test.ts` (+2); each rule broken in turn, tests went red |
+| Library versions saved before the rule refresh | Done. `matchSides.test.ts` (+1) |
+| Momentum: app entries, Veo chances and goals | Done. `appMatchStats.test.ts` (+2) |
+| Worker's `match_keepers.py`; Hudl runs; match score and stats from Veo's goals | Open |
+
 ## Spec 1390: analysed runs keep the analytics, not copies (19 December 2026)
 
 | Task | Status |

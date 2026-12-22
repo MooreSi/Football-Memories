@@ -79,4 +79,9 @@ describe("the parts whose library version is out of date (staleParts)", () => {
     // p1: its labels say index 0 and it used 0. p2: should be 1, used 0. p3: should be 1, used 1. p4: no version yet.
     expect(staleParts(parts)).toEqual(["p2", "p4"]);
   });
+
+  it("lists a version saved before the keepers decided the attacking direction (spec 1410), not one saved since", () => {
+    const part = (job_id: string, saved_at: string) => ({ job_id, own_kit_index: 0 as const, file: moments(["own"]), version: { ...version([["moment-shot-0-1", "own"]]), job_id, saved_at } });
+    expect(staleParts([part("before", "2026-12-22T07:17:41.644688+00:00"), part("since", "2026-12-23T07:00:00+00:00")])).toEqual(["before"]);
+  });
 });

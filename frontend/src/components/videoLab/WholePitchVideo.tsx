@@ -1,3 +1,4 @@
+import type { PitchBasis } from "./officials";
 import type { RefObject } from "react";
 import { colourFor, useFrameTime } from "./LabVideo";
 import type { Assignment, Observation } from "./labTypes";
@@ -8,7 +9,7 @@ import { AnalyticsGraphic, LivePillBar, LiveStrap, liveAt, type Live } from "./L
 type Props = {
   src: string; videoRef: RefObject<HTMLVideoElement | null>; at: number; onTime: (t: number) => void;
   view: VeoGeometry["view"]; people: PitchPerson[];
-  infoAt: (id: number, time: number) => { info?: Assignment; basis: "follow" | "earlier" | "kit" | "keeper" | null };
+  infoAt: (id: number, time: number) => { info?: Assignment; basis: PitchBasis };
   followOf: (id: number, time: number) => number | null;
   selected: number | null; onSelect: (follow: number) => void;
   /** App spec 910: the pitch lines to draw (view pixels): your corrected pitch's, else Veo's. */

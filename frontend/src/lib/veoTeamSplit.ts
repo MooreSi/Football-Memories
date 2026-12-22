@@ -1,3 +1,6 @@
+import type { HudlMoment } from "../api/hudl";
+import { codeKey } from "./codes";
+import { codeSides } from "./matchProfile";
 import type { Minute } from "./insights";
 /** Decision 009 (owner, 2026-11-14): Veo's own team-sided stats and events, read at
  *  Refresh from its match report and events service. Own v opponent, no names. */
@@ -41,6 +44,25 @@ export function teamSplit(data: VeoTeamData | null | undefined): TeamRow[] {
     if (value.own + value.opponent > 0) rows.push({ label, ...value });
   }
   return rows;
+}
+
+/** Veo's shots, penalties and goals as Hudl's tags. A goal is a chance too, as Hudl tags it (2,235 of
+ *  2,278 goals in 252 Hudl matches have their team's chance within 20 s). */
+function veoAttempts(events: VeoTeamEvent[], club: string): HudlMoment[] {
+  return events.flatMap((e, i) => {
+    if (!e.side || !["SHOT", "PENALTY KICK", "GOAL"].includes(e.type)) return [];
+    const tag = (stem: string): HudlMoment => ({ id: `veo-${stem.toLowerCase()}-${i}`, category: `${e.side === "own" ? club : "OPP"} ${stem}`, time_s: e.time_s, duration_s: 0 });
+    return e.type === "GOAL" ? [tag("CHANCE"), tag("GOAL")] : [tag("CHANCE")];
+  });
+}
+
+/** An analysed match's moments with Veo's chances and goals in place of the app's guesses, where Veo has
+ *  sided shots or goals for the match; otherwise the moments as they are. */
+export function withVeoAttempts(moments: HudlMoment[], club: string, events: VeoTeamEvent[] | null | undefined): HudlMoment[] {
+  const veo = veoAttempts(events ?? [], club);
+  if (!veo.length) return moments;
+  const place = codeSides(moments, club);
+  return [...moments.filter(m => !["CHANCE", "GOAL"].includes(place(codeKey(m.category)).stem)), ...veo];
 }
 
 /** Owner request 2026-11-15: momentum as on a Hudl match, from Veo's team events. */

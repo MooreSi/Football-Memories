@@ -1,6 +1,6 @@
 import type { KitPrototype } from "../videoLab/kits";
 import type { MatchMoments } from "../videoLab/matchMoments";
-import { matchKits, type LibraryVersion } from "./libraryVersion";
+import { beforeRules, matchKits, type LibraryVersion } from "./libraryVersion";
 
 /* Spec 1290 (owner, 14 December 2026): one match, one set of corrections. A published whole match
  * is analysed in parts, and which of a part's two kits is ours used to come only from the record
@@ -52,12 +52,12 @@ export function versionSide(version: LibraryVersion | null | undefined, file: Ma
 
 export type PartState = { job_id: string; own_kit_index: Side; file: MatchMoments | null; version: LibraryVersion | null };
 
-/** The parts whose library version is out of date: none saved yet, or saved with a side that is not
+/** The parts whose library version is out of date: none saved yet, saved before the rules changed, or saved with a side that is not
  *  the one your labels now give (a part whose side cannot be read from its version is left alone). */
 export function staleParts(parts: PartState[]): string[] {
   const versions = parts.map(p => p.version ? { ...p.version, job_id: p.version.job_id ?? p.job_id } : null);
   return parts.filter(p => {
-    if (!p.version) return true;
+    if (!p.version || beforeRules(p.version)) return true;
     const used = versionSide(p.version, p.file);
     if (used === null) return false;
     return partSide(p.file?.kits_ab, p.version.kits ?? [], matchKits(versions, p.job_id), p.own_kit_index) !== used;

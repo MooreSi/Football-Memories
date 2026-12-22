@@ -1,4 +1,4 @@
-import type { Appearance, Assignment, Assignments, Observation, Review } from "./labTypes";
+import type { Appearance, Assignment, Assignments, Observation, Review, TrackLabel } from "./labTypes";
 import { bindPanorama, bridgePoses, motionPoses, pitchProposal, registrationSteady, type GoalCandidate, type Panorama, type PanoramaReview } from "./panorama";
 import { buildCamera, insidePitch, offPitchTracks, outlineAt, stabilise, standingOnPitch, type Camera, type CameraMotion, type Corners } from "./pitch";
 import { boundaryAt, type Boundary } from "./boundary";
@@ -20,6 +20,7 @@ import { ballPath, pitchSource, sidelineTracks, trackPaths, type PitchSource } f
 import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } from "./analyticsTags";
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
+import { officialsTimeline, pitchOfficials } from "./officials";
 import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, type PeopleDoc, type PitchLink } from "./identityLayer";
 
 /**
@@ -206,8 +207,10 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   const fallback = propagateTeams(appearance ? cleanAnchors(appearance.tracks, labels, anchorKits) : [], labels, review?.group_labels ?? [], appearance ? [] : rows ?? [], offPitch);
   // One referee, on the pitch: suggested referees seen mostly off the marked pitch are sideline people.
   const onPitch = camera && (marks.length || boundaries.length || automaticBoundaries.length || camera.panorama || camera.proposal) ? standingOnPitch(t => boundaryAt(camera, boundaries, automaticBoundaries, t) ?? outlineAt(camera, marks, t)) : undefined;
-  const shown = (rows ?? []).filter(o => !offPitch.has(o.track_id));
-  if (!i.people) return kitTimeline(inSpace(shown, space), kits, labels, fallback, onPitch);
+  // Someone you labelled is never dropped for standing outside the outline: your label must show.
+  const named = new Set(labels.map(l => l.track_id));
+  const shown = (rows ?? []).filter(o => !offPitch.has(o.track_id) || named.has(o.track_id));
+  if (!i.people) return withOfficials(kitTimeline(inSpace(shown, space), kits, labels, fallback, onPitch), i, kits, track => track, labels);
   // Spec 930: decide on people. Rows take their person's key, your labels become labels on people,
   // and the look-alike model compares people (its verdicts fill what colour leaves open; a look-alike
   // of your sideline people or referee is never given a team by colour).
@@ -226,8 +229,18 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   if (ground) for (const key of sidelineByStillness(trackPaths(rekeyRows(rows ?? [], layer.index), ground), review?.pitch_size ?? ASSUMED_PITCH)) {
     if (!layer.byKey.has(key) && !verdicts.has(key)) verdicts.set(key, { team: null, role: "other", source: "model", confidence: 0.7 });
   }
-  const inner = kitTimeline(inSpace(rekeyRows(shown, layer.index), space), kits, layer.labels, verdicts, onPitch);
-  return identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people);
+  const labelled = layer.labels.map(l => ({ ...l, moments: layer.momentsOf.get(l.track_id) }));
+  const inner = kitTimeline(inSpace(rekeyRows(shown, layer.index), space), kits, labelled, verdicts, onPitch);
+  return withOfficials(identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people), i, kits, layer.index.key, layer.labels);
+}
+
+/** Spec 1410: the keepers and the referee by where they stand and how they move, at each moment (runs
+ *  with whole-pitch tracks). `key` names a follow-cam track's person as `labels` do. */
+function withOfficials(timeline: TeamTimeline, i: TeamInputs, kits: KitPrototype[], key: (track: number, t: number) => number, labels: TrackLabel[]): TeamTimeline {
+  if (!i.pitch?.length || !i.pitchSize) return timeline;
+  const pitch = i.pitch.map(p => ({ id: p.id, samples: p.samples.flatMap(s => s.x === undefined || s.y === undefined ? []
+    : [{ vx: 0, vy: 0, lab: null, ...s, x: s.x, y: s.y, follow: s.follow === null ? null : key(s.follow, s.t) }]) }));
+  return officialsTimeline(timeline, key, pitch, pitchOfficials(pitch, i.pitchSize, kits, labels), new Set(labels.map(l => l.track_id)));
 }
 
 /** Spec 940: what the chain ball needs to know about the people and the pitch. */

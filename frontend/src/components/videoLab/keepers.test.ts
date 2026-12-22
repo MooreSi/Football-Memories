@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { keeperView, pitchKeepers } from "./keepers";
+import { pitchKeepers } from "./keepers";
 import type { KitPrototype } from "./kits";
-import type { Assignment, TrackLabel } from "./labTypes";
+import type { TrackLabel } from "./labTypes";
 import type { PitchPerson } from "./veoPitch";
 
 /* App spec 1260: at most two goalkeepers, one at each goal, found by where they stand. Same cases
@@ -79,25 +79,16 @@ describe("pitchKeepers", () => {
     expect(ids(inset)).toEqual([1]);
     expect(pitchKeepers([roam(1, 10, 28, 60, GREEN), ...outfield(RED, 34, 100), ...outfield(BLUE, 44, 200)], SIZE, KITS, []).size).toBe(0);
   });
-});
-
-describe("keeperView", () => {
-  const found = pitchKeepers([still(1, 2, 20, 60, GREEN), still(2, 58, 20, 60, PINK), ...outfield(RED, 22, 100), ...outfield(BLUE, 36, 200)], SIZE, KITS, []);
-  const people = [still(1, 2, 20, 60, GREEN), still(2, 58, 20, 60, PINK), still(3, 30, 20, 60, GREEN)];
-  const view = keeperView(found, people);
-  const byKit: Assignment = { team: "own", role: "player", source: "kit", confidence: 0.5 };
-  it("shows a keeper as the goalkeeper of the team defending that goal, whatever the kit said", () => {
-    expect(view(1, 10, { info: byKit, basis: "kit" })).toEqual({ info: { team: "own", role: "goalkeeper", source: "model", confidence: 0.8 }, basis: "keeper" });
-    expect(view(2, 10, { basis: null }).info).toMatchObject({ team: "opponent", role: "goalkeeper" });
+  it("keeps a last man in a team's kit colour, not a spectator by the corner flag (spec 1410)", () => {
+    // A keeper in red like our outfield; someone in green stands nearer the line, beside the corner flag.
+    const found = pitchKeepers([outAndBack(1, 60, RED, 2, 6), still(5, 1, 38, 60, GREEN), ...outfield(RED, 25, 100), ...outfield(BLUE, 36, 200)], SIZE, KITS, []);
+    expect(ids(found)).toEqual([1]);
   });
-  it("keeps your own label", () => {
-    const yours: Assignment = { team: "own", role: "player", source: "you", confidence: 1 };
-    expect(view(1, 10, { info: yours, basis: "follow" })).toEqual({ info: yours, basis: "follow" });
-  });
-  it("shows no third keeper while both goals have one, and leaves outfield players alone", () => {
-    const lookAlike: Assignment = { team: "own", role: "goalkeeper", source: "similar", confidence: 0.6 };
-    expect(view(3, 10, { info: lookAlike, basis: "follow" })).toEqual({ basis: null });
-    expect(view(3, 10, { info: byKit, basis: "kit" })).toEqual({ info: byKit, basis: "kit" });
-    expect(view(3, 70, { info: lookAlike, basis: "follow" })).toEqual({ info: lookAlike, basis: "follow" }); // no keeper on the pitch then
+  it("lets only people inside the lines vote on which goal a team defends (spec 1410)", () => {
+    // Six coats by the far touchline in their blue, at our end: they must not make our goal theirs.
+    const coats = [0, 1, 2, 3, 4, 5].map(i => still(300 + i, 4 + i, 40.4, 60, BLUE));
+    const found = pitchKeepers([still(1, 2, 20, 60, GREEN), still(2, 58, 20, 60, PINK), ...outfield(RED, 22, 100), ...outfield(BLUE, 36, 200), ...coats], SIZE, KITS, []);
+    expect(found.get(1)!.team).toBe("own");
+    expect(found.get(2)!.team).toBe("opponent");
   });
 });

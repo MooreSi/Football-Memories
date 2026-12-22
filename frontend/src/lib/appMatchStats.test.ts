@@ -51,4 +51,20 @@ describe("a Veo match's stats from the app's analytics, read as a Hudl match's (
       { side: "theirs", kind: "corner", time_s: 800 },
     ]);
   });
+
+  it("draws Veo's own chances and goals on the momentum bar, with the app's entries (spec 1410)", () => {
+    // The app gave us a goal at 12:10 and a chance at 10:10; Veo has their shot at 10:20 and our goal at 13:20.
+    const events = [{ type: "SHOT", side: "own" as const, time_s: 60, period: null }, { type: "SHOT", side: "opponent" as const, time_s: 620, period: 1 }, { type: "GOAL", side: "own" as const, time_s: 800, period: 1 },
+      { type: "THROW IN", side: "own" as const, time_s: 900, period: 1 }];
+    const { flow } = appMatchStats(trialMoments("Racing Club Warwick"), "Racing Club Warwick", [[590, 1500], [1800, 3300]], 3300, events);
+    expect(flow.minutes[10]).toMatchObject({ ours: 2, theirs: 3 }); // our penalty area entry, their chance
+    expect(flow.minutes[11]).toMatchObject({ ours: 0, theirs: 1 }); // their entry
+    expect(flow.minutes[12]).toMatchObject({ ours: 0, goals: { ours: 0, theirs: 0 } });
+    expect(flow.minutes[13]).toMatchObject({ ours: 8, goals: { ours: 1, theirs: 0 } }); // a goal is a chance too, as Hudl tags it
+    expect(flow.minutes[1]).toMatchObject({ ours: 0 }); // the warm-up is not the match
+  });
+  it("keeps the app's chances and goals when Veo has none with a side", () => {
+    const { flow } = appMatchStats(trialMoments("Us"), "Us", undefined, 3300, [{ type: "GOAL", side: null, time_s: 800, period: 1 }]);
+    expect(flow.minutes[12]).toMatchObject({ goals: { ours: 1, theirs: 0 } });
+  });
 });

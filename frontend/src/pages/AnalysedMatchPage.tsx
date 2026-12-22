@@ -161,7 +161,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const graphic = graphics ? broadcastGraphic(team, opponent, scoreNow, clock, call) : undefined;
   // Owner request 14 December 2026: the match stats and momentum read the app's analytics as a Hudl
   // match reads its tags (trial.moments, named for the record's team).
-  const app = useMemo(() => appMatchStats(trial.moments ?? [], record.match.team ?? "Us", record.match.halves, record.match.duration_s), [trial.moments, record.match]);
+  const app = useMemo(() => appMatchStats(trial.moments ?? [], record.match.team ?? "Us", record.match.halves, record.match.duration_s, record.match.provider === "hudl" ? undefined : record.match.team_data?.events), [trial.moments, record.match]);
   const rows = app.rows;
   const veoEvents = (record.match.team_data?.events ?? []).filter(e => e.time_s >= (kickOff ?? 0) && segments.some(s => e.time_s >= s.match_from && e.time_s < s.match_to));
   const veoNote = veoScoreNote(record.match);

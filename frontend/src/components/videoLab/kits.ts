@@ -1,3 +1,4 @@
+import type { Official } from "./officials";
 import type { AppearanceTrack, Assignment, Observation, Role, Team, TrackLabel } from "./labTypes";
 
 /**
@@ -15,7 +16,8 @@ import type { AppearanceTrack, Assignment, Observation, Role, Team, TrackLabel }
 export type KitObservation = Observation & { colour_lab?: number[] | null };
 /** `spread`: how far your labelled players' readings of this kit lie from `lab`, per channel (L, a, b). */
 export type KitPrototype = { team: Team | null; role: Role; lab: number[]; examples: number; spread?: number[] };
-export type TeamTimeline = { at: (track_id: number, time_s: number) => Assignment | undefined; tracks: Map<number, Assignment> };
+/** `officials` (spec 1410): the keepers and the referee found on a whole-pitch run's pitch tracks. */
+export type TeamTimeline = { at: (track_id: number, time_s: number) => Assignment | undefined; tracks: Map<number, Assignment>; officials?: Map<number, Official[]> };
 
 const RADIUS = 20;      // how far a sample may sit from a kit (Lab units, brightness weighted down)
 const MARGIN = 6;       // and how much nearer it must be than the next kit
@@ -24,6 +26,7 @@ const WINDOW_S = 1.05;  // neighbouring samples that vote, either side (about th
 const PLAIN = 25;       // a reading this much nearer one kit than any other decides alone
 const CARRY_S = 2.0;    // an unreadable sample takes the nearest decided one within this time
 const SWAP_S = 2.0;     // a team colour held this long on your dark-kit label is the tracker on someone else
+const LABELLED_S = 1.5; // colours seen this close to the moment you labelled someone were in front of you
 const MIN_EXAMPLES = 3;
 const NEAR = 4;         // ...and inside an overlap, where the tracklet's vote cannot be trusted
 const CROWDS = 2 * MARGIN; // a kit from elsewhere this near a team kit read in the window leaves it no clear readings
@@ -223,13 +226,19 @@ export function cleanAnchors(tracks: AppearanceTrack[], labels: TrackLabel[], ki
 
 const assignment = (kit: KitPrototype, source: Assignment["source"], confidence: number): Assignment => ({ team: kit.team, role: kit.role, source, confidence });
 
+/** A label with the moments (run time) you made it at, when they are known. */
+export type MomentLabel = TrackLabel & { moments?: number[] };
+
 /**
  * Team and role for every sampled detection. Order of evidence: a clear kit nearby on the same
  * tracklet; then your label for the tracklet; then `fallback` (the appearance model). A label you gave
  * yields to the kit only where the kit belongs to a different labelled team or role than yours, or
  * where your label is a dark kit (referee, keeper in black) and the tracklet mostly shows a team kit.
+ * Never at the moment you made it: whatever kit the colour read as there, you saw it and said otherwise,
+ * so that kit does not overrule you anywhere on this person (Stratford, 22 Dec 2026: a white shirt in
+ * shade read as the referee's kit, and no label could change it).
  */
-export function kitTimeline(rows: KitObservation[], kits: KitPrototype[], labels: TrackLabel[], fallback: Map<number, Assignment>, onPitch?: (row: KitObservation) => boolean | null): TeamTimeline {
+export function kitTimeline(rows: KitObservation[], kits: KitPrototype[], labels: MomentLabel[], fallback: Map<number, Assignment>, onPitch?: (row: KitObservation) => boolean | null): TeamTimeline {
   // One team in a dark kit, the other colourful (261108 Stoke: navy against red and white stripes). A
   // dark kit cannot be told from the referee's black by colour, so dark shirts were left unassigned.
   // There, a dark, colourless shirt standing on the pitch is the dark team, unless your label or the
@@ -313,9 +322,14 @@ export function kitTimeline(rows: KitObservation[], kits: KitPrototype[], labels
       return !!best && best.team === mine.team && best.role === mine.role;
     };
     const overruled = !!mine && mine.role !== "other" && ownKit.length > 0 && !list.some(r => nearestIsMine(r.colour_lab));
+    const labelledHere = (t: number) => !!mine?.moments?.some(m => Math.abs(m - t) <= LABELLED_S);
+    const refused = new Set<KitPrototype>();
+    if (mine?.moments?.length) filled.forEach((f, i) => { if (f && labelledHere(list[i].time_s)) refused.add(f.kit); });
+    const refusedColour = !!mine?.moments?.length && list.some(r => labelledHere(r.time_s) && contradicts(r.colour_lab, ownKit, kits));
     // In an overlap the vote along the tracklet is unreliable, so a nearer kit decides with a smaller lead.
     const matchedNear = (r: KitObservation) => { const m = match(r.colour_lab, kits, NEAR, standing(r)); return m && canon.get(keyOf(m.team, m.role))!; };
     const values = filled.map((f, i) => {
+      if (mine && (labelledHere(list[i].time_s) || (f ? refused.has(f.kit) : refusedColour))) return { team: mine.team, role: mine.role, source: "you" as const, confidence: 1 };
       const seen = overlapped.has(list[i]) ? matchedNear(list[i]) : null;
       if (seen && f?.kit !== seen) return mine && seen.team === mine.team && seen.role === mine.role ? { team: mine.team, role: mine.role, source: "you" as const, confidence: 1 } : assignment(seen, "kit", 0.5);
       if (!f) {

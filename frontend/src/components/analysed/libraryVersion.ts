@@ -59,6 +59,11 @@ export function matchKits(versions: (LibraryVersion | null | undefined)[], here:
 /** The part that matters when deciding whether the saved version is out of date. */
 const sameAs = (a: LibraryVersion | null, b: LibraryVersion) => !!a && JSON.stringify([a.source_sha256, a.tags, a.possession ?? null, a.kits ?? null]) === JSON.stringify([b.source_sha256, b.tags, b.possession ?? null, b.kits ?? null]);
 
+/** Spec 1410: the keepers decide which way each side attacks, and versions saved before they were found
+ *  by position had whole parts' entries and chances on the wrong side. Those are worked out again. */
+const RULES_SINCE = Date.parse("2026-12-22T10:00:00Z");
+export const beforeRules = (v: LibraryVersion | null | undefined): boolean => !!v?.saved_at && Date.parse(v.saved_at) < RULES_SINCE;
+
 export type SaveState = "idle" | "saving" | "saved" | "current" | "error";
 
 /** Keeps a published window's library version up to date from the Lab: once the run's files have
@@ -78,7 +83,8 @@ export function useLibraryVersionSave(jobId: string, version: LibraryVersion | n
           stored.current = { job: jobId, value: got.ok ? await got.json() as LibraryVersion : null };
         }
         if (cancelled) return;
-        if (sameAs(stored.current.value, version)) { setState("current"); return; }
+        // One saved before the rules changed is saved again even when nothing in it moved, so it is not taken for stale for ever.
+        if (sameAs(stored.current.value, version) && !beforeRules(stored.current.value)) { setState("current"); return; }
         setState("saving");
         const put = await fetch(`${BASE}/jobs/${jobId}/library-analytics`, { method: "PUT", credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-CSRF-Token": await csrfToken() }, body: JSON.stringify(version) });

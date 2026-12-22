@@ -103,7 +103,7 @@ const kind = (l: { team: Team | null; role: Role }) => `${l.team}|${l.role}`;
  * goes to the piece that looks most like the others you labelled the same way, else to the longest.
  * Two labels that disagree about one person keep to their own tracks (that person is not merged).
  */
-export function identityLabels(doc: PeopleDoc, index: IdentityIndex, labels: TrackLabel[], moments: LabelMoment[] = []): { labels: TrackLabel[]; index: IdentityIndex; byKey: Map<number, TrackLabel> } {
+export function identityLabels(doc: PeopleDoc, index: IdentityIndex, labels: TrackLabel[], moments: LabelMoment[] = []): { labels: TrackLabel[]; index: IdentityIndex; byKey: Map<number, TrackLabel>; momentsOf: Map<number, number[]> } {
   const piecesOf = new Map<number, { id: number; length: number }[]>();
   for (const person of doc.identities) for (const p of person.pieces) {
     const list = piecesOf.get(p.track_id) ?? [];
@@ -134,12 +134,14 @@ export function identityLabels(doc: PeopleDoc, index: IdentityIndex, labels: Tra
   const said = new Map<number, Set<string>>();
   for (const p of placed) if (p.id !== null) said.set(p.id, (said.get(p.id) ?? new Set()).add(kind(p.label)));
   const apart = new Set([...said].filter(([, kinds]) => kinds.size > 1).map(([id]) => id));
-  const byKey = new Map<number, TrackLabel>();
+  const byKey = new Map<number, TrackLabel>(), momentsOf = new Map<number, number[]>();
   for (const { label, id } of placed) {
     const key = id === null || apart.has(id) ? label.track_id : IDENTITY_KEY + id;
+    const at = when.get(label.track_id);
     byKey.set(key, { track_id: key, team: label.team, role: label.role });
+    if (at !== undefined) momentsOf.set(key, [...(momentsOf.get(key) ?? []), at]);
   }
-  return { labels: [...byKey.values()], index: apart.size ? identityIndex(doc, apart) : index, byKey };
+  return { labels: [...byKey.values()], index: apart.size ? identityIndex(doc, apart) : index, byKey, momentsOf };
 }
 
 /** Rows with each track id replaced by its person's key (new objects; the rows given are not changed). */

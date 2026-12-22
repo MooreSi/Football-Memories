@@ -1,5 +1,5 @@
 import type { KitPrototype } from "./kits";
-import type { Assignment, Team, TrackLabel } from "./labTypes";
+import type { Team, TrackLabel } from "./labTypes";
 import type { PitchPerson, PitchSample } from "./veoPitch";
 
 /* App spec 1260: at most two goalkeepers, one at each goal, found by where they stand.
@@ -7,7 +7,8 @@ import type { PitchPerson, PitchSample } from "./veoPitch";
  * A keeper wears neither team's kit, so kit colour alone gives them no team or the wrong one.
  * Where they stand settles it: a keeper spends most of the game in their goal area (or is the last
  * person at that end) and only sometimes runs out, and there is one at each goal at any moment.
- * Same rule and constants as the worker's `match_keepers.py`: keep them equal.
+ * The worker's `match_keepers.py` has the same rule and constants but for what spec 1410 added here (LAST_*,
+ * PLAY_SHARE, beforeGoal).
  *
  * Pitch metres as in pitch_tracks.json: x along the length from one goal line ("low" end at 0,
  * "high" at the length), y across the width. */
@@ -18,9 +19,17 @@ type Size = { length_m: number; width_m: number };
 
 const ZONE_DEPTH = 0.22, ZONE_HALF_WIDTH = 0.30, ZONE_BEHIND_M = 1.0, ZONE_SHARE = 0.70;
 const REAR_CROWD = 6, SPREAD = 0.08, PAST_HALF = 0.05;
+/** The last person back for this share of the time, in the goal area for this share, for this long: a
+ * keeper whatever they wear (spec 1410). On 14 windows of 4 matches real keepers were last back 74 to
+ * 100% of the time and no outfield player over 39%; keepers in black or maroon sat within reach of a
+ * team's kit and were dropped for it. */
+const LAST_BACK = 0.70, LAST_AREA = 0.50, LAST_S = 30;
 const MIN_S = 20, PIECE_S = 3, PIECE_SHARE = 0.90, OVERLAP_S = 3;
 const LABEL_SHARE = 0.05, LABEL_MIN = 9, VETO_SHARE = 0.50, LABEL_WEIGHT = 3;
 const VOTE_MIN = 30, VOTE_SHARE = 0.60, TICK = 3;
+/** Only someone inside the lines this share of the time votes on which goal a team defends: coats by the
+ * touchline match a kit too (spec 1410). */
+const PLAY_SHARE = 0.80;
 // Sideline (same as the worker's match_teams.sideline).
 const SIDE_M = 1.0, END_M = 2.5, SIDE_SHARE = 0.85;
 // Kit match (same as teamFromKit and match_teams.team_of).
@@ -33,6 +42,8 @@ function sideline(s: PitchSample[], size: Size): boolean {
   const off = s.filter(p => p.y < -SIDE_M || p.y > size.width_m + SIDE_M || p.x < -END_M || p.x > size.length_m + END_M).length;
   return off / s.length >= SIDE_SHARE;
 }
+
+const playing = (s: PitchSample[], size: Size) => s.filter(p => p.y >= 0 && p.y <= size.width_m && p.x >= 0 && p.x <= size.length_m).length / s.length;
 
 function median(values: number[]): number {
   const v = [...values].sort((a, b) => a - b), m = v.length >> 1;
@@ -70,14 +81,20 @@ function pastHalf(s: PitchSample[], size: Size, end: GoalEnd): number {
 }
 
 const endOf = (s: PitchSample[], size: Size): GoalEnd => (s.reduce((a, p) => a + p.x, 0) / s.length < size.length_m / 2 ? "low" : "high");
-const spanOf = (s: PitchSample[]): [number, number] => [s[0].t, s[s.length - 1].t];
+export const spanOf = (s: PitchSample[]): [number, number] => [s[0].t, s[s.length - 1].t];
 const overlap = (a: [number, number], b: [number, number]) => Math.max(0, Math.min(a[1], b[1]) - Math.max(a[0], b[0]));
 const std = (v: number[]) => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
 
-/** Share of the moments (with REAR_CROWD people on the pitch) each track was the last at each end. */
-function rearmost(tracks: Map<number, PitchSample[]>): Map<string, number> {
+/** In front of a goal: within the goal area's half width of the middle and not behind either goal line.
+ * Spec 1410: a spectator by the corner flag or behind the goal is nearer the line than the keeper. */
+const beforeGoal = (p: PitchSample, size: Size) => Math.abs(p.y - size.width_m / 2) <= ZONE_HALF_WIDTH * size.width_m
+  && p.x >= -ZONE_BEHIND_M && p.x <= size.length_m + ZONE_BEHIND_M;
+
+/** Share of the moments (with REAR_CROWD people in front of the goals) each track was the last at each end. */
+function rearmost(tracks: Map<number, PitchSample[]>, size: Size): Map<string, number> {
   const at = new Map<number, Map<number, number>>();
   for (const [key, s] of tracks) for (const p of s) {
+    if (!beforeGoal(p, size)) continue;
     const tick = Math.round(p.t * TICK);
     if (!at.has(tick)) at.set(tick, new Map());
     at.get(tick)!.set(key, p.x);
@@ -100,14 +117,16 @@ function rearmost(tracks: Map<number, PitchSample[]>): Map<string, number> {
 
 /** Tracks that stand at one goal like a keeper: their end and the larger of the share in the goal
  * area and the share as the last person at that end (when they keep within SPREAD). */
-function scoredTracks(tracks: Map<number, PitchSample[]>, size: Size): Map<number, { end: GoalEnd; share: number }> {
-  const rear = rearmost(tracks), out = new Map<number, { end: GoalEnd; share: number }>();
+function scoredTracks(tracks: Map<number, PitchSample[]>, size: Size): Map<number, { end: GoalEnd; share: number; last: boolean }> {
+  const rear = rearmost(tracks, size), out = new Map<number, { end: GoalEnd; share: number; last: boolean }>();
   for (const [key, s] of tracks) {
     const end = endOf(s, size);
     if (pastHalf(s, size, end) > PAST_HALF) continue;
     let share = areaShare(s, size, end);
-    if (std(s.map(p => p.x)) <= SPREAD * size.length_m) share = Math.max(share, rear.get(`${key}|${end}`) ?? 0);
-    out.set(key, { end, share });
+    if (s.filter(p => beforeGoal(p, size)).length >= ZONE_SHARE * s.length && std(s.map(p => p.x)) <= SPREAD * size.length_m) share = Math.max(share, rear.get(`${key}|${end}`) ?? 0);
+    const back = rear.get(`${key}|${end}`) ?? 0, [from, to] = spanOf(s);
+    const last = to - from >= LAST_S && back >= LAST_BACK && areaShare(s, size, end) >= LAST_AREA;
+    out.set(key, { end, share: last ? Math.max(share, back) : share, last });
   }
   return out;
 }
@@ -177,10 +196,10 @@ export function pitchKeepers(people: PitchPerson[], size: Size, kits: KitPrototy
   // Best evidence first: labelled samples (weighted) plus samples in the goal area.
   const ordered: { score: number; key: number; end: GoalEnd }[] = [];
   for (const [key, f] of forced) ordered.push({ score: LABEL_WEIGHT * f.n + areaShare(tracks.get(key)!, size, f.end) * tracks.get(key)!.length, key, end: f.end });
-  for (const [key, { end, share }] of scored) {
+  for (const [key, { end, share, last }] of scored) {
     if (owner.has(key)) continue;
     const [a, b] = spanOf(tracks.get(key)!);
-    if (b - a < MIN_S || share < ZONE_SHARE || isOutfieldKit(key)) continue;
+    if (b - a < MIN_S || share < ZONE_SHARE || (!last && isOutfieldKit(key))) continue;
     ordered.push({ score: share * tracks.get(key)!.length, key, end });
   }
   ordered.sort((a, b) => b.score - a.score || a.key - b.key);
@@ -224,40 +243,20 @@ export function pitchKeepers(people: PitchPerson[], size: Size, kits: KitPrototy
   }
   if (ends.some(e => !endTeam[e])) {
     const keeperKeys = new Set(ends.flatMap(e => chosen[e].map(c => c.key)));
-    const outfield = new Map<number, string>();
+    const outfield = new Map<number, string>(), inside = new Map<number, string>();
     for (const key of tracks.keys()) {
       if (keeperKeys.has(key)) continue;
       const team = teamOf(colours.get(key) ?? null, outfieldKits);
-      if (team) outfield.set(key, team);
+      if (!team) continue;
+      outfield.set(key, team);
+      if (playing(tracks.get(key)!, size) >= PLAY_SHARE) inside.set(key, team);
     }
-    const vote = defending(tracks, outfield);
+    // Those inside the lines first; everyone in a kit when they do not settle it.
+    const surest = defending(tracks, inside), vote = surest.low ? surest : defending(tracks, outfield);
     for (const end of ends) if (!endTeam[end]) endTeam[end] = (vote[end] as Team | undefined) ?? null;
   }
 
   const out = new Map<number, PitchKeeper>();
   for (const end of ends) for (const c of chosen[end]) out.set(c.key, { end, team: endTeam[end] ?? null });
   return out;
-}
-
-export type PitchBasis = "follow" | "earlier" | "kit" | "keeper" | null;
-export type PitchSeen = { info?: Assignment; basis: PitchBasis };
-
-/** What the whole-pitch view shows for a track at a moment, given what the follow-cam or kit said
- * (`seen`). Your own label wins. A keeper shows as the goalkeeper of the team defending that goal.
- * While both goals have their keeper on the pitch nobody else is a goalkeeper: a third "keeper"
- * from kit or look-alike is shown with no team. */
-export function keeperView(found: Map<number, PitchKeeper>, people: PitchPerson[]): (id: number, t: number, seen: PitchSeen) => PitchSeen {
-  const spans: Record<GoalEnd, [number, number][]> = { low: [], high: [] };
-  for (const p of people) {
-    const k = found.get(p.id);
-    if (k && p.samples.length) spans[k.end].push([p.samples[0].t - 0.5, p.samples[p.samples.length - 1].t + 0.5]);
-  }
-  const bothKept = (t: number) => (["low", "high"] as const).every(e => spans[e].some(([a, b]) => a <= t && t <= b));
-  return (id, t, seen) => {
-    if (seen.info?.source === "you") return seen;
-    const k = found.get(id);
-    if (k) return { info: { team: k.team ?? (seen.info?.role === "goalkeeper" ? seen.info.team : null), role: "goalkeeper", source: "model", confidence: 0.8 }, basis: "keeper" };
-    if (seen.info?.role === "goalkeeper" && bothKept(t)) return { basis: null };
-    return seen;
-  };
 }

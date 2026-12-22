@@ -1437,6 +1437,19 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - `match_identities.json` stays version 1 with additive `role`/`end`/`keeper_s`/`keepers`
   fields: the app's reader accepts only `version === 1`.
 
+## The keepers and the referee, moment by moment (spec 1410, 22 December 2026)
+
+- `videoLab/officials.ts` decides both on the pitch tracks and every view reads that one answer. The
+  worker's `match_keepers.py` has spec 1260's rule only.
+- Gotcha: the keepers set `attackDirection`, so one wrong keeper tag puts every chance and entry of a part
+  on the wrong side. Check: a team attacks one way in all parts of a half.
+- Gotcha: a pitch track changes person when two people cross. Judge stretches of one shirt colour, not tracks.
+- Gotcha: people in dark coats stroll on youth pitches at about 0.7 m/s; referees average 0.8 to 1.7.
+- Gotcha: coats on the touchline match a kit and outnumber players: count only people inside the lines first.
+- Hudl runs have no whole-pitch tracks, so this rule cannot run there (rule 80 gap, reason in the spec).
+- `beforeRules` (libraryVersion.ts) marks saved versions older than the rule; raise its date when a rule
+  change alters saved analytics.
+
 ## Possession is a statistic, not a moment (spec 1270, 13 December 2026)
 
 - Owner: possession from the analytics must not show on the video or be a selectable moment, and

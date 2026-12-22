@@ -852,6 +852,8 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   Match stats, summary strip and momentum come from the app's analytics read as Hudl tags
   (`lib/appMatchStats.ts`), not from Veo's team events. The analytics have no END HALF tag: the
   momentum breaks at Veo's half-time.
+- Since 22 December 2026 (spec 1410) the momentum bar takes chances and goals from Veo's events, a goal
+  counting as a chance too, and entries from the app (`withVeoAttempts`). Match stats stay the app's.
 - The analysed (Trial) match page, which the library's Watch match opens, has the same stats,
   momentum and 2D switch; there the 2D pitch follows the joined match video (`AppPitch` `playing`).
 - The "2D" switch (after Match graphics) draws the part of the match at the playhead on the Lab's

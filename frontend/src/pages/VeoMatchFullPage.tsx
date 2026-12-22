@@ -226,7 +226,7 @@ export function VeoMatchFull({ id }: { id: string }) {
   // Owner request 14 December 2026: a match the app analysed reads its match stats and momentum from
   // the app's analytics, as a Hudl match reads its tags (trial.moments are those analytics as Hudl
   // tags, named for the record's team); otherwise Veo's own figures.
-  const app = trial ? appMatchStats(trial.moments ?? [], trial.team ?? "Us", match.halves, match.duration_s) : null;
+  const app = trial ? appMatchStats(trial.moments ?? [], trial.team ?? "Us", match.halves, match.duration_s, match.team_data?.events) : null;
   const teamRows = app ? app.rows : teamSplit(match.team_data);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
   const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
