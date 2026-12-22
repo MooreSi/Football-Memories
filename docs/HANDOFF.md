@@ -3,6 +3,9 @@
 Owner: remove "Possession across N matches in this view" from the main screen, for Hudl and Veo matches. The
 panel is shared, so one removal covers both. The possession bar of the match on screen stays, and the season
 report still has its total. App only.
+**Live 22 Dec 22:15 UTC:** app 50b73c0 on admin (`_move`) and 8765 (57 matches stepped through, no line); families
+update themselves. Under heavy load on the mini (load average over 100) the Video Lab page tests time out at
+random; each passed when run again.
 
 ## 22 Dec: shots judged on the film, so chances are closer to Veo's (spec 1430)
 
