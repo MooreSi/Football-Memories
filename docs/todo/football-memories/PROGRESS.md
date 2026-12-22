@@ -17,7 +17,7 @@
 | App: chances are the model's shots, on target estimated and named so | Done. `appAttempts.test.ts` (9, seen red), `MatchStatsPanel.test.tsx` (1) |
 | Easington's reversed Veo events turned round where Veo's library is read | Done. `veoSides.test.ts` (7; the Lab one seen red, the rest by mutation) |
 | White shirts in the sun known in every part | Done. `libraryVersion.test.ts` (3) |
-| The six analysed matches worked out again | See the handoff |
+| The six analysed matches worked out again | Done, live 22 Dec: all 36 parts, scores equal Veo's |
 
 ## Spec 1390: analysed runs keep the analytics, not copies (19 December 2026)
 

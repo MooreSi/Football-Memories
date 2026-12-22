@@ -51,7 +51,8 @@ model so improve this for all games".
 - **Goals, 21 matches, each read by a model that never saw it** (170 Veo goals, within 6 s): old rules and
   cut-off found 144 with 6 false (F1 0.90). The judge, its weights fitted on the other 20 matches: 157 with
   10 false (0.93). The shipped weights (fitted on all 21, so flattered): 159 with 10 false. Right side 146
-  of 159, where 11 of the wrong ones are Easington's, whose teacher events are themselves reversed.
+  of 159, where 6 of the wrong ones are Easington's, whose teacher events are themselves reversed, and 7 are elsewhere
+  (5 in NL v Bolehall Swifts).
 - **Six published matches, live model:** 48 of 48 goals, none extra, all on the right side: Easington 10-2,
   Cropredy 4-0, Wolverhampton 3-2 (was 3-4), NL 5-0, Leamington 16-1 (was 14-1), Stratford 5-0. Only Stratford
   was unseen by both the model and the judge, so this is not a fair test; the line above is.

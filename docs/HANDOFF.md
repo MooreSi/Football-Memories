@@ -7,7 +7,10 @@ estimate and named one; white shirts in the sun are known in every part; Easingt
 right wherever they are read.
 **Live 22 Dec:** worker d0682ba on both Macs (MacBook backup `src.0fb6c4b`, code digest 0bcbfe6c...). App and the six
 matches: see "Released" below. Each changed file has a `*.before-1420.json` copy in its run folder.
-**Released:** PENDING
+**Released 22 Dec 16:15 UTC:** app d726f63 on the admin library (`_move`) and on 8765 (health ok; families update
+themselves). All 36 parts' match moments and library versions replaced together and checked: hashes, sizes and
+tags agree, and the library shows Easington 10-2, Cropredy 4-0, Wolverhampton 3-2, Stratford 5-0, NL 5-0 and
+Leamington 16-1. Seen in a local harness on the live files, not signed in to the hosted site.
 
 ## 22 Dec: keepers and referee by position, momentum with Hudl's moments (spec 1410)
 
