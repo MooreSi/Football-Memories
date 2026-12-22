@@ -1,3 +1,4 @@
+import { ON_TARGET_ESTIMATED } from "./onTargetEstimate";
 import type { HudlMoment } from "../api/hudl";
 import { formatClock } from "./format";
 import { fixtureDate } from "./hudlFixture";
@@ -58,7 +59,7 @@ export type ShotSummary = { ours: Shots; theirs: Shots; share: number | null };
 /** Goals per attempt for each side, and our share of the match's attempts. A goal is
  *  always an attempt, so attempts never fall below goals (Hudl may tag a goal alone). */
 export function shotSummary(rows: TeamRow[]): ShotSummary | null {
-  const goals = row(rows, "Goals"), attempts = row(rows, "Attempts", "Chances"), target = row(rows, "On target");
+  const goals = row(rows, "Goals"), attempts = row(rows, "Attempts", "Chances"), target = row(rows, "On target", ON_TARGET_ESTIMATED);
   if (!goals && !attempts) return null;
   const side = (k: "own" | "opponent"): Shots => {
     const g = goals?.[k] ?? 0;

@@ -102,6 +102,32 @@ describe("kits taught in another part of the same match (publishedSeed)", () => 
     expect(publishedSeed(window2, [referee]).map(k => k.role)).toContain("referee");
   });
 
+  // Stratford, 22 Dec 2026: Warwick's white shirts, labelled in the sun and in the shade in part 1, read
+  // dark blue in the shade; part 2 knew only that shade and gave everyone in the sun no team.
+  const sun: KitPrototype = { team: "own", role: "player", lab: [246, 130, 127], examples: 417, spread: [4.4, 1.5, 1.5] };
+  const shade: KitPrototype = { team: "own", role: "player", lab: [92, 139, 101], examples: 466, spread: [25, 3, 5] };
+  const inShade = windowKits([...Array(6)].flatMap(() => [reading(144, 97, 100), reading(148, 154, 179)]), [[144, 97], [148, 154]], 0);
+  const at = (lab: number[], kits: KitPrototype[]) => kitTimeline([{ track_id: 9, time_s: 0, team_id: null, role: "unknown", colour_lab: lab }], kits, [], new Map()).at(9, 0)?.team;
+
+  it("brings a team's other shade, labelled in another part, so white shirts in the sun are known", () => {
+    const seed = publishedSeed(inShade, [shade, sun]);
+    expect(seed.filter(k => k.team === "own").map(k => k.lab[0])).toEqual([100, 246]); // the shade it has already is not added twice
+    expect([at([246, 130, 127], seed), at([100, 144, 97], seed), at([180, 148, 154], seed)]).toEqual(["own", "own", "opponent"]);
+    expect(at([246, 130, 127], publishedSeed(inShade, []))).toBeUndefined();
+  });
+
+  it("does not bring a shade that lies near the other team's kit, nor one remembered from another match", () => {
+    const near: KitPrototype = { ...sun, lab: [150, 146, 146] };
+    expect(publishedSeed(inShade, [near])).toHaveLength(2);
+    expect(publishedSeed(inShade, [], [sun])).toHaveLength(2);
+  });
+
+  it("still never decides by a pale shade of a coloured kit: the sun washes every colour out the same way", () => {
+    const yellow: KitPrototype = { team: "own", role: "player", lab: [180, 128, 180], examples: 300, spread: [20, 3, 5] };
+    const orange: KitPrototype = { team: "opponent", role: "player", lab: [179, 148, 154], examples: 300, spread: [26, 4, 6] };
+    expect(at([246, 130, 127], [yellow, sun, orange])).toBeUndefined();
+  });
+
   it("uses the remembered kits when the part has no kits of its own", () => {
     expect(publishedSeed([], rememberKits([part6], title)).map(k => k.role).sort()).toEqual(["goalkeeper", "goalkeeper", "player", "referee"]);
   });

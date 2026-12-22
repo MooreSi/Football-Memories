@@ -60,8 +60,9 @@ export function matchKits(versions: (LibraryVersion | null | undefined)[], here:
 const sameAs = (a: LibraryVersion | null, b: LibraryVersion) => !!a && JSON.stringify([a.source_sha256, a.tags, a.possession ?? null, a.kits ?? null]) === JSON.stringify([b.source_sha256, b.tags, b.possession ?? null, b.kits ?? null]);
 
 /** Spec 1410: the keepers decide which way each side attacks, and versions saved before they were found
- *  by position had whole parts' entries and chances on the wrong side. Those are worked out again. */
-const RULES_SINCE = Date.parse("2026-12-22T10:00:00Z");
+ *  by position had whole parts' entries and chances on the wrong side. Spec 1420: the goals are judged by
+ *  the restart after them and the model's shots are the chances. Older ones are worked out again. */
+const RULES_SINCE = Date.parse("2026-12-22T16:15:00Z");
 export const beforeRules = (v: LibraryVersion | null | undefined): boolean => !!v?.saved_at && Date.parse(v.saved_at) < RULES_SINCE;
 
 export type SaveState = "idle" | "saving" | "saved" | "current" | "error";

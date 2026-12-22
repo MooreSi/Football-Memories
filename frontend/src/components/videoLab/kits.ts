@@ -140,6 +140,11 @@ function spreads(colour: number[], kit: KitPrototype) {
   return Math.hypot(...[0, 1, 2].map(i => (colour[i] - kit.lab[i]) / Math.max(kit.spread![i], SPREAD_FLOOR[i])));
 }
 
+/** White itself, not another colour washed out: that keeps some of its hue. */
+const isWhite = (k: KitPrototype) => k.lab[0] >= 200 && chroma(k.lab) < 6;
+/** Far darker than white, and bluer than it is any other colour. */
+const skyShade = (k: KitPrototype) => k.lab[0] < 150 && 128 - k.lab[2] > Math.abs(k.lab[1] - 128);
+
 /**
  * A colourless team kit (white, grey, black, navy, claret in shadow) decides a reading by colour only
  * where your labels show it apart in this match: the reading lies within the kit's own learned spread,
@@ -154,7 +159,9 @@ function colourless(colour: number[], first: KitPrototype, kits: KitPrototype[])
   if (!first.spread || !teamKit(first) || !kits.some(k => teamKit(k) && k.team !== first.team)) return false;
   // A pale shade of a colourful kit is that kit washed out by the sun, and sunlit kits of other colours
   // wash out the same way (261116 RCW v RMC: yellow and orange both read near white): never decisive.
-  if (kits.some(k => sameKit(k, first) && chroma(k.lab) >= CHROMA)) return false;
+  // A white shirt is the exception: in open shade only the sky lights it, so its other shade is a dark
+  // blue (Stratford, spec 1420: Warwick's white read 246,130,127 in the sun and 100,144,97 in the shade).
+  if (kits.some(k => sameKit(k, first) && chroma(k.lab) >= CHROMA && !(isWhite(first) && skyShade(k)))) return false;
   const own = spreads(colour, first);
   return own <= Z_IN && kits.every(k => sameKit(k, first) || spreads(colour, k) - own >= Z_MARGIN);
 }
@@ -472,6 +479,12 @@ export function windowKits(rows: KitObservation[], kitsAb: number[][] | null | u
 export function publishedSeed(fromWindow: KitPrototype[], taught: KitPrototype[], remembered: KitPrototype[] = []): KitPrototype[] {
   const seen = new Set(fromWindow.map(k => keyOf(k.team, k.role)));
   const out = [...fromWindow];
+  // Spec 1420: this part's own kit is one shade; the same shirt in the other light is known only where
+  // someone was labelled in it (Stratford: Warwick's white read blue in the shade, which was the part's
+  // kit, so everyone in the sun had no team and Warwick 19% of the ball in part 2).
+  out.push(...taught.filter(k => k.role === "player" && k.team && valid(k.lab)
+    && fromWindow.some(w => sameKit(w, k)) && !fromWindow.some(w => sameKit(w, k) && kitDistance(k.lab, w.lab) <= RADIUS)
+    && !fromWindow.some(w => !sameKit(w, k) && Math.min(kitDistance(k.lab, w.lab), kitDistance(w.lab, k.lab)) <= RADIUS + MARGIN)));
   for (const group of [taught, remembered]) {
     const added = group.filter(k => !seen.has(keyOf(k.team, k.role)) && !(valid(k.lab) && crowds(k, fromWindow)));
     out.push(...added);

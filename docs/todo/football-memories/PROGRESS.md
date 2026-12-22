@@ -8,6 +8,17 @@
 | Momentum: app entries, Veo chances and goals | Done. `appMatchStats.test.ts` (+2) |
 | Worker's `match_keepers.py`; Hudl runs; match score and stats from Veo's goals | Open |
 
+## Spec 1420: goals by the next restart, chances and on target (22 December 2026)
+
+| Task | Status |
+|---|---|
+| Stratford part 1's 18 reversed team labels turned round (revision 24 kept) | Done |
+| Worker `goal_judge.py`, used by `spot` | Done. `test_goal_judge.py` (18); 7 mutations each turned it red |
+| App: chances are the model's shots, on target estimated and named so | Done. `appAttempts.test.ts` (9, seen red), `MatchStatsPanel.test.tsx` (1) |
+| Easington's reversed Veo events turned round where Veo's library is read | Done. `veoSides.test.ts` (7; the Lab one seen red, the rest by mutation) |
+| White shirts in the sun known in every part | Done. `libraryVersion.test.ts` (3) |
+| The six analysed matches worked out again | See the handoff |
+
 ## Spec 1390: analysed runs keep the analytics, not copies (19 December 2026)
 
 | Task | Status |

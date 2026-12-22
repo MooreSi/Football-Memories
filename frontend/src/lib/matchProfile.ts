@@ -1,3 +1,4 @@
+import { estimatesOnTarget, ON_TARGET_ESTIMATED } from "./onTargetEstimate";
 import type { HudlMoment } from "../api/hudl";
 import { looksLikePlayer } from "./hudlPlayer";
 import { shotsIn, usualLength } from "./shotTags";
@@ -98,6 +99,7 @@ export function teamProfile(moments: HudlMoment[], club: string | null): { axes:
   const counts = situations(moments);
   const place = codeSides(moments, club);
   const shots = shotCounts(moments, place);
+  const estimated = estimatesOnTarget(moments);
   const ours = new Map<string, number>();
   const theirs = new Map<string, number>();
   const neutral: Kind[] = [];
@@ -109,7 +111,7 @@ export function teamProfile(moments: HudlMoment[], club: string | null): { axes:
     else neutral.push({ name: code, count: n });
   }
   const axes = [...new Set([...ours.keys(), ...theirs.keys()])]
-    .map((stem) => ({ name: sentence(stem), ours: ours.get(stem) ?? 0, theirs: theirs.get(stem) ?? 0 }))
+    .map((stem) => ({ name: stem === "ON TARGET" && estimated ? ON_TARGET_ESTIMATED : sentence(stem), ours: ours.get(stem) ?? 0, theirs: theirs.get(stem) ?? 0 }))
     .sort((a, b) => b.ours + b.theirs - (a.ours + a.theirs) || b.ours - a.ours || a.name.localeCompare(b.name));
   return { axes, neutral: neutral.sort(byCount) };
 }

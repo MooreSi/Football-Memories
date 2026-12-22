@@ -1,3 +1,4 @@
+import { isOnTargetEstimate } from "./onTargetEstimate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HudlMoment } from "../api/hudl";
 import { keeperSpells } from "./keeperInference";
@@ -135,12 +136,17 @@ export function matchPeriods(moments: HudlMoment[]): number[][] {
   return starts.map((s, i) => [s, starts[i + 1] ?? end]);
 }
 
+/** The match's shots on target, each once. An estimated one (spec 1420) is a count, not a shot anyone
+ *  saw saved, so it is left out. */
+const onTargetTags = <S extends { m: HudlMoment; p: { stem: string } }>(sided: S[]): S[] =>
+  [...new Map(sided.filter(({ m, p }) => p.stem === "ON TARGET" && !isOnTargetEstimate(m)).map(s => [s.m.id, s])).values()];
+
 /** When each keeper likely made a save: the other side's shots on target that were not one of
  *  its goals. `ours` are our keeper's saves. Null when the match tags no shots on target. */
 export function saveTimesBySide(moments: HudlMoment[], club: string | null): { ours: number[] | null; theirs: number[] | null } {
   const sided = sidedTags(moments, club);
   const goalTags = goalTagsOf(sided);
-  const onTarget = [...new Map(sided.filter(({ p }) => p.stem === "ON TARGET").map(s => [s.m.id, s])).values()];
+  const onTarget = onTargetTags(sided);
   const goalsBy = (side: "ours" | "theirs") => goalTags.filter(({ p }) => p.side === side).map(({ m }) => m);
   return { ours: savesFrom(onTarget, goalsBy("theirs"), "theirs"), theirs: savesFrom(onTarget, goalsBy("ours"), "ours") };
 }
@@ -186,7 +192,7 @@ function fromHudl(moments: HudlMoment[], club: string | null): Base {
   const breaks = breaksOf(moments);
   votes.push(...contextVotes(sided, players, breaks, recordingEnd));
   // Likely saves: their shots on target that were not one of their goals.
-  const onTarget = [...new Map(sided.filter(({ p }) => p.stem === "ON TARGET").map(s => [s.m.id, s])).values()];
+  const onTarget = onTargetTags(sided);
   const theirGoals = goalTags.filter(({ p }) => p.side === "theirs").map(({ m }) => m);
   const saveTimes = savesFrom(onTarget, theirGoals);
   return { goals, spells: keeperSpells(votes, breaks), saveTimes, players: distinct(players.map((p) => p.category)).sort((a, b) => a.localeCompare(b)) };

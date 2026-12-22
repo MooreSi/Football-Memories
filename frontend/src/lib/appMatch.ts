@@ -4,8 +4,9 @@ import type { VeoSide, VeoTeamData, VeoTeamEvent } from "./veoTeamSplit";
 import type { HudlMoment } from "../api/hudl";
 import type { AnalyticsTag, AnalyticsType } from "../components/videoLab/analyticsTags";
 import type { Team } from "../components/videoLab/labTypes";
-import { KINDS, trustedMoment } from "../components/videoLab/matchMoments";
+import { KINDS, trustedMoment, withoutReaderAttempts } from "../components/videoLab/matchMoments";
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
+import { estimatesOnTarget, isOnTargetEstimate, withEstimatedOnTarget } from "./onTargetEstimate";
 import { afterGoals, type ClubRestarts } from "../components/videoLab/goalRestart";
 import { afterThrowIns, type ClubThrowIns } from "../components/videoLab/throwRestart";
 import { afterSetPieces, type ClubSetPieces } from "../components/videoLab/setPieceRestart";
@@ -142,7 +143,7 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
   const parts: AppTag[][] = sorted.map(({ window: w, version, file }) => {
     const inPart = (t: number) => t >= w.offset_s && t < w.offset_s + w.duration_s && (kickOff === null || t >= kickOff);
     const at = (t: number) => Math.round((w.offset_s + t) * 1000) / 1000;
-    if (version) return version.tags.flatMap(tag => {
+    if (version) return withoutReaderAttempts(version.tags).flatMap(tag => {
       const t = at(tag.time_s);
       return inPart(t) ? [{ id: `${w.job_id.slice(0, 8)}-${tag.id}`, type: tag.type, team: tag.team ?? null, time_s: t, end_s: Math.max(t, at(tag.end_s)), job_id: w.job_id,
         run_time_s: tag.time_s, evidence: tag.evidence ?? "", track_id: tag.track_id ?? null,
@@ -226,7 +227,9 @@ export const HUDL_STEM: Record<AnalyticsType, string> = {
  *  window's time on the ball becomes one possession tag per team. Tags with no team are left out. */
 export function appHudlMoments(tags: AppTag[], windows: Pick<WindowData, "window" | "version">[], club: string): HudlMoment[] {
   const code = (team: Team, stem: string) => `${team === "own" ? club : "OPP"} ${stem}`;
-  const out: HudlMoment[] = withGoalsOnTarget(tags).flatMap(t => t.team ? [{ id: t.id, category: code(t.team, HUDL_STEM[t.type] ?? t.type.toUpperCase()), time_s: t.time_s, duration_s: Math.max(0, t.end_s - t.time_s) }] : []);
+  // Spec 1420: the model's shots are the match's chances, and how many were on target is estimated.
+  const shots = tags.some(t => t.type === "shot");
+  const out: HudlMoment[] = (shots ? withEstimatedOnTarget(tags) : withGoalsOnTarget(tags)).flatMap(t => t.team ? [{ id: t.id, category: code(t.team, t.type === "shot" ? HUDL_STEM.chance : HUDL_STEM[t.type] ?? t.type.toUpperCase()), time_s: t.time_s, duration_s: Math.max(0, t.end_s - t.time_s) }] : []);
   // Each part's time on the ball, scaled to the share of the part the match keeps (an overlap is
   // counted once, as the moments are).
   const sorted = [...windows].sort((a, b) => a.window.offset_s - b.window.offset_s);
@@ -246,4 +249,5 @@ const POSSESSION_TOTAL = "-possession-total-";
 /** A window's time on the ball, added for the profile's possession: not a moment to list or count. */
 export const isPossessionTotal = (m: { id: string }) => m.id.includes(POSSESSION_TOTAL);
 /** The moments a library list shows and counts (a match the app analysed lists its analytics). */
-export const listedMoments = <T extends { id: string }>(moments: T[] | undefined | null): T[] => (moments ?? []).filter(m => !isPossessionTotal(m) && !m.id.endsWith(GOAL_ON_TARGET));
+export const listedMoments = <T extends { id: string }>(moments: T[] | undefined | null): T[] => (moments ?? []).filter(m => !isPossessionTotal(m) && !m.id.endsWith(GOAL_ON_TARGET) && !isOnTargetEstimate(m));
+export { estimatesOnTarget, withEstimatedOnTarget };

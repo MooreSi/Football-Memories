@@ -52,13 +52,14 @@ got the player tagged as the referee and the ref not tagged? also i'm unable to 
   Leamington 81/0 both. The bar's goals now equal Veo's score in all six.
 - **Stratford 22/33 to 5/60:** consistently opposite to Veo. The owner's labels in part 1 call orange ours;
   the record and Veo call white shirts and yellow shorts Warwick, and that side scores Veo's goals at
-  1082, 1377 and 1775 s (frames looked at). Labels win, so the entries follow orange until the owner says.
+  1082, 1377 and 1775 s (frames looked at). Labels win, so the entries followed orange. **Settled in spec 1420:** the labels were
+  reversed; Warwick wore white and yellow.
 
 ## Open
 
-- **Owner:** which kit did Warwick wear v Stratford (above)?
-- The library's score and Match stats on an analysed match still count the app's own goals (Stratford 0-4,
-  Wolverhampton 3-4, where Veo has 5-0 and 3-2). Only the momentum bar uses Veo's goals.
+- Warwick's kit v Stratford: answered, white and yellow (spec 1420).
+- The library's score and Match stats count the app's own goals; those now agree with Veo in all six
+  matches (spec 1420).
 - A Veo match the app has not analysed keeps its bar from Veo's events (shots, goals, corners, free kicks,
   penalties): Veo records no entries.
 - Hudl runs: no whole-pitch tracks, and the follow-cam rarely shows both goals, so "last person back" and

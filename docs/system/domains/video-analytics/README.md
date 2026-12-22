@@ -1601,6 +1601,25 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 The live worker still orders kits by the taught colour: a match where our kit changes needs the
 kit taught again (or a per-window check like the publish step's) before its team calls are right.
 
+## Goals, chances and on target (spec 1420, 22 December 2026)
+
+- **A missed goal is usually a rule's doing.** Look at the model's raw probabilities first: on unseen matches it
+  saw nearly all of Veo's goals and the football rules dropped them. A goal is now settled by the next
+  restart (`goal_judge.py`), and its side by the end it was scored at.
+- **Parts end between a goal and its kick-off.** Any rule that needs both must work without one.
+- **A chance is the model's shot.** The pitch reader's "chance" (fast ball towards goal) is near a Veo shot a
+  third of the time. It is used only where no moments model ran (Hudl runs).
+- **On target cannot be seen.** The figure is an estimate over the match from what followed each shot. It must
+  stay out of lists, reels and saves (`isOnTargetEstimate`).
+- **The Lab's orange ring means the opponent**, whatever colour they wear. When labels disagree with Veo's sides,
+  look at who kicks off after a goal before changing either.
+- **A white shirt is two kits:** 246,130,127 in the sun and about 100,144,97 (dark blue) in open shade. A part whose
+  own kit is the shade needs the sunlit one from a part where someone was labelled. If one team's possession
+  looks wrong, count the on-pitch readings with no team by colour first.
+- **A run's `veo_tags.json` is Veo's as it came.** Read it through `runTagsSided` (Easington has the teams reversed).
+- `match_moments.json` and a part's library version belong together (`versionSide` reads the file by index):
+  replace both at once.
+
 ## One match, one set of corrections (spec 1290, 14 December 2026)
 
 - **Veo's sides can be the wrong way round.** Easington's record took each part's side from Veo's

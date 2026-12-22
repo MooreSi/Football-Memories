@@ -50,8 +50,12 @@ export const GOAL_MIN_SCORE = 0.6;
  *  Veo logs too few throw-ins to tune them against). Applied after the model's football rules, which
  *  gives the same moments as cutting while decoding (checked on both matches). */
 export const MIN_SCORE: Readonly<Record<string, number>> = { GOAL: GOAL_MIN_SCORE, FOUL: 0.75, "FREE KICK": 0.85 };
+/** Spec 1420: the worker's word for a goal settled by the restart after it. It has its own cut-off, so
+ *  the app's (which only ever stood in for that) does not apply. */
+const JUDGED = "next restart";
 /** Whether the app counts a moment of the model's: sure enough for its kind. */
-export const trustedMoment = (m: Pick<MatchMoment, "type" | "score">): boolean => m.score >= (MIN_SCORE[m.type] ?? 0);
+export const trustedMoment = (m: Pick<MatchMoment, "type" | "score"> & { rule?: string | null }): boolean =>
+  (m.type === "GOAL" && m.rule === JUDGED) || m.score >= (MIN_SCORE[m.type] ?? 0);
 
 export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], opponentKit?: number[]): AnalyticsTag[] {
   const ours = ourKitIndex(file, ownKit, opponentKit);
@@ -74,4 +78,14 @@ export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], oppone
 const MODEL_KINDS = new Set<AnalyticsType>(Object.values(KINDS));
 export function withReaderPlay(model: AnalyticsTag[], reader: AnalyticsTag[]): AnalyticsTag[] {
   return [...model, ...reader.filter(t => !MODEL_KINDS.has(t.type))].sort((a, b) => a.time_s - b.time_s);
+}
+
+/** Spec 1420 (owner, 22 December 2026): where the model read the run, its shots are the chances. The
+ *  pitch reader's "chance" is any fast ball towards goal, and over six whole matches only a third of
+ *  them were near a shot of Veo's (the model's shots: two thirds); its "on target" needs the ball seen
+ *  crossing the line, which it almost never is (none in a 5-0 win). A run without the model keeps them. */
+const READER_ATTEMPTS = new Set<AnalyticsType>(["chance", "on_target"]);
+export function withoutReaderAttempts<T extends { id: string; type: AnalyticsType }>(tags: T[]): T[] {
+  const model = (t: T) => t.id.startsWith("moment-");
+  return tags.some(model) ? tags.filter(t => model(t) || !READER_ATTEMPTS.has(t.type)) : tags;
 }

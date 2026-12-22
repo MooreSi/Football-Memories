@@ -1,3 +1,14 @@
+## 22 Dec: goals, chances and on target (spec 1420)
+
+Spec [1420](todo/football-memories/1420-goals-chances-on-target.md) has causes, numbers and what is open. Warwick wore
+**white and yellow** v Stratford; part 1's 18 team labels were reversed and are turned round (revision 24 kept in
+`reviews/`). Worker `goal_judge.py` settles goals by the next restart; chances are the model's shots; on target is an
+estimate and named one; white shirts in the sun are known in every part; Easington's reversed Veo events are put
+right wherever they are read.
+**Live 22 Dec:** worker d0682ba on both Macs (MacBook backup `src.0fb6c4b`, code digest 0bcbfe6c...). App and the six
+matches: see "Released" below. Each changed file has a `*.before-1420.json` copy in its run folder.
+**Released:** PENDING
+
 ## 22 Dec: keepers and referee by position, momentum with Hudl's moments (spec 1410)
 
 Spec [1410](todo/football-memories/1410-keepers-and-referee-by-position.md) has causes, numbers and what is
@@ -5,7 +16,7 @@ open. App only. A label always shows; keepers and referee come from position in 
 follows the right keepers; an analysed Veo match's bar has the app's entries with Veo's chances and goals.
 Saved library versions refresh when any part of a match is opened in the Lab (not re-saved by hand).
 **Live 22 Dec:** app f1d08c1 on admin (`_move`) and 8765; families update themselves.
-**Owner to answer:** Warwick's kit v Stratford (labels say orange, Veo and the record say white and yellow).
+Warwick's kit v Stratford is settled: white and yellow (spec 1420, above).
 
 ## 21 Dec: archived runs' working copies removed from the MacBook (spec 1390 step 5, part)
 

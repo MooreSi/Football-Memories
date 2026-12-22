@@ -1,5 +1,6 @@
 import type { HudlMoment } from "../api/hudl";
 import { possession } from "./insights";
+import { ON_TARGET_ESTIMATED } from "./onTargetEstimate";
 import { teamProfile } from "./matchProfile";
 import type { TeamRow } from "./veoTeamSplit";
 
@@ -8,7 +9,7 @@ import type { TeamRow } from "./veoTeamSplit";
 // A row may count more than one stem: a throw-in is "THROW" or "THROW IN" (the app's analytics and
 // some Hudl codings say THROW IN).
 const ROWS: [string | string[], string][] = [
-  ["GOAL", "Goals"], ["CHANCE", "Chances"], ["ON TARGET", "On target"],
+  ["GOAL", "Goals"], ["CHANCE", "Chances"], ["ON TARGET", "On target"], [ON_TARGET_ESTIMATED.toUpperCase(), ON_TARGET_ESTIMATED],
   ["PENALTY AREA ENTRY", "Penalty area entries"], ["ATTACKING THIRD ENTRY", "Attacking third entries"],
   ["CROSS", "Crosses"], ["CORNER", "Corners"], ["FREE KICK", "Free kicks"], ["FOUL", "Fouls"],
   [["THROW", "THROW IN"], "Throw-ins"], ["GOAL KICK", "Goal kicks"],

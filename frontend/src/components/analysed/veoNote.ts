@@ -25,6 +25,7 @@ export function veoScoreNote(match: VeoScoreSource): string | null {
  *  round: which side of the break, and what Veo showed. */
 export function veoFixNote(match: VeoScoreSource): string | null {
   const v = match.veo_score;
+  if (match.veo_sides_swapped && v) return `Veo had the two teams the wrong way round for this match; Veo showed ${v.ours}–${v.theirs}.`;
   if (!match.veo_sides_fixed || !v) return null;
   return `Veo missed half-time and had the teams the wrong way round ${fixedHalf(match.veo_sides_fixed) === "first" ? "before" : "after"} it; Veo showed ${v.ours}–${v.theirs}.`;
 }

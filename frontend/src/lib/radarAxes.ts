@@ -1,5 +1,6 @@
 import type { Axis, Kind } from "./matchProfile";
 import type { Territory } from "./territory";
+import { ON_TARGET_ESTIMATED } from "./onTargetEstimate";
 import type { TeamRow } from "./veoTeamSplit";
 
 /** Spec 1160: which points the Library's Match Profile radar shows. Each source has a
@@ -30,7 +31,7 @@ const any = (a: Axis) => a.ours + a.theirs > 0;
 export function hudlRadar(axes: Axis[], territory: Territory | null = null): Axis[] {
   // Ours is the share of time the ball was in their third, theirs the share in ours.
   const place = territory ? [{ name: "Territory", ours: territory.theirsPct, theirs: territory.oursPct, unit: "%" as const }] : [];
-  const known = HUDL.map((stem) => (stem === "TERRITORY" ? place[0] : axes.find((a) => a.name.toUpperCase() === stem)))
+  const known = HUDL.map((stem) => (stem === "TERRITORY" ? place[0] : axes.find((a) => a.name.toUpperCase() === stem || (stem === "ON TARGET" && a.name === ON_TARGET_ESTIMATED))))
     .filter((a): a is Axis => !!a && any(a));
   if (known.length >= MIN) return known.slice(0, MAX);
   const rest = axes.filter((a) => any(a) && !known.includes(a) && !LOW_SIGNAL.test(a.name));

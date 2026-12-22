@@ -1,10 +1,11 @@
 import type { MatchGoals } from "./goals";
+import { ON_TARGET_ESTIMATED } from "./onTargetEstimate";
 import type { TeamRow } from "./veoTeamSplit";
 
 /** Spec 320: the headline numbers under a match's video, taken from the team stats rows
  *  already on the page. Veo has attempts where Hudl has chances. */
 const PICKS: [string[], string][] = [
-  [["Possession %"], "Possession"], [["Chances", "Attempts"], ""], [["On target"], ""], [["Corners"], ""],
+  [["Possession %"], "Possession"], [["Chances", "Attempts"], ""], [["On target", ON_TARGET_ESTIMATED], ""], [["Corners"], ""],
 ];
 
 export type SummaryCell = { label: string; value: string };

@@ -1,7 +1,10 @@
 import type { VeoTeamData } from "../lib/veoTeamSplit";
 import type { VeoSidesFixed } from "../components/analysed/veoNote";
+import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { HUDL } from "./hudl";
+import { usePublishedRecords } from "./analysedMatches";
+import { withCorrectedSides } from "../lib/veoSides";
 import { helperFetch, localiseHelperUrls } from "./helperBase";
 import { useHelperEnabled } from "./hostedPermissions";
 
@@ -33,12 +36,15 @@ export type VeoHighlight = { id: string; category: string; time_s: number; durat
 export type VeoMatch = {
   id: string; source: "veo"; title: string; team?: string | null; age_group: string; age_groups?: string[]; season_label?: string;
   duration_s?: number; available: boolean; expiration_status?: string | null; home_or_away?: string | null;
-  score?: { ours: number; theirs: number } | null; veo_score?: { ours: number; theirs: number } | null; veo_sides_fixed?: VeoSidesFixed | null; halves?: number[][]; moments?: VeoHighlight[]; poster_url?: string | null;
+  score?: { ours: number; theirs: number } | null; veo_score?: { ours: number; theirs: number } | null; veo_sides_fixed?: VeoSidesFixed | null; veo_sides_swapped?: boolean; halves?: number[][]; moments?: VeoHighlight[]; poster_url?: string | null;
   team_data?: VeoTeamData | null; // decision 009: Veo's team-sided stats and events
   team_moments?: VeoHighlight[]; // owner request 2026-11-15: team events as moments, from the helper
 };
 export function useVeoLibrary() {
-  return useQuery<VeoMatch[]>({enabled:useHelperEnabled('veo'), queryKey: ["veo-library"], queryFn: () => veoRequest("/library"), retry: false, refetchInterval: 30000 });
+  // Owner, 22 December 2026: where Veo had the two teams the wrong way round, every page reads them put right.
+  const records = usePublishedRecords().data;
+  const select = useCallback((matches: VeoMatch[]) => withCorrectedSides(matches, records), [records]);
+  return useQuery<VeoMatch[]>({select, enabled:useHelperEnabled('veo'), queryKey: ["veo-library"], queryFn: () => veoRequest("/library"), retry: false, refetchInterval: 30000 });
 }
 export function veoAgeGroups(match: VeoMatch): string[] {
   return match.age_groups?.length ? match.age_groups : [match.age_group || "Unclassified"];

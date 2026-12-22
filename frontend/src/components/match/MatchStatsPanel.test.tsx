@@ -122,3 +122,15 @@ it("marks the attempts chart's breaks HT for halves and by quarter for quarters"
   const quarters = render(<MatchStatsPanel {...base} halves={[[0, 750], [750, 1500], [1500, 2250], [2250, 3000]]} previous={[]} onSeek={vi.fn()} />);
   expect([...quarters.container.querySelectorAll("svg text")].map(t => t.textContent).filter(t => /^(HT|Q\d)$/.test(t ?? ""))).toEqual(["Q2", "Q3", "Q4"]);
 });
+
+it("names an estimated on-target figure as an estimate, and only then (spec 1420)", () => {
+  const withTarget = [{ label: "Goals", own: 5, opponent: 0 }, { label: "Chances", own: 19, opponent: 12 }, { label: "On target (estimate)", own: 11, opponent: 4 }];
+  const { rerender } = render(<MatchStatsPanel {...base} rows={withTarget} previous={[]} onSeek={vi.fn()} />);
+  const key = screen.getByRole("group", { name: "Key match stats" });
+  expect(within(key).getByLabelText("On target (estimate): Racing 11, Opponent 4")).toBeInTheDocument();
+  expect(screen.getByRole("figure", { name: "On target (estimate) headline" })).toBeInTheDocument();
+  expect(screen.getByText("About 11 of 19 attempts on target")).toBeInTheDocument();
+  rerender(<MatchStatsPanel {...base} rows={withTarget.map(r => ({ ...r, label: r.label.replace(" (estimate)", "") }))} previous={[]} onSeek={vi.fn()} />);
+  expect(within(screen.getByRole("group", { name: "Key match stats" })).getByLabelText("On target: Racing 11, Opponent 4")).toBeInTheDocument();
+  expect(screen.getByText("11 of 19 attempts on target")).toBeInTheDocument();
+});

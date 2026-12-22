@@ -4,6 +4,7 @@ import {
   type Form, type PeriodGoals, type SaveTimes, type StatEvent, type Step, attemptsOverTime, formDelta, goalsAndSaves, shotSummary,
   standouts,
 } from "../../lib/matchStats";
+import { ON_TARGET_ESTIMATED } from "../../lib/onTargetEstimate";
 import { OURS, THEIRS } from "../../lib/teamColours";
 import { type Territory, territoryVerdict } from "../../lib/territory";
 import type { TeamRow } from "../../lib/veoTeamSplit";
@@ -13,7 +14,7 @@ import { Card, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_FILL, useSvgId, V
  *  References: docs/design/reference/04-07 (key bars, headline tiles, charts, what stood
  *  out). Layout and mood from those; the figures are only this match's sided rows and
  *  events, so there is no passing data and no invented trend. */
-const HEADLINES: string[][] = [["Goals"], ["Attempts", "Chances"], ["On target"], ["Corners"], ["Possession %"], ["Fouls"]];
+const HEADLINES: string[][] = [["Goals"], ["Attempts", "Chances"], ["On target", ON_TARGET_ESTIMATED], ["Corners"], ["Possession %"], ["Fouls"]];
 const LOWER_IS_BETTER = new Set(["Fouls"]);
 
 type Props = {
@@ -28,6 +29,8 @@ const NO_SAVES: SaveTimes = { ours: null, theirs: null };
 export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, previous, onSeek, source, territory = null, saves = NO_SAVES }: Props) {
   if (!rows.length && !events.length) return null;
   const shots = shotSummary(rows);
+  // Spec 1420: the figure may be an estimate from what followed each shot; its row says so.
+  const onTargetEstimated = rows.some(r => r.label === ON_TARGET_ESTIMATED);
   const notes = standouts(rows, events, halves, duration);
   const byPeriod = goalsAndSaves(events, halves, saves);
   const heads = HEADLINES.map(labels => rows.find(r => labels.includes(r.label))).filter((r): r is TeamRow => Boolean(r)).slice(0, 4);
@@ -52,6 +55,7 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
           {col.map(r => <VersusBar key={r.label} row={r} ours={ours} theirs={theirs} />)}
         </div>)}
       </div>
+      {onTargetEstimated && <p className="mt-4 text-xs text-fg-subtle">On target counts every goal and estimates the rest from what followed each chance; no one saw or tagged them.</p>}
     </Card>}
 
     {territory && <Card title="Where the game was played" sub="Share of time the ball was in each third · from the third-entry tags">
@@ -66,7 +70,7 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
           note={`${shots.theirs.goals} of ${shots.theirs.attempts} attempts`} />
         {shots.ours.onTarget !== null && shots.ours.attempts > 0
           ? <Ring label={`${ours} on target`} value={Math.min(100, Math.round((shots.ours.onTarget / shots.ours.attempts) * 100))} colour="ours"
-              note={`${shots.ours.onTarget} of ${shots.ours.attempts} attempts on target`} />
+              note={`${onTargetEstimated ? "About " : ""}${shots.ours.onTarget} of ${shots.ours.attempts} attempts on target`} />
           : <Ring label={`${ours} share of attempts`} value={shots.share} colour="ours"
               note={`${shots.ours.attempts} of ${shots.ours.attempts + shots.theirs.attempts} in the match`} />}
       </div>

@@ -1,5 +1,6 @@
 import { formatClock } from "../lib/format";
 import { usePublishedRecords } from "../api/analysedMatches";
+import { runTagsSided } from "../lib/veoSides";
 import {CalibrationBenchmarkPanel,isCalibrationBenchmark} from "../components/videoLab/CalibrationBenchmark";
 import {PanoramaPanel} from "../components/videoLab/PanoramaPanel";
 import { DeleteRun } from "../components/videoLab/DeleteRun";
@@ -49,7 +50,7 @@ import { BASE, csrfToken, useJobFile, useJobText, useLabBase, useReview, useSave
 import { isBallFill } from "../components/videoLab/ballFill";
 import { MatchProfilePanel } from "../components/videoLab/MatchProfile";
 import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
-import { isMatchMoments, momentsAsAnalytics, withReaderPlay } from "../components/videoLab/matchMoments";
+import { isMatchMoments, momentsAsAnalytics, withReaderPlay, withoutReaderAttempts } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
 import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../components/videoLab/ballWhole";
@@ -160,7 +161,9 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const [showOutline, setShowOutline] = useState(true);
   const artifacts = job.artifacts ?? [];
   const has = (name: string) => artifacts.includes(name);
-  const veo = useJobFile(job.id, "veo_tags.json", has("veo_tags.json"), isVeo);
+  const veoFile = useJobFile(job.id, "veo_tags.json", has("veo_tags.json"), isVeo), records = usePublishedRecords().data;
+  // Spec 1420: where Veo had the two teams reversed for the match, its events here are put right first.
+  const veoTags = useMemo(() => runTagsSided(veoFile.data, records, job.id), [veoFile.data, records, job.id]);
   const suggestions = useJobFile(job.id, "event_suggestions.json", has("event_suggestions.json"), isList);
   const assignments = useJobFile(job.id, "team_assignments.json", has("team_assignments.json"), isAssignments);
   const appearance = useJobFile(job.id, "track_appearance.json", has("track_appearance.json"), isAppearance);
@@ -334,24 +337,24 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     const reader = wholePitch
       ? (veoView ? labAnalytics({ rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline }) : [])
       : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline });
-    return matchMoments.data ? withReaderPlay(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), reader) : reader;
+    return matchMoments.data ? withoutReaderAttempts(withReaderPlay(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), reader)) : reader;
   }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
   // Owner, 14 December 2026: after a goal the next call is the kick-off (goalRestart.ts), placed by
   // the club's goal and kick-off tags where there are any.
-  const restarts = useMemo(() => clubRestarts(hudl?.tags, veo.data), [hudl?.tags, veo.data]);
+  const restarts = useMemo(() => clubRestarts(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
   // The same from the ball going out to a throw-in (throwRestart.ts).
-  const throwIns = useMemo(() => clubThrowIns(hudl?.tags, veo.data), [hudl?.tags, veo.data]);
+  const throwIns = useMemo(() => clubThrowIns(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
   // And to a goal kick or corner (setPieceRestart.ts).
-  const setPieces = useMemo(() => clubSetPieces(hudl?.tags, veo.data), [hudl?.tags, veo.data]);
+  const setPieces = useMemo(() => clubSetPieces(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
   const analytics = useMemo(() => fromKickOff(afterSetPieces(afterThrowIns(afterGoals(readAnalytics, restarts), throwIns), setPieces), kickOff),
     [readAnalytics, restarts, throwIns, setPieces, kickOff]);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
   // placement the pitch reader used: on a whole-pitch run Veo's (or your corrected) placement, in its metres.
   const liveSource = useMemo(() => wholePitch ? veoView?.source ?? null : camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, veoView, camera, marks, pitchSize]);
-  const live: Live = { analytics, hudl: hudl?.tags, veo: veo.data, graphics, source: liveSource, size: wholePitch && veoView ? veoView.size : pitchSize, kickOff };
-  const moments = useMemo(() => buildMoments({ veo: veo.data, suggestions: suggestions.data, review, teams, analytics, hudl: hudl?.tags }), [veo.data, suggestions.data, review, teams, analytics, hudl?.tags]);
+  const live: Live = { analytics, hudl: hudl?.tags, veo: veoTags, graphics, source: liveSource, size: wholePitch && veoView ? veoView.size : pitchSize, kickOff };
+  const moments = useMemo(() => buildMoments({ veo: veoTags, suggestions: suggestions.data, review, teams, analytics, hudl: hudl?.tags }), [veoTags, suggestions.data, review, teams, analytics, hudl?.tags]);
   const visible = useMemo(() => filterMoments(moments, filter), [moments, filter]);
   const current = cursor !== null ? visible[cursor] ?? null : visible.find(m => Math.abs(m.time - at) <= LEAD) ?? null;
   const playAt = useCallback((index: number) => {
