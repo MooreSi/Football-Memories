@@ -270,7 +270,7 @@ Wolverhampton windows (e77bce5b, f2ec3cd4, abeff5f5).
   all six windows, samples and media; a stranger gets nothing.
 - App v Veo over the same minutes: goals 4-2 v 5-0, shots 19-12 v 24-11, corners 10-2 v 11-3,
   goal kicks 4-9 v 5-11, fouls 13-14 v 6-4, free kicks 17-9 v 4-7. The app's two "Stratford
-  goals" are wrong (Veo and the run's own kick-offs say 5-0); the Trial page shows both and
+  goals" are probably wrong (Veo says 5-0; not checked on frames); the Trial page shows both and
   marks the difference. No library versions saved (each window falls back to its match moments,
   sides from the record), as for Wolverhampton.
 - Not checked in a signed-in browser (needs the owner's or Lambro's sign-in).
