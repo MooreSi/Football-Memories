@@ -68,7 +68,7 @@ running on the MacBook (`~/Football-Memories-Workspace/research/fm-eval/t1380`, 
 logs there). Veo-only reference: kind F1 0.726, team 0.662 (21 matches unseen). Cardiff's
 pitch fit is wrong (spec 1380), so the queue now runs Stoke, Man City, West Brom, then Cardiff's
 rest (`scratch-1380/queue2.sh`, log `log.txt`). v9 zero-shot on Stoke window 1: kind F1 0.125.
-**Running 21 Dec 22:18 (owner: full analysis, publish for admin and Lambro):** 261219 RCW vs Stratford Town (Veo `veo-86b3adf1`, 5-0, 166 team events) in the admin's whole-match queue, 6 windows over halves 785-2290 s and 2502-4002 s. Then: check kits on a frame, `runtime/scratch-1380/pub/publish-stratford.py` with `shared_with` [admin's own record + Lambro `35fcd5e9-...`], `build_media1280.py <record id>`. Spec 1380 section "21 Dec: RCW vs Stratford Town".
+**Published 22 Dec 03:10 for the admin and Lambro:** 261219 RCW vs Stratford Town, record `a45d2c475a01465ca863d353d2e6c8b8` (Trial, shared with Lambro), 6 windows, own_kit_index 1 throughout (RCW in white/yellow, Stratford orange/navy, checked on a frame), match.mp4 3005 s. App score 4-2 v Veo 5-0. Spec 1380 section "21 Dec: RCW vs Stratford Town".
 
 **Veo whole match published admin-only 19 Dec 03:30:** 261024 RCW vs Wolverhampton City, record 83e9ca46 (spec 1380). The mini's disk filled once (window 6 OSError); 11 old runs archived to the MacBook share, 85 GB free.
 

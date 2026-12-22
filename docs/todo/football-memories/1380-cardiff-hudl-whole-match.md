@@ -254,3 +254,23 @@ this into the library for the admin and lambro". Veo match 261219 RCW vs Stratfo
 2502-4002 s). Queued 22:18 UTC in the admin's whole-match queue (spec 1230), the Wolverhampton
 route: 6 windows (785, 1373, 1961 for 329 s, 2502, 3090, 3678 for 324 s), 12 s overlaps. Live
 model v9. Publish with `runtime/scratch-1380/pub/publish-stratford.py`, shared with Lambro.
+
+**Done 22 Dec 03:10.** All 6 windows complete, none failed (22:18 to 02:55): 1c186426, bb67cfaa,
+121e3986, be26ffc7, cb5ca305, 861ae768. Published as record `a45d2c475a01465ca863d353d2e6c8b8`
+(label Trial, `shared_with` Lambro `35fcd5e9-...`; the admin sees it as owner). Kit runs: three
+Wolverhampton windows (e77bce5b, f2ec3cd4, abeff5f5).
+
+- Kits: RCW wore white shirts and yellow shorts, Stratford orange and navy. The worker's "own"
+  kit (kit 0, nearest the remembered yellow) was Stratford's orange in every window, so
+  `own_kit_index` is 1 throughout: Veo's sides agree 25-3, 28-1, 14-1, 31-1, 21-3, 7-0. Checked on
+  a frame: Veo's 1082 s goal is the white/yellow side attacking the left goal, and orange kick off
+  after it.
+- Media: match.mp4 3005 s (2.7 GB), poster, timeline (`build_media1280.py`, now kept in
+  `runtime/scratch-1380/pub/`). Gateway check in the container: admin and Lambro get the record,
+  all six windows, samples and media; a stranger gets nothing.
+- App v Veo over the same minutes: goals 4-2 v 5-0, shots 19-12 v 24-11, corners 10-2 v 11-3,
+  goal kicks 4-9 v 5-11, fouls 13-14 v 6-4, free kicks 17-9 v 4-7. The app's two "Stratford
+  goals" are wrong (Veo and the run's own kick-offs say 5-0); the Trial page shows both and
+  marks the difference. No library versions saved (each window falls back to its match moments,
+  sides from the record), as for Wolverhampton.
+- Not checked in a signed-in browser (needs the owner's or Lambro's sign-in).
