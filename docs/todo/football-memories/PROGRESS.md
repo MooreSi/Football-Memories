@@ -1,3 +1,9 @@
+## Library Match Profile: no possession total across matches (22 December 2026)
+
+| Task | Status |
+|---|---|
+| "Possession across N matches in this view" removed, Hudl and Veo | Done. `LibraryMatchProfile.test.tsx` (+2, seen red) |
+
 ## Match graphics off keeps the score and the moment (22 December 2026)
 
 | Task | Status |

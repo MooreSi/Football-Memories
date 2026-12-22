@@ -110,9 +110,9 @@ function Bars({ kinds }: { kinds: Kind[] }) {
 
 /** Library left column: what happened in the match on screen (replaces "Most tagged").
  *  With codes that say whose they are, our team and the opposition get a shape each. */
-export function MatchProfile({ kinds, team, scope, ours, theirs, possession, seasonPossession, links, possessionNote }: {
+export function MatchProfile({ kinds, team, scope, ours, theirs, possession, links, possessionNote }: {
   kinds: Kind[]; team: { axes: Axis[]; neutral: Kind[] } | null; scope: string; ours: string; theirs: string;
-  possession?: Possession | null; seasonPossession?: (Possession & { matches: number }) | null; links?: React.ReactNode; possessionNote?: string;
+  possession?: Possession | null; links?: React.ReactNode; possessionNote?: string;
 }) {
   const top = kinds.slice(0, 6);
   const axes = team?.axes.slice(0, 6) ?? [];
@@ -129,7 +129,6 @@ export function MatchProfile({ kinds, team, scope, ours, theirs, possession, sea
         : top.length >= 3 ? <SingleRadar kinds={top} />
         : top.length > 0 ? <Bars kinds={top} />
         : <p className="text-sm text-fg-muted">No tags yet.</p>}
-      {seasonPossession && <p className="mt-3 text-xs text-fg-muted">Possession across {seasonPossession.matches} {seasonPossession.matches === 1 ? "match" : "matches"} in this view: <span style={{ color: OURS }}>{seasonPossession.oursPct}%</span> v <span style={{ color: THEIRS }}>{seasonPossession.theirsPct}%</span></p>}
       {links && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">{links}</div>}
     </section>
   );

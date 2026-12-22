@@ -22,7 +22,7 @@ import { HudlHero } from "../components/library/HudlHero";
 import { HudlLatestPanel } from "../components/library/HudlLatestPanel";
 import { fixtureDate, fixtureLabel, fixtureParts, latestFirst } from "../lib/hudlFixture";
 import { useHomeClub } from "../lib/useHomeClub";
-import { possession, possessionTotals, withPossessionTime } from "../lib/insights";
+import { possession, withPossessionTime } from "../lib/insights";
 import { ContinueWatching } from "../components/library/ContinueWatching";
 import { useVeoLibrary, veoExpired } from "../api/veo";
 import { isTrialId, useTrialMatches } from "../api/analysedMatches";
@@ -190,7 +190,6 @@ function LibraryContent() {
         {/* Owner request 2026-12-08: the Overview tiles live on the My Player page, not here. */}
         <MatchProfile possessionNote={shownTrial ? "ball in play, whole match" : undefined} kinds={profileKinds} team={profileTeams} ours={club || "Home"} theirs={opponent} scope={shown ? fixtureLabel(shown.title, club, ageGroup || hudlAgeGroups(shown)[0]) : "All matches"}
           possession={shown ? possession(shown.moments ?? [], club) : null}
-          seasonPossession={heroMatches.length > 1 ? possessionTotals(heroMatches.map((m) => m.moments ?? []), club) : null}
           links={remote.data?.length ? <>
             {shown && <Link className="text-accent hover:underline" to={`/report/match/${encodeURIComponent(shown.id)}`}>Share match report</Link>}
             <Link className="text-accent hover:underline" to="/report/season">Share season report</Link>

@@ -95,6 +95,8 @@ U10 v Stoke City reads 12-9.
 - Analytics are pure functions in `frontend/src/lib/insights.ts` over the cached
   Hudl moments: possession (tag lengths), momentum, involvement, journey,
   partnerships, phases. `codeSides` in `matchProfile.ts` decides whose a code is.
+- The Library's Match Profile shows possession for the match on screen only (owner, 2026-12-22);
+  the total over several matches is in the season report.
 - Overlap means "tagged during": wording must never claim he made the action.
 - Real tags carry many `END HALF` marks in festival videos (several short games
   in one recording), so the momentum chart can show several half lines.

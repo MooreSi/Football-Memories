@@ -1,3 +1,9 @@
+## 22 Dec: no possession total in the Library's Match Profile
+
+Owner: remove "Possession across N matches in this view" from the main screen, for Hudl and Veo matches. The
+panel is shared, so one removal covers both. The possession bar of the match on screen stays, and the season
+report still has its total. App only.
+
 ## 22 Dec: shots judged on the film, so chances are closer to Veo's (spec 1430)
 
 Spec [1430](todo/football-memories/1430-shots-judged-on-the-film.md) has the method and numbers. Worker `shot_judge.py` cuts

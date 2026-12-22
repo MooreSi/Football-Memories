@@ -72,3 +72,22 @@ it("leaves throws and build-up thirds off the radar even when they were tagged m
   expect(within(screen.getByRole("region", { name: "Match profile" })).getByRole("img")).toHaveAccessibleName(
     "Match profile, Home v Nottingham Forest: Penalty area entry 1 v 1, Chance 1 v 1, Goal 1 v 0");
 });
+
+// Owner request 2026-12-22: the profile is about the match on screen, so the possession
+// total over every match in the view is gone; the match's own possession bar stays.
+it.each([["Hudl", "hudl"], ["Veo", "veo"]])("shows the match's own possession and no total across matches (%s)", async (_name, source) => {
+  const games = [remote[2], remote[3]].map((m) => ({ ...m, source, available: true }));
+  if (source === "veo") localStorage.setItem("fm.connections.hidden", JSON.stringify(["hudl"]));
+  stubFetch({
+    "/api/matches": { total: 0, page: 1, page_size: 24, items: [] },
+    "/api/stats": { matches: 0, moments: 0, footage_seconds: 0, teams: 0, players: 0, top_tags: [], recent_moments: [] },
+    "/api/preferences": {}, "/api/players": [], "/api/teams": [], "/api/seasons": [],
+    "/api/settings/home-teams": { hudl: "Rovers", veo: "Rovers" },
+    [`${H}/library`]: source === "hudl" ? games : [], [`${H}/account`]: { configured: true, state: "ready", busy: false },
+    [`${H}/veo/library`]: source === "veo" ? games : [], [`${H}/veo/account`]: { configured: true, state: "ready", busy: false, message: "", summary: null },
+  });
+  renderWithProviders(<LibraryPage />);
+  const profile = await screen.findByRole("region", { name: "Match profile" });
+  expect(await within(profile).findByRole("group", { name: /^Possession: / })).toBeInTheDocument();
+  expect(profile).not.toHaveTextContent(/Possession across/);
+});
