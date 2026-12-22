@@ -5,7 +5,8 @@ save, so both keepers' saves are estimated from what followed each shot, on ever
 Off by about 1.1 a team on the shots checked. On the report, season report, Goals & Keepers, Match stats, summary strip,
 Library profile, Stats and the reel's stats card; Hudl matches get both teams from their tags. App only; no worker change.
 **Open:** saves read on film by the shot judge's own network (better at which shot, hardly at the count): not built.
-**Release:** see the line added after it went live.
+**Live 22 Dec 22:27 UTC:** app f66ff1c on admin (`_move`) and 8765 (seen there on Warwick v Stratford's report: 5 and 7 saved, 5 and 12 faced);
+families update themselves. The admin site itself was not signed in to.
 
 ## 22 Dec: no possession total in the Library's Match Profile
 
