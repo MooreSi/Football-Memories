@@ -132,7 +132,7 @@ export function periodSplit(events: StatEvent[], halves: number[][] | undefined)
 
 type GoalsSaves = { goals: number; saves: number | null };
 export type PeriodGoals = { label: string; start: number; ours: GoalsSaves; theirs: GoalsSaves };
-export type SaveTimes = { ours: number[] | null; theirs: number[] | null };
+export type SaveTimes = { ours: number[] | null; theirs: number[] | null; estimated?: boolean };
 
 /** Owner request 2026-12-09: each period's goals and saves for both teams. `saves.ours` are our
  *  keeper's saves; a side whose saves are not known (null) stays null. Empty unless the match has

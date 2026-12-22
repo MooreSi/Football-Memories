@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { Zap } from "lucide-react";
 import { OURS, THEIRS } from "../../lib/teamColours";
+import type { TeamRow } from "../../lib/veoTeamSplit";
 
 /** The Match stats look (owner request 2026-11-26, references docs/design/reference/04-07),
  *  shared since 2026-11-27 by Player stats, Goals & Keepers and Player Lab. */
@@ -84,6 +85,42 @@ export function VersusBars({ ours, theirs, max, height = "h-2" }: { ours: number
       <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${(theirs / top) * 100}%`, background: THEIRS_FILL, boxShadow: lead === "theirs" ? `0 0 12px ${THEIRS}66` : undefined }} />
     </div>
   </div>;
+}
+
+/** Two bars growing out from the middle, as in reference 04. */
+export function VersusBar({ row, ours, theirs, compact = false, mini = false }: { row: TeamRow; ours: string; theirs: string; compact?: boolean; mini?: boolean }) {
+  const max = Math.max(1, row.own, row.opponent);
+  const unit = row.label.endsWith("%") ? "%" : "";
+  const name = row.label.replace(/ %$/, "");
+  const lead = row.own === row.opponent ? null : row.own > row.opponent ? "ours" : "theirs";
+  // "100%" is wider than two or three figures; both sides keep one width so the bars stay in the middle.
+  const width = unit && max >= 100 ? "w-16" : "w-12";
+  const label = `${name}: ${ours} ${row.own}${unit}, ${theirs} ${row.opponent}${unit}`;
+  // Owner request 2026-12-08: the smallest form, for a game's stats under a club on Stats.
+  if (mini) return <div aria-label={label} role="img">
+    <p className="text-center text-[11px] leading-4 text-fg-subtle">{name}</p>
+    <div className="flex items-center gap-2 text-sm tabular-nums">
+      <span className={`w-10 shrink-0 font-semibold ${lead === "theirs" ? "text-fg-muted" : ""}`}>{row.own}{unit}</span>
+      <VersusBars ours={row.own} theirs={row.opponent} max={max} height="h-1.5" />
+      <span className={`w-10 shrink-0 text-right font-semibold ${lead === "ours" ? "text-fg-muted" : ""}`}>{row.opponent}{unit}</span>
+    </div>
+  </div>;
+  return <div aria-label={label} role="img">
+    {!compact && <p className="mb-2 text-center text-sm text-fg-muted">{name}</p>}
+    <div className="flex items-center gap-3 tabular-nums">
+      <span className={`${width} shrink-0 font-bold ${compact ? "text-base" : "text-xl"} ${lead === "theirs" ? "text-fg-muted" : ""}`}>{row.own}{unit}</span>
+      {compact && <span className="w-16 shrink-0 text-xs text-fg-subtle">{name}</span>}
+      <VersusBars ours={row.own} theirs={row.opponent} max={max} />
+      <span className={`${width} shrink-0 text-right font-bold ${compact ? "text-base" : "text-xl"} ${lead === "ours" ? "text-fg-muted" : ""}`}>{row.opponent}{unit}</span>
+    </div>
+  </div>;
+}
+
+export function Legend({ ours, theirs }: { ours: string; theirs: string }) {
+  return <p className="flex items-center gap-4 text-xs text-fg-muted">
+    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: OURS_FILL }} />{ours}</span>
+    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: THEIRS_FILL }} />{theirs}</span>
+  </p>;
 }
 
 export function Standouts({ notes, footnote }: { notes: { lead: string; parts: string[] }[]; footnote: string }) {

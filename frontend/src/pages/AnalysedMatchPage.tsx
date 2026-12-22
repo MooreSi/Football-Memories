@@ -27,6 +27,7 @@ import { broadcastCallAt, broadcastGraphic, matchClock, scoreAt, veoPeriods } fr
 import { formatClock } from "../lib/format";
 import { fixtureHome, fixtureLabel, fixtureParts } from "../lib/hudlFixture";
 import { matchGoals, useGoalEntries } from "../lib/goals";
+import { keepingOf } from "../lib/keeping";
 import { periodName } from "../lib/matchStats";
 import { showPlayer } from "../lib/showPlayer";
 import { useNotes, useSaveNote } from "../lib/viewerState";
@@ -155,7 +156,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const label = fixtureLabel(record.title, team, age);
   const halves = record.match.halves ?? [];
   const periods = useMemo(() => veoPeriods(record.match.halves, record.match.team_data?.events), [record.match]);
-  const goals = matchGoals(trial, team, goalEntries.data?.[trial.id]).goals;
+  const matchTotals = matchGoals(trial, team, goalEntries.data?.[trial.id]), goals = matchTotals.goals;
   const hudlTags = useMemo(() => strapTags(tags), [tags]);
   const call = broadcastCallAt({ hudl: hudlTags }, matchNow, kickOff), scoreNow = scoreAt(goals, matchNow), clock = matchClock(matchNow, periods);
   const overlay = <BroadcastOverlay ours={team} theirs={opponent} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)} final={trial.score ?? null} clock={clock} call={call} graphics />;
@@ -226,12 +227,12 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
         ours={team} theirs="Opponent" now={matchNow} onSeek={seekMatch}
         moments={tags.length ? momentsPanel : null}
         matchStats={rows.length ? <div className="space-y-4">
-          <MatchStatsPanel rows={rows} events={app.events} halves={record.match.halves} saves={app.saves} territory={app.territory}
+          <MatchStatsPanel rows={rows} events={app.events} halves={record.match.halves} saves={matchTotals.saves} keeping={keepingOf(matchTotals)} territory={app.territory}
             duration={record.match.duration_s ?? 0} ours={team} theirs="Opponent" onSeek={seekMatch} source="App" previous={[]} />
           {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} source={record.match.provider === "hudl" ? "Hudl" : "Veo"} />
             {veoNote && <p className="mt-2 text-xs text-fg-subtle">{veoNote}</p>}</div>}
         </div> : null}
-        goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} />} />
+        goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} ours={team} theirs="Opponent" />} />
     </div>
   </div>;
 }

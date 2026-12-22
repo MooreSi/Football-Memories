@@ -1,3 +1,12 @@
+## 22 Dec: shots saved and faced, both teams, on Veo matches (spec 1450)
+
+Spec [1450](todo/football-memories/1450-saves-and-shots-faced.md) has the method, numbers and the models tried. Veo logs no
+save, so both keepers' saves are estimated from what followed each shot, on every Veo match, and named an estimate.
+Off by about 1.1 a team on the shots checked. On the report, season report, Goals & Keepers, Match stats, summary strip,
+Library profile, Stats and the reel's stats card; Hudl matches get both teams from their tags. App only; no worker change.
+**Open:** saves read on film by the shot judge's own network (better at which shot, hardly at the count): not built.
+**Release:** see the line added after it went live.
+
 ## 22 Dec: no possession total in the Library's Match Profile
 
 Owner: remove "Possession across N matches in this view" from the main screen, for Hudl and Veo matches. The

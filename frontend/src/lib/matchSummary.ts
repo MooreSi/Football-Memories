@@ -1,5 +1,6 @@
 import type { MatchGoals } from "./goals";
 import { ON_TARGET_ESTIMATED } from "./onTargetEstimate";
+import { bothKnown, keepingOf, SAVES_ESTIMATED } from "./keeping";
 import type { TeamRow } from "./veoTeamSplit";
 
 /** Spec 320: the headline numbers under a match's video, taken from the team stats rows
@@ -19,6 +20,12 @@ export function summaryCells(rows: TeamRow[]): SummaryCell[] {
     cells.push({ label: name || r.label, value: `${r.own}–${r.opponent}${pct ? "%" : ""}` });
   }
   return cells;
+}
+
+/** Spec 1450: each keeper's saves, ours first, where both are known. */
+export function savesCell(m: MatchGoals): SummaryCell[] {
+  const k = keepingOf(m);
+  return bothKnown(k) ? [{ label: k.estimated ? SAVES_ESTIMATED : "Saves", value: `${k.ours.saves}–${k.theirs.saves}` }] : [];
 }
 
 /** Who was in goal: the keepers the owner saved, else the likely spells in order with the

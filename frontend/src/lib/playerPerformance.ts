@@ -17,7 +17,7 @@ export function performanceFromData(matches: HudlMatch[], data: FootballRecordDa
   if (!keeper) return [games, ...core];
   const keepers = relevant.flatMap(d => d.keeper ? [d.keeper] : []);
   const known = keepers.filter(k => k.saves !== null);
-  const note = `${sample(known.length)} with recorded saves${known.some(k => !k.confirmed) ? " · includes estimates" : ""}`;
+  const note = `${sample(known.length)} with recorded saves${known.some(k => !k.confirmed || k.estimated) ? " · includes estimates" : ""}`;
   // A split keeper spell is not a full-match clean sheet. Require a known score
   // consistent with saved goals and only this named keeper for the entire match.
   const eligible = relevant.filter(d => {

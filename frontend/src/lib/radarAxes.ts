@@ -20,7 +20,7 @@ const LOW_SIGNAL = /(?:^|\s)(?:THROW(?:[ -]INS?)?|GOAL KICKS?|KICK OFFS?|MIDFIEL
 // tracked results least of the points measured (interface domain README).
 const HUDL = ["POSSESSION", "ATTACKING THIRD ENTRY", "PENALTY AREA ENTRY", "CHANCE", "ON TARGET", "TERRITORY", "GOAL"];
 // Fouls mirror the other side's free kicks and missed shots are attempts minus goals.
-const VEO = ["Goals", "Attempts", "Corners", "Free kicks", "Penalties"];
+const VEO = ["Goals", "Attempts", ON_TARGET_ESTIMATED, "Corners", "Free kicks", "Penalties"];
 
 const any = (a: Axis) => a.ours + a.theirs > 0;
 

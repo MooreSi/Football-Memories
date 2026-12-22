@@ -8,7 +8,9 @@ import { ON_TARGET_ESTIMATED } from "../../lib/onTargetEstimate";
 import { OURS, THEIRS } from "../../lib/teamColours";
 import { type Territory, territoryVerdict } from "../../lib/territory";
 import type { TeamRow } from "../../lib/veoTeamSplit";
-import { Card, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_FILL, useSvgId, VersusBars } from "./statsUi";
+import { KEEPING_ESTIMATE_NOTE, type MatchKeeping } from "../../lib/keeping";
+import { KeepingCard } from "./KeepingCard";
+import { Card, Legend, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_FILL, useSvgId, VersusBar } from "./statsUi";
 
 /** Owner request 2026-11-26: the match's own numbers as charts, beside Team stats.
  *  References: docs/design/reference/04-07 (key bars, headline tiles, charts, what stood
@@ -22,11 +24,13 @@ type Props = {
   previous: TeamRow[][]; onSeek: (time: number) => void; source: string; territory?: Territory | null;
   /** When each keeper likely saved (ours: our keeper's); null where the match tags no shots on target. */
   saves?: SaveTimes;
+  /** Spec 1450: both teams' goalkeeping; the card is left out where the saves are not known. */
+  keeping?: MatchKeeping | null;
 };
 
 const NO_SAVES: SaveTimes = { ours: null, theirs: null };
 
-export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, previous, onSeek, source, territory = null, saves = NO_SAVES }: Props) {
+export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, previous, onSeek, source, territory = null, saves = NO_SAVES, keeping = null }: Props) {
   if (!rows.length && !events.length) return null;
   const shots = shotSummary(rows);
   // Spec 1420: the figure may be an estimate from what followed each shot; its row says so.
@@ -76,6 +80,8 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
       </div>
     </Card>}
 
+    <KeepingCard keeping={keeping} ours={ours} theirs={theirs} />
+
     {/* Owner request 2026-12-09: goals and saves by period (halves or quarters, as the
         momentum chart marks them), both teams, in place of attempts by 15-minute spell. */}
     {(hasAttempts || byPeriod.length > 0) && <div className={`grid gap-5 ${hasAttempts && byPeriod.length ? "xl:grid-cols-[3fr_2fr]" : ""}`}>
@@ -83,7 +89,7 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
         <AttemptsChart events={events} halves={halves} duration={duration} ours={ours} theirs={theirs} onSeek={onSeek} />
       </Card>}
       {byPeriod.length > 0 && <Card title="Goals and saves by period" sub={`Each ${byPeriod.length === 4 ? "quarter" : "period"}, both teams`}>
-        <PeriodGoalsSaves periods={byPeriod} ours={ours} theirs={theirs} onSeek={onSeek} wide={!hasAttempts} />
+        <PeriodGoalsSaves periods={byPeriod} ours={ours} theirs={theirs} onSeek={onSeek} wide={!hasAttempts} estimated={Boolean(saves.estimated)} />
       </Card>}
     </div>}
 
@@ -143,13 +149,6 @@ function columns<T>(list: T[], n: number): T[][] {
   return Array.from({ length: n }, (_, i) => list.slice(i * size, (i + 1) * size)).filter(c => c.length);
 }
 
-function Legend({ ours, theirs }: { ours: string; theirs: string }) {
-  return <p className="flex items-center gap-4 text-xs text-fg-muted">
-    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: OURS_FILL }} />{ours}</span>
-    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: THEIRS_FILL }} />{theirs}</span>
-  </p>;
-}
-
 function Headline({ row, theirs, form }: { row: TeamRow; theirs: string; form: Form | null }) {
   const pctSign = row.label.endsWith("%") ? "%" : "";
   const name = row.label.replace(/ %$/, "");
@@ -170,33 +169,6 @@ function Headline({ row, theirs, form }: { row: TeamRow; theirs: string; form: F
       </> : <span className="text-fg-subtle">{theirs} {row.opponent}{pctSign}</span>}
     </div>
   </figure>;
-}
-
-/** Two bars growing out from the middle, as in reference 04. */
-function VersusBar({ row, ours, theirs, compact = false, mini = false }: { row: TeamRow; ours: string; theirs: string; compact?: boolean; mini?: boolean }) {
-  const max = Math.max(1, row.own, row.opponent);
-  const unit = row.label.endsWith("%") ? "%" : "";
-  const name = row.label.replace(/ %$/, "");
-  const lead = row.own === row.opponent ? null : row.own > row.opponent ? "ours" : "theirs";
-  const label = `${name}: ${ours} ${row.own}${unit}, ${theirs} ${row.opponent}${unit}`;
-  // Owner request 2026-12-08: the smallest form, for a game's stats under a club on Stats.
-  if (mini) return <div aria-label={label} role="img">
-    <p className="text-center text-[11px] leading-4 text-fg-subtle">{name}</p>
-    <div className="flex items-center gap-2 text-sm tabular-nums">
-      <span className={`w-10 shrink-0 font-semibold ${lead === "theirs" ? "text-fg-muted" : ""}`}>{row.own}{unit}</span>
-      <VersusBars ours={row.own} theirs={row.opponent} max={max} height="h-1.5" />
-      <span className={`w-10 shrink-0 text-right font-semibold ${lead === "ours" ? "text-fg-muted" : ""}`}>{row.opponent}{unit}</span>
-    </div>
-  </div>;
-  return <div aria-label={label} role="img">
-    {!compact && <p className="mb-2 text-center text-sm text-fg-muted">{name}</p>}
-    <div className="flex items-center gap-3 tabular-nums">
-      <span className={`w-12 shrink-0 font-bold ${compact ? "text-base" : "text-xl"} ${lead === "theirs" ? "text-fg-muted" : ""}`}>{row.own}{unit}</span>
-      {compact && <span className="w-16 shrink-0 text-xs text-fg-subtle">{name}</span>}
-      <VersusBars ours={row.own} theirs={row.opponent} max={max} />
-      <span className={`w-12 shrink-0 text-right font-bold ${compact ? "text-base" : "text-xl"} ${lead === "ours" ? "text-fg-muted" : ""}`}>{row.opponent}{unit}</span>
-    </div>
-  </div>;
 }
 
 const W = 600, H = 220, PAD = 28;
@@ -246,7 +218,7 @@ function AttemptsChart({ events, halves, duration, ours, theirs, onSeek }: { eve
 }
 
 /** Beside the attempts chart the card is narrow: one period a row, so the bars keep their width. */
-function PeriodGoalsSaves({ periods, ours, theirs, onSeek, wide }: { periods: PeriodGoals[]; ours: string; theirs: string; onSeek: (t: number) => void; wide: boolean }) {
+function PeriodGoalsSaves({ periods, ours, theirs, onSeek, wide, estimated }: { periods: PeriodGoals[]; ours: string; theirs: string; onSeek: (t: number) => void; wide: boolean; estimated: boolean }) {
   const counted = periods.some(p => p.ours.saves !== null && p.theirs.saves !== null);
   return <div role="group" aria-label="Goals and saves by period" className="space-y-3">
     <div className={`grid gap-3 ${wide && periods.length > 1 ? "md:grid-cols-2" : ""}`}>
@@ -265,7 +237,7 @@ function PeriodGoalsSaves({ periods, ours, theirs, onSeek, wide }: { periods: Pe
         </div>
       </div>)}
     </div>
-    <p className="text-[11px] text-fg-subtle">{counted
+    <p className="text-[11px] text-fg-subtle">{counted && estimated ? KEEPING_ESTIMATE_NOTE : counted
       ? "Saves are each keeper's: the other side's shots on target that were not goals, so they are estimates."
       : "Saves are not counted: this match has no shots on target tagged."}</p>
   </div>;

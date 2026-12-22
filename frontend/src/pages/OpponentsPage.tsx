@@ -11,6 +11,9 @@ import { useVeoLibrary } from "../api/veo";
 import { connectionShown } from "../lib/connections";
 import { veoAsHudl } from "../lib/veoAsHudl";
 import { veoClubNames, veoClubOf } from "../lib/veoClubs";
+import { matchGoals, useGoalEntries } from "../lib/goals";
+import { ON_TARGET_ESTIMATED } from "../lib/onTargetEstimate";
+import { keepingOf, SAVES_ESTIMATED, withKeepingRows } from "../lib/keeping";
 import { teamSplit } from "../lib/veoTeamSplit";
 import { useVeoTeam } from "../lib/useHomeTeams";
 import { TeamBadge } from "../components/TeamBadge";
@@ -108,7 +111,7 @@ export function OpponentsPage() {
 }
 
 // Veo's own counts summed over the meetings that have them (goals are in the table).
-const VEO_STATS: [string, string][] = [["Attempts", "Shots on goal"], ["Corners", "Corners"], ["Fouls", "Fouls"], ["Free kicks", "Free kicks"], ["Penalties", "Penalties"]];
+const VEO_STATS: [string, string][] = [["Attempts", "Shots on goal"], [ON_TARGET_ESTIMATED, "On target about"], [SAVES_ESTIMATED, "Saves about"], ["Corners", "Corners"], ["Fouls", "Fouls"], ["Free kicks", "Free kicks"], ["Penalties", "Penalties"]];
 
 /** Owner request 2026-11-15: "add opponents to the match profile for veo and provide match
  *  stats like you do with hudl". One Veo account films more than one club, so the record
@@ -117,6 +120,7 @@ const VEO_STATS: [string, string][] = [["Attempts", "Shots on goal"], ["Corners"
 function VeoOpponents() {
   const veoLibrary = useVeoLibrary();
   const corrections = useScoreCorrections();
+  const goalEntries = useGoalEntries();
   const veoTeam = useVeoTeam();
   const [params, setParams] = useSearchParams();
   const [season, setSeason] = useState("");
@@ -135,7 +139,7 @@ function VeoOpponents() {
   const shownSeason = seasons.includes(season) ? season : "";
   const scope = ofClub.filter((m) => !shownSeason || (m.season_label || "Unclassified") === shownSeason);
   const records = opponentRecords(scope.map(veoAsHudl), club, corrections.data);
-  const byId = new Map(scope.map((m) => [m.id, teamSplit(m.team_data)]));
+  const byId = new Map(scope.map((m) => [m.id, withKeepingRows(teamSplit(m.team_data), keepingOf(matchGoals(m, null, goalEntries.data?.[m.id])))]));
   const stats = (r: H2H) => {
     const rows = r.meetings.map((m) => byId.get(m.id) ?? []).filter((x) => x.length);
     if (!rows.length) return null;

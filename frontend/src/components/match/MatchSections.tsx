@@ -2,7 +2,7 @@ import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } 
 import { formatClock } from "../../lib/format";
 import { type GoalsSource, matchGoals, useGoalEntries } from "../../lib/goals";
 import type { Minute } from "../../lib/insights";
-import { keeperLine, summaryCells } from "../../lib/matchSummary";
+import { keeperLine, savesCell, summaryCells } from "../../lib/matchSummary";
 import type { TeamRow } from "../../lib/veoTeamSplit";
 import { MomentumBars } from "./MatchInsights";
 import { PlayerStatsPanel } from "./PlayerStatsPanel";
@@ -38,7 +38,7 @@ export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSe
       <MomentumBars rows={flow.minutes} halves={flow.halves} ours={ours} theirs={theirs} onSeek={onSeek} now={now} compact
         label="Match timeline" title="Momentum · click a bar to watch" />
     </div>}
-    <SummaryStrip cells={summaryCells(rows)} keeper={keeperLine(data)} />
+    <SummaryStrip cells={[...summaryCells(rows), ...savesCell(data)]} keeper={keeperLine(data)} />
     <Tabs sections={shown} />
   </>;
 }

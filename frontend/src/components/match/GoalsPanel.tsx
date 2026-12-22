@@ -5,6 +5,8 @@ import { type Goal, type GoalsEntry, type GoalsSource, type Keeper, type Spell, 
 import { Button } from "../ui/Button";
 import { Card, Figure, Ring, StatsHeader } from "./statsUi";
 import { THEIRS } from "../../lib/teamColours";
+import { keepingOf } from "../../lib/keeping";
+import { KeepingCard } from "./KeepingCard";
 
 type DraftGoal = { id: string; side: "ours" | "theirs"; time_s: number | null; added: boolean; scorer: string; keeper: string };
 type Draft = { goals: DraftGoal[]; removed: string[]; keepers: { name: string; saves: string }[] };
@@ -13,7 +15,7 @@ const Tag = ({ children }: { children: string }) =>
   <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-fg-subtle">{children}</span>;
 
 function savesText(k: Keeper): string {
-  const saves = k.saves === null ? "Saves not counted" : `${k.saves} save${k.saves === 1 ? "" : "s"}`;
+  const saves = k.saves === null ? "Saves not counted" : `${k.estimated ? "About " : ""}${k.saves} save${k.saves === 1 ? "" : "s"}`;
   return `${saves} · ${k.conceded} conceded`;
 }
 
@@ -29,7 +31,7 @@ function spellText(name: string | null, spells: Spell[]): string | null {
 /** Spec 270 (owner requests 2026-11-16): who scored, who kept goal, saves and goals
  *  conceded for one match. Hudl and Veo name nobody, so names start as a guess from the
  *  players tagged at each goal ("Likely") until the owner saves them. */
-export function GoalsPanel({ match, club, onSeek }: { match: GoalsSource & { id: string }; club: string | null; onSeek?: (t: number) => void }) {
+export function GoalsPanel({ match, club, onSeek, ours: us = "Us", theirs: them = "Opponent" }: { match: GoalsSource & { id: string }; club: string | null; onSeek?: (t: number) => void; ours?: string; theirs?: string }) {
   const entries = useGoalEntries();
   const save = useSaveGoals();
   const entry = entries.data?.[match.id];
@@ -43,7 +45,7 @@ export function GoalsPanel({ match, club, onSeek }: { match: GoalsSource & { id:
   const start = () => setDraft({
     goals: data.goals.map((g) => ({ id: g.id, side: g.side, time_s: g.time_s, added: g.added, scorer: g.scorer ?? "", keeper: g.keeper ?? "" })),
     removed: entry?.removed ?? [],
-    keepers: data.keepers.filter((k) => k.name || k.saves !== null).map((k) => ({ name: k.name ?? "", saves: k.saves === null ? "" : String(k.saves) })),
+    keepers: data.keepers.filter((k) => k.name || k.saves !== null).map((k) => ({ name: k.name ?? "", saves: k.saves === null || k.estimated ? "" : String(k.saves) })),
   });
   const valid = draft?.keepers.every((k) => /^\d{0,2}$/.test(k.saves.trim())) ?? false;
   const submit = () => {
@@ -69,7 +71,9 @@ export function GoalsPanel({ match, club, onSeek }: { match: GoalsSource & { id:
   const status = (g: Goal) => g.confirmed ? null : g.scorer ? <Tag>Likely</Tag> : null;
 
   const counted = data.keepers.filter((k) => k.saves !== null);
-  const saves = counted.length ? counted.reduce((n, k) => n + k.saves!, 0) : null;
+  // Spec 1450: the same numbers as the report; a Veo match's are an estimate unless the owner's.
+  const keeping = keepingOf(data), saves = keeping.ours.saves;
+  const guessed = Boolean(data.saves?.estimated) && (!counted.length || data.keepers.some((k) => k.estimated || k.saves === null));
   // Owner request 2026-11-27: titled Goals & Keepers, in the Match stats look.
   return <section aria-label="Goals and keepers" className="panel space-y-6 p-5">
     <StatsHeader icon={<GoalIcon size={18} className="text-accent" aria-hidden />} title="Goals & Keepers" sub="Who scored, who kept goal">
@@ -113,9 +117,10 @@ export function GoalsPanel({ match, club, onSeek }: { match: GoalsSource & { id:
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Figure name="Scored" value={ours.length} note={`${ours.filter((g) => g.scorer).length} with a scorer named`} />
         <Figure name="Conceded" value={theirs.length} glow={THEIRS} note={`${theirs.filter((g) => g.keeper).length} with the keeper named`} />
-        <Figure name="Saves" value={saves ?? "–"} note={saves === null ? "Not counted" : `By ${counted.length} ${counted.length === 1 ? "keeper" : "keepers"}`} />
+        <Figure name="Saves" value={saves ?? "–"} note={saves === null ? "Not counted" : guessed ? "Estimated" : `By ${counted.length} ${counted.length === 1 ? "keeper" : "keepers"}`} />
         <Figure name="Keepers" value={data.keepers.filter((k) => k.name).length} note={data.spells.length > 1 ? "Changed during the match" : "In goal this match"} />
       </div>
+      <KeepingCard keeping={keeping} ours={us} theirs={them} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Our goals" sub="Scorers · select a time to watch">
           {ours.length ? <ul aria-label="Our goals" className="space-y-2">{ours.map((g) => <li key={g.id} className="flex items-center gap-3 rounded-xl border border-line bg-white/[0.02] px-3 py-2 text-sm">
@@ -147,7 +152,7 @@ export function GoalsPanel({ match, club, onSeek }: { match: GoalsSource & { id:
         {entry && <Button variant="ghost" disabled={save.isPending} onClick={() => save.mutate({ id: match.id, entry: null })}>Use the guess</Button>}
       </div>
       <p className="text-xs text-fg-subtle">{match.source === "veo" || match.team_data
-        ? "Veo records goals and their times but no names. Add the scorers and keeper; reports show only what you save."
+        ? "Veo records goals and their times but no names. Add the scorers and keeper; reports show only the names you save. A number of saves you type replaces the estimate."
         : "Likely names are a guess: scorers from the player tagged as the ball goes in, keepers from the player tagged at our goal kicks, at the opposition's shots on target and goals and, across each period, in their attacks rather than ours (including returning keepers; uncertain periods stay unassigned), and saves from the opposition's shots on target. Keeper times and save counts are estimates. Check and save to confirm; reports show only what you save."}</p>
     </>}
     {save.isError && <p role="alert" className="text-sm text-danger">{save.error.message}</p>}

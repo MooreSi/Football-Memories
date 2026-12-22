@@ -9,6 +9,7 @@ import { connectionShown } from "../lib/connections";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useVeoTeam } from "../lib/useHomeTeams";
 import { veoClubNames, veoClubOf } from "../lib/veoClubs";
+import { keepingOf, withKeepingRows } from "../lib/keeping";
 import { teamSplit } from "../lib/veoTeamSplit";
 import { OURS, THEIRS } from "../lib/teamColours";
 import { Button } from "../components/ui/Button";
@@ -147,7 +148,7 @@ export function ReportCard({ report, crests = {} }: { report: Report; crests?: {
     value: report.results![k].join(", ") })), y + 20);
   y = resultRows.length ? resultRows[resultRows.length - 1].bottom : y;
   let keeping = null;
-  if (report.keeping) { const s = keepingSection(report.keeping.lines, report.keeping.note, y + 10); keeping = s.node; y = s.bottom; }
+  if (report.keeping) { const s = keepingSection(report.keeping.lines, report.keeping.note, y + 10, report.theirKeeping && { theirLines: report.theirKeeping, ours: report.ours, theirs: report.theirs }); keeping = s.node; y = s.bottom; }
   // Spec 270: the season's top three scorers (likely ones counted from 2026-11-17).
   let scorers = null;
   if (report.scorers) {
@@ -263,10 +264,10 @@ export function ReportPage({ kind }: { kind: "match" | "season" }) {
   if (kind === "match" && !match) return <div className="panel p-6"><Link to="/">← Library</Link><p className="mt-4">This match is not cached.</p></div>;
   const scope = veoOnly ? (library.data ?? []).filter((m) => (m.season_label || "Unclassified") === shownSeason && (clubOfId.get(m.id) ?? "Other") === shownClub)
     : team === null ? library.data ?? [] : (library.data ?? []).filter((m) => inCohort(m, team) && m.season_label === shownSeason);
-  const veoRows = veoMatch ? teamSplit(veoMatch.team_data) : undefined;
   // Spec 270: each match's goals and keepers (a Veo match counts Veo's own goal events).
   const veoById = new Map([...(veoLibrary.data ?? []), ...(trialFound ? [trialFound] : [])].map((m) => [m.id, m]));
   const goalsOf = (m: (typeof scope)[number]): MatchGoals => matchGoals(m.source === "veo" ? veoById.get(m.id) ?? m : m, club, goalEntries.data?.[m.id]);
+  const veoRows = veoMatch && match ? withKeepingRows(teamSplit(veoMatch.team_data), keepingOf(goalsOf(match)), false) : undefined;
   const report = match ? matchReport(match, club, corrections.data, veoRows, goalsOf(match))
     : seasonReport(scope, veoOnly ? `Veo · ${shownSeason}` : team === null ? "All matches" : `${ageIn(team, shownSeason)} · ${shownSeason}`, club, corrections.data, goalEntries.isError || failed ? null : name,
       Object.fromEntries(scope.map((m) => [m.id, goalsOf(m)])), position);

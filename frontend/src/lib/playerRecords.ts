@@ -25,7 +25,7 @@ export function summarizeFootballRecords(data: FootballRecordData[], name: strin
     const known = keepers.filter(k => k.saves !== null);
     const saves = known.reduce((n, k) => n + k.saves!, 0);
     const faced = known.reduce((n, k) => n + k.saves! + k.conceded, 0);
-    const note = (rows: typeof keepers) => `${sample(rows.length)}${rows.some(k => !k.confirmed) ? " · includes estimates" : " · saved assignments"}`;
+    const note = (rows: typeof keepers) => `${sample(rows.length)}${rows.some(k => !k.confirmed || k.estimated) ? " · includes estimates" : " · saved assignments"}`;
     return { keeper, cards: [
       { label: "Goals saved", value: known.length ? saves : null, note: known.length ? note(known) : "Saves not recorded" },
       { label: "Goals conceded", value: keepers.length ? keepers.reduce((n, k) => n + k.conceded, 0) : null, note: keepers.length ? note(keepers) : "Keeper not assigned" },

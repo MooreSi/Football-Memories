@@ -1601,6 +1601,16 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 The live worker still orders kits by the taught colour: a match where our kit changes needs the
 kit taught again (or a per-window check like the publish step's) before its team calls are right.
 
+## Saves and shots faced (spec 1450, 22 December 2026)
+
+- **Neither Veo nor the app logs a save.** Both teams' saves are an estimate from what followed each shot
+  (`lib/shotOutcomes.ts`), and on target is goals plus the other keeper's saves, from the same chances.
+- **Veo's shots are not Hudl's chances.** Of those not scored about 60% are saved, against 37% of Hudl's. Shares
+  measured on one source do not carry to the other; the order (goal kick at once, corner, stayed in play) does.
+- **Veo logs every goal as a shot first** (136 of 136). A side with a goal and no shot has shots missing: no estimate.
+- **T-DEED sees saves, the outside models do not** (UniSoccer at chance, V-JEPA 2 a little). See the spec before trying more.
+- Hudl film is a poor test of saves: the strike is often 0.5 to 2.5 s after the tag and the goal is out of the crop.
+
 ## Shots judged on the film (spec 1430, 22 December 2026)
 
 - **The position model finds nearly every shot; it can't tell one from a cross.** More position or ball features added
@@ -1620,7 +1630,7 @@ kit taught again (or a per-window check like the publish step's) before its team
 - **A chance is the model's shot.** The pitch reader's "chance" (fast ball towards goal) is near a Veo shot a
   third of the time. It is used only where no moments model ran (Hudl runs).
 - **On target cannot be seen.** The figure is an estimate over the match from what followed each shot. It must
-  stay out of lists, reels and saves (`isOnTargetEstimate`).
+  stay out of lists and reels (`isOnTargetEstimate`). Since spec 1450 it also gives the estimated saves.
 - **The Lab's orange ring means the opponent**, whatever colour they wear. When labels disagree with Veo's sides,
   look at who kicks off after a goal before changing either.
 - **A white shirt is two kits:** 246,130,127 in the sun and about 100,144,97 (dark blue) in open shade. A part whose

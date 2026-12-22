@@ -1,4 +1,5 @@
-import { isOnTargetEstimate } from "./onTargetEstimate";
+import { ESTIMATE_SUFFIX, isOnTargetEstimate } from "./onTargetEstimate";
+import { estimatedSaves, GOAL_AFTER_S, GOAL_BEFORE_S, type PlayEvent } from "./shotOutcomes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HudlMoment } from "../api/hudl";
 import { keeperSpells } from "./keeperInference";
@@ -6,7 +7,7 @@ import { shotsIn, usualLength } from "./shotTags";
 import { codeKey } from "./codes";
 import { looksLikePlayer } from "./hudlPlayer";
 import { codeSides, type Placed } from "./matchProfile";
-import type { VeoTeamData } from "./veoTeamSplit";
+import type { VeoTeamData, VeoTeamEvent } from "./veoTeamSplit";
 
 /** Spec 270 (owner requests 2026-11-16): who scored, who kept goal, saves and goals
  *  conceded. Neither Hudl nor Veo names a scorer or a keeper, so the app guesses from
@@ -30,11 +31,17 @@ export type Goal = {
   /** Theirs only: the keeper beaten. */
   keeper: string | null;
 };
-export type Keeper = { name: string | null; saves: number | null; conceded: number; confirmed: boolean };
+export type Keeper = { name: string | null; saves: number | null; conceded: number; confirmed: boolean;
+  /** The saves are the match's estimate (spec 1450), not a count from tags or the owner's. */
+  estimated?: true };
+/** When each side's keeper saved; `estimated` where it is worked out from what followed each shot. */
+export type MatchSaves = { ours: number[] | null; theirs: number[] | null; estimated: boolean };
 /** A likely keeper's time in goal; to_s null means to the end. */
 export type Spell = { name: string; from_s: number; to_s: number | null };
-export type MatchGoals = { goals: Goal[]; keepers: Keeper[]; players: string[]; spells: Spell[] };
-export type GoalsSource = { source?: string; moments?: HudlMoment[]; team_data?: VeoTeamData | null };
+export type MatchGoals = { goals: Goal[]; keepers: Keeper[]; players: string[]; spells: Spell[]; saves?: MatchSaves };
+export type GoalsSource = { source?: string; moments?: HudlMoment[]; team_data?: VeoTeamData | null;
+  /** Spec 1450: a Veo match shown with the app's analytics takes its saves from those, so one page has one number. */
+  saves?: MatchSaves };
 
 export const EMPTY_ENTRY: GoalsEntry = { scorers: {}, added: [], removed: [], keepers: [], beaten: {} };
 
@@ -98,7 +105,7 @@ function distinct(names: string[]): string[] {
   return [...seen.values()];
 }
 
-type Base = { goals: (Omit<Goal, "scorer" | "confirmed" | "keeper" | "added"> & { ball_in_s?: number })[]; spells: Spell[]; saveTimes: number[] | null; players: string[] };
+type Base = { goals: (Omit<Goal, "scorer" | "confirmed" | "keeper" | "added"> & { ball_in_s?: number })[]; spells: Spell[]; saves: MatchSaves; players: string[] };
 
 type Sided = { m: HudlMoment; p: Placed };
 
@@ -192,10 +199,8 @@ function fromHudl(moments: HudlMoment[], club: string | null): Base {
   const breaks = breaksOf(moments);
   votes.push(...contextVotes(sided, players, breaks, recordingEnd));
   // Likely saves: their shots on target that were not one of their goals.
-  const onTarget = onTargetTags(sided);
-  const theirGoals = goalTags.filter(({ p }) => p.side === "theirs").map(({ m }) => m);
-  const saveTimes = savesFrom(onTarget, theirGoals);
-  return { goals, spells: keeperSpells(votes, breaks), saveTimes, players: distinct(players.map((p) => p.category)).sort((a, b) => a.localeCompare(b)) };
+  const saves = { ...saveTimesBySide(moments, club), estimated: false };
+  return { goals, spells: keeperSpells(votes, breaks), saves, players: distinct(players.map((p) => p.category)).sort((a, b) => a.localeCompare(b)) };
 }
 
 // Owner 2026-11-27: who is in goal shows in every tag, not only kicks and saves. How much
@@ -245,29 +250,54 @@ function contextVotes(sided: { m: HudlMoment; p: { side: string; stem: string } 
   });
 }
 
-function fromVeo(data: VeoTeamData | null | undefined): Base {
+// Spec 1450: Veo logs no save, so its shots, the ball going out and the restarts say which were likely saved.
+const VEO_PLAY: Record<string, PlayEvent["kind"]> = { SHOT: "shot", GOAL: "goal", "CORNER KICK": "corner", "GOAL KICK": "goal_kick",
+  "THROW IN": "restart", "FREE KICK": "restart", "KICK OFF": "restart", "OUT OF PLAY": "out" };
+/** Veo logs every goal as a shot first (136 of 136 cached goals), so a side with a goal and no shot for
+ *  it has shots missing, and what its opponents' keeper saved is not known. */
+function veoSaves(events: VeoTeamEvent[]): MatchSaves {
+  const saves = estimatedSaves(events.flatMap(e => VEO_PLAY[e.type] ? [{ kind: VEO_PLAY[e.type], side: e.side, time_s: e.time_s }] : []));
+  const complete = (side: "own" | "opponent") => events.every(g => g.type !== "GOAL" || g.side !== side
+    || events.some(e => e.type === "SHOT" && e.side === side && e.time_s >= g.time_s - GOAL_BEFORE_S && e.time_s <= g.time_s + GOAL_AFTER_S));
+  const ours = saves && complete("opponent") ? saves.ours : null, theirs = saves && complete("own") ? saves.theirs : null;
+  return { ours, theirs, estimated: Boolean(ours || theirs) };
+}
+
+/** A match the app analysed: its on-target estimate's shots that were not goals, so on target is always
+ *  goals plus saves; or its on-target tags where it has those. */
+export function appSaves(moments: HudlMoment[], club: string | null): MatchSaves {
+  const sided = sidedTags(moments, club).filter(({ m }) => isOnTargetEstimate(m));
+  if (!sided.length) return { ...saveTimesBySide(moments, club), estimated: false };
+  const goals = new Set(goalTagsOf(sidedTags(moments, club)).map(({ m }) => `${m.id}${ESTIMATE_SUFFIX}`));
+  const by = (side: "ours" | "theirs") => sided.filter(({ m, p }) => p.side === side && !goals.has(m.id)).map(({ m }) => m.time_s).sort((a, b) => a - b);
+  return { ours: by("theirs"), theirs: by("ours"), estimated: true };
+}
+
+function fromVeo(data: VeoTeamData | null | undefined, app: MatchSaves | null): Base {
   const goals = (data?.events ?? []).filter((e) => e.type === "GOAL" && (e.side === "own" || e.side === "opponent"))
     .map((e) => ({ id: `t-${e.side}-goal-${Math.round(e.time_s * 1000)}`, side: e.side === "own" ? "ours" as const : "theirs" as const, time_s: e.time_s, candidates: [] }))
     .sort((a, b) => a.time_s - b.time_s);
-  return { goals, spells: [], saveTimes: null, players: [] };
+  return { goals, spells: [], saves: app ?? veoSaves(data?.events ?? []), players: [] };
 }
 
 export function matchGoals(match: GoalsSource, club: string | null, entry?: GoalsEntry | null): MatchGoals {
-  const base = match.source === "veo" || match.team_data ? fromVeo(match.team_data) : fromHudl(match.moments ?? [], club);
+  const base = match.source === "veo" || match.team_data ? fromVeo(match.team_data, match.saves ?? (match.source !== "veo" && match.moments?.length ? appSaves(match.moments, club) : null)) : fromHudl(match.moments ?? [], club);
   const e = entry ?? EMPTY_ENTRY;
   const removed = new Set(e.removed);
   const listed = [
     ...base.goals.filter((g) => !removed.has(g.id)).map((g) => ({ ...g, added: false })),
     ...e.added.map((a) => ({ id: a.id, side: a.side, time_s: null, candidates: [], added: true })),
   ];
-  const { spells, saveTimes } = base;
+  const { spells, saves } = base, saveTimes = saves.ours;
+  const estimate = saves.estimated ? { estimated: true as const } : {};
   const guessed = distinct(spells.map((s) => s.name)).map((name) => ({
     name, saves: saveTimes && saveTimes.filter((t) => spells.some((s) => codeKey(s.name) === codeKey(name) && inSpell(s, t))).length,
     conceded: 0, confirmed: false,
   }));
   const keepers: Keeper[] = e.keepers.length
-    ? e.keepers.map((k) => ({ name: k.name, saves: k.saves, conceded: 0, confirmed: true }))
-    : guessed.length ? guessed : [{ name: null, saves: saveTimes && saveTimes.length, conceded: 0, confirmed: false }];
+    ? e.keepers.map((k) => k.saves === null && saves.estimated && e.keepers.length === 1
+      ? { name: k.name, saves: saveTimes && saveTimes.length, conceded: 0, confirmed: true, ...estimate } : { name: k.name, saves: k.saves, conceded: 0, confirmed: true })
+    : guessed.length ? guessed : [{ name: null, saves: saveTimes && saveTimes.length, conceded: 0, confirmed: false, ...estimate }];
   const byName = (n: string | null | undefined) => (n ? keepers.find((x) => x.name && codeKey(x.name) === codeKey(n)) : undefined);
   const unassignedSaves = !e.keepers.length && guessed.length && saveTimes
     ? saveTimes.filter(t => !spells.some(s => inSpell(s, t))).length : 0;
@@ -288,7 +318,7 @@ export function matchGoals(match: GoalsSource, club: string | null, entry?: Goal
   });
   if (unknown.conceded || unassignedSaves) keepers.push(unknown);
   const shown = keepers.filter((k) => k.confirmed || k.name !== null || k.conceded > 0 || k.saves !== null);
-  return { goals, keepers: shown, players: base.players, spells };
+  return { goals, keepers: shown, players: base.players, spells, saves };
 }
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -318,7 +348,7 @@ export function matchGoalLines(m: MatchGoals): { label: string; value: string }[
   ].join(", ") });
   const keepers = m.keepers.filter((k) => k.confirmed && k.name);
   if (keepers.length) lines.push({ label: keepers.length > 1 ? "Keepers" : "Keeper",
-    value: keepers.map((k) => `${k.name}: ${k.saves !== null ? `${count(k.saves, "save")}, ` : ""}${k.conceded} conceded`).join("; ") });
+    value: keepers.map((k) => `${k.name}: ${k.saves !== null ? `${k.estimated ? "about " : ""}${count(k.saves, "save")}, ` : ""}${k.conceded} conceded`).join("; ") });
   return lines;
 }
 

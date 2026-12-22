@@ -87,23 +87,33 @@ export function statsSection(stats: ReportStat[], top: number): Section {
   return { node, bottom: top + 70 + perCol * rowH + 20 };
 }
 
-/** The team's goalkeeping as four tiles, with how the numbers were found underneath. */
-export function keepingSection(lines: ReportLine[], note: string, top: number): Section {
-  const gap = 24, box = (INNER - gap * (lines.length - 1)) / lines.length, tileTop = top + 60;
+/** The team's goalkeeping as four tiles, with how the numbers were found underneath. Spec 1450: the
+ *  other team's below ours, each row under its team's name, where its saves are known. */
+export function keepingSection(lines: ReportLine[], note: string, top: number, both?: { theirLines: ReportLine[]; ours: string; theirs: string } | null): Section {
+  const gap = 24, box = (INNER - gap * (lines.length - 1)) / lines.length, named = both ? 44 : 0;
+  const sides = [{ side: "ours", name: both?.ours ?? "", lines, colour: OURS }, ...(both ? [{ side: "theirs", name: both.theirs, lines: both.theirLines, colour: THEIRS }] : [])];
+  const rowH = 140 + named + 24, first = top + 60;
   const node = <g data-section="keeping">
     <Heading y={top + 30} text="GOALKEEPING" colour="#facc15" />
-    {lines.map((l, i) => {
-      const x = MARGIN + i * (box + gap);
-      return <g key={l.label} data-keeping={l.label}>
-        <rect x={x} y={tileTop} width={box} height={140} rx={22} fill="rgb(255 255 255 / 0.06)" stroke="rgb(255 255 255 / 0.12)" />
-        <text x={x + box / 2} y={tileTop + 76} textAnchor="middle" fill="#fff" fontSize={56} fontWeight={800}>{l.value}</text>
-        {/* Long labels (GOALS CONCEDED) shrink to stay inside their tile. */}
-        <text x={x + box / 2} y={tileTop + 116} textAnchor="middle" fill={MUTED} fontSize={Math.min(22, ((box - 36) / textWidth(l.label.toUpperCase(), 22)) * 22)} fontWeight={700} letterSpacing={1}>{l.label.toUpperCase()}</text>
+    {sides.map((s, row) => {
+      const y = first + row * rowH, tileTop = y + named;
+      return <g key={s.side} data-keeping-side={s.side}>
+        {both && <><rect x={MARGIN} y={y + 8} width={26} height={16} rx={3} fill={s.colour} fillOpacity={0.3} stroke={s.colour} strokeWidth={2} strokeDasharray={s.side === "theirs" ? "5 3" : undefined} />
+          <text x={MARGIN + 40} y={y + 25} fill="#e2e8f0" fontSize={26}>{s.name}</text></>}
+        {s.lines.map((l, i) => {
+          const x = MARGIN + i * (box + gap);
+          return <g key={l.label} data-keeping={l.label}>
+            <rect x={x} y={tileTop} width={box} height={140} rx={22} fill="rgb(255 255 255 / 0.06)" stroke="rgb(255 255 255 / 0.12)" />
+            <text x={x + box / 2} y={tileTop + 76} textAnchor="middle" fill="#fff" fontSize={56} fontWeight={800}>{l.value}</text>
+            {/* Long labels (GOALS CONCEDED) shrink to stay inside their tile. */}
+            <text x={x + box / 2} y={tileTop + 116} textAnchor="middle" fill={MUTED} fontSize={Math.min(22, ((box - 36) / textWidth(l.label.toUpperCase(), 22)) * 22)} fontWeight={700} letterSpacing={1}>{l.label.toUpperCase()}</text>
+          </g>;
+        })}
       </g>;
     })}
-    <text x={MARGIN} y={tileTop + 186} fill={MUTED} fontSize={24}>{note}</text>
+    <text x={MARGIN} y={first + sides.length * rowH + 22} fill={MUTED} fontSize={24}>{note}</text>
   </g>;
-  return { node, bottom: tileTop + 210 };
+  return { node, bottom: first + sides.length * rowH + 66 };
 }
 
 /** Owner request 2026-12-08: where the game was played, our third on the left; each end takes

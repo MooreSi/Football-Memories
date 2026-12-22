@@ -30,6 +30,8 @@ import { connectionShown } from "../lib/connections";
 import { veoAsHudl, matchLink } from "../lib/veoAsHudl";
 import { hudlRadar, radarKinds, veoRadar } from "../lib/radarAxes";
 import { territory } from "../lib/territory";
+import { matchGoals, useGoalEntries } from "../lib/goals";
+import { keepingOf, withKeepingRows } from "../lib/keeping";
 import { teamSplit } from "../lib/veoTeamSplit";
 import { useVeoCardClubOf } from "../lib/useVeoClub";
 
@@ -73,6 +75,7 @@ function LibraryContent() {
   const hostedPerms = useHostedPermissions();
   const hudlLibrary = useHudlLibrary();
   const veoQuery = useVeoLibrary();
+  const goalEntries = useGoalEntries();
   // App spec 1280: matches analysed by the app and published here join Veo's (hero, latest match,
   // Match Profile from the app's own analytics), even in a library that does not show Veo.
   const trials = useTrialMatches().data ?? [];
@@ -152,9 +155,10 @@ function LibraryContent() {
   // Owner request 2026-11-15: a Veo match's profile is Veo's team events, us v them
   // (its highlights carry no side).
   const veoShown = shown?.source === "veo" ? veoLibrary.data?.find(m => m.id === shown.id) : undefined;
+  // Spec 1450: the owner's own saves count here as on the match's report.
   // Spec 1160: each source's radar shows its telling situations in a fixed order (radarAxes.ts).
   // App spec 1280 (revision 2): a match analysed by the app has Hudl's metrics, read from its analytics.
-  const veoAxes = veoShown && !isTrialId(veoShown.id) ? veoRadar(teamSplit(veoShown.team_data)) : [];
+  const veoAxes = veoShown && !isTrialId(veoShown.id) ? veoRadar(withKeepingRows(teamSplit(veoShown.team_data), keepingOf(matchGoals(veoShown, null, goalEntries.data?.[veoShown.id])), false)) : [];
   const hudlTeams = !veoAxes.length && shown ? withPossessionTime(teamProfile(shown.moments ?? [], club), possession(shown.moments ?? [], club)) : null;
   const profileTeams = veoAxes.length ? { axes: veoAxes, neutral: [] } : hudlTeams && { ...hudlTeams, axes: hudlRadar(hudlTeams.axes, territory(shown?.moments ?? [], club)) };
   const opponent = shown ? fixtureParts(shown.title, club)?.opponent ?? "Opposition" : "Opposition";

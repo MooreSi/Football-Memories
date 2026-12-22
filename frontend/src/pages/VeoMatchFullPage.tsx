@@ -26,7 +26,8 @@ import { recordAgainst } from "../lib/headToHead";
 import { fixtureHome, fixtureParts } from "../lib/hudlFixture";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useNotes, useSaveNote } from "../lib/viewerState";
-import { matchGoals, useGoalEntries } from "../lib/goals";
+import { appSaves, matchGoals, useGoalEntries } from "../lib/goals";
+import { keepingOf, withKeepingRows } from "../lib/keeping";
 import { broadcastCallAt, broadcastGraphic, kickOffOf, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 import { trialLink, useTrialMatches } from "../api/analysedMatches";
@@ -227,9 +228,13 @@ export function VeoMatchFull({ id }: { id: string }) {
   // the app's analytics, as a Hudl match reads its tags (trial.moments are those analytics as Hudl
   // tags, named for the record's team); otherwise Veo's own figures.
   const app = trial ? appMatchStats(trial.moments ?? [], trial.team ?? "Us", match.halves, match.duration_s, match.team_data?.events) : null;
-  const teamRows = app ? app.rows : teamSplit(match.team_data);
+  // Spec 1450: the match's own numbers for both keepers; with the app's analytics, from the app's shots.
+  const keptMatch = trial && app ? { ...match, saves: appSaves(trial.moments ?? [], trial.team ?? "Us") } : match;
+  const matchTotals = matchGoals(keptMatch, null, goalEntries.data?.[id]), keeping = keepingOf(matchTotals);
+  const veoRows = (m: typeof match) => withKeepingRows(teamSplit(m.team_data), keepingOf(matchGoals(m, null, goalEntries.data?.[m.id])));
+  const teamRows = app ? app.rows : veoRows(match);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from Veo's goals.
-  const goals = matchGoals(match, null, goalEntries.data?.[id]).goals;
+  const goals = matchTotals.goals;
   const call = broadcastCallAt({ veo: strapTags }, now, kickOffOf(periods)), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
   // Owner report 4 December 2026: with no Veo team set, the title's home side ("NL"), not "Us".
   const ours = team || fixtureHome(match.title, null) || "Us", theirs = opponent ?? "Opponent";
@@ -325,16 +330,16 @@ export function VeoMatchFull({ id }: { id: string }) {
       {own && status.data?.busy && <p role="status" className="text-sm text-accent">{status.data.message}</p>}
       {own && !status.data?.busy && status.data?.state === "done" && <p role="status" className="text-sm text-ok">{status.data.message} It is listed under Downloaded.{status.data.download_url && <> <a href={status.data.download_url} className="font-semibold text-accent underline">Save the highlights</a></>}</p>}
       {(action.isError || (own && status.data?.state === "error")) && <p role="alert" className="text-sm text-danger">{action.error?.message || status.data?.message}</p>}
-      <MatchSections match={match} club={null} rows={teamRows} flow={app ? app.flow : veoMomentum(match.team_data?.events ?? [], match.halves, match.duration_s)}
+      <MatchSections match={keptMatch} club={null} rows={teamRows} flow={app ? app.flow : veoMomentum(match.team_data?.events ?? [], match.halves, match.duration_s)}
         ours={team || "Us"} theirs="Opponent" now={now} onSeek={seekTo}
         moments={everything.length > 0 ? <><QuickReels match={match} club={null} />{momentsPanel}</> : null}
-        matchStats={app ? (teamRows.length ? <MatchStatsPanel rows={teamRows} events={app.events} halves={match.halves} saves={app.saves} territory={app.territory}
+        matchStats={app ? (teamRows.length ? <MatchStatsPanel rows={teamRows} events={app.events} halves={match.halves} saves={matchTotals.saves} keeping={keeping} territory={app.territory}
           duration={match.duration_s ?? 0} ours={team || "Us"} theirs="Opponent" onSeek={seekTo} source="App" previous={[]} /> : null)
-          : teamRows.length ? <MatchStatsPanel rows={teamRows} events={veoStatEvents(match.team_data?.events ?? [])} halves={match.halves}
+          : teamRows.length ? <MatchStatsPanel rows={teamRows} events={veoStatEvents(match.team_data?.events ?? [])} halves={match.halves} saves={matchTotals.saves} keeping={keeping}
           duration={match.duration_s ?? 0} ours={team || "Us"} theirs="Opponent" onSeek={seekTo} source="Veo"
           previous={earlier((library.data ?? []).filter(m => m.id !== id && clubOf(m) === team && teamSplit(m.team_data).length), match.title, m => m.title)
-            .map(m => teamSplit(m.team_data))} /> : null}
-        goals={<GoalsPanel match={match} club={null} onSeek={seekTo} />}
+            .map(veoRows)} /> : null}
+        goals={<GoalsPanel match={keptMatch} club={null} onSeek={seekTo} ours={team || "Us"} theirs="Opponent" />}
         record={h2h && <div className="panel p-5"><HeadToHeadRecord record={h2h} current={match.id} linkTo={mid => matchLink({ id: mid, source: "veo" })} /></div>} />
     </div>
     {asking && <DownloadChoice count={chosen.length} onCancel={() => setAsking(false)} onChoose={combined => {

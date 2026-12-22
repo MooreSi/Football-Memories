@@ -1,3 +1,12 @@
+## Spec 1450: shots saved and shots faced, both teams, on Veo matches (22 December 2026)
+
+| Task | Status |
+|---|---|
+| Is the data there; outside models measured | Done. Neither Veo nor the app has a save; UniSoccer and V-JEPA 2 no use, T-DEED some |
+| Saves estimated from what followed each shot, shares measured on 230 Veo shots | Done. `shotOutcomes.test.ts` (7), `keeping.test.ts` (10), seen red; 5 rules broken in turn, tests went red |
+| Both teams on report, season report, Goals & Keepers, Match stats, strip, profile, Stats, reel card | Done. `KeepingCard.test.tsx` (6); seen on real Veo matches, desktop and phone |
+| Saves read on film for analysed matches | Open (spec, "Open") |
+
 ## Library Match Profile: no possession total across matches (22 December 2026)
 
 | Task | Status |

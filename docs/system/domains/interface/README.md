@@ -368,9 +368,9 @@ U10 v Stoke City reads 12-9.
   period note says "Stronger quarter".
   Saves are each keeper's: the other side's ON TARGET tags that were not its goals
   (`saveTimesBySide`, the Goals panel's rule; per-period sums equal the keepers' totals on
-  Northampton 6 Dec). Veo sends no sided shots on target, so its card shows goals only and says
-  saves are not counted. Owner rule (9 Dec): saves where the source has them, else goals only; Video
-  Lab analytics are not used for match stats yet (a later stage), so no Lab on-target counts.
+  Northampton 6 Dec). Since spec 1450 (22 Dec, owner) a Veo match's saves
+  are an estimate from what followed each shot and say so; "not counted" is left for a match with no
+  shots logged. This replaces the 9 Dec rule (saves only where the source has them).
 - "Where the game was played" (owner request 8 December 2026, Hudl matches only): a card in
   Match stats, after Key match stats, from `lib/territory.ts`. Hudl's third-entry tags name the
   side with the ball and the third from that side's view, so OPPOSITION ATTACKING and <us>
@@ -847,6 +847,11 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   (render `ReportCard` to static markup in jsdom, then `qlmanage -t` on the SVG).
 - Team goalkeeping adds every keeper in `MatchGoals`; goals conceded count the opposition's goals
   in that list, not a corrected score.
+- One place works out a match's goalkeeping: `lib/keeping.ts` `keepingOf` (spec 1450), both teams, for the
+  report, Goals & Keepers, Match stats, the summary strip and the season. Add a new screen from it,
+  not from the keepers' rows. The card is left out unless both keepers' saves are known.
+- `Keeper.estimated` marks a save count nobody gave: the edit box stays empty for it, so saving a
+  keeper's name never stores a guess as the owner's count.
 
 ## Veo match with app analytics (owner request 14 December 2026)
 

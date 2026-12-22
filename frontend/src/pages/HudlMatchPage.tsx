@@ -18,7 +18,8 @@ import { showPlayer } from '../lib/showPlayer';
 import { markHudlMomentWatched } from '../lib/hudlWatched';
 import { HeadToHeadRecord, hudlHeadToHead } from '../components/match/MatchInsights';
 import { matchScore, useScoreCorrections } from '../lib/matchScore';
-import { matchGoals, useGoalEntries, matchPeriods, saveTimesBySide } from '../lib/goals';
+import { matchGoals, useGoalEntries, matchPeriods } from '../lib/goals';
+import { keepingOf } from '../lib/keeping';
 import { broadcastCallAt, broadcastGraphic, kickOffOf, hudlBroadcastTags, hudlPeriods, matchClock, scoreAt } from '../lib/broadcast';
 import { BroadcastOverlay, useMatchGraphics } from '../components/match/BroadcastOverlay';
 import { GoalsPanel } from '../components/match/GoalsPanel';
@@ -246,7 +247,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
   const h2h = hudlHeadToHead(library.data, corrections.data, match, club);
   const teamRows = hudlTeamStats(moments, club);
   // Owner request 3 December 2026: broadcast graphics; the score at the playhead from the goals.
-  const goals = matchGoals(match, club, goalEntries.data?.[id]).goals;
+  const matchTotals = matchGoals(match, club, goalEntries.data?.[id]), goals = matchTotals.goals;
   const call = broadcastCallAt({ hudl: strapTags }, now, kickOffOf(periods)), scoreNow = scoreAt(goals, now), clock = matchClock(now, periods);
   const overlay = <BroadcastOverlay ours={ours} theirs={theirs} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)}
     final={matchScore(match, club, corrections.data)} clock={clock} call={call} graphics={graphics} />;
@@ -324,10 +325,10 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
         ours={ours} theirs={theirs} now={now} onSeek={seekTo}
         moments={<><QuickReels match={match} club={club} />{momentsPanel}</>}
         matchStats={teamRows.length ? <MatchStatsPanel rows={teamRows} events={hudlStatEvents(moments, club)} duration={match.duration_s ?? 0}
-          halves={matchPeriods(moments)} saves={saveTimesBySide(moments, club)}
+          halves={matchPeriods(moments)} saves={matchTotals.saves} keeping={keepingOf(matchTotals)}
           ours={ours} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl"
           territory={territory(moments, club)} /> : null}
-        goals={<GoalsPanel match={match} club={club} onSeek={seekTo} />}
+        goals={<GoalsPanel match={match} club={club} onSeek={seekTo} ours={ours} theirs={theirs} />}
         record={h2h && <div className="panel p-5"><HeadToHeadRecord record={h2h.record} current={match.id} allLink={h2h.allLink} /></div>} />}
     </div>
     {asking && <DownloadChoice count={chosen.length} onChoose={download} onCancel={() => setAsking(false)} />}

@@ -11,6 +11,7 @@ import { type Territory, territory } from "./territory";
 import { hudlRadar, veoRadar } from "./radarAxes";
 import { playerPerformance } from "./playerPerformance";
 import { type MatchGoals, matchGoalLines, topScorers } from "./goals";
+import { bothKnown, keepingOf, seasonKeeping, type TeamKeeping } from "./keeping";
 
 /** Spec 230: the numbers on a shareable report, kept apart from drawing them. */
 export type ReportLine = { label: string; value: string };
@@ -31,7 +32,9 @@ export type Report = { kind: "match" | "season" | "tournament"; eyebrow: string;
   radar?: Axis[] | null;
   /** Match only (owner request 2026-12-08): where the game was played, from Hudl's third entries. */
   territory?: Territory | null;
-  keeping?: { lines: ReportLine[]; note: string } | null };
+  keeping?: { lines: ReportLine[]; note: string } | null;
+  /** Spec 1450: the other team's goalkeeping, the same four numbers, where its saves are known. */
+  theirKeeping?: ReportLine[] | null };
 
 /** The same named player/position/corrections as My Player; report values retain source notes. */
 function playerSection(matches: HudlMatch[], club: string | null, name: string | null, position: string | null, goals: Record<string, MatchGoals> | undefined, corrections: Corrections | undefined): Report["player"] {
@@ -61,16 +64,18 @@ function keyStats(rows: Row[], veo: boolean): ReportStat[] {
  *  together. Shots faced are saves plus goals conceded, as on My Player. */
 function teamKeeping(goals: MatchGoals | undefined): Report["keeping"] {
   if (!goals) return null;
-  const known = goals.keepers.filter((k) => k.saves !== null);
-  const saves = known.length ? known.reduce((n, k) => n + k.saves!, 0) : null;
-  const conceded = goals.goals.filter((g) => g.side === "theirs").length;
-  const faced = saves === null ? null : saves + conceded;
+  const { ours, estimated } = keepingOf(goals);
+  const how = ours.saves === null ? "saves not recorded" : estimated && goals.keepers.some((k) => k.estimated || k.saves === null) ? "saves estimated from what followed each shot"
+    : goals.keepers.some((k) => !k.confirmed) ? "includes estimates" : "saved keepers";
+  return { lines: keepingLines(ours), note: `All keepers in this match together · ${how}` };
+}
+
+function keepingLines(k: TeamKeeping): ReportLine[] {
   const shown = (n: number | null, unit = "") => (n === null ? "—" : `${n}${unit}`);
-  const how = saves === null ? "saves not recorded" : goals.keepers.some((k) => !k.confirmed) ? "includes estimates" : "saved keepers";
-  return { lines: [
-    { label: "Shots saved", value: shown(saves) }, { label: "Goals conceded", value: String(conceded) },
-    { label: "Shots faced", value: shown(faced) }, { label: "Save %", value: shown(faced ? Math.round((saves! / faced) * 100) : null, "%") },
-  ], note: `All keepers in this match together · ${how}` };
+  return [
+    { label: "Shots saved", value: shown(k.saves) }, { label: "Goals conceded", value: String(k.conceded) },
+    { label: "Shots faced", value: shown(k.faced) }, { label: "Save %", value: shown(k.pct, "%") },
+  ];
 }
 
 export function matchReport(match: HudlMatch, club: string | null, corrections: Corrections | undefined,
@@ -92,7 +97,7 @@ export function matchReport(match: HudlMatch, club: string | null, corrections: 
     ours: club || "Us", theirs: opponent,
     stats: keyStats(veo ? veoRows! : hudlTeamStats(moments, club), veo), radar: radar.length >= 3 ? radar : null,
     lines: goals ? matchGoalLines(goals).filter((l) => l.label === "Scorers") : [],
-    keeping: teamKeeping(goals),
+    keeping: teamKeeping(goals), theirKeeping: goals && bothKnown(keepingOf(goals)) ? keepingLines(keepingOf(goals).theirs) : null,
     territory: veo ? null : territory(moments, club),
     // Owner request 2026-12-08: no selected player on a match report.
     player: null,
@@ -128,8 +133,11 @@ export function seasonReport(matches: HudlMatch[], scope: string, club: string |
     const line = `${fixtureParts(m.title, club)?.opponent ?? m.title} ${score.ours}-${score.theirs}`;
     results[score.ours > score.theirs ? "won" : score.ours < score.theirs ? "lost" : "drawn"].push(line);
   }
+  const season = goals ? seasonKeeping(matches.flatMap((m) => (goals[m.id] ? [goals[m.id]] : []))) : null;
   return {
     results, scorers: scorerSection(matches, goals),
+    keeping: season && { lines: keepingLines(season.ours), note: `From ${season.matches} of ${season.of} matches${season.estimated ? " · includes estimates from what followed each shot" : ""}` },
+    theirKeeping: season && keepingLines(season.theirs),
     record: { played: matches.length, won: sum("won"), drawn: sum("drawn"), lost: sum("lost"),
       unscored: matches.length - sum("won") - sum("drawn") - sum("lost") },
     kind: "season", eyebrow: "SEASON REPORT", title: `${club || "Our team"}`, subtitle: scope,

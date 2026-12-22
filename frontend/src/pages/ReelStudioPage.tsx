@@ -16,6 +16,8 @@ import { ReelSourcePicker } from "../components/reels/ReelSourcePicker";
 import { EMPTY_SOURCE, type ReelSource } from "../lib/reelSource";
 import { hudlTeamStats } from "../lib/hudlTeamStats";
 import { matchScore, useScoreCorrections } from "../lib/matchScore";
+import { matchGoals } from "../lib/goals";
+import { keepingOf, withKeepingRows } from "../lib/keeping";
 import { type VeoTeamData, teamSplit } from "../lib/veoTeamSplit";
 import { timeLeft } from "../lib/taggedPlayback";
 import { useHomeClub } from "../lib/useHomeClub";
@@ -253,7 +255,7 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
   const [statsSeconds, setStatsSeconds] = useState(CARD_SECONDS.stats);
   const scoreOf = (m: NonNullable<(typeof rows)[number]["match"]>) => isVeo ? m.score ?? null
     : matchScore({ ...m, moments: m.moments ?? [] } as Parameters<typeof matchScore>[0], club, corrections.data);
-  const statRows = rows.map((r) => !r.match ? [] : isVeo ? teamSplit(r.match.team_data) : hudlTeamStats(r.match.moments ?? [], club));
+  const statRows = rows.map((r) => !r.match ? [] : isVeo ? withKeepingRows(teamSplit(r.match.team_data), keepingOf(matchGoals({ source: "veo", team_data: r.match.team_data }, null))) : hudlTeamStats(r.match.moments ?? [], club));
 
   const defaultSubtitle = [seasons.join(" & "), `${rows.length} ${rows.length === 1 ? "match" : "matches"}`, `${totalMoments} moments`].filter(Boolean).join(" · ");
   const openingCard: CardSpec = { kind: "opening", title: openingTitle ?? name, subtitle: subtitle ?? defaultSubtitle, ...(openingCrest && club ? { crest: club } : {}) };
