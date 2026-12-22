@@ -1,3 +1,13 @@
+## 22 Dec: shots judged on the film, so chances are closer to Veo's (spec 1430)
+
+Spec [1430](todo/football-memories/1430-shots-judged-on-the-film.md) has the method and numbers. Worker `shot_judge.py` cuts
+the goal area out of the follow-cam round each likely shot, T-DEED reads it, and pinned weights decide. Held-out
+matches: F1 0.750, was 0.676; shots a match off by 4.4, was 8.4. Stratford (held out) and Cropredy got worse.
+**Live 22 Dec:** worker 112e63a on both Macs (MacBook backup `src.d0682ba`; code digest b6a223ab...; `shot_judge.npz`
+02e15ed0..., which the digest does not cover). All 36 published parts' moments and library versions replaced together
+and checked, `*.before-1430.json` beside each. Only shots changed. **No app release:** the app needed no change.
+Research and clips' readings: `~/Football-Memories-Workspace/research/shots-1430` (both Macs).
+
 ## 22 Dec: goals, chances and on target (spec 1420)
 
 Spec [1420](todo/football-memories/1420-goals-chances-on-target.md) has causes, numbers and what is open. Warwick wore

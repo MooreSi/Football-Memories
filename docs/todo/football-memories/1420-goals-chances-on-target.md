@@ -77,6 +77,6 @@ model so improve this for all games".
 ## Open
 
 - 11 to 13 of 170 goals are still missed on unseen matches and about 10 in 170 are false.
-- Shots are right about two times in three. Better needs a better model, not better rules.
+- Shots: improved by spec 1430.
 - Hudl runs have no moments model, so they keep the reader's chances and on target (rule 80's gap); beside them
   the page shows Hudl's own.

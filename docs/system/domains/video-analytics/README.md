@@ -1601,6 +1601,16 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 The live worker still orders kits by the taught colour: a match where our kit changes needs the
 kit taught again (or a per-window check like the publish step's) before its team calls are right.
 
+## Shots judged on the film (spec 1430, 22 December 2026)
+
+- **The position model finds nearly every shot; it can't tell one from a cross.** More position or ball features added
+  nothing. The picture of the goal area did.
+- At 295 of 296 Veo shots the attacked goal area is in the follow-cam, so a crop placed by `veo_geometry.json` works.
+- **T-DEED as it comes beats T-DEED fine-tuned** on our 300 shots. Plain weights beat a small network on its features.
+- `read_clips` takes about 1.5 s a likely shot on the mini, several times that when something else uses the graphics chip.
+- `code_digest()` covers `*.py` only: compare `shot_judge.npz` by hash after a worker deploy.
+- A full Veo recording shares the parts' clock (checked to a frame on two matches), so any one held can teach the judge.
+
 ## Goals, chances and on target (spec 1420, 22 December 2026)
 
 - **A missed goal is usually a rule's doing.** Look at the model's raw probabilities first: on unseen matches it
