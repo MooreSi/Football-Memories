@@ -1,3 +1,9 @@
+## Match graphics off keeps the score and the moment (22 December 2026)
+
+| Task | Status |
+|---|---|
+| Analysed match page: off hides the player rings, ball and moment graphic; score and strap stay | Done. `AnalysedPageCleanView.test.tsx` (3, seen red); checked on RCW v Stratford in the read-only harness: 15 rings and the ball gone, score and "Goal" strap kept |
+
 ## Spec 1410: keepers and referee by position, momentum with Hudl's moments (22 December 2026)
 
 | Task | Status |

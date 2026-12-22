@@ -14,18 +14,22 @@ import { TEAM_COLOUR } from "../videoLab/LabVideo";
  * turns ink-950 pale). */
 
 const KEY = "fm.matchGraphics";
+/** Owner request 22 December 2026: on a match the app analysed the switch is for the graphics on the
+ *  players; the score and the strap always stay. Remembered apart from KEY, so a clean picture there
+ *  does not hide the score on a Hudl or Veo page, where the score and strap are the only graphics. */
+export const PLAYER_GRAPHICS_KEY = "fm.playerGraphics";
 /** Low in the bottom-left corner, as far from the bottom as from the left (owner change 4 December
  *  2026). Container-width units for both, so the gaps match at any player size (a % bottom would
  *  follow the height). The browser's controls cover it while they show; they hide during play. */
 const STRAP_AT = "bottom-[2.5cqw] left-[2.5cqw]";
 
 /** The strap switch, on by default and remembered on this computer. */
-export function useMatchGraphics(): [boolean, () => void] {
+export function useMatchGraphics(key = KEY): [boolean, () => void] {
   const [on, setOn] = useState(() => {
-    try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
+    try { return localStorage.getItem(key) !== "off"; } catch { return true; }
   });
   const toggle = () => setOn(v => {
-    try { localStorage.setItem(KEY, v ? "off" : "on"); } catch { /* storage unavailable: this page only */ }
+    try { localStorage.setItem(key, v ? "off" : "on"); } catch { /* storage unavailable: this page only */ }
     return !v;
   });
   return [on, toggle];

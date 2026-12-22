@@ -14,7 +14,7 @@ import { CALL_LABEL } from "../components/videoLab/liveCalls";
 import type { HudlTag } from "../components/videoLab/hudlTags";
 import { MomentBug } from "../components/match/MomentBug";
 import { MatchDrawing } from "../components/match/MatchDrawing";
-import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
+import { BroadcastOverlay, PLAYER_GRAPHICS_KEY, useMatchGraphics } from "../components/match/BroadcastOverlay";
 import { MatchSections } from "../components/match/MatchSections";
 import { AppPitch } from "../components/analysed/AppPitch";
 import { appMatchStats } from "../lib/appMatchStats";
@@ -69,7 +69,8 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const notes = useNotes(trial.id);
   const saveNote = useSaveNote();
   const goalEntries = useGoalEntries();
-  const [graphics, toggleGraphics] = useMatchGraphics();
+  // Owner request 22 December 2026: off leaves only the score and the strap on the picture.
+  const [graphics, toggleGraphics] = useMatchGraphics(PLAYER_GRAPHICS_KEY);
   const [videoNow, setVideoNow] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(null);
@@ -157,8 +158,8 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const goals = matchGoals(trial, team, goalEntries.data?.[trial.id]).goals;
   const hudlTags = useMemo(() => strapTags(tags), [tags]);
   const call = broadcastCallAt({ hudl: hudlTags }, matchNow, kickOff), scoreNow = scoreAt(goals, matchNow), clock = matchClock(matchNow, periods);
-  const overlay = <BroadcastOverlay ours={team} theirs={opponent} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)} final={trial.score ?? null} clock={clock} call={call} graphics={graphics} />;
-  const graphic = graphics ? broadcastGraphic(team, opponent, scoreNow, clock, call) : undefined;
+  const overlay = <BroadcastOverlay ours={team} theirs={opponent} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)} final={trial.score ?? null} clock={clock} call={call} graphics />;
+  const graphic = broadcastGraphic(team, opponent, scoreNow, clock, call);
   // Owner request 14 December 2026: the match stats and momentum read the app's analytics as a Hudl
   // match reads its tags (trial.moments, named for the record's team).
   const app = useMemo(() => appMatchStats(trial.moments ?? [], record.match.team ?? "Us", record.match.halves, record.match.duration_s, record.match.provider === "hudl" ? undefined : record.match.team_data?.events), [trial.moments, record.match]);
@@ -208,7 +209,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
         : <MatchDrawing matchId={trial.id} title={label} notes={notes.data} now={videoNow} saving={saveNote.isPending}
             error={saveNote.isError ? saveNote.error.message : undefined} onSave={(note, done) => saveNote.mutate(note, { onSuccess: done })}
             onGoTo={time => { const el = videoEl(); if (el) { el.currentTime = time; setVideoNow(time); } }} onEditing={setDrawing}
-            overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics }} graphic={graphic}
+            overlay={overlay} graphics={{ on: graphics, onToggle: toggleGraphics, what: "the graphics on the players and the ball (the score and the moment stay)" }} graphic={graphic}
             pitch2d={{ on: pitch2d, onToggle: () => setPitch2d(v => !v) }}
             controls={shown.length > 0 && <span className="flex items-center gap-1">
               <Button variant="ghost" aria-label="Previous moment (B)" title="Previous moment (B)" onClick={() => skip(-1)}><SkipBack size={15} /></Button>

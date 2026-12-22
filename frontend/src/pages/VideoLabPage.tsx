@@ -117,7 +117,8 @@ const runLabel = (j: Job) => `${j.id.slice(0, 8)} · ${j.state}${j.mode === "tea
 export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; onTime?: (t: number) => void; onEnded?: () => void; kickOff: number | null;
   /** Revision 2 (owner, 14 Dec 2026): the library's final version of a whole match. Only the follow-cam
    *  with the Lab's graphics on the players (no pills, no view switch, nothing else): it plays the whole
-   *  match video `src`, in which this run's run time 0 is at `shift`; the page draws its own score bug. */
+   *  match video `src`, in which this run's run time 0 is at `shift`; the page draws its own score bug.
+   *  `graphics` off (owner, 22 Dec 2026) draws nothing on the picture: no players, ball or call graphic. */
   bare?: { src: string; shift: number; graphics: boolean };
   /** Owner request 14 December 2026: only this run's 2D pitch, under another page's player (Veo's own
    *  match video), at run time `at`; `videoRef` is that player, in which this run's run time 0 is at
@@ -422,7 +423,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} />
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
-    <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} />
+    <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} />
   </div> : null;
   return <>
     <div className={`grid min-w-0 items-start gap-4 ${viewOnly ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)_330px]"}`}>

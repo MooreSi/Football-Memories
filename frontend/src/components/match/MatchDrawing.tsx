@@ -43,7 +43,7 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
   matchId: string; title: string; notes: MomentNote[] | undefined; target?: HudlMoment; now: number;
   saving: boolean; error?: string; onSave: (note: MomentNote, done: () => void) => void; onGoTo: (time: number) => void; onEditing?: (on: boolean) => void; controls?: ReactNode;
   /** Owner request 3 December 2026: broadcast graphics over the video, and their switch beside Screenshot. */
-  overlay?: ReactNode; graphics?: { on: boolean; onToggle: () => void };
+  overlay?: ReactNode; graphics?: { on: boolean; onToggle: () => void; /** What the switch hides, when it is not the score and strap. */ what?: string };
   /** Owner request 14 December 2026: the 2D match switch, after Match graphics (a Veo match the app analysed). */
   pitch2d?: { on: boolean; onToggle: () => void };
   /** What the overlay shows now, drawn into the screenshot too (the strap only while it is on). */
@@ -241,7 +241,7 @@ export function MatchDrawing({ matchId, title, notes, target, now, saving, error
         <Button onClick={drawHere}><PenTool size={15} className="text-accent" /> Draw on video</Button>
         {target && <Button onClick={() => noteMoment(target)}><PenLine size={14} /> {notes?.some((n) => n.moment_id === target.id) ? "Edit note" : "Note / draw"} on {formatClock(target.time_s)} {target.category}</Button>}
         <Button variant="ghost" aria-label="Download screenshot" title="Download a PNG of this frame with any drawing on it" disabled={shot.busy} onClick={screenshot}><Camera size={15} /> Screenshot</Button>
-        {graphics && <Button variant={graphics.on ? "subtle" : "ghost"} aria-label="Match graphics" aria-pressed={graphics.on} title={graphics.on ? "Hide the score and the tagged moment graphics" : "Show the score and the tagged moments as broadcast graphics"} onClick={graphics.onToggle}>
+        {graphics && <Button variant={graphics.on ? "subtle" : "ghost"} aria-label="Match graphics" aria-pressed={graphics.on} title={graphics.what ? `${graphics.on ? "Hide" : "Show"} ${graphics.what}` : graphics.on ? "Hide the score and the tagged moment graphics" : "Show the score and the tagged moments as broadcast graphics"} onClick={graphics.onToggle}>
           <Tv size={15} className={graphics.on ? "text-accent" : undefined} /> Match graphics</Button>}
         {pitch2d && <Button variant={pitch2d.on ? "subtle" : "ghost"} aria-pressed={pitch2d.on} title={pitch2d.on ? "Hide the 2D match" : "Show the match on a 2D pitch under the video"} onClick={pitch2d.onToggle}>
           <span className={pitch2d.on ? "text-accent" : undefined}>2D</span></Button>}

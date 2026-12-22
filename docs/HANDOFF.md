@@ -8,6 +8,15 @@ matches: F1 0.750, was 0.676; shots a match off by 4.4, was 8.4. Stratford (held
 and checked, `*.before-1430.json` beside each. Only shots changed. **No app release:** the app needed no change.
 Research and clips' readings: `~/Football-Memories-Workspace/research/shots-1430` (both Macs).
 
+## 22 Dec: a clean picture with Match graphics off, analysed matches
+
+Owner: with Match graphics off, a library match should keep the score pill and the bottom-left moment and
+show no player tags or other graphics. On the analysed match page (`/analysed/:id`, Watch match) the
+switch had done the reverse: score and strap went, the player rings and ball stayed. Now off leaves only the
+score and strap, on screen, full screen and in Screenshot. It is remembered apart (`fm.playerGraphics`)
+from the plain Hudl and Veo pages' switch (`fm.matchGraphics`), which still hides the score and strap: they are the
+only graphics there. A drawing the owner saved still shows at its own moment. App only.
+
 ## 22 Dec: goals, chances and on target (spec 1420)
 
 Spec [1420](todo/football-memories/1420-goals-chances-on-target.md) has causes, numbers and what is open. Warwick wore

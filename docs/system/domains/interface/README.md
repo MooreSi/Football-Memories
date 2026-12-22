@@ -859,6 +859,10 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
 - The "2D" switch (after Match graphics) draws the part of the match at the playhead on the Lab's
   2D pitch, read-only (`AppPitch`, Workspace viewer `pitch`). Run time is Veo time less the part's
   `offset_s`; `PitchMap` `shift` makes its markers follow the Veo video's frames.
+- "Match graphics" on the analysed page (owner, 22 December 2026) switches the graphics on the
+  players: off draws no rings, ball or moment graphic, and the score bug and strap stay (also in Screenshot).
+  Remembered as `fm.playerGraphics`, apart from the Hudl and Veo pages' `fm.matchGraphics`: there the
+  score and strap are the only graphics, so that switch still hides them.
 - Gotcha: `hudlTeamStats` keyed throw-ins on the stem "THROW" only; "THROW IN" (the app, some Hudl
   codings) was dropped. Both count now.
 
