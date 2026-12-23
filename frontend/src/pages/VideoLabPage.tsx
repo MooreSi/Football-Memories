@@ -41,6 +41,7 @@ import { PitchMap } from "../components/videoLab/PitchMap";
 import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
 import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPanel";
 import { SquadNumbersPanel } from "../components/videoLab/SquadNumbersPanel";
+import { useSquadNumbers, type PartStart, type Watch } from "../components/videoLab/useSquadNumbers";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
 import { mergeDense } from "../components/videoLab/playArea";
@@ -136,10 +137,12 @@ export type LabJob = Job;
 /** sample: the run's row in the sample catalogue (undefined while it loads, null when it has none). */
 /** background (spec 1290): load the run hidden, only to bring a published part's library version up
  *  to date; nothing is drawn and no keys are taken. onLibraryState hears the library version's state. */
-export function Workspace({ job, others, sample, onQueued, viewer, published, background = false, onLibraryState, onSettings }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer; published?: Published;
+export function Workspace({ job, others, sample, onQueued, viewer, published, background = false, onLibraryState, onSettings, start, onStarted, onOpenPart }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer; published?: Published;
   background?: boolean; onLibraryState?: (state: LibrarySaveState) => void;
   /** Spec 1290: a published part's match-wide settings (pitch size, names, whole-pitch outline) as they stand. */
-  onSettings?: (part: string, settings: MatchSettings) => void }) {
+  onSettings?: (part: string, settings: MatchSettings) => void;
+  /** Spec 1470: where to open (another part asked for a moment or a question here), and how to open another part. */
+  start?: PartStart | null; onStarted?: () => void; onOpenPart?: (job: string, start: PartStart) => void }) {
   const viewOnly = !!viewer;
   const bare = viewer?.bare;
   const base = useLabBase();
@@ -183,7 +186,9 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
   const [videoView, setVideoView] = useState<"follow" | "whole">("follow");
-  const resumeAt = useRef<number | null>(null);
+  const resumeAt = useRef<{ t: number; play: boolean } | null>(null);
+  const holdAt = useRef<number | null>(null); // played up to this moment, then stopped there
+  const [moves, setMoves] = useState(0);
   const calibrationBenchmark=useJobFile(job.id,"pitch_calibration_benchmark.json",has("pitch_calibration_benchmark.json"),isCalibrationBenchmark);
   const atlas=has("pitch_atlas.json")&&has("pitch_atlas.jpg");
   const panorama=useJobFile(job.id,atlas?"pitch_atlas.json":"pitch_panorama.json",atlas||(has("pitch_panorama.json")&&has("pitch_panorama.jpg")),isPanorama);
@@ -280,14 +285,40 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     return { boundary: groundOutline(veoData, accepted.points).map(px), halfway: ends?.length === 2 ? [...groundOutline(veoData, ends).slice(0, 16), ends[1]].map(px) : null };
   }, [veoData, camera]);
   // Switching between the follow-cam and the whole-pitch view keeps the moment.
-  const switchView = (next: "follow" | "whole") => { if (next === videoView) return; resumeAt.current = video.current?.currentTime ?? at; setVideoView(next); };
+  const switchView = (next: "follow" | "whole") => { if (next === videoView) return; resumeAt.current = { t: video.current?.currentTime ?? at, play: false }; setVideoView(next); };
+  const watch = useCallback<Watch>((t, { play = false, hold, whole = false } = {}) => {
+    resumeAt.current = { t, play }; holdAt.current = hold ?? null; setCursor(null);
+    if (whole) setVideoView("whole");
+    setMoves(n => n + 1);
+  }, []);
+  // The whole-pitch view is drawn once its files are in, so a move asked for before that waits for it.
+  const wholeReady = !!geometry.data && !!veoView;
   useEffect(() => {
     const player = video.current;
     if (!player || resumeAt.current === null) return;
-    const go = () => { if (resumeAt.current === null) return; player.currentTime = resumeAt.current; setAt(resumeAt.current); resumeAt.current = null; };
+    if (videoView === "whole" && !wholeReady) return;
+    const go = () => { const to = resumeAt.current; if (to === null) return; resumeAt.current = null; if (!to.play && !player.paused) player.pause(); player.currentTime = to.t; setAt(to.t); if (to.play) void player.play()?.catch(() => undefined); };
     if (player.readyState >= 1) go(); else player.addEventListener("loadedmetadata", go, { once: true });
     return () => player.removeEventListener("loadedmetadata", go);
-  }, [videoView]);
+  }, [videoView, wholeReady, moves]);
+  useEffect(() => {
+    if (holdAt.current === null || at < holdAt.current) return;
+    const t = holdAt.current; holdAt.current = null;
+    if (video.current) { video.current.pause(); video.current.currentTime = t; setAt(t); }
+  }, [at]);
+  // Spec 1470: our players' numbers, on this player whichever part of the match is open.
+  const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: viewOnly || background || !wholePitch, people, watch, onOpenPart: onOpenPart ?? onQueued });
+  useEffect(() => {
+    if (!start) return;
+    if (start.t !== null) watch(start.t, { play: start.play, whole: true });
+    if (start.answering) squad.startAnswering();
+    arriving.current = start.answering || start.t !== null;
+    onStarted?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
+  // Another part's page starts at its top: once its film is in, bring the player back into sight.
+  const arriving = useRef(false), results = useRef<HTMLElement>(null);
+  useEffect(() => { if (arriving.current && wholeReady) { arriving.current = false; results.current?.scrollIntoView?.({ block: "start" }); } }, [wholeReady, start]);
   const denseHasBalls = !!dense.data?.balls?.length;
   // Spec 940: the worker's ball chains; the match ball is chosen from them by who is beside it and where the pitch is.
   const ballChains = useJobFile(job.id, "ball_chains.json", has("ball_chains.json"), isBallChains);
@@ -362,7 +393,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const playAt = useCallback((index: number) => {
     const moment = visible[index], player = video.current;
     if (!moment || !player) return;
-    player.currentTime = Math.max(0, moment.time - LEAD); setAt(player.currentTime); setCursor(index);
+    holdAt.current = null; player.currentTime = Math.max(0, moment.time - LEAD); setAt(player.currentTime); setCursor(index);
     void player.play()?.catch(() => undefined);
   }, [visible]);
   useEffect(() => { setCursor(null); }, [filter]);
@@ -429,7 +460,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   return <>
     <div className={`grid min-w-0 items-start gap-4 ${viewOnly ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)_330px]"}`}>
       {viewer ? viewer.rail : <MomentRail moments={moments} visible={visible} filter={filter} setFilter={setFilter} cursor={cursor} onPlay={playAt} hudl={hudl} />}
-      <section className="min-w-0 space-y-3" aria-label="Analysis results">
+      <section ref={results} className="min-w-0 scroll-mt-32 space-y-3" aria-label="Analysis results">
         {published && !viewOnly && <p role="status" aria-label="Library version" className={`text-xs ${libraryState === "error" ? "text-warn" : "text-fg-muted"}`}>
           {LIBRARY_STATE[libraryState]}</p>}
         {has("panorama_view.mp4") && clip && geometry.data && <div role="group" aria-label="Video view" className="flex flex-wrap items-center gap-1">
@@ -438,10 +469,12 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
           <span className="text-xs text-fg-muted">{videoView === "whole" ? "Veo's fixed whole-pitch camera, the same moment. Click a marker to select that player." : "Veo's follow-cam: label and review here."}</span></div>}
         {runView(job) === "follow-cam only" && <p className="text-xs text-fg-muted"><span className="font-semibold text-fg">Follow-cam only.</span> This window was analysed without Veo's whole pitch. To see it here, analyse the window again with Whole pitch (Veo panorama) ticked.</p>}
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} numbers={squad.tagOf && squad.panel ? { tagOf: squad.tagOf, shirts: squad.panel.show === "shirts", asked: squad.panel.asking?.track ?? null, zoom: squad.panel.zoom !== null, onPick: (id, t) => { video.current?.pause(); squad.pick(id, t); } } : undefined} /></div>
           : clip
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} live={live} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={squad.tagsOnFollow && squad.panel ? { at: squad.tagsOnFollow, shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
+        {squad.panel && <SquadNumbersPanel n={squad.panel} playing={playing} followCam={videoView === "follow"} onWholePitch={() => switchView("whole")} />}
+        {squad.failed && <p role="alert" className="panel p-3 text-sm text-warn">The numbered players could not be loaded.</p>}
         {!viewOnly && <PitchLinesPanel lines={lines} />}
         {/* A run whose registered camera poses rock against its measured motion (registrationSteady): an
             outline set on the whole-pitch picture cannot sit on the paint, so say where to set the pitch. */}
@@ -492,7 +525,6 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {!viewOnly && has("team_assignments.json") && has("detections.jsonl") && has("sample.mp4") && summary?.source_sha256 && <RefreshColours jobId={job.id} sourceHash={summary.source_sha256} kits={kits} onQueued={onQueued} />}
         {!viewOnly && has("team_assignments.json") && has("detections.jsonl") && summary?.source_sha256 && (camera || wholePitch) && <ReadShirtNumbers jobId={job.id} sourceHash={summary.source_sha256} again={has("jersey_candidates.json")} onQueued={onQueued} />}
         {/* App spec 1220: players across every whole-pitch window of the match. */}
-        {!viewOnly && has("squad_tracks.json") && <SquadNumbersPanel key={`squad-${job.id}`} job={job} review={review} update={update} />}
         {!viewOnly && (wholePitch || has("match_identities.json")) && <MatchIdentitiesPanel job={job} others={others} onQueued={onQueued} review={review} update={update} />}
         {!viewOnly && has("team_assignments.json") && !has("dense_tracks.json") && moments.length > 0 && summary?.source_sha256 && <RefineMoments jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {viewOnly ? null : appearance.data && review ? <TeamSetup jobId={job.id} appearance={appearance.data} review={review} update={update} teams={teams} kits={kits} remembered={remembered} />
@@ -613,6 +645,9 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
     setSelected(left[0]?.id ?? null);
     void cache.invalidateQueries({ queryKey: ["video-lab-jobs"] });
   }, [cache, jobs.data]);
+  // Spec 1470: a question or a moment in another part of the match opens that part here, in the same player.
+  const [start, setStart] = useState<{ job: string; at: PartStart } | null>(null);
+  const openPart = useCallback((id: string, at: PartStart) => { setStart({ job: id, at }); setSelected(id); }, []);
   const active = job.data;
   const running = active && ["queued", "running"].includes(active.state);
   const error = samples.error || jobs.error || job.error || submit.error;
@@ -643,6 +678,7 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
     {active && active.state !== "complete" && <div role="status" className="panel space-y-2 p-4"><p className="text-sm capitalize">{active.state} · {Math.round((active.progress || 0) * 100)}%</p><AnalysisProgress label="Analysis progress" fraction={active.progress || 0} />{active.state === "running" && <LivePlacement job={active} />}{active.error && <p className="text-sm text-warn">{active.error}</p>}
       <div className="flex aspect-[32/9] flex-col items-center justify-center gap-3 rounded-xl bg-black/40 text-fg-muted"><Film size={32} aria-hidden /><p>{running ? "Analysing… you can keep this page open." : "This run did not finish."}</p></div></div>}
     {active?.state === "complete" && <Workspace key={active.id} job={active} others={jobs.data ?? []} sample={samples.data ? samples.data.find(s => s.id === active.sample_id) ?? null : undefined} onQueued={queued}
+      start={start?.job === active.id ? start.at : null} onStarted={() => setStart(null)} onOpenPart={openPart}
       published={part && active.id === part.job_id && versions.isFetched ? published : undefined} onLibraryState={part && active.id === part.job_id ? openSaved : undefined}
       onSettings={part && active.id === part.job_id ? settingsSeen : undefined} />}
       <div className="panel flex flex-wrap items-end gap-3 p-3">

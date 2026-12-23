@@ -16,6 +16,8 @@ import { marksBox, type BoxShare } from "./penaltyBox";
 import { markerBoxesAt } from "./pitchMarkers";
 import type { PitchSize } from "./metres";
 import { pitchToImage, sceneAt, type Scene } from "./analyticsGraphic";
+import { NumberTag } from "./NumberTag";
+import type { TagSeen } from "./squadNumbers";
 import { AnalyticsGraphic, LiveCallouts, liveAt, type Calls, type Live } from "./LiveAnalytics";
 
 export const TEAM_COLOUR = { own: "#38bdf8", opponent: "#fb923c", referee: "#facc15", other: "#94a3b8", none: "#e2e8f0" };
@@ -170,9 +172,11 @@ type Props = {
   shift?: number;
   /** The App and Veo pills and the Lab's strap (the library shows its own score bug and strap). */
   callouts?: boolean;
+  /** Spec 1470: our players' numbers at a moment, by follow-cam person; drawn with "Show people" off too. */
+  numbers?: { at: (now: number) => { tags: Map<number, TagSeen>; asked: number | null }; shirts: boolean };
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live, shift = 0, callouts = true }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live, shift = 0, callouts = true, numbers }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
   const now = useFrameTime(videoRef, at, shift);
@@ -187,6 +191,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   const ballNow = sighting ? null : shownNow;
   const guess = sighting ? null : guessed;
   const edge = sighting && !sighting.inFrame ? edgeToward(sighting.u, sighting.v, w, h) : null;
+  const tagged = numbers && !lines && !marking && !boundaryEditing ? numbers.at(now) : null, tags = tagged ? boxesAt(index, now).filter(o => tagged.tags.has(o.track_id) || o.track_id === tagged.asked) : [];
   const glows = Object.entries(TEAM_COLOUR);
   // While the corner or outline editor is open the picture shrinks to leave a margin for corners off it.
   // The line editor keeps it at full size (owner, 3 December 2026: shrunk, the pitch was too small to place),
@@ -198,7 +203,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={shrunk ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
     <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime - shift)} onSeeked={e => onTime(e.currentTarget.currentTime - shift)} className="aspect-video w-full" controls={!lines} preload="metadata" src={src} aria-label="Match video" />
-    {((showBoxes && assignments) || ballNow || guess || sighting) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
+    {((showBoxes && assignments) || ballNow || guess || sighting || tags.length > 0) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
       <defs>{glows.map(([key, colour]) => <linearGradient key={key} id={`lab-glow-${key}`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor={colour} stopOpacity="0" /><stop offset="0.55" stopColor={colour} stopOpacity="0.22" /><stop offset="1" stopColor={colour} stopOpacity="0.55" />
       </linearGradient>)}</defs>
@@ -227,6 +232,11 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
           </g>}
         </g>;
       })}
+      {tags.map(o => { const [x1, y1, x2, y2] = o.image_box!, r = h / 45, x = (x1 + x2) / 2 * w, tag = tagged!.tags.get(o.track_id);
+        return <g key={o.track_id}>
+          {o.track_id === tagged!.asked && <ellipse cx={x} cy={y2 * h} rx={r * 1.8} ry={r * 0.6} fill="none" stroke="var(--color-pin)" strokeWidth={r * 0.2} role="img" aria-label="The player asked about" />}
+          {tag && <NumberTag tag={tag} shirts={numbers!.shirts} x={x} y={Math.max(r * 1.2, y1 * h - r * 1.3)} r={r} />}
+        </g>; })}
       {guess && <g aria-label="Guessed ball" role="img">
         <circle cx={guess.x * w} cy={guess.y * h} r={Math.max(guess.spread * w, h / 70)} fill="none" stroke="black" strokeOpacity={0.4} strokeWidth={h / 300} strokeDasharray={`${h / 90} ${h / 120}`} />
         <circle cx={guess.x * w} cy={guess.y * h} r={Math.max(guess.spread * w, h / 70)} fill="none" stroke="#fde047" strokeOpacity={0.8} strokeWidth={h / 450} strokeDasharray={`${h / 90} ${h / 120}`} />

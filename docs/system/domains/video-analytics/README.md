@@ -1451,6 +1451,13 @@ Offline only; nothing live changed. On the 130 held-out frames:
   reading were right 83% of the time, between two that agree 86%, further out about half.
 - `squad_tracks.json` comes with "Build match players"; the owner's answers are the review field `squad`
   on that run. Nothing else reads either: no statistic, moment or library version.
+- **One video.** The tags and questions are on the Lab's main player on every part of the match
+  (`useSquadNumbers.ts` finds the newest match players run that covers the part). Whichever part is open,
+  answers save to that run's review, so never open a second live copy of it (`useReview`): the two would conflict.
+- The match players run is itself a copy of one part. Ordinary labels saved on the copy do not reach the library.
+- Hudl runs have no whole-pitch tracks, so there are no numbers there (rule 80 gap: a rebuild cannot add them).
+- The whole-pitch close-up enlarges the film and its overlay in place. Do not wrap them in another element:
+  the call pills and graphics are placed from the film's own box.
 
 ## The keepers and the referee, moment by moment (spec 1410, 22 December 2026)
 

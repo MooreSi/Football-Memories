@@ -11,6 +11,9 @@ elsewhere (half its sure readings were wrong on a second match). Nothing else in
 `src.17a8c84`), app 246abb8 on admin (`_move`) and 8765; families update themselves. The Leamington run is
 8e874714dd304b58bd52a2c984656da6 (4.5 GB), queued from the gateway, first in the owner's Lab list; its 536 pieces are
 the ones measured. The panel was seen in a local harness on the real match, not signed in to the hosted site.
+**Revision 2, same day.** Owner: "incorporated into the main video lab player ... so i only have one video to review and
+update". The panel's own film is gone: tags, questions and answers are on the main player, both views, on every part of
+the match, and all answers save to the one match players run. App only; the gateway and worker are as above.
 
 ## 23 Dec: saves to watch on analysed matches (spec 1460)
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { heightInView } from "./SquadFilm";
+import { heightInView } from "./NumberTag";
 
 const view = { width: 4096, height: 1128, pitch_lines: [], camera_m: [0, -6, 30], focal: 1300, phi0: -0.05 };
 /** The picture row of a point `up` metres above the ground, `d` metres from the camera. */

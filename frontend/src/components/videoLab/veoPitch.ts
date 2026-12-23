@@ -88,6 +88,17 @@ export function linkAt(person: PitchPerson, t: number): { follow: number | null;
   return { follow: null, now: false };
 }
 
+/** Which pitch track each follow-cam person is at this moment (not an older link; see linkAt). */
+export function linkedNow(people: PitchPerson[], t: number): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const { id, samples: s } of people) {
+    if (!s.length || t < s[0].t - NEAR_S || t > s[s.length - 1].t + NEAR_S) continue;
+    const near = s[nearest(s, t)];
+    if (near.follow !== null && Math.abs(near.t - t) <= NEAR_S && !out.has(near.follow)) out.set(near.follow, id);
+  }
+  return out;
+}
+
 /** Everyone's spot in the whole-pitch view (view pixels) at a moment, between samples. */
 export function viewPointsAt(people: PitchPerson[], t: number): { id: number; x: number; y: number }[] {
   const out: { id: number; x: number; y: number }[] = [];

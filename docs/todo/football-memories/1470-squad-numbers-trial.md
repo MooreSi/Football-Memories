@@ -53,6 +53,27 @@ carries the numbers, the owner confirms what it is unsure of. Leamington, Warwic
 **Not built, though first planned:** tags on the follow-cam and the 2D pitch (the panel has its own
 whole-pitch film for every window instead); a limit on how many of ours are on at once.
 
+## Revision 2: one video (owner, 23 December 2026)
+Owner: "this should be incorporated into the main video lab player to avoid duplication - do that so i only
+have one video to review and update".
+- The panel's own film is gone. Tags are drawn on the main player, Whole pitch and Follow-cam, on **every
+  part of the match**: a part finds the newest match players run that covers it (`useSquadNumbers.ts`).
+- Answers save to that one run's review whichever part is open, so there is one set of answers. Labels still
+  save to the part, as before.
+- The questions sit under the player. Nothing moves until you press Answer: the player then goes to the
+  Whole pitch view, close up on the one asked about. This part's questions come first, the longest first;
+  other parts are opened in the same player from their button, at the question.
+- Clicking one of ours on either view selects them as before and also says who they are tagged as, with the
+  choices. Opponents get no such choices.
+- A tag with no room above a far player goes under their feet: on top it hid them.
+- The match players run is a copy of the first part. It says so and offers to open the part itself, since
+  labels saved on the copy do not reach the library.
+- The close-up is nearer for a player farther away. The one asked about is ringed on the Follow-cam too, when
+  its camera has them. Opening another part brings the player back into sight.
+- Working the numbers out again after an answer takes about 0.4 s, from 1.0 s: same results on 115 random
+  sets of answers, old code against new.
+- Not on the analysed video download, the library or the 2D pitch.
+
 ## What must NOT change
 - `match_identities.json`, its panel, stats and every existing review field.
 - Runs without `squad_tracks.json` look exactly as today. The review field is sent only once set.
@@ -110,3 +131,6 @@ None needed.
 - [x] no credential, cookie or token written to the repo, a log or a fixture
 - [x] nothing on Hudl or Veo modified; no existing library file deleted or overwritten
 - [x] real-account check: not needed
+- [x] revision 2 (app only): seen in a local harness on the real match, all the above, desktop and 390 px wide.
+  Not signed in to the hosted site. `SquadFilm` and its panel test were removed with the second video; the
+  behaviours are tested on the page in `SquadInPlayer.test.tsx`.

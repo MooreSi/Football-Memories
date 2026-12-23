@@ -87,7 +87,15 @@ function cutAtMarks(d: SquadTracks, marks: SquadMark[]): SquadTracks {
 }
 
 type Step = { parent: Step | null; piece: number; player: number };
-type State = { cost: number; rank: number; last: Int32Array; ahead: number; nobody: number; steps: Step | null };
+type State = { cost: number; rank: number; last: Int32Array; /** Stands for `last`, kept up as it changes: far cheaper than comparing or joining it. */ key: number; ahead: number; nobody: number; steps: Step | null };
+
+/** A player's last piece as a number under 2^48; a state's key is the sum over its players. */
+const mark = (k: number, piece: number) => {
+  let h = Math.imul(piece + 2, 0x9e3779b1) ^ Math.imul(k + 1, 0x85ebca6b); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h ^= h >>> 13;
+  return (Math.imul(h, 0x297a2d39) >>> 16) * 0x100000000 + (Math.imul(h ^ (h >>> 16), 0x1b873593) >>> 0);
+};
+/** Whether `a` is `b` with player `k` last at `piece`. */
+const sameBut = (a: Int32Array, b: Int32Array, k: number, piece: number) => { for (let i = 0; i < a.length; i++) if (a[i] !== (i === k ? piece : b[i])) return false; return true; };
 
 export function carry(tracks: SquadTracks, review: SquadReview): Carry {
   const d = cutAtMarks(tracks, review.marks), marked = new Map<number, string | null>();
@@ -138,19 +146,26 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
     return twice + leap + 1.5 + Math.min(2.5, 0.35 * Math.max(0, far - 1.5 * time)) + (time > GONE_S ? 1 : 0) + (next.has(from) ? 1.5 : 0);
   };
 
-  let beam: State[] = [{ cost: 0, rank: 0, last: new Int32Array(K).fill(-1), ahead: 0, nobody: -1, steps: null }];
+  const NONE = new Float64Array(K), onward = new Map(order.map(p => [p.id, Float64Array.from({ length: K }, (_, k) => after(p.id, k))]));
+  let beam: State[] = [{ cost: 0, rank: 0, last: new Int32Array(K).fill(-1), key: 0, ahead: 0, nobody: -1, steps: null }];
   for (const p of order) {
-    const grown = new Map<string, State>(), costs = own.get(p.id)!;
+    const grown = new Map<number, State>(), costs = own.get(p.id)!, coming = onward.get(p.id)!, until = end(d, p), steps = new Map<number, number>();
     for (const s of beam) {
       for (let k = 0; k <= K; k++) {
-        const step = k < K ? move(s.last[k], p) : s.nobody >= 0 && previous.get(p.id) === s.nobody ? 0 : 0.5;
+        const from = k < K ? s.last[k] : -1;
+        let step = s.nobody >= 0 && previous.get(p.id) === s.nobody ? 0 : 0.5;
+        if (k < K) { const known = steps.get(from); if (known === undefined) steps.set(from, step = move(from, p)); else step = known; }
         const cost = s.cost + costs[k] + step;
-        const last = k < K ? s.last.slice() : s.last;
-        const future = k < K ? s.ahead - (s.last[k] >= 0 ? after(s.last[k], k) : 0) + after(p.id, k) : s.ahead;
         // The one who is seen longest is the one to follow on from.
-        if (k < K && !(s.last[k] >= 0 && end(d, byId.get(s.last[k])!) > end(d, p))) last[k] = p.id;
-        const key = last.join(","), held = grown.get(key);
-        if (!held || cost < held.cost) grown.set(key, { cost, rank: cost + future, last, ahead: future, nobody: k === K ? p.id : s.nobody, steps: { parent: s.steps, piece: p.id, player: k } });
+        const now = k < K && !(from >= 0 && end(d, byId.get(from)!) > until) ? p.id : from;
+        let key = k < K && now !== from ? s.key - mark(k, from) + mark(k, now) : s.key, held = grown.get(key);
+        // Two states of one key are the same state but for a clash, which takes the next free key.
+        while (held && !sameBut(held.last, s.last, k, now)) held = grown.get(++key);
+        if (held && cost >= held.cost) continue;
+        const future = k < K ? s.ahead - (from >= 0 ? (onward.get(from) ?? NONE)[k] : 0) + coming[k] : s.ahead;
+        let last = held?.last ?? s.last;
+        if (!held && now !== from) { last = s.last.slice(); last[k] = now; }
+        grown.set(key, { cost, rank: cost + future, last, key, ahead: future, nobody: k === K ? p.id : s.nobody, steps: { parent: s.steps, piece: p.id, player: k } });
       }
     }
     beam = [...grown.values()].sort((a, b) => a.rank - b.rank).slice(0, BEAM);

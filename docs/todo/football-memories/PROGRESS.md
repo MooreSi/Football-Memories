@@ -5,7 +5,8 @@
 | 655 shirts labelled by eye, reader trained, each window scored by a network that never saw it | Done: 77 to 92% of legible numbers |
 | Worker `squad_tracks.py`, `shirt_net.py`, `squad_tracks.json` | Done. `test_squad_tracks.py`, `test_shirt_net.py`, `test_match_build_squad.py` |
 | Gateway: file served, review field `squad` | Done: b2950a4, 4 tests |
-| App: `squadNumbers.ts`, `SquadNumbersPanel`, `SquadFilm` | Done. 41 tests; seen in the browser on the real match, desktop and phone width |
+| App: `squadNumbers.ts`, `SquadNumbersPanel` | Done. Seen in the browser on the real match, desktop and phone width |
+| Revision 2: numbers on the main player, the second video removed | Done. `SquadInPlayer.test.tsx` (14, seen red), `closeUp.test.ts` |
 | Second match | Reader failed there (about half of 90 sure readings wrong): refused by kit and light |
 | Substitutions on real film | Not proven: none in Leamington |
 

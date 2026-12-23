@@ -90,7 +90,7 @@ function sendOnClose(jobId: string, review: Review, before: Promise<number | nul
   void sent.then(() => { if (closing.get(jobId) === sent) closing.delete(jobId); });
 }
 
-/** Your labels for one run, saved automatically shortly after each change (revisioned, CSRF). */
+/** Your labels for one run, saved automatically shortly after each change (revisioned, CSRF). No run (""): no labels. */
 export function useReview(jobId: string, delay = 1200) {
   const base = useLabBase(), readOnly = useLabReadOnly();
   const [review, setReview] = useState<Review | null>(null);
@@ -106,7 +106,9 @@ export function useReview(jobId: string, delay = 1200) {
   useEffect(() => {
     let live = true;
     const open = ++opening.current;
+    latest.current = null;
     setReview(null); setState("idle"); setError("");
+    if (!jobId) return;
     (closing.get(jobId) ?? Promise.resolve())
       .then(() => fetch(`${base}/jobs/${jobId}/review`, { credentials: "same-origin", cache: "no-store" }))
       .then(async response => { if (!response.ok) throw new Error("Your labels could not be loaded. Reload the page."); return asReview(await response.json() as Partial<Review>); })
