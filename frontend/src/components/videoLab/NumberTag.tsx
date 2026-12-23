@@ -10,6 +10,16 @@ export function heightInView(view: VeoGeometry["view"], foot: number): number {
   return foot - view.focal * (Math.atan2(above - CHILD_M, above / Math.tan(down)) - view.phi0);
 }
 
+/** The top of somebody's hair in the whole-pitch picture, taking them for a tall child: too high is only a longer line. */
+export const headInView = (view: VeoGeometry["view"], foot: number) => foot - heightInView(view, foot) * 1.16;
+
+/** Where a tag goes so the whole player shows: clear above their head on a short line down to it, or below their
+ *  boots where the picture has no room above. */
+export function tagPlace(head: number, foot: number, r: number): { y: number; stem: [number, number] | null } {
+  const y = head - r * 1.7;
+  return y - r * 1.1 >= 0 ? { y, stem: [y + r, head] } : { y: foot + r * 1.9, stem: null };
+}
+
 /** The part of the whole-pitch picture a close-up shows (its pixels, twice as wide as high): the player about
  *  the middle, nearer in on one farther away, and never past the edge of the film. */
 export function closeUp(view: VeoGeometry["view"], { x, y }: { x: number; y: number }): { left: number; top: number; across: number } {
@@ -22,9 +32,11 @@ export function closeUp(view: VeoGeometry["view"], { x, y }: { x: number; y: num
 const shirtOf = (player: string) => player === "gk" ? "GK" : player.startsWith("x") ? "?" : player;
 
 /** App spec 1470: a player's number on the video. A dashed ring is one the app is only carrying. */
-export function NumberTag({ tag, shirts, x, y, r }: { tag: TagSeen; shirts: boolean; x: number; y: number; r: number }) {
+export function NumberTag({ tag, shirts, x, head, foot, r }: { tag: TagSeen; shirts: boolean; x: number; head: number; foot: number; r: number }) {
+  const { y, stem } = tagPlace(head, foot, r);
   const text = shirts ? shirtOf(tag.player) : tag.tag;
   return <g role="img" aria-label={`Number ${text}, ${tag.sure ? "sure" : "not sure"}`}>
+    {stem && <line x1={x} x2={x} y1={stem[0]} y2={stem[1]} stroke={tag.sure ? "var(--color-accent)" : "var(--color-pin)"} strokeWidth={r * 0.14} />}
     <circle cx={x} cy={y} r={r} fill={tag.sure ? "var(--color-accent)" : "var(--color-ink-950)"} fillOpacity={tag.sure ? 1 : 0.75} stroke={tag.sure ? "var(--color-ink-950)" : "var(--color-pin)"} strokeWidth={r * 0.16} strokeDasharray={tag.sure ? undefined : `${r * 0.4} ${r * 0.25}`} />
     <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.15} fontWeight={700} fill={tag.sure ? "var(--color-ink-950)" : "white"}>{text}</text>
   </g>;

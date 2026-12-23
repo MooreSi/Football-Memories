@@ -3,7 +3,7 @@ import { useRef, type RefObject } from "react";
 import { colourFor, useFrameTime } from "./LabVideo";
 import type { Assignment, Observation } from "./labTypes";
 import { viewPointsAt, type PitchPerson, type VeoGeometry } from "./veoPitch";
-import { closeUp, heightInView, NumberTag } from "./NumberTag";
+import { closeUp, headInView, NumberTag } from "./NumberTag";
 import type { TagSeen } from "./squadNumbers";
 import { sceneAt } from "./analyticsGraphic";
 import { AnalyticsGraphic, LivePillBar, LiveStrap, liveAt, type Live } from "./LiveAnalytics";
@@ -38,7 +38,7 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
   const asked = numbers?.asked ?? null, target = points.find(p => p.id === asked);
   if (target) focus.current = { id: target.id, x: target.x, y: target.y };
   const near = numbers?.zoom && focus.current?.id === asked ? closeUp(view, focus.current) : null;
-  const r = (near?.across ?? view.width) / 260, tagR = near ? near.across / 38 : view.width / 80;
+  const r = (near?.across ?? view.width) / 260, tagR = near ? near.across / 50 : view.width / 80;
   // The film and its overlay are both enlarged about the player, so they stay in step.
   const place = near ? { position: "absolute" as const, inset: "auto", width: `${view.width / near.across * 100}%`, maxWidth: "none", height: "auto", aspectRatio: `${view.width} / ${view.height}`, left: `${-near.left / near.across * 100}%`, top: `${-near.top / near.across * 200}%` } : undefined;
   // Spec 980: the call's graphic on the whole pitch. The tags name follow-cam players, so each marker
@@ -66,12 +66,13 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
         </g>;
       })}
       {numbers && [...points].sort((a, b) => Number(a.id === asked) - Number(b.id === asked)).map(p => {
-        // Over their head; under their feet where there is no room above, which would hide a far player.
-        const tall = heightInView(view, p.y), over = p.y - tall - tagR * 1.3, y = over - tagR >= 0 ? over : p.y + tagR * 1.3;
-        return (p.tag || p.id === asked) && <g key={p.id} style={{ pointerEvents: "auto", cursor: "pointer" }} onClick={() => { if (p.follow !== null) onSelect(p.follow); numbers.onPick(p.id, now); }}>
-          <rect x={p.x - tagR} y={p.y - tall} width={2 * tagR} height={tall} fill="transparent" />
+        const head = headInView(view, p.y);
+        // Close up, nobody else's tag may cover the one asked about.
+        const inTheWay = near && target && p.id !== asked && Math.abs(p.x - target.x) < tagR * 3 && Math.abs(head - tagR * 1.7 - (target.y + headInView(view, target.y)) / 2) < tagR + (target.y - headInView(view, target.y)) / 2;
+        return !inTheWay && (p.tag || p.id === asked) && <g key={p.id} style={{ pointerEvents: "auto", cursor: "pointer" }} onClick={() => { if (p.follow !== null) onSelect(p.follow); numbers.onPick(p.id, now); }}>
+          <rect x={p.x - tagR} y={head} width={2 * tagR} height={p.y - head} fill="transparent" />
           {p.id === asked && <ellipse cx={p.x} cy={p.y} rx={tagR * 1.8} ry={tagR * 0.6} fill="none" stroke="var(--color-pin)" strokeWidth={tagR * 0.18} aria-label="The player asked about" role="img" />}
-          {p.tag && <NumberTag tag={p.tag} shirts={numbers.shirts} x={p.x} y={y} r={tagR} />}
+          {p.tag && <NumberTag tag={p.tag} shirts={numbers.shirts} x={p.x} head={head} foot={p.y} r={tagR} />}
         </g>;
       })}
       {ball && <g aria-label={ball.whole ? "Ball seen on the whole pitch" : "Ball"} role="img">

@@ -248,7 +248,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
       {tags.map(o => { const [x1, y1, x2, y2] = o.image_box!, r = h / 45, x = (x1 + x2) / 2 * w, tag = tagged!.tags.get(o.track_id);
         return <g key={o.track_id}>
           {o.track_id === tagged!.asked && <ellipse cx={x} cy={y2 * h} rx={r * 1.8} ry={r * 0.6} fill="none" stroke="var(--color-pin)" strokeWidth={r * 0.2} role="img" aria-label="The player asked about" />}
-          {tag && <NumberTag tag={tag} shirts={numbers!.shirts} x={x} y={Math.max(r * 1.2, y1 * h - r * 1.3)} r={r} />}
+          {tag && <NumberTag tag={tag} shirts={numbers!.shirts} x={x} head={y1 * h} foot={y2 * h} r={r} />}
         </g>; })}
       {guess && <g aria-label="Guessed ball" role="img">
         <circle cx={guess.x * w} cy={guess.y * h} r={Math.max(guess.spread * w, h / 70)} fill="none" stroke="black" strokeOpacity={0.4} strokeWidth={h / 300} strokeDasharray={`${h / 90} ${h / 120}`} />
