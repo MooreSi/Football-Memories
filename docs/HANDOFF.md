@@ -1,3 +1,11 @@
+## 23 Dec: an outside ball model beats ball-v2 on the held-out frames (trial, nothing live)
+
+Owner approved two downloads and a FiftyOne try. Spec [1510](todo/football-memories/1510-outside-ball-models-and-fiftyone.md).
+`gegen-detector` (RF-DETR, amateur Veo) alone at 0.50: 84 found / 23 false, against 82 / 53 live, with 30 new places judged
+blind by the assistant. `reco-yolo26s-football` is no use here. `detector.json` untouched.
+**Next, before any deploy:** the owner labels the 17 "Ball check (spec 1300)" sets (0 of 360 done), a Core ML export (0.62 s a
+frame now against 0.08), then whole ball paths. FiftyOne and the files: `~/Football-Memories-Workspace/research/ball-1510`.
+
 ## 23 Dec: Hudl connection card asks for the account once
 
 Owner: the "Sign in on Hudl" button on Settings, Connections conflicted with the account form under it. Removed: the

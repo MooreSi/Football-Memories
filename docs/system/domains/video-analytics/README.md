@@ -1861,3 +1861,11 @@ checks every listed file, so deleting it without rewriting the manifest breaks c
 that run. `bundle.zip` is never listed. The clean clip cannot be streamed instead of stored:
 families cannot use the owner's helper, Veo videos expire, Hudl playback would lean on the
 account, and most Lab tools read the clip's frames on the Mac.
+
+## Outside ball models (spec 1510, 23 December 2026)
+
+- **RF-DETR trained on amateur Veo film beat ball-v2 on the held-out frames** (84 found / 23 false v 82 / 53 live). Not live: one
+  small test, its cut-off chosen on it, and about 7 times slower until it is exported to Core ML.
+- **Labels made from old models' boxes flatter a new model:** its new false balls land where nobody left a verdict. Count and
+  judge the unlabelled places, model hidden, before comparing.
+- **Most false balls are real spare balls** (28 of ball-v2's 39). A detector cannot fix those; choosing the match ball can.

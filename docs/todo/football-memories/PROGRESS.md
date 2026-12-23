@@ -1,3 +1,13 @@
+## Spec 1510: outside ball models and FiftyOne (23 December 2026)
+
+| Task | Status |
+|---|---|
+| Two models downloaded, pinned, scanned, scored on the 130 held-out frames | Done; ball-v2 control 82 / 47 again |
+| Unlabelled places judged with the model hidden | Done: 30, by the assistant. gegen @0.50 84 / 23 v live 82 / 53 |
+| FiftyOne | Works, local only; most false balls are spare balls |
+| Second test on other matches | Waiting for owner labels (Ball check sets, 0 of 360) |
+| Core ML export, whole ball paths | Not started |
+
 ## Spec 1500: your answers teach the app what each player looks like (23 December 2026)
 
 | Task | Status |
