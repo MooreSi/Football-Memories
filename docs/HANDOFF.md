@@ -1,3 +1,14 @@
+## 23 Dec: shot judge trained on 30 matches of Veo film, live (spec 1440)
+
+Spec [1440](todo/football-memories/1440-shot-judge-on-more-film.md) has the method and numbers. 21 more full recordings were
+read from Veo (read only). On 22 matches the last version never saw: 493 of Veo's 650 shots found in 645 calls (F1
+0.761), was 437 in 583 (0.709). **Spec 1430's 0.750 was too generous**; corrected there.
+**Live 23 Dec 00:30 UTC:** worker 7e32d33 on both Macs (MacBook backup `src.112e63a`; digest f36f588b...;
+`models/shot-network.pt` b1d8d5c0..., listed under `shots` in `models/action-spotter.json`, backup `.before-1440`).
+All 36 published parts' moments and library versions replaced together and checked, `*.before-1440.json` beside each.
+Only shots changed. **No app release needed.** Seen in a local harness on the live files, not signed in to the hosted site.
+Films: MacBook only, `~/Football-Memories-Workspace/research/shots-1440/film` (45 GB).
+
 ## 22 Dec: shots saved and faced, both teams, on Veo matches (spec 1450)
 
 Spec [1450](todo/football-memories/1450-saves-and-shots-faced.md) has the method, numbers and the models tried. Veo logs no

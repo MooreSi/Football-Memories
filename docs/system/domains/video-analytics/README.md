@@ -1616,7 +1616,15 @@ kit taught again (or a per-window check like the publish step's) before its team
 - **The position model finds nearly every shot; it can't tell one from a cross.** More position or ball features added
   nothing. The picture of the goal area did.
 - At 295 of 296 Veo shots the attacked goal area is in the follow-cam, so a crop placed by `veo_geometry.json` works.
-- **T-DEED as it comes beats T-DEED fine-tuned** on our 300 shots. Plain weights beat a small network on its features.
+- **T-DEED fine-tuned lost on 300 shots and wins on 940** (spec 1440, 23 December). Train the temporal half from its
+  published weights; the picture layers add almost nothing more. The two together, the position model and the play
+  around the moment beat any one of them.
+- **Score a judge on matches it was never tuned on.** 1430's held-out 0.750 was 0.709 on 22 matches read later.
+- **Veo's "shot on goal" highlights are its shot events** (all 25 matches with both), at +15.45 s: a match with only
+  highlights can still teach shots.
+- The shot network is listed under `shots` in `models/action-spotter.json` (the model sync copies it) and its hash is
+  pinned in `shot_network.py`: change both together, or shots fall back to the position model and the file says so.
+- Training on the Mac's graphics chip needs a value read back every step, or the queue fills memory and it crawls.
 - `read_clips` takes about 1.5 s a likely shot on the mini, several times that when something else uses the graphics chip.
 - `code_digest()` covers `*.py` only: compare `shot_judge.npz` by hash after a worker deploy.
 - A full Veo recording shares the parts' clock (checked to a frame on two matches), so any one held can teach the judge.

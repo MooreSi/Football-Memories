@@ -4,6 +4,9 @@
 **Sensitive:** no. Runs and films already held; no request to Veo or Hudl. Clips of the goal area are written to a
 temporary folder only while they are read; nothing cut from the footage is in either repo.
 
+**Corrected 23 December (spec 1440):** the 0.750 below was too generous. On 22 matches read since, none of them used
+here, this version scores 0.709. [1440](1440-shot-judge-on-more-film.md) replaces it.
+
 ## What was wrong
 
 Chances are the match moments model's shots, right about two times in three. On 21 matches it never saw it gave some

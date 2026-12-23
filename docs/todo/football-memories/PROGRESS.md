@@ -40,6 +40,15 @@
 | White shirts in the sun known in every part | Done. `libraryVersion.test.ts` (3) |
 | The six analysed matches worked out again | Done, live 22 Dec: all 36 parts, scores equal Veo's |
 
+## Spec 1440: the shot judge on more Veo film (23 December 2026)
+
+| Task | Status |
+|---|---|
+| 21 more full recordings read from Veo, lined up with the runs and checked | Done |
+| Retrained and compared on matches each fit left out | Done: F1 0.761 on 22 unseen matches, was 0.709 |
+| Worker `shot_network.py`, `shot_context.py`, `shot_judge.py` | Done, live on both Macs. 6 new tests, seen red; suite 962 passed |
+| The six analysed matches worked out again | Done, live 23 Dec: all 36 parts; only shots changed |
+
 ## Spec 1430: shots judged on the film (22 December 2026)
 
 | Task | Status |
@@ -47,7 +56,7 @@
 | Missed and false shots sorted by cause; methods researched | Done |
 | Worker `shot_judge.py`, used by `spot` on whole-pitch Veo runs | Done, live on both Macs. `test_shot_judge.py` (10, seen red); 8 mutations each turned it red |
 | The six analysed matches worked out again | Done, live 22 Dec: all 36 parts; only shots changed |
-| More film with Veo's shots to learn from | Open |
+| More film with Veo's shots to learn from | Done in spec 1440 |
 
 ## Spec 1390: analysed runs keep the analytics, not copies (19 December 2026)
 
