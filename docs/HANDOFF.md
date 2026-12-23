@@ -6,7 +6,11 @@ list has OUR SAVE / OPPONENT SAVE. Worker `save_judge.py` puts a `saved` chance 
 `match_moments.json`; saves, shots faced and save rate on analysed matches now come from it. **About 6 in 10 listed
 saves are saves** on matches it never saw, and the card says so. Hudl matches get the card from their on-target tags;
 a Veo match with no analysis keeps spec 1450's estimate and has no list.
-**Not live yet:** being released now.
+**Live 23 Dec 08:55 UTC:** app 9de6650 on admin (`_move`) and 8765; families update themselves. Worker 17a8c84 on both Macs
+(MacBook backup `src.7e32d33`; code digest c917a4b4...; `save_judge.npz` f9e36014..., which the digest does not cover).
+All 36 published parts have `saved` on their shots, manifest hashes updated, nothing else changed, `*.before-1460.json`
+beside each; library versions untouched. One part read again from its film by the live code gave the same answers. Seen in
+a local harness on the live files (all six matches, desktop and phone) and on 8765, not signed in to the hosted site.
 
 ## 23 Dec: shot judge trained on 30 matches of Veo film, live (spec 1440)
 
