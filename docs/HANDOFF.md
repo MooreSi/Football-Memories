@@ -3,8 +3,10 @@
 Owner approved two downloads and a FiftyOne try. Spec [1510](todo/football-memories/1510-outside-ball-models-and-fiftyone.md).
 `gegen-detector` (RF-DETR, amateur Veo) alone at 0.50: 84 found / 23 false, against 82 / 53 live, with 30 new places judged
 blind by the assistant. `reco-yolo26s-football` is no use here. `detector.json` untouched.
-**Next, before any deploy:** the owner labels the 17 "Ball check (spec 1300)" sets (0 of 360 done), a Core ML export (0.62 s a
-frame now against 0.08), then whole ball paths. FiftyOne and the files: `~/Football-Memories-Workspace/research/ball-1510`.
+**Converted to Core ML the same day:** the 1024 Neural Engine version takes 0.09 s a frame (ball-v2 0.08) and scores 82 found / 26
+false with 5 unlabelled at 0.45. The conversion matches the original at the same size.
+**Next, before any deploy:** the owner labels the 17 "Ball check (spec 1300)" sets (0 of 360 done); a small reader in the worker
+(its input and output are not YOLO's); then whole ball paths. Files: `~/Football-Memories-Workspace/research/ball-1510`.
 
 ## 23 Dec: Hudl connection card asks for the account once
 

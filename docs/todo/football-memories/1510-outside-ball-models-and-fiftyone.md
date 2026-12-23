@@ -39,10 +39,33 @@ Twelve known places were mixed in: two were called unsure, none was called the o
 ## Before gegen could go live
 1. **A second test.** The 0.50 was picked on these same frames, and they come from three matches. The 17 "Ball check (spec 1300)"
    label sets (360 frames, three other matches) are the right judge and have no owner labels yet (0 of 360).
-2. **Speed.** 0.62 s a frame as published on the mini's graphics chip, against 0.08 s for ball-v2 in Core ML, both timed at low
-   priority with an analysis running. It needs a Core ML export, then the same score again.
+2. **Speed: done at 1024, see "Core ML" below.** The 1344 original stays about six times slower than ball-v2.
 3. **The whole ball path.** Detector scores have not predicted the Lab's chosen ball before; compare paths on whole runs.
 4. The gegen card says its four amateur Veo matches were labelled for that project. Not checked whether any is one of ours.
+
+## Core ML (owner: "Convert it", 23 December 2026)
+Made with RF-DETR 1.14.0's own exporter and coremltools 9.0. "ANE" is its rewrite for the Neural Engine. Times are medians of ten
+frames on the mini at low priority with the worker running. Read with numpy and OpenCV only (`tools/cml.py`), no PyTorch.
+
+| Version | Seconds a frame | Found / false / no label @0.40 | @0.45 | @0.50 |
+|---|---|---|---|---|
+| Live pair, for comparison | ball-v2 alone 0.08 | 82 / 53 / 0 at its own cut-offs | | |
+| 1344, graphics chip | 0.47 | 88 / 30 / 0 | 86 / 25 / 0 | 84 / 22 / 0 |
+| 1344, ANE | 0.50 | not scored | | |
+| 1152, ANE | 0.23 | 83 / 29 / 6 | 82 / 24 / 3 | 81 / 22 / 3 |
+| **1024, ANE** | **0.09** | 82 / 28 / 8 | **82 / 26 / 5** | 79 / 20 / 4 |
+| 1024, graphics chip | 0.13 | not scored | | |
+| 896, ANE | 0.07 | 80 / 28 / 13 | 77 / 25 / 7 | 75 / 23 / 1 |
+
+- **The conversion is faithful.** 1344: all 117 of the original's balls over 0.5 at the same place, scores within 0.011. 1024 ANE
+  against PyTorch at 1024: all 156 balls over 0.3, median score difference 0.004, largest 0.081.
+- **What 1024 loses is from the smaller picture**, not the conversion: PyTorch at 1024 scores the same. It costs a few balls.
+- **1024 ANE is the one to take on:** level with live on balls found, about half the false ones even if all 5 unlabelled places
+  are false (31 v 53). Its cut-off was again picked on these frames.
+- Let Core ML choose the chip ("all") and the 1344 version took 1.09 s: name the chip.
+- An ANE version takes 19 to 29 s to load the first time. Not measured on the MacBook, nor beside YOLO26-L in a real run.
+- The worker cannot load it as it stands: `coreml_detector.py` expects YOLO's image input and box output, and grey bars rather
+  than a stretched picture. It needs its own small reader.
 
 ## FiftyOne 1.22.1
 Works on this Mac, local only: bound to 127.0.0.1, usage tracking off, its database inside the trial folder. It holds the 130
