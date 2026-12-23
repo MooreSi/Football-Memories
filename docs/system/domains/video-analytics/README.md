@@ -1867,7 +1867,10 @@ account, and most Lab tools read the clip's frames on the Mac.
 ## Outside ball models (spec 1510, 23 December 2026)
 
 - **RF-DETR trained on amateur Veo film beat ball-v2 on the held-out frames** (84 found / 23 false v 82 / 53 live). Not live: one
-  small test, its cut-off chosen on it, whole ball paths not compared.
+  small test, its cut-off chosen on it, and it then lost on whole ball paths (next line).
+- **A better frame score made a worse ball path.** On three whole matches it put 11 more wrong balls in every 100 moments and no more
+  right ones. The path reads sightings down to 0.15 and the frame test never looks at those: ball-v2's faint ones are often the
+  ball, gegen's are cones, boots and signs. Compare paths before believing a detector's frame score.
 - **RF-DETR in Core ML: use its own exporter's Neural Engine version and name the chip.** At 1024 it takes 0.09 s a frame; at
   1344 about 0.5 s on any chip, and 1.09 s when Core ML picks the chip itself.
 - **Labels made from old models' boxes flatter a new model:** its new false balls land where nobody left a verdict. Count and

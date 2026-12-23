@@ -1,12 +1,13 @@
-## 23 Dec: an outside ball model beats ball-v2 on the held-out frames (trial, nothing live)
+## 23 Dec: an outside ball model won on frames and lost on whole ball paths (trial, nothing live)
 
 Owner approved two downloads and a FiftyOne try. Spec [1510](todo/football-memories/1510-outside-ball-models-and-fiftyone.md).
 `gegen-detector` (RF-DETR, amateur Veo) alone at 0.50: 84 found / 23 false, against 82 / 53 live, with 30 new places judged
 blind by the assistant. `reco-yolo26s-football` is no use here. `detector.json` untouched.
 **Converted to Core ML the same day:** the 1024 Neural Engine version takes 0.09 s a frame (ball-v2 0.08) and scores 82 found / 26
 false with 5 unlabelled at 0.45. The conversion matches the original at the same size.
-**Next, before any deploy:** the owner labels the 17 "Ball check (spec 1300)" sets (0 of 360 done); a small reader in the worker
-(its input and output are not YOLO's); then whole ball paths. Files: `~/Football-Memories-Workspace/research/ball-1510`.
+**Whole ball paths compared (three matches): gegen is worse, do not deploy it.** Right moments level, wrong ones up 11 in every
+100, because its faint sightings are cones and boots and the path trusts faint sightings. No worker reader needed. ball-v2 stays.
+Files: `~/Football-Memories-Workspace/research/ball-1510` (tools `paths.py`, `compare.py`, `sheets.py`, `pscore.py`).
 
 ## 23 Dec: your answers teach the app what each player looks like (spec 1500)
 

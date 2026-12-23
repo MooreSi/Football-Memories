@@ -7,7 +7,8 @@
 | FiftyOne | Works, local only; most false balls are spare balls |
 | Second test on other matches | Waiting for owner labels (Ball check sets, 0 of 360) |
 | Core ML export | Done: 1024 Neural Engine version 0.09 s a frame, 82 / 26 (5 unlabelled) at 0.45, matches the original at that size |
-| Worker reader, whole ball paths | Not started |
+| Whole ball paths, three matches | Done: gegen worse. Right +0.4, wrong +11.4 per 100 moments; not taken on |
+| Worker reader | Not needed |
 
 ## Spec 1500: your answers teach the app what each player looks like (23 December 2026)
 
