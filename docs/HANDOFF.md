@@ -1,3 +1,17 @@
+## 23 Dec: our players numbered across a match, a trial (spec 1470)
+
+Owner: "Build the trial" (each of our players a number from 1, keeper 1, kept on the player through substitutions). Spec
+[1470](todo/football-memories/1470-squad-numbers-trial.md) has the method and numbers. RCW v Leamington, Warwick only, in the
+Video Lab on a "Build match players" run: tags over heads on the whole-pitch film, the moments it is unsure of, one click
+to answer, substitutions to confirm. Sure of about 7 in 10 of our outfield time unaided; sure tags were right on 297 of 306
+readable moments, 92 of 108 with the readings there held back. **Answers are needed for the rest: about 100.**
+**Open:** substitutions unproven (Leamington shows none); the shirt reader knows one kit in one light and is refused
+elsewhere (half its sure readings were wrong on a second match). Nothing else in the app reads the tags.
+**Live 23 Dec 09:46 UTC:** gateway b2950a4 (`images-squad.yaml`), worker 8865eda on both Macs (MacBook backup
+`src.17a8c84`), app 246abb8 on admin (`_move`) and 8765; families update themselves. The Leamington run is
+8e874714dd304b58bd52a2c984656da6 (4.5 GB), queued from the gateway, first in the owner's Lab list; its 536 pieces are
+the ones measured. The panel was seen in a local harness on the real match, not signed in to the hosted site.
+
 ## 23 Dec: saves to watch on analysed matches (spec 1460)
 
 Owner: "yes, build the watchable list of saves". Spec [1460](todo/football-memories/1460-saves-to-watch.md) has the method

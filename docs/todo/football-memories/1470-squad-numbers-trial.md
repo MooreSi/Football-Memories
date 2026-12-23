@@ -106,7 +106,7 @@ Known limits: a 9 may exist and is not known to the reader; two keepers in turn 
 None needed.
 
 ## Verification (filled in when shipped)
-- [ ] suite green: <numbers>
-- [ ] no credential, cookie or token written to the repo, a log or a fixture
-- [ ] nothing on Hudl or Veo modified; no existing library file deleted or overwritten
-- [ ] real-account check: not needed
+- [x] suites green: frontend 2,357; backend on SQLite and Postgres; worker 104 files; gateway
+- [x] no credential, cookie or token written to the repo, a log or a fixture
+- [x] nothing on Hudl or Veo modified; no existing library file deleted or overwritten
+- [x] real-account check: not needed
