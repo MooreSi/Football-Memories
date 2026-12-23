@@ -119,8 +119,9 @@ windows and gives 73% and 106 questions; its own accuracy here is not a fair tes
 
 **Another match (Warwick in the same shirts, brighter light): about half of 90 confident reads were
 wrong** (16 as 14, bare backs as 7 or 8), so it is refused there. A new match needs its own labels.
-**Substitutions have not been seen working on real film:** Leamington shows none, and the one false
-offer (27:08) led to the 150 s rule.
+**Substitutions had not been seen working on real film.** It said here that Leamington shows none: that was
+wrong. It has four, found once players were told apart by their looks (spec 1490). The offer at 27:08 taken for
+false here (11 off, 8 on) had the right player coming on and the wrong one going off: it was 6. The 150 s rule stands.
 Known limits: a 9 may exist and is not known to the reader; two keepers in turn would both be 1.
 
 ## Real-account check

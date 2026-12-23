@@ -1450,7 +1450,7 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - `match_identities.json` stays version 1 with additive `role`/`end`/`keeper_s`/`keepers`
   fields: the app's reader accepts only `version === 1`.
 
-## Numbered players (trial, spec 1470, 23 December 2026)
+## Numbered players (trial, specs 1470 and 1490, 23 December 2026)
 
 - **Shirt numbers can be read on the whole-pitch film**, not only the follow-cam: everyone is in view all
   the time, and the nearer half is legible. General text readers (EasyOCR, Apple's) read almost none of
@@ -1468,6 +1468,18 @@ Offline only; nothing live changed. On the 130 held-out frames:
   (`useSquadNumbers.ts` finds the newest match players run that covers the part). Whichever part is open,
   answers save to that run's review, so never open a second live copy of it (`useReview`): the two would conflict.
 - The match players run is itself a copy of one part. Ordinary labels saved on the copy do not reach the library.
+- **Looks beat shirt numbers for keeping a tag on a player (spec 1490, `squad_looks.py`).** One linear layer over the
+  player-matching network's output, taught in the match itself from stretches whose number was well read, names a
+  player 97% of the time in a part it never saw. Hair, skin, boots, socks and sleeves carry it; position alone is 48%
+  right and adds nothing. With readings held back, tags went from 127 to 337 right of 349.
+- **A sure-looking answer is not a known player.** Somebody never taught is named as whoever is most like them. Check
+  also how near they are to that player's usual look (`FAMILIAR`): strangers named fell from 21% to 3%.
+- Judge each part by a layer taught on the other parts, or a wrong reading agrees with itself.
+- Looks fail under about 45 px tall and in a crowd. Those pictures are not lessons.
+- Deciding short scraps of track one at a time makes tags flicker. Hold the tag through them, or change once.
+- The looks are taught by shirt numbers, so a match whose numbers cannot be read has no looks either.
+- Archived windows keep their `review.json` with them on the MacBook share: a script that reads labels only from the
+  mini's runtime finds none, no kit is known as ours, and `squad_tracks.build` gives nothing.
 - Hudl runs have no whole-pitch tracks, so there are no numbers there (rule 80 gap: a rebuild cannot add them).
 - The whole-pitch close-up enlarges the film and its overlay in place. Do not wrap them in another element:
   the call pills and graphics are placed from the film's own box.

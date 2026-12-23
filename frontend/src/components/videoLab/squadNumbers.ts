@@ -7,8 +7,9 @@
  * unless the readings say the tracker swapped two players, nobody is in two places or covers ground
  * they could not have run, and your answers always hold. A moment is `sure` within ten seconds of a
  * reading or answer of yours on an unbroken track, or between two that agree; else it is carried.
- * Measured on RCW v Leamington with the readings of a stretch held back: between two readings 86% of
- * tags were right, within ten seconds 83%, further out about half.
+ * Spec 1490 adds how the players look, learnt in the match itself, so a tag holds with no number in view.
+ * Measured on RCW v Leamington with the readings of a stretch held back: 337 of 349 tags right (127
+ * without looks), and 326 of 331 it was sure of.
  *
  * A player is a shirt number ("8"), the goalkeeper ("gk"), or somebody you added whose number was
  * never read ("x1"). Nobody is named here (owner decision 033).
@@ -16,12 +17,17 @@
 export type SquadPiece = {
   id: number; w: number; track: number; from_s: number; to_s: number; a: [number, number]; b: [number, number];
   keeper: boolean; votes: Record<string, number>; reads: [number, number, number][];
+  /** Spec 1490, how they look: the mean log chance of each number over `views` pictures; `seen`, the moments the
+   *  looks are sure on their own [time, number, chance]; `plain`, when nobody is near them in the picture. */
+  looks?: Record<string, number>; views?: number; seen?: [number, number, number][]; plain?: number[];
 };
 export type SquadLink = { a: number; b: number; kind: "track" | "cross" | "seam" };
 export type SquadTracks = {
   version: 1; pitch: { length_m: number; width_m: number }; outfield: number;
   /** `read`: whether shirt numbers were read there (film there, and a kit the reader knows). */
   windows: { job_id: string; offset_s: number; duration_s: number; read?: boolean }[]; pieces: SquadPiece[]; links: SquadLink[];
+  /** The numbers whose looks were learnt in this match. */
+  looks?: string[];
 };
 /** Your answer: who this track is at this moment of its window (`null`: not one of ours). */
 export type SquadMark = { job_id: string; track: number; time_s: number; player: string | null };
@@ -29,7 +35,7 @@ export type SquadMark = { job_id: string; track: number; time_s: number; player:
 export type SquadSub = { time_s: number; off: string; on: string };
 export type SquadTag = { player: string; tag: number };
 export type SquadReview = { marks: SquadMark[]; subs: SquadSub[]; tags: SquadTag[] };
-export type How = "read" | "you" | "between" | "carried";
+export type How = "read" | "you" | "look" | "between" | "carried";
 /** Who a piece is, and since when to when it is certain (`sure`, in its window's time). */
 export type Carried = { player: string | null; sure: [number, number, How][] };
 /** `doc`: the tracks as carried, cut where your answers differ from what was read before or after. */
@@ -48,8 +54,17 @@ export function isSquadTracks(v: unknown): v is SquadTracks {
 const STAY = 0.15, SWAP = 1.4, START = 2, AGAINST = 1.5, MOST_LOOKS = 10, YOURS = 100, NOBODY = 3, OFF_PITCH = 4;
 /** Readings that add up to this much make a player: fewer are one bad view of another number. */
 const KNOWN = 2.5;
+/** One picture's looks against a player, by how much likelier somebody else is; a player whose looks were never
+ *  learnt counts as STRANGER. A piece's looks weigh as at most MOST_VIEWS pictures: they are not separate witnesses. */
+const LOOK = 0.3, MOST_VIEWS = 60, MOST_APART = 4, STRANGER = -2, NO_ONE = -2, SEEN_S = 1.6;
 const RUN_MS = 6, SLACK_M = 3, SHARED_S = 0.7, BEAM = 400;
 const BREAK_S = 15, NEAR_S = 10, BETWEEN_MEETINGS = 12;
+/** How long a tag goes on along its track with nothing new seen, and how near a piece's end counts as seen to it. */
+const KEEP_S = 15, EDGE_S = 6;
+/** With looks: what a second in two places costs, and half of the most a run nobody could make costs. */
+const OVERLAP = 0.8, LEAP = 2;
+/** Less than this in a spell is a slip, not somebody coming on. */
+const SPELL_S = 12;
 const GONE_S = 60, CHANGE_S = 75;
 /** Away for less than this is the app losing somebody, not a substitution. */
 const AWAY_S = 150;
@@ -70,14 +85,15 @@ function cutAtMarks(d: SquadTracks, marks: SquadMark[]): SquadTracks {
     const own = held.get(p.id), cuts: number[] = [];
     if (own) {
       const top = Object.entries(p.votes).sort((a, b) => b[1] - a[1])[0]?.[0];
-      const said = [...p.reads.filter(r => String(r[1]) === top).map(r => ({ t: r[0], player: top as string | null, yours: false })), ...own.map(m => ({ t: m.time_s, player: m.player, yours: true }))].sort((a, b) => a.t - b.t);
+      const said = [...(p.seen ?? []).map(r => ({ t: r[0], player: String(r[1]) as string | null, yours: false })), ...p.reads.filter(r => String(r[1]) === top).map(r => ({ t: r[0], player: top as string | null, yours: false })), ...own.map(m => ({ t: m.time_s, player: m.player, yours: true }))].sort((a, b) => a.t - b.t);
       said.forEach((s, i) => { const was = said[i - 1]; if (was && was.player !== s.player && (was.yours || s.yours)) cuts.push((was.t + s.t) / 2); });
     }
     const edges = [p.from_s, ...cuts, p.to_s], place = (t: number): [number, number] => { const f = (t - p.from_s) / Math.max(0.1, p.to_s - p.from_s); return [p.a[0] + f * (p.b[0] - p.a[0]), p.a[1] + f * (p.b[1] - p.a[1])]; };
     for (let k = 0; k + 1 < edges.length; k++) {
-      const id = pieces.length, reads = cuts.length ? p.reads.filter(r => (k === 0 || r[0] >= edges[k]) && (k + 2 === edges.length || r[0] < edges[k + 1])) : p.reads;
+      const within = (r: number[]) => (k === 0 || r[0] >= edges[k]) && (k + 2 === edges.length || r[0] < edges[k + 1]);
+      const id = pieces.length, reads = cuts.length ? p.reads.filter(within) : p.reads;
       const votes = cuts.length ? reads.reduce<Record<string, number>>((v, r) => ({ ...v, [r[1]]: (v[r[1]] ?? 0) + r[2] }), {}) : p.votes;
-      pieces.push({ ...p, id, from_s: edges[k], to_s: edges[k + 1], a: k ? place(edges[k]) : p.a, b: k + 2 < edges.length ? place(edges[k + 1]) : p.b, reads, votes });
+      pieces.push({ ...p, id, from_s: edges[k], to_s: edges[k + 1], a: k ? place(edges[k]) : p.a, b: k + 2 < edges.length ? place(edges[k + 1]) : p.b, reads, votes, ...(cuts.length && p.seen ? { seen: p.seen.filter(within), plain: (p.plain ?? []).filter(t => within([t])), views: Math.round((p.views ?? 0) * (edges[k + 1] - edges[k]) / Math.max(0.1, p.to_s - p.from_s)) } : {}) });
       if (k) links.push({ a: id - 1, b: id, kind: "track" });
       if (!k) first.set(p.id, id);
       last.set(p.id, id);
@@ -103,7 +119,7 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
   const order = d.pieces.filter(p => !p.keeper || marked.has(p.id)).sort((p, q) => start(d, p) - start(d, q) || p.id - q.id);
   const seen = new Map<string, number>();
   for (const p of order) for (const [n, v] of Object.entries(p.votes)) seen.set(n, (seen.get(n) ?? 0) + v);
-  const players = [...new Set([...[...seen].filter(([, v]) => v >= KNOWN).map(([n]) => n), ...[...marked.values()].filter((v): v is string => v !== null && v !== KEEPER)])].sort(byShirt);
+  const players = [...new Set([...[...seen].filter(([, v]) => v >= KNOWN).map(([n]) => n), ...(tracks.looks ?? []), ...[...marked.values()].filter((v): v is string => v !== null && v !== KEEPER)])].sort(byShirt);
   const K = players.length;
   const byId = new Map(d.pieces.map(p => [p.id, p]));
   const next = new Map<number, number>(), previous = new Map<number, number>(), crossed = new Map<number, number>();
@@ -118,6 +134,10 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
       costs[k] = AGAINST * scale * (all - (k < K ? p.votes[players[k]] ?? 0 : 0));
       if (marked.has(p.id) && (marked.get(p.id) === null ? k !== K : players[k] !== marked.get(p.id))) costs[k] += YOURS;
       if (k < K && offThen(review.subs, players[k], start(d, p)) && !p.votes[players[k]]) costs[k] += OFF_PITCH;
+    }
+    if (p.looks && p.views) {
+      const best = Math.max(...Object.values(p.looks)), views = Math.min(MOST_VIEWS, p.views);
+      for (let k = 0; k <= K; k++) costs[k] += LOOK * views * Math.min(MOST_APART, Math.max(0, best - (k < K ? p.looks[players[k]] ?? STRANGER : NO_ONE)));
     }
     costs[K] += NOBODY + Math.min(4, (p.to_s - p.from_s) / 30);
     own.set(p.id, costs);
@@ -141,8 +161,10 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
     if (link !== null && wait >= -SHARED_S) return link;
     const far = Math.hypot(p.a[0] - q.b[0], p.a[1] - q.b[1]), time = Math.max(0, wait);
     // Cuts fall a second or two apart and places are rough, so neither is ruled out, only dear.
-    const twice = wait < -SHARED_S ? 1 + Math.min(20, -wait * 1.2) : 0;
-    const jump = Math.max(0, far - SLACK_M - RUN_MS * time), leap = jump > 0 ? 5 + Math.min(5, jump * 0.3) : 0;
+    const twice = wait < -SHARED_S ? 1 + Math.min(20, -wait * (d.looks ? OVERLAP : 1.2)) : 0;
+    const jump = Math.max(0, far - SLACK_M - RUN_MS * time);
+    // Overlapping, the two places are of different moments. With looks, places decide less: a cut is a second or two out.
+    const leap = jump > 0 && !(d.looks && twice) ? d.looks ? LEAP + Math.min(LEAP, jump * 0.3) : 5 + Math.min(5, jump * 0.3) : 0;
     return twice + leap + 1.5 + Math.min(2.5, 0.35 * Math.max(0, far - 1.5 * time)) + (time > GONE_S ? 1 : 0) + (next.has(from) ? 1.5 : 0);
   };
 
@@ -174,7 +196,40 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
   const chosen = new Map<number, string | null>();
   for (let s = beam.sort((a, b) => a.cost - b.cost)[0]?.steps ?? null; s; s = s.parent) chosen.set(s.piece, s.player < K ? players[s.player] : null);
   for (const p of d.pieces) if (!chosen.has(p.id)) chosen.set(p.id, p.keeper ? KEEPER : null);
+  if (d.looks) keepOn(d, chosen, marked);
   return { doc: d, players: d.pieces.some(p => chosen.get(p.id) === KEEPER) ? [KEEPER, ...players] : players, of: howSure(d, chosen, review.marks, linkOf) };
+}
+
+/** Whether anything was seen on a piece itself of who it is. */
+const spoken = (p: SquadPiece) => (p.seen?.length ?? 0) > 0 || total(p.votes) >= 1.5;
+
+/** A scrap of track where players bunch up says nothing of its own: it goes on as the player seen on the track
+ *  before it, or changes once, halfway, to the one seen after. Guessed one by one, tags flickered. */
+function keepOn(d: SquadTracks, chosen: Map<number, string | null>, marked: Map<number, string | null>) {
+  const tracks = new Map<string, SquadPiece[]>();
+  for (const p of d.pieces) if (!p.keeper) { const k = `${p.w}:${p.track}`, held = tracks.get(k); if (held) held.push(p); else tracks.set(k, [p]); }
+  for (const line of tracks.values()) {
+    line.sort((a, b) => a.from_s - b.from_s);
+    const says = line.map(p => marked.has(p.id) || (spoken(p) && chosen.get(p.id) !== null));
+    for (let i = 0; i < line.length; i++) {
+      if (says[i]) continue;
+      let j = i; while (j < line.length && !says[j]) j++;
+      const before = line[i - 1], after = line[j], half = before && after ? (before.to_s + after.from_s) / 2 : 0;
+      for (let k = i; k < j; k++) {
+        const middle = (line[k].from_s + line[k].to_s) / 2, from = !before ? after : !after ? before : middle <= half ? before : after;
+        const far = !from ? Infinity : from === before ? middle - before.to_s : from.from_s - middle;
+        if (from && far <= KEEP_S) chosen.set(line[k].id, chosen.get(from.id) ?? null);
+      }
+      i = j;
+    }
+  }
+}
+
+/** What is left of a piece's sure stretches once the moments it looks like somebody else are out; your answer outweighs looks. */
+function without(p: SquadPiece, player: string, yours: boolean, sure: [number, number, How][]): [number, number, How][] {
+  if (yours) return sure;
+  for (const [t, n] of p.seen ?? []) if (String(n) !== player) sure = sure.flatMap(([a, b, how]) => ([[a, Math.min(b, t - SEEN_S), how], [Math.max(a, t + SEEN_S), b, how]] as [number, number, How][]).filter(([x, y]) => y > x));
+  return sure;
 }
 
 const byShirt = (a: string, b: string) => (Number(a) || 1000) - (Number(b) || 1000) || a.localeCompare(b);
@@ -203,15 +258,19 @@ function howSure(d: SquadTracks, chosen: Map<number, string | null>, marks: Squa
         const w = d.windows[p.w].offset_s, times = clear ? p.reads.filter(r => String(r[1]) === player).map(r => ({ t: w + r[0], i, how: "read" as How })) : [];
         // A file without reading times (or an unreadable one): the piece's middle stands for them.
         if (clear && !times.length) times.push({ t: (start(d, p) + end(d, p)) / 2, i, how: "read" });
-        return [...times, ...(yours.get(p.id) ?? []).map(m => ({ t: w + m.time_s, i, how: "you" as How }))];
+        const looks = (p.seen ?? []).filter(s => String(s[1]) === player).map(s => ({ t: w + s[0], i, how: "look" as How }));
+        return [...times, ...looks, ...(yours.get(p.id) ?? []).map(m => ({ t: w + m.time_s, i, how: "you" as How }))];
       }).sort((a, b) => a.t - b.t);
       const spans: [number, number, How][] = [];
       known.forEach((k, n) => {
-        spans.push([k.t - NEAR_S, k.t + NEAR_S, k.how]);
-        const next = known[n + 1];
-        if (next && next.t - k.t > 2 * NEAR_S && next.i - k.i <= BETWEEN_MEETINGS) spans.push([k.t + NEAR_S, next.t - NEAR_S, "between"]);
+        // A piece is one unbroken track with nobody of ours near, so a sighting close to its end holds to the end.
+        const near = k.how === "look" ? SEEN_S : NEAR_S, p = chain[k.i], next = known[n + 1], then = next?.how === "look" ? SEEN_S : NEAR_S;
+        spans.push([k.t - near, k.t + near, k.how]);
+        if (k.how === "look" && known[n - 1]?.i !== k.i && k.t - start(d, p) <= EDGE_S) spans.push([start(d, p), k.t, k.how]);
+        if (k.how === "look" && next?.i !== k.i && end(d, p) - k.t <= EDGE_S) spans.push([k.t, end(d, p), k.how]);
+        if (next && next.t - k.t > near + then && next.i - k.i <= BETWEEN_MEETINGS) spans.push([k.t + near, next.t - then, "between"]);
       });
-      for (const p of chain) out.get(p.id)!.sure = spans.map(([a, b, how]) => [Math.max(p.from_s, a - d.windows[p.w].offset_s), Math.min(p.to_s, b - d.windows[p.w].offset_s), how] as [number, number, How]).filter(([a, b]) => b > a);
+      for (const p of chain) out.get(p.id)!.sure = without(p, player, yours.has(p.id), spans.map(([a, b, how]) => [Math.max(p.from_s, a - d.windows[p.w].offset_s), Math.min(p.to_s, b - d.windows[p.w].offset_s), how] as [number, number, How]).filter(([a, b]) => b > a));
     }
   }
   return out;
@@ -254,7 +313,10 @@ export function questions(c: Carry, atLeast = 8): Question[] {
   return runs.filter(r => r.seconds >= atLeast).map(r => {
     const target = r.before === r.after ? (r.from + r.to) / 2 : r.before ? r.to - Math.min(4, r.seconds / 2) : r.from + Math.min(4, r.seconds / 2);
     const [p, from, to] = r.parts.find(([, a, b]) => a <= target && target <= b) ?? r.parts[r.before ? r.parts.length - 1 : 0];
-    const time_s = Math.round(Math.max(from + 0.1, Math.min(to - 0.1, target)) * 100) / 100, match_s = d.windows[p.w].offset_s + time_s;
+    const wish = Math.max(from + 0.1, Math.min(to - 0.1, target));
+    // In plain view when they are at all in this stretch: bunched up, nobody could say who it is.
+    const plain = r.parts.flatMap(([q, a, b]) => q === p ? (q.plain ?? []).filter(t => a <= t && t <= b) : []).sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish))[0];
+    const time_s = Math.round((plain ?? wish) * 100) / 100, match_s = d.windows[p.w].offset_s + time_s;
     const busy = sureOf(match_s, p), options = c.players.filter(k => k !== KEEPER && !busy.has(k));
     return { job_id: d.windows[p.w].job_id, track: p.track, time_s, match_s, seconds: r.seconds, player: r.player,
       options: r.player && options.includes(r.player) ? [r.player, ...options.filter(o => o !== r.player)] : options };
@@ -270,12 +332,23 @@ export function sureShare(c: Carry): number {
 
 /** Each player's spells on the pitch, in match time: a gap under GONE_S is them being hidden. */
 export function spells(c: Carry): Map<string, [number, number][]> {
-  const d = c.doc, out = new Map<string, [number, number][]>();
-  for (const p of [...d.pieces].sort((a, b) => start(d, a) - start(d, b))) {
-    const player = c.of.get(p.id)?.player;
-    if (!player) continue;
-    const held = out.get(player) ?? out.set(player, []).get(player)!, last = held.at(-1);
-    if (last && start(d, p) - last[1] < GONE_S) last[1] = Math.max(last[1], end(d, p)); else held.push([start(d, p), end(d, p)]);
+  const d = c.doc, out = new Map<string, [number, number][]>(), surely = new Map<string, [number, number][]>(), all = new Map<string, [number, number][]>();
+  const put = (map: typeof out, player: string, span: [number, number]) => { const held = map.get(player); if (held) held.push(span); else map.set(player, [span]); };
+  for (const p of d.pieces) {
+    const got = c.of.get(p.id), w = d.windows[p.w].offset_s;
+    if (!got?.player) continue;
+    put(all, got.player, [w + p.from_s, w + p.to_s]);
+    for (const [a, b] of got.sure) put(surely, got.player, [w + a, w + b]);
+  }
+  // With looks, only where the app is sure: a scrap it merely carries would put somebody on who is off.
+  for (const [player, any] of all) {
+    const joined: { a: number; b: number; seen: number }[] = [];
+    for (const [a, b] of ((d.looks && surely.get(player)) || any).sort((x, y) => x[0] - y[0])) {
+      const last = joined.at(-1);
+      if (last && a - last.b < GONE_S) { last.seen += Math.max(0, b - Math.max(a, last.b)); last.b = Math.max(last.b, b); } else joined.push({ a, b, seen: b - a });
+    }
+    const real = d.looks ? joined.filter(s => s.seen >= SPELL_S) : [];
+    out.set(player, (real.length ? real : joined).map(s => [s.a, s.b]));
   }
   return out;
 }
@@ -327,7 +400,7 @@ export function tagIndex(c: Carry, tags: Map<string, number>): (jobId: string, t
   const index = new Map(d.windows.map((w, n) => [w.job_id, n]));
   // A piece starts one sample after the last one ends: the moment between belongs to the later.
   const covers = (p: SquadPiece, t: number) => p.from_s - 0.4 <= t && t <= p.to_s + 0.05;
-  const read = (p: SquadPiece, t: number) => Math.min(...p.reads.map(r => Math.abs(r[0] - t)), 1000) + p.id / 1e6;
+  const read = (p: SquadPiece, t: number) => Math.min(...[...p.reads, ...(p.seen ?? [])].filter(r => String(r[1]) === c.of.get(p.id)!.player).map(r => Math.abs(r[0] - t)), 1000) + p.id / 1e6;
   return (jobId, track, t) => {
     const w = index.get(jobId), p = by.get(`${w}:${track}`)?.filter(q => covers(q, t)).at(-1), got = p && c.of.get(p.id);
     if (!got || got.player === null || !tags.has(got.player)) return null;

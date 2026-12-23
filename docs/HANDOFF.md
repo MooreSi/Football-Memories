@@ -10,6 +10,17 @@ on Hudl 5ed92984 the boxes show that its pitch is the wrong size and place: corr
 real Veo and Hudl runs, not signed in to the hosted site.
 `ReelCrest.test.tsx` can fail when the Mac is saturated (one test's reel posts into the next); passes otherwise.
 
+## 23 Dec: numbered players told apart by their looks (spec 1490)
+
+Owner: numbers cover the heads, switch when players cross, and go unsure on a player already tagged; use position, skin,
+hair, boots, shirt number and anything else, with ideas from outside. Spec
+[1490](todo/football-memories/1490-players-told-apart-by-looks.md) has the method, sources and numbers. "Build match players"
+now learns what each of ours looks like **within that match**, from the stretches where their shirt number was read, and
+the app uses it beside the numbers. With readings held back: 337 of 349 tags right (127 before). Unsure time is less than half.
+**Tags clear of heads: live 23 Dec 14:15 UTC**, app 7bfc69d.
+**Open:** a match whose shirt numbers cannot be read (any kit but this one in this light) still has no looks: teaching them
+from a few owner answers per player is the next thing worth building. Pictures of children stay in scratch and memory.
+
 ## 23 Dec: our players numbered across a match, a trial (spec 1470)
 
 Owner: "Build the trial" (each of our players a number from 1, keeper 1, kept on the player through substitutions). Spec
@@ -17,7 +28,7 @@ Owner: "Build the trial" (each of our players a number from 1, keeper 1, kept on
 Video Lab on a "Build match players" run: tags over heads on the whole-pitch film, the moments it is unsure of, one click
 to answer, substitutions to confirm. Sure of about 7 in 10 of our outfield time unaided; sure tags were right on 297 of 306
 readable moments, 92 of 108 with the readings there held back. **Answers are needed for the rest: about 100.**
-**Open:** substitutions unproven (Leamington shows none); the shirt reader knows one kit in one light and is refused
+**Open:** substitutions unproven then (spec 1490 finds four in Leamington; "none" here was wrong); the shirt reader knows one kit in one light and is refused
 elsewhere (half its sure readings were wrong on a second match). Nothing else in the app reads the tags.
 **Live 23 Dec 09:46 UTC:** gateway b2950a4 (`images-squad.yaml`), worker 8865eda on both Macs (MacBook backup
 `src.17a8c84`), app 246abb8 on admin (`_move`) and 8765; families update themselves. The Leamington run is

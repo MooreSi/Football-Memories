@@ -1,3 +1,14 @@
+## Spec 1490: our numbered players told apart by their looks (23 December 2026)
+
+| Task | Status |
+|---|---|
+| Tags clear of players' heads | Done, live 7bfc69d. `tagPlace.test.ts` |
+| What each attribute is worth, measured on moments labelled by eye | Done: looks 97%, plain colours 96%, position 48% |
+| Worker `squad_looks.py` inside "Build match players" | Done. `test_squad_looks.py` |
+| App: looks as evidence, no flicker, questions in plain view, substitutions from sure time | Done. `squadLooks.test.ts`, 9 of 12 seen red on the old code, 3 guard what must not change |
+| Substitutions on real film | Four found and checked by eye |
+| Other matches | Not possible yet: no readable numbers to teach from |
+
 ## Spec 1480: penalty boxes on every Video Lab run (23 December 2026)
 
 | Task | Status |
@@ -17,7 +28,7 @@
 | App: `squadNumbers.ts`, `SquadNumbersPanel` | Done. Seen in the browser on the real match, desktop and phone width |
 | Revision 2: numbers on the main player, the second video removed | Done. `SquadInPlayer.test.tsx` (14, seen red), `closeUp.test.ts` |
 | Second match | Reader failed there (about half of 90 sure readings wrong): refused by kit and light |
-| Substitutions on real film | Not proven: none in Leamington |
+| Substitutions on real film | Not proven here; four found by spec 1490 |
 
 ## Spec 1460: saves to watch on analysed matches (23 December 2026)
 
