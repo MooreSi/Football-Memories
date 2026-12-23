@@ -8,6 +8,24 @@ false with 5 unlabelled at 0.45. The conversion matches the original at the same
 **Next, before any deploy:** the owner labels the 17 "Ball check (spec 1300)" sets (0 of 360 done); a small reader in the worker
 (its input and output are not YOLO's); then whole ball paths. Files: `~/Football-Memories-Workspace/research/ball-1510`.
 
+## 23 Dec: your answers teach the app what each player looks like (spec 1500)
+
+Owner: "Build it" (naming each player a few times on matches whose shirt numbers cannot be read), and correlate the
+identification features. Spec [1500](todo/football-memories/1500-your-answers-teach-the-looks.md) has method and numbers.
+Birmingham, 106 stretches named by eye: 97 right, none wrong, after six answers. Correlating the features gains under one
+point overall and about three on short stretches; position adds nothing.
+**Live 23 Dec 16:31 UTC:** app c233035 on admin (`_move`) and 8765, families update themselves; worker 83468f4 on both Macs (MacBook
+backup `src.1323a64`); no gateway change. Match players built: Birmingham 8a8984cdfd404db7a8254e8c55fb64da, Stratford
+e30170a08b1343338b123135aeb45311, Easington 6bc90222c1a54acba639b682db250cb3. Leamington keeps its spec 1490 run (c554713a), where answers
+name moments but teach nothing until it is built again.
+**Checksum corrected:** Birmingham's first part (598f94a6, on the share) could not be built from: its `veo_tags.json` was corrected on
+16 Dec without its manifest. That one entry now matches (`manifest.before-1500.json` beside it). Runs 72459068 and
+b6465e3e have the same mismatch and will refuse to be a parent until theirs is put right.
+**Open:** Stratford and Easington are not scored: of the first 16 questions in each, 15 are ours by eye. No goalkeeper is found in
+Stratford's first three parts. Cropredy and Wolverhampton need two or three of each side labelled first. The owner has not tried it yet.
+Not signed in to the hosted site. `SquadInPlayer.test.tsx`'s first test can time out when every core is busy (twice in
+three full runs; passes alone, and renders no slower than before).
+
 ## 23 Dec: Hudl connection card asks for the account once
 
 Owner: the "Sign in on Hudl" button on Settings, Connections conflicted with the account form under it. Removed: the
@@ -53,8 +71,7 @@ the app uses it beside the numbers. With readings held back: 337 of 349 tags rig
 (MacBook backup `src.8865eda`); no gateway change. Tags clear of heads went first (7bfc69d, 14:15 UTC). The Leamington run was
 built again: c554713a67dc49819d96d35d63920fad (4.5 GB, 12 minutes), byte for byte the file that was measured. The old run 8e874714 is still there
 (no number answers in it; two labels and a pitch correction made on the copy). Not signed in to the hosted site.
-**Open:** a match whose shirt numbers cannot be read (any kit but this one in this light) still has no looks: teaching them
-from a few owner answers per player is the next thing worth building. Pictures of children stay in scratch and memory.
+**Then open, now built (spec 1500):** a match whose shirt numbers cannot be read had no looks. Pictures of children stay in scratch and memory.
 
 ## 23 Dec: our players numbered across a match, a trial (spec 1470)
 

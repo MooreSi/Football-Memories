@@ -1484,6 +1484,8 @@ Offline only; nothing live changed. On the 130 held-out frames:
   Stratford and Easington were mostly missed until `squad_kits.py`. Check how many of ours are found at once per part.
 - Looks fail under about 45 px tall and in a crowd. Those pictures are not lessons.
 - Deciding short scraps of track one at a time makes tags flicker. Hold the tag through them, or change once.
+- Correcting a file inside a finished run needs its `manifest.json` entry changed too, or no new run can be built from it
+  (`ValueError`, no details): it happened to Birmingham's corrected `veo_tags.json`.
 - Runs made before spec 1500 have no `album`: answers there name moments and teach nothing until match players is built again.
 - With nobody of ours labelled no kit is ours and there are no numbered players: the panel says what to label.
 - Archived windows keep their `review.json` with them on the MacBook share: a script that reads labels only from the
