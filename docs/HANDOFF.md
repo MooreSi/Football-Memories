@@ -6,6 +6,8 @@ Spec [1480](todo/football-memories/1480-penalty-boxes-on-every-run.md). Both box
 own, at any number of moments, without moving the pitch. App only; no worker or gateway change, nothing analysed again.
 **Open:** Hudl run 76452daf has no boxes for about half its length (no goal lines known in those shots; the Lab says so);
 on Hudl 5ed92984 the boxes show that its pitch is the wrong size and place: correct it with Edit pitch on video.
+**Live 23 Dec 13:45 UTC:** app 4a4990d on admin (`_move`) and 8765; families update themselves. Seen in a local harness on
+real Veo and Hudl runs, not signed in to the hosted site.
 `ReelCrest.test.tsx` can fail when the Mac is saturated (one test's reel posts into the next); passes otherwise.
 
 ## 23 Dec: our players numbered across a match, a trial (spec 1470)
