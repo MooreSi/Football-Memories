@@ -6,7 +6,7 @@ import type { AnalyticsTag, AnalyticsType } from "../components/videoLab/analyti
 import type { Team } from "../components/videoLab/labTypes";
 import { KINDS, trustedMoment, withoutReaderAttempts } from "../components/videoLab/matchMoments";
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
-import { estimatesOnTarget, isOnTargetEstimate, withEstimatedOnTarget } from "./onTargetEstimate";
+import { estimatesOnTarget, isOnTargetEstimate, readOnFilm, savedShots, withEstimatedOnTarget } from "./onTargetEstimate";
 import { afterGoals, type ClubRestarts } from "../components/videoLab/goalRestart";
 import { afterThrowIns, type ClubThrowIns } from "../components/videoLab/throwRestart";
 import { afterSetPieces, type ClubSetPieces } from "../components/videoLab/setPieceRestart";
@@ -132,8 +132,27 @@ export function videoAtMatch(t: MatchTimeline, time: number): number | null {
 /** One app analytic in match time: from the window's library version (the Lab's analytics, teams as
  *  the Lab shows them) or, where none was saved, the window's match moments (teams by the record). */
 export type AppTag = { id: string; type: AnalyticsType; team: Team | null; time_s: number; end_s: number; job_id: string; run_time_s: number; evidence: string;
-  track_id?: number | null; to_track_id?: number; metres?: number };
+  track_id?: number | null; to_track_id?: number; metres?: number;
+  /** Shots read on film: the chance the keeper saved it (spec 1460). */
+  saved?: number };
 export type WindowData = { window: PublishedWindow; version: LibraryVersion | null; file?: MatchMoments | null };
+
+/** What the film said of a shot in the part's library version, which keeps no word of it: the version
+ *  names each moment by its place in the part's file, and the time must agree too. */
+function filmReading(file: MatchMoments | null | undefined, tag: { id: string; time_s: number }): { saved?: number } {
+  const i = /^moment-shot-(\d+)-/.exec(tag.id)?.[1], m = i === undefined ? undefined : file?.moments[Number(i)];
+  return m?.type === "SHOT" && typeof m.saved === "number" && Math.abs(m.time_s - tag.time_s) < 0.01 ? { saved: m.saved } : {};
+}
+
+/** Spec 1460 (owner, 23 December 2026: "build the watchable list of saves"): the match's analytics with a
+ *  save for each shot the count takes as saved, given to the keeper's team. None where no shot was read
+ *  on film: what followed a shot is good enough to count saves, not to say which they were. */
+export function withFilmSaves(tags: AppTag[]): AppTag[] {
+  if (!readOnFilm(tags)) return tags;
+  const saves = (["own", "opponent"] as const).flatMap(shooter => savedShots(tags, shooter).map((t): AppTag => ({ id: `${t.id}-save`, type: "save", team: shooter === "own" ? "opponent" : "own",
+    time_s: t.time_s, end_s: t.time_s, job_id: t.job_id, run_time_s: t.run_time_s, evidence: "The shot before it read on film as saved, unconfirmed" })));
+  return [...tags, ...saves].sort((a, b) => a.time_s - b.time_s);
+}
 
 export function appAnalytics(windows: WindowData[], kickOff: number | null, club: ClubRestarts | null = null, throwIns: ClubThrowIns | null = null,
   setPieces: ClubSetPieces | null = null): AppTag[] {
@@ -147,14 +166,14 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
       const t = at(tag.time_s);
       return inPart(t) ? [{ id: `${w.job_id.slice(0, 8)}-${tag.id}`, type: tag.type, team: tag.team ?? null, time_s: t, end_s: Math.max(t, at(tag.end_s)), job_id: w.job_id,
         run_time_s: tag.time_s, evidence: tag.evidence ?? "", track_id: tag.track_id ?? null,
-        ...(tag.to_track_id !== undefined ? { to_track_id: tag.to_track_id } : {}), ...(tag.metres !== undefined ? { metres: tag.metres } : {}) }] : [];
+        ...(tag.to_track_id !== undefined ? { to_track_id: tag.to_track_id } : {}), ...(tag.metres !== undefined ? { metres: tag.metres } : {}), ...filmReading(file, tag) }] : [];
     });
     return (file?.moments ?? []).flatMap((m, j) => {
       const type = KINDS[m.type], t = at(m.time_s);
       if (!type || !trustedMoment(m) || !inPart(t)) return [];
       const team = w.own_kit_index === null ? null : (m.side === "own") === (w.own_kit_index === 0) ? "own" : "opponent";
       return [{ id: `${w.job_id.slice(0, 8)}-m${j}`, type, team, time_s: t, end_s: t, job_id: w.job_id, run_time_s: m.time_s,
-        evidence: `Match moments model, ${Math.round(m.score * 100)}%: trained on Veo's match events, unconfirmed` }];
+        evidence: `Match moments model, ${Math.round(m.score * 100)}%: trained on Veo's match events, unconfirmed`, ...(m.type === "SHOT" && typeof m.saved === "number" ? { saved: m.saved } : {}) }];
     });
   });
   // An overlap is cut at its middle: each side is counted from the part that owns it. A moment the
@@ -219,7 +238,7 @@ export const HUDL_STEM: Record<AnalyticsType, string> = {
   possession: "POSSESSION", contested_possession: "CONTESTED POSSESSION", ball_out_of_play: "BALL OUT OF PLAY", throw: "THROW IN",
   goal_kick: "GOAL KICK", corner: "CORNER", free_kick: "FREE KICK", defensive_third_entry: "DEFENSIVE THIRD ENTRY",
   midfield_third_entry: "MIDFIELD THIRD ENTRY", attacking_third_entry: "ATTACKING THIRD ENTRY", penalty_area_entry: "PENALTY AREA ENTRY",
-  pass: "PASS", cross: "CROSS", chance: "CHANCE", on_target: "ON TARGET", goal: "GOAL", kick_off: "KICK OFF", shot: "SHOT", foul: "FOUL", penalty: "PENALTY",
+  pass: "PASS", cross: "CROSS", chance: "CHANCE", on_target: "ON TARGET", goal: "GOAL", kick_off: "KICK OFF", shot: "SHOT", foul: "FOUL", penalty: "PENALTY", save: "SAVE",
 };
 
 /** The app's analytics as a Hudl match's tags ("<our club> CHANCE", "OPP ON TARGET"), so the

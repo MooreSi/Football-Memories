@@ -1601,6 +1601,17 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 The live worker still orders kits by the taught colour: a match where our kit changes needs the
 kit taught again (or a per-window check like the publish step's) before its team calls are right.
 
+## Saves read on the film (spec 1460, 23 December 2026)
+
+- `save_judge.py` gives each shot judged on film a `saved` chance in `match_moments.json`; no second read of the film.
+  **About 6 in 10 listed saves are saves** on matches it never saw. Do not show one as certain.
+- **Test on the judge's false calls too.** They are about a quarter of what gets listed; leaving them out flattered spec 1450.
+- **The play around the shot says more than the film's averages**, and the two together a little more. Training T-DEED's
+  temporal half on 600 labels added nothing (on 940 it did for shots).
+- A keeper picking up a loose ball looks like a save and is the commonest mistake: readers call it "gathered".
+- `code_digest()` does not cover `save_judge.npz` either: compare its hash on both Macs.
+- A research script imported by joblib's workers runs again in each of them: guard it with `__main__`, or it never ends.
+
 ## Saves and shots faced (spec 1450, 22 December 2026)
 
 - **Neither Veo nor the app logs a save.** Both teams' saves are an estimate from what followed each shot

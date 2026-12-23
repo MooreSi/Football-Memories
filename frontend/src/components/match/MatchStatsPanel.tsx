@@ -8,7 +8,7 @@ import { ON_TARGET_ESTIMATED } from "../../lib/onTargetEstimate";
 import { OURS, THEIRS } from "../../lib/teamColours";
 import { type Territory, territoryVerdict } from "../../lib/territory";
 import type { TeamRow } from "../../lib/veoTeamSplit";
-import { KEEPING_ESTIMATE_NOTE, type MatchKeeping } from "../../lib/keeping";
+import { keepingNote, type MatchKeeping } from "../../lib/keeping";
 import { KeepingCard } from "./KeepingCard";
 import { Card, Legend, OURS_FILL, Ring, StatsHeader, Standouts, THEIRS_FILL, useSvgId, VersusBar } from "./statsUi";
 
@@ -89,7 +89,7 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
         <AttemptsChart events={events} halves={halves} duration={duration} ours={ours} theirs={theirs} onSeek={onSeek} />
       </Card>}
       {byPeriod.length > 0 && <Card title="Goals and saves by period" sub={`Each ${byPeriod.length === 4 ? "quarter" : "period"}, both teams`}>
-        <PeriodGoalsSaves periods={byPeriod} ours={ours} theirs={theirs} onSeek={onSeek} wide={!hasAttempts} estimated={Boolean(saves.estimated)} />
+        <PeriodGoalsSaves periods={byPeriod} ours={ours} theirs={theirs} onSeek={onSeek} wide={!hasAttempts} note={saves.estimated ? keepingNote(saves) : null} />
       </Card>}
     </div>}
 
@@ -218,7 +218,7 @@ function AttemptsChart({ events, halves, duration, ours, theirs, onSeek }: { eve
 }
 
 /** Beside the attempts chart the card is narrow: one period a row, so the bars keep their width. */
-function PeriodGoalsSaves({ periods, ours, theirs, onSeek, wide, estimated }: { periods: PeriodGoals[]; ours: string; theirs: string; onSeek: (t: number) => void; wide: boolean; estimated: boolean }) {
+function PeriodGoalsSaves({ periods, ours, theirs, onSeek, wide, note }: { periods: PeriodGoals[]; ours: string; theirs: string; onSeek: (t: number) => void; wide: boolean; note: string | null }) {
   const counted = periods.some(p => p.ours.saves !== null && p.theirs.saves !== null);
   return <div role="group" aria-label="Goals and saves by period" className="space-y-3">
     <div className={`grid gap-3 ${wide && periods.length > 1 ? "md:grid-cols-2" : ""}`}>
@@ -237,7 +237,7 @@ function PeriodGoalsSaves({ periods, ours, theirs, onSeek, wide, estimated }: { 
         </div>
       </div>)}
     </div>
-    <p className="text-[11px] text-fg-subtle">{counted && estimated ? KEEPING_ESTIMATE_NOTE : counted
+    <p className="text-[11px] text-fg-subtle">{counted && note ? note : counted
       ? "Saves are each keeper's: the other side's shots on target that were not goals, so they are estimates."
       : "Saves are not counted: this match has no shots on target tagged."}</p>
   </div>;

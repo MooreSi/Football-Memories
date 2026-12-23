@@ -8,11 +8,15 @@ import type { TeamRow } from "./veoTeamSplit";
  * other's keeper faced. */
 
 export type TeamKeeping = { saves: number | null; conceded: number; faced: number | null; pct: number | null };
-export type MatchKeeping = { ours: TeamKeeping; theirs: TeamKeeping; estimated: boolean };
+export type MatchKeeping = { ours: TeamKeeping; theirs: TeamKeeping; estimated: boolean;
+  /** Spec 1460: the shots were read on film; only then are the saves listed. */
+  film?: true };
 export type SeasonKeeping = MatchKeeping & { matches: number; of: number };
 
 export const SAVES_ESTIMATED = "Saves (estimate)";
-export const KEEPING_ESTIMATE_NOTE = "Saves are estimated from what followed each shot (the ball going out, a corner, a goal kick or play going on): no one saw or tagged them.";
+export const KEEPING_ESTIMATE_NOTE = "Saves are estimated from what followed each shot (the ball going out, a corner, a goal kick or play going on): no one saw or tagged them. Once the app has analysed a match, its saves can be listed and watched.";
+export const KEEPING_FILM_NOTE = "Saves were read on the film by the app; no one tagged them.";
+export const keepingNote = (k: { film?: true }): string => k.film ? KEEPING_FILM_NOTE : KEEPING_ESTIMATE_NOTE;
 
 function team(saves: number | null, conceded: number): TeamKeeping {
   const faced = saves === null ? null : saves + conceded;
@@ -29,7 +33,7 @@ export function keepingOf(m: MatchGoals): MatchKeeping {
   const partial = match !== null && m.keepers.some(k => k.name !== null && k.saves === null);
   const ours = partial ? Math.max(counted ?? 0, match) : counted;
   const theirs = m.saves?.theirs?.length ?? null;
-  return { ours: team(ours, conceded), theirs: team(theirs, scored), estimated: Boolean(m.saves?.estimated) && (ours !== null || theirs !== null) };
+  return { ours: team(ours, conceded), theirs: team(theirs, scored), estimated: Boolean(m.saves?.estimated) && (ours !== null || theirs !== null), ...(m.saves?.film ? { film: true as const } : {}) };
 }
 
 export const bothKnown = (k: MatchKeeping | null | undefined): k is MatchKeeping => Boolean(k && k.ours.saves !== null && k.theirs.saves !== null);

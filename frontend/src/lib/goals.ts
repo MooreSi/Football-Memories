@@ -1,4 +1,4 @@
-import { ESTIMATE_SUFFIX, isOnTargetEstimate } from "./onTargetEstimate";
+import { ESTIMATE_SUFFIX, FILM_MARK, isOnTargetEstimate } from "./onTargetEstimate";
 import { estimatedSaves, GOAL_AFTER_S, GOAL_BEFORE_S, type PlayEvent } from "./shotOutcomes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HudlMoment } from "../api/hudl";
@@ -35,7 +35,9 @@ export type Keeper = { name: string | null; saves: number | null; conceded: numb
   /** The saves are the match's estimate (spec 1450), not a count from tags or the owner's. */
   estimated?: true };
 /** When each side's keeper saved; `estimated` where it is worked out from what followed each shot. */
-export type MatchSaves = { ours: number[] | null; theirs: number[] | null; estimated: boolean };
+export type MatchSaves = { ours: number[] | null; theirs: number[] | null; estimated: boolean;
+  /** Spec 1460: the shots were read on film, so the times can be listed and watched. */
+  film?: true };
 /** A likely keeper's time in goal; to_s null means to the end. */
 export type Spell = { name: string; from_s: number; to_s: number | null };
 export type MatchGoals = { goals: Goal[]; keepers: Keeper[]; players: string[]; spells: Spell[]; saves?: MatchSaves };
@@ -270,7 +272,8 @@ export function appSaves(moments: HudlMoment[], club: string | null): MatchSaves
   if (!sided.length) return { ...saveTimesBySide(moments, club), estimated: false };
   const goals = new Set(goalTagsOf(sidedTags(moments, club)).map(({ m }) => `${m.id}${ESTIMATE_SUFFIX}`));
   const by = (side: "ours" | "theirs") => sided.filter(({ m, p }) => p.side === side && !goals.has(m.id)).map(({ m }) => m.time_s).sort((a, b) => a - b);
-  return { ours: by("theirs"), theirs: by("ours"), estimated: true };
+  const film = sided.some(({ m }) => m.id.endsWith(`${FILM_MARK}${ESTIMATE_SUFFIX}`));
+  return { ours: by("theirs"), theirs: by("ours"), estimated: true, ...(film ? { film: true as const } : {}) };
 }
 
 function fromVeo(data: VeoTeamData | null | undefined, app: MatchSaves | null): Base {

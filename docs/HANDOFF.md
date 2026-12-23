@@ -1,3 +1,13 @@
+## 23 Dec: saves to watch on analysed matches (spec 1460)
+
+Owner: "yes, build the watchable list of saves". Spec [1460](todo/football-memories/1460-saves-to-watch.md) has the method
+and numbers. Goals & Keepers has a Saves card (both keepers, select a time to watch) and an analysed match's analytics
+list has OUR SAVE / OPPONENT SAVE. Worker `save_judge.py` puts a `saved` chance on each film-judged shot in
+`match_moments.json`; saves, shots faced and save rate on analysed matches now come from it. **About 6 in 10 listed
+saves are saves** on matches it never saw, and the card says so. Hudl matches get the card from their on-target tags;
+a Veo match with no analysis keeps spec 1450's estimate and has no list.
+**Not live yet:** being released now.
+
 ## 23 Dec: shot judge trained on 30 matches of Veo film, live (spec 1440)
 
 Spec [1440](todo/football-memories/1440-shot-judge-on-more-film.md) has the method and numbers. 21 more full recordings were

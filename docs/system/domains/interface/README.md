@@ -852,6 +852,10 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   not from the keepers' rows. The card is left out unless both keepers' saves are known.
 - `Keeper.estimated` marks a save count nobody gave: the edit box stays empty for it, so saving a
   keeper's name never stores a guess as the owner's count.
+- `SavesCard` (spec 1460) lists saves only where something says which shot was saved: the film reading on analysed
+  matches (`MatchSaves.film`) or Hudl's on-target tags. A plain estimate has a count and no list.
+- SAVE tags are made when an analysed match opens (`withFilmSaves`) from each part's `match_moments.json`; library
+  versions never hold them, so an old version needs no re-save.
 
 ## Veo match with app analytics (owner request 14 December 2026)
 

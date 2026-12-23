@@ -9,7 +9,9 @@ import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
  * (own_ref_ab) its "own" is our team; otherwise its "own" is only its first kit (kits_ab[0]), so the
  * page maps the teams by the kit you taught here (ours, else the opponent's), and with none taught
  * shows no team. */
-export type MatchMoment = { type: string; side: "own" | "opponent"; time_s: number; source_time_s: number; score: number; rule: string | null; label_origin: string; confirmed: boolean };
+export type MatchMoment = { type: string; side: "own" | "opponent"; time_s: number; source_time_s: number; score: number; rule: string | null; label_origin: string; confirmed: boolean;
+  /** Spec 1460: shots judged on film only, the chance that the keeper saved it. */
+  saved?: number };
 export type MatchMoments = { version: number; label_origin: string; model_sha256: string | null; kits_ab: number[][] | null; own_ref_ab: number[] | null; moments: MatchMoment[] };
 
 export const KINDS: Record<string, AnalyticsType> = {

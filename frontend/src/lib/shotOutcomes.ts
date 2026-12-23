@@ -10,7 +10,9 @@
  * match counted with the shares of the others: off by 1.1 a team, within 2 for 82%, neither high nor low. */
 
 export type Side = "own" | "opponent";
-export type PlayEvent = { kind: "shot" | "goal" | "corner" | "goal_kick" | "restart" | "out"; side: Side | null; time_s: number };
+export type PlayEvent = { kind: "shot" | "goal" | "corner" | "goal_kick" | "restart" | "out"; side: Side | null; time_s: number;
+  /** Spec 1460: the chance the shot was saved as read on the film. It stands before what followed. */
+  saved?: number };
 export type SavedChance<E extends PlayEvent = PlayEvent> = { side: Side; time_s: number; chance: number; event: E };
 
 const NEXT_S = 45;
@@ -39,6 +41,7 @@ export function savedChances<E extends PlayEvent>(events: E[]): SavedChance<E>[]
   }
   const timed = sorted.some(e => e.kind === "out");
   return shots.filter(s => !scored.has(s)).map(s => {
+    if (s.saved !== undefined) return { side: s.side, time_s: s.time_s, chance: s.saved, event: s };
     const next = sorted.find(e => (e.kind === "corner" || e.kind === "goal_kick" || e.kind === "restart") && e.time_s > s.time_s && e.time_s <= s.time_s + (timed ? NEXT_S : UNTIMED_NEXT_S));
     const kind = next?.kind === "goal_kick" && next.side !== s.side ? "goal_kick" : next?.kind === "corner" && next.side === s.side ? "corner" : "other";
     if (!timed) return { side: s.side, time_s: s.time_s, chance: UNTIMED[kind], event: s };

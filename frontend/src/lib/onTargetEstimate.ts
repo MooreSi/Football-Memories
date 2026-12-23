@@ -14,16 +14,25 @@ const PLAY: Partial<Record<AnalyticsType, PlayEvent["kind"]>> = { shot: "shot", 
 /** A shot this near a goal of its team is the goal's own. */
 export { GOAL_AFTER_S, GOAL_BEFORE_S } from "./shotOutcomes";
 export const ESTIMATE_SUFFIX = "-on-target-estimate";
+/** Spec 1460: before the suffix, a shot counted as saved because the film was read. */
+export const FILM_MARK = "-on-film";
 
-type Tag = { id: string; type: AnalyticsType | null; team: Team | null; time_s: number; end_s: number; evidence: string };
+type Tag = { id: string; type: AnalyticsType | null; team: Team | null; time_s: number; end_s: number; evidence: string; saved?: number };
+
+/** The team's shots likeliest to have been saved, from the film where it was read, else from what followed. */
+export function savedShots<T extends Tag>(tags: T[], team: Team): T[] {
+  const events = tags.flatMap(tag => { const kind = tag.type && PLAY[tag.type]; return kind ? [{ kind, side: tag.team, time_s: tag.time_s, tag, ...(tag.saved === undefined ? {} : { saved: tag.saved }) }] : []; });
+  return likelySaved(events, team).map(e => e.tag);
+}
+export const readOnFilm = (tags: { saved?: number }[]): boolean => tags.some(t => t.saved !== undefined);
 
 /** The tags with one "on target" added for each shot the estimate counts: every goal, and the shots
  *  likeliest to have been on target up to the number expected. */
 export function withEstimatedOnTarget<T extends Tag>(tags: T[]): T[] {
-  const added = (t: T): T => ({ ...t, id: `${t.id}${ESTIMATE_SUFFIX}`, type: "on_target", end_s: t.time_s, evidence: "Estimated from what followed the shot" });
-  const events = tags.flatMap(tag => { const kind = tag.type && PLAY[tag.type]; return kind ? [{ kind, side: tag.team, time_s: tag.time_s, tag }] : []; });
+  const mark = readOnFilm(tags) ? FILM_MARK : "";
+  const added = (t: T, film = ""): T => ({ ...t, id: `${t.id}${film}${ESTIMATE_SUFFIX}`, type: "on_target", end_s: t.time_s, evidence: "Estimated from what followed the shot" });
   return [...tags, ...(["own", "opponent"] as const).flatMap(team =>
-    [...tags.filter(t => t.type === "goal" && t.team === team), ...likelySaved(events, team).map(e => e.tag)].map(added))];
+    [...tags.filter(t => t.type === "goal" && t.team === team).map(t => added(t)), ...savedShots(tags, team).map(t => added(t, mark))])];
 }
 
 export const isOnTargetEstimate = (m: { id: string }): boolean => m.id.endsWith(ESTIMATE_SUFFIX);

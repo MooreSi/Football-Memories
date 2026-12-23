@@ -30,7 +30,7 @@ export const CALL_LABEL: Record<AnalyticsType, string> = {
   possession: "Possession", contested_possession: "Contested", ball_out_of_play: "Ball out of play", throw: "Throw-in", goal_kick: "Goal kick",
   corner: "Corner", free_kick: "Free kick", defensive_third_entry: "Defensive third entry", midfield_third_entry: "Midfield third entry",
   attacking_third_entry: "Attacking third entry", penalty_area_entry: "Penalty area entry", pass: "Pass", cross: "Cross", chance: "Chance",
-  on_target: "On target", goal: "Goal", kick_off: "Kick-off", shot: "Shot", foul: "Foul", penalty: "Penalty",
+  on_target: "On target", goal: "Goal", kick_off: "Kick-off", shot: "Shot", foul: "Foul", penalty: "Penalty", save: "Save",
 };
 
 /** Seconds a tag that lasts stays up after it ends (the pass has arrived; let it be read). */

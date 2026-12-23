@@ -7,6 +7,7 @@ import { Card, Figure, Ring, StatsHeader } from "./statsUi";
 import { THEIRS } from "../../lib/teamColours";
 import { keepingOf } from "../../lib/keeping";
 import { KeepingCard } from "./KeepingCard";
+import { SavesCard } from "./SavesCard";
 
 type DraftGoal = { id: string; side: "ours" | "theirs"; time_s: number | null; added: boolean; scorer: string; keeper: string };
 type Draft = { goals: DraftGoal[]; removed: string[]; keepers: { name: string; saves: string }[] };
@@ -121,6 +122,7 @@ export function GoalsPanel({ match, club, onSeek, ours: us = "Us", theirs: them 
         <Figure name="Keepers" value={data.keepers.filter((k) => k.name).length} note={data.spells.length > 1 ? "Changed during the match" : "In goal this match"} />
       </div>
       <KeepingCard keeping={keeping} ours={us} theirs={them} />
+      <SavesCard saves={data.saves} ours={us} theirs={them} onSeek={onSeek} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Our goals" sub="Scorers · select a time to watch">
           {ours.length ? <ul aria-label="Our goals" className="space-y-2">{ours.map((g) => <li key={g.id} className="flex items-center gap-3 rounded-xl border border-line bg-white/[0.02] px-3 py-2 text-sm">

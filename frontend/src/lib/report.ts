@@ -64,8 +64,8 @@ function keyStats(rows: Row[], veo: boolean): ReportStat[] {
  *  together. Shots faced are saves plus goals conceded, as on My Player. */
 function teamKeeping(goals: MatchGoals | undefined): Report["keeping"] {
   if (!goals) return null;
-  const { ours, estimated } = keepingOf(goals);
-  const how = ours.saves === null ? "saves not recorded" : estimated && goals.keepers.some((k) => k.estimated || k.saves === null) ? "saves estimated from what followed each shot"
+  const { ours, estimated, film } = keepingOf(goals);
+  const how = ours.saves === null ? "saves not recorded" : estimated && goals.keepers.some((k) => k.estimated || k.saves === null) ? (film ? "saves read on the film by the app" : "saves estimated from what followed each shot")
     : goals.keepers.some((k) => !k.confirmed) ? "includes estimates" : "saved keepers";
   return { lines: keepingLines(ours), note: `All keepers in this match together · ${how}` };
 }

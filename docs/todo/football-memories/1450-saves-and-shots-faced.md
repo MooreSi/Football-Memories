@@ -61,7 +61,7 @@ settings, so a little flattering. It does see saves (gain over the events 0.06 t
 
 ## Open
 
-- **Saves read on film, analysed matches.** `shot_judge.py` already reads each likely shot with T-DEED, so the save
+- **Saves read on film, analysed matches.** Done in [spec 1460](1460-saves-to-watch.md); the rest of this entry is as it stood. `shot_judge.py` already reads each likely shot with T-DEED, so the save
   weights are one more small step there. It would say which shots were saved, for a list or a reel, at about 70% right;
   more labels first. Labels, plan and scripts: `~/Football-Memories-Workspace/research/saves-1450`.
 - Blocked shots are counted as not saved; the readers found saved against blocked in a crowd the hardest.

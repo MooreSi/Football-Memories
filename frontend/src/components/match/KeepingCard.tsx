@@ -1,4 +1,4 @@
-import { bothKnown, KEEPING_ESTIMATE_NOTE, type MatchKeeping } from "../../lib/keeping";
+import { bothKnown, keepingNote, type MatchKeeping } from "../../lib/keeping";
 import { Card, Legend, VersusBar } from "./statsUi";
 
 /** Spec 1450 (owner, 22 December 2026): both teams' goalkeeping side by side, in the Key match stats look
@@ -15,7 +15,7 @@ export function KeepingCard({ keeping, ours, theirs }: { keeping: MatchKeeping |
     <div className="-mt-2 mb-5"><Legend ours={ours} theirs={theirs} /></div>
     <div role="group" aria-label="Goalkeeping, both teams">
       <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">{rows.map(r => <VersusBar key={r.label} row={r} ours={ours} theirs={theirs} />)}</div>
-      <p className="mt-4 text-xs text-fg-subtle">Shots faced are saves and goals conceded. {keeping.estimated ? KEEPING_ESTIMATE_NOTE : "Saves are the other side's tagged shots on target that were not goals, or the count you saved."}</p>
+      <p className="mt-4 text-xs text-fg-subtle">Shots faced are saves and goals conceded. {keeping.estimated ? keepingNote(keeping) : "Saves are the other side's tagged shots on target that were not goals, or the count you saved."}</p>
     </div>
   </Card>;
 }

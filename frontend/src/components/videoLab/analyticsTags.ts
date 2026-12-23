@@ -20,6 +20,8 @@ export const ANALYTICS_TYPES = [
   "pass", "cross", "chance", "on_target", "goal",
   // App spec 900: kinds only the match moments model gives (matchMoments.ts).
   "kick_off", "shot", "foul", "penalty",
+  // App spec 1460: a shot the worker read on film as saved. Only the library adds it, from the match's shots.
+  "save",
 ] as const;
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
 /** Spec 980: what a tag knows beyond its team, for drawing it on the video. All optional: a tag has

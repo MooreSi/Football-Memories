@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { HOSTED } from "./hostedFlag";
 import type { VeoMatch } from "./veo";
 import { isMatchMoments, type MatchMoments } from "../components/videoLab/matchMoments";
-import { appAnalytics, appHudlMoments, appScore, appTeamData, appTeamMoments, asVeoMoments, isTimeline, type AppMoment, type AppTag, type MatchTimeline, type PublishedWindow, type WindowData } from "../lib/appMatch";
+import { appAnalytics, appHudlMoments, appScore, appTeamData, appTeamMoments, asVeoMoments, isTimeline, type AppMoment, type AppTag, type MatchTimeline, type PublishedWindow, withFilmSaves, type WindowData } from "../lib/appMatch";
+import { appSaves, type MatchSaves } from "../lib/goals";
 import { matchKits, type LibraryVersion } from "../components/analysed/libraryVersion";
 import { partSide } from "../components/analysed/matchSides";
 import { kickOffOf, veoPeriods } from "../lib/broadcast";
@@ -28,7 +29,9 @@ export type AnalysedRecord = {
  *  2026): `analytics` is every app analytic of the match (each window's library version, saved by the
  *  Video Lab), `moments` the same as Hudl-style tags so the library's profile and recent moments read
  *  them as they read Hudl's, and `timeline` places the whole-match video (null until it is built). */
-export type TrialMatch = VeoMatch & { trial: string; record: AnalysedRecord; app: AppMoment[]; analytics: AppTag[]; timeline: MatchTimeline | null; windows: WindowData[] };
+export type TrialMatch = VeoMatch & { trial: string; record: AnalysedRecord; app: AppMoment[]; analytics: AppTag[]; timeline: MatchTimeline | null; windows: WindowData[];
+  /** Spec 1460: both keepers' saves, read on film where the shots were. */
+  saves: MatchSaves };
 
 export const analysedBase = (id: string) => `${ANALYSED_BASE}/${id}`;
 export const trialLink = (id: string) => `/analysed/${encodeURIComponent(id)}`;
@@ -56,14 +59,15 @@ export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[]
   const app = asVeoMoments(analytics);
   const m = record.match;
   const club = m.team ?? "Us";
+  const moments = appHudlMoments(analytics, windows, club);
   return {
     id: TRIAL_PREFIX + record.id, source: "veo", title: record.title, team: m.team ?? null, age_group: m.age_group ?? "",
     age_groups: m.age_groups, season_label: m.season_label, duration_s: m.duration_s, available: true, expiration_status: null,
     home_or_away: m.home_or_away ?? null, halves: m.halves, poster_url: timeline ? `${analysedBase(record.id)}/media/poster.jpg` : null,
     score: appScore(app), team_data: appTeamData(app, m.halves),
-    moments: appHudlMoments(analytics, windows, club),
+    moments, saves: appSaves(moments, club),
     team_moments: appTeamMoments(app),
-    trial: record.label, record, app, analytics, timeline, windows,
+    trial: record.label, record, app, analytics: withFilmSaves(analytics), timeline, windows,
   };
 }
 

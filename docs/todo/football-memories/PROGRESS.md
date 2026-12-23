@@ -1,3 +1,13 @@
+## Spec 1460: saves to watch on analysed matches (23 December 2026)
+
+| Task | Status |
+|---|---|
+| 393 more clips read by eye, the judge's false calls among them | Done |
+| Save weights fitted and scored on matches each fit left out | Done: 59% of listed saves are saves, 64% of saves found |
+| Worker `save_judge.py`, `saved` on each film-judged shot | Done. `test_save_judge.py` (5, seen red) |
+| App: Saves card, OUR SAVE / OPPONENT SAVE in the analytics list | Done. `savesOnFilm.test.ts` (7) and `SavesCard.test.tsx` (5), seen red |
+| Live on both Macs, the six analysed matches, admin and 8765 | Being released |
+
 ## Spec 1450: shots saved and shots faced, both teams, on Veo matches (22 December 2026)
 
 | Task | Status |
