@@ -274,3 +274,10 @@ Wolverhampton windows (e77bce5b, f2ec3cd4, abeff5f5).
   marks the difference. No library versions saved (each window falls back to its match moments,
   sides from the record), as for Wolverhampton.
 - Not checked in a signed-in browser (needs the owner's or Lambro's sign-in).
+
+## 23 Dec: the 40 Hudl runs deleted on the owner's request
+
+All windows of Stoke, Man City, West Brom and Cardiff are gone from `runtime/jobs` and the share. The next
+training round reads `t1380/hudl-runtime/jobs` on the MacBook (all 40, real files, no links). A pitch re-fit or
+a look at the kits needs film: `sample.mp4` is not in that copy, so take `runtime/samples/hudl-<id>.mp4` from the
+mini, which is the same file.

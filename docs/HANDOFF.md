@@ -1,3 +1,16 @@
+## 23 Dec: the 40 Hudl analysis runs deleted, training data kept
+
+Owner: "remove the hudl analysis runs to free up space but don't lose the model training", then "Delete all 40 runs".
+Stoke 11, Man City 11, West Brom 9, Cardiff 9 (31 on the mini, 9 on the share). No owner labels, reviews or published
+match used them; all six published records still have every run. No Hudl run is left in the Video Lab.
+**Training data for all 40:** MacBook `~/Football-Memories-Workspace/research/fm-eval/t1380/hudl-runtime/jobs` (4.7 GB), the
+only ready-to-train copy; do not tidy it away. Hash-checked against the runs before deletion (nine were links to the
+share and are now real copies); one run of each match loads in the training code. It holds no video: the film is each
+run's source clip, mini `runtime/samples/hudl-<id>.mp4`, all kept. Live models untouched.
+**Space not back yet:** the mini's 42 GB is held by Time Machine's local snapshots (purgeable, macOS frees them itself); the
+MacBook's 21 GB had not come back after deletion, probably open SMB handles as on 21 Dec, when a MacBook restart freed it
+(then `docker restart fm-gateway-gateway-1`, owner's call).
+
 ## 23 Dec: penalty boxes on every Video Lab run, each adjustable (spec 1480)
 
 Owner: the boxes must show on the player for all Veo and Hudl games, both ends, with more adjustment for camera angles.
