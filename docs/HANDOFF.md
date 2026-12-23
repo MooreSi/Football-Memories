@@ -17,7 +17,10 @@ hair, boots, shirt number and anything else, with ideas from outside. Spec
 [1490](todo/football-memories/1490-players-told-apart-by-looks.md) has the method, sources and numbers. "Build match players"
 now learns what each of ours looks like **within that match**, from the stretches where their shirt number was read, and
 the app uses it beside the numbers. With readings held back: 337 of 349 tags right (127 before). Unsure time is less than half.
-**Tags clear of heads: live 23 Dec 14:15 UTC**, app 7bfc69d.
+**Live 23 Dec 15:11 UTC:** app 8b9d681 on admin (`_move`) and 8765, families update themselves; worker 1323a64 on both Macs
+(MacBook backup `src.8865eda`); no gateway change. Tags clear of heads went first (7bfc69d, 14:15 UTC). The Leamington run was
+built again: c554713a67dc49819d96d35d63920fad (4.5 GB, 12 minutes), byte for byte the file that was measured. The old run 8e874714 is still there
+(no number answers in it; two labels and a pitch correction made on the copy). Not signed in to the hosted site.
 **Open:** a match whose shirt numbers cannot be read (any kit but this one in this light) still has no looks: teaching them
 from a few owner answers per player is the next thing worth building. Pictures of children stay in scratch and memory.
 
