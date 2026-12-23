@@ -41,7 +41,8 @@ export const asReview = (review: Partial<Review>): Review => ({
   track_labels: [], group_labels: [], rejected_suggestions: [], pitch_keyframes: [], ...review,
 });
 
-function body(review: Review) {
+/** What a save sends: only the keys the gateway knows, and the newer ones only once used. */
+export function reviewBody(review: Review) {
   return {
     revision: review.revision, source_sha256: review.source_sha256,
     events: review.events.map(({ id, type, time_s, track_id, confirmed, team }) => ({ id, type, time_s, track_id, confirmed, team: team ?? null })),
@@ -57,6 +58,8 @@ function body(review: Review) {
     ...(review.shirt_numbers !== undefined ? { shirt_numbers: review.shirt_numbers.map(({ track_id, number }) => ({ track_id, number })) } : {}),
     // App spec 1220: sent only once set, like the shirt numbers above.
     ...(review.meeting_checks?.length ? { meeting_checks: review.meeting_checks.map(({ job_id, a, b, start_s, answer }) => ({ job_id, a, b, start_s, answer })) } : {}),
+    // App spec 1470: numbered players; sent once you answered anything, an undone answer included.
+    ...(review.squad ? { squad: { marks: review.squad.marks.map(({ job_id, track, time_s, player }) => ({ job_id, track, time_s, player })), subs: review.squad.subs.map(({ time_s, off, on }) => ({ time_s, off, on })), tags: review.squad.tags.map(({ player, tag }) => ({ player, tag })) } } : {}),
     ...(review.match_names?.length ? { match_names: review.match_names.map(({ number, player_id }) => ({ number, player_id })) } : {}),
   };
 }
@@ -66,7 +69,7 @@ export type SaveState = "idle" | "pending" | "saving" | "saved" | "error";
 /** Saves a run's review (spec 1290 also saves the settings carried into another part of a match). */
 export async function putReview(jobId: string, review: Review): Promise<Review> {
   const token = await csrfToken();
-  const response = await fetch(`${BASE}/jobs/${jobId}/review`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: JSON.stringify(body(review)) });
+  const response = await fetch(`${BASE}/jobs/${jobId}/review`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: JSON.stringify(reviewBody(review)) });
   if (!response.ok) throw new Error(response.status === 409 ? "Your labels changed in another window. Reload the page before continuing." : "Your labels could not be saved. Undo the last change or reload.");
   return await response.json() as Review;
 }

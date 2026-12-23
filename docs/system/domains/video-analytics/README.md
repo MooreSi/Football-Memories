@@ -1437,6 +1437,21 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - `match_identities.json` stays version 1 with additive `role`/`end`/`keeper_s`/`keepers`
   fields: the app's reader accepts only `version === 1`.
 
+## Numbered players (trial, spec 1470, 23 December 2026)
+
+- **Shirt numbers can be read on the whole-pitch film**, not only the follow-cam: everyone is in view all
+  the time, and the nearer half is legible. General text readers (EasyOCR, Apple's) read almost none of
+  it; a small network taught on 655 crops of this kit reads most. **It does not carry over:** the same
+  shirts in another match's light were read wrong about half the time, so `shirt_net.knows` refuses them.
+- **Pitch track ids are shared with ball tracks** in `pitch_tracks.json`: always filter `kind == "person"`.
+- **The tracker swaps players without their tracks meeting.** Cutting at meetings is not enough: cut where
+  the numbers read change over, and where a number is next read on another track. Leaving those out
+  sends other, well-read players to wrong numbers, because nobody can be in two places.
+- **A stretch is not sure because it was read once.** With readings held back, tags within 10 s of a
+  reading were right 83% of the time, between two that agree 86%, further out about half.
+- `squad_tracks.json` comes with "Build match players"; the owner's answers are the review field `squad`
+  on that run. Nothing else reads either: no statistic, moment or library version.
+
 ## The keepers and the referee, moment by moment (spec 1410, 22 December 2026)
 
 - `videoLab/officials.ts` decides both on the pitch tracks and every view reads that one answer. The

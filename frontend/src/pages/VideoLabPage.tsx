@@ -40,6 +40,7 @@ import { DEFAULT_CORNERS, landmarksToSave, markingStart } from "../components/vi
 import { PitchMap } from "../components/videoLab/PitchMap";
 import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
 import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPanel";
+import { SquadNumbersPanel } from "../components/videoLab/SquadNumbersPanel";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
 import { mergeDense } from "../components/videoLab/playArea";
@@ -491,6 +492,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {!viewOnly && has("team_assignments.json") && has("detections.jsonl") && has("sample.mp4") && summary?.source_sha256 && <RefreshColours jobId={job.id} sourceHash={summary.source_sha256} kits={kits} onQueued={onQueued} />}
         {!viewOnly && has("team_assignments.json") && has("detections.jsonl") && summary?.source_sha256 && (camera || wholePitch) && <ReadShirtNumbers jobId={job.id} sourceHash={summary.source_sha256} again={has("jersey_candidates.json")} onQueued={onQueued} />}
         {/* App spec 1220: players across every whole-pitch window of the match. */}
+        {!viewOnly && has("squad_tracks.json") && <SquadNumbersPanel key={`squad-${job.id}`} job={job} review={review} update={update} />}
         {!viewOnly && (wholePitch || has("match_identities.json")) && <MatchIdentitiesPanel job={job} others={others} onQueued={onQueued} review={review} update={update} />}
         {!viewOnly && has("team_assignments.json") && !has("dense_tracks.json") && moments.length > 0 && summary?.source_sha256 && <RefineMoments jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {viewOnly ? null : appearance.data && review ? <TeamSetup jobId={job.id} appearance={appearance.data} review={review} update={update} teams={teams} kits={kits} remembered={remembered} />

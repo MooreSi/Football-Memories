@@ -40,6 +40,8 @@ export type Review = {
   /** App spec 1220: the owner's "same player?" answers, and squad players tied to our numbers. */
   meeting_checks?: MeetingCheck[];
   match_names?: import("./matchIdentities").MatchName[];
+  /** App spec 1470: your side of the numbered players on a match players run (null: none yet). */
+  squad?: import("./squadNumbers").SquadReview | null;
 };
 export type MeetingCheck = { job_id: string; a: number; b: number; start_s: number; answer: "same" | "swapped" | "unsure" };
 
