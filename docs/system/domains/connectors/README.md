@@ -38,6 +38,8 @@ Evidence, sources and missing account/export checks:
 
 ## Saved account helper (D-014, 2026-11-10)
 Settings uses the host companion separately from server capability flags.
+The Hudl card asks for the account in this one form only: a separate "Sign in on Hudl"
+link above it was removed on 2026-12-23 because it connected nothing (owner request).
 `hudl_account.py` sanitizes metadata; `hudl_keychain.py` compiles a small native
 Security bridge with swiftc into the user's cache. JSON credentials go through
 stdin, never argv; no third-party backend dependency or persistent cookies.

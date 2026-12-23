@@ -74,23 +74,6 @@ export function ConnectionsPage({ embedded = false }: { embedded?: boolean }) {
               </div>
               {c.reason && (c.id !== "hudl" || !hudlState) && <p className="text-sm text-fg-muted">{c.reason}</p>}
               {c.id === "hudl" && hudlState && <p className="text-sm text-fg-muted">Save your Hudl account securely, select Connect, then choose a cached match to stream or download.</p>}
-              {c.id === "hudl" && (
-                <div className="space-y-2 border-y border-line py-3">
-                  <a
-                    href="https://www.hudl.com/login"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex rounded-lg bg-accent/10 px-3.5 py-2 text-sm font-semibold text-accent hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    Sign in on Hudl
-                  </a>
-                  <p className="text-xs text-fg-muted">
-                    Use your own Hudl credentials. This opens Hudl and does not connect this app
-                    to your account. The desktop capture helper signs in separately to save a match
-                    and its tags; then use Import to add those files to your library.
-                  </p>
-                </div>
-              )}
               {(c.id !== "hudl" || !hudlState) && <ul className="grid grid-cols-2 gap-2 text-sm">
                 {Object.entries(c.capabilities).map(([k, on]) => (
                   <li key={k} className={`flex items-center gap-2 ${on ? "text-fg" : "text-fg-subtle"}`}>
@@ -102,18 +85,6 @@ export function ConnectionsPage({ embedded = false }: { embedded?: boolean }) {
                   </li>
                 ))}
               </ul>}
-              {c.limitations.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5 text-xs text-fg-muted">
-                  {c.limitations.map((l) => (
-                    <li key={l}>{l}</li>
-                  ))}
-                </ul>
-              )}
-              {c.docs && (
-                <p className="text-xs text-fg-subtle">
-                  Details: <code>{c.docs}</code> in the project folder.
-                </p>
-              )}
               {c.id === "hudl" && (HOSTED && !perms.data?.hudl ? <HostedPermission service="hudl" />
                 : <><HudlAccount onConnectionChange={setHudlState} /><HomeTeamField source="hudl" />
                   {/* The manual capture opens a visible window, which a hosted library does not have. */}
