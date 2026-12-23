@@ -1183,6 +1183,19 @@ paused frame (`markingSnap.ts`, `lineSnap.ts`).
   turned up to 5 degrees) and list every distinct marking it lands on, then draw them. A single
   snap per frame hides how wide each marking's catchment is.
 
+## Penalty boxes on every run, each with four free corners (spec 1480, 23 December 2026)
+
+[Spec 1480](../../../todo/football-memories/1480-penalty-boxes-on-every-run.md). Both boxes are drawn wherever anything
+places the pitch, from `unitPitchAt` (`pitchPlace.ts`): never tie an overlay to `camera.markers`, which Veo runs
+do not have. "Adjust penalty boxes" shapes each box on its own, by moment, without moving the pitch.
+- Shapes are saved inside the review's `pitch_keyframes` (the gateway refuses unknown fields): entries with
+  `fit_corner_indices: []` and landmarks named `Left|Right box shape <8 numbers>`. **Anything that reads a saved
+  `review.json` must go through `asReview`**, which takes them out into `box_shapes`; a raw read would take one for a pitch mark.
+- The gateway allows one mark per moment, so a shape at a pitch mark's moment is saved 1 ms off it.
+- An outline is not a placed pitch: `motion.pitch_boundaries` can give a turf edge of many points with no goal lines,
+  and then there are no boxes to draw (Hudl 76452daf, about half its length).
+- A side of a box can run behind the camera: clip it on the ground (`groundLine`), do not drop it.
+
 ## Ball trials: a motion ball model and zoomed panorama tiles, neither kept (spec 1000, 4 December 2026)
 
 - Veo's panorama is 2048 px a lens, so the detector already sees it at 0.94x. Zoomed 2x tiles

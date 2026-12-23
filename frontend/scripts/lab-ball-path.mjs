@@ -23,7 +23,8 @@ try {
   const { labTeams, labBall, labBallWho } = await server.ssrLoadModule("/src/components/videoLab/decisions.ts");
   const { isPitchTracks, isVeoGeometry, pitchPeople } = await server.ssrLoadModule("/src/components/videoLab/veoPitch.ts");
   const { readWhole, wholeCheck, wholeSightings, toPitch } = await server.ssrLoadModule("/src/components/videoLab/ballWhole.ts");
-  const review = existsSync(join(job, "review.json")) ? JSON.parse(readFileSync(join(job, "review.json"), "utf8")) : null;
+  const { asReview } = await server.ssrLoadModule("/src/components/videoLab/useLabData.ts");
+  const review = existsSync(join(job, "review.json")) ? asReview(JSON.parse(readFileSync(join(job, "review.json"), "utf8"))) : null;
   if (review && flags.includes("--no-labels")) review.track_labels = [];
   const request = existsSync(join(job, "request.json")) ? JSON.parse(readFileSync(join(job, "request.json"), "utf8")) : undefined;
   const atlas = existsSync(join(result, "pitch_atlas.json")) && existsSync(join(result, "pitch_atlas.jpg"));

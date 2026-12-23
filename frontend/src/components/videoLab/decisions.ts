@@ -6,6 +6,7 @@ import { buildMarkers } from "./pitchMarkers";
 import { isLineMark } from "./pitchLines";
 import { lineMarkers } from "./lineMarkModel";
 import { marksBox } from "./penaltyBox";
+import { shapedAt, type BoxShape } from "./boxShapes";
 import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
@@ -323,11 +324,13 @@ export type AnalyticsInputs = {
   ball: BallPoint[]; frame: { w: number; h: number }; timeline: TeamTimeline; params?: Partial<AnalyticsParams>;
   /** A whole-pitch Veo run's own placement (Veo's follow-cam calibration), used in place of the camera. */
   source?: PitchSource | null;
+  /** Spec 1480: the penalty boxes you shaped, on the pitch as placed now. */
+  shapes?: BoxShape[];
 };
 
 /** Pitch analytics tags from exactly what the live 2D pitch shows: the same placement, paths and
  * ball, with people standing along the touchlines left off (your labelled people always kept). */
-export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline, params, source: given }: AnalyticsInputs): AnalyticsTag[] {
+export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline, params, source: given, shapes = [] }: AnalyticsInputs): AnalyticsTag[] {
   if (!given && (!camera || !(marks.length || camera.panorama || camera.proposal))) return [];
   const drawn = size ?? ASSUMED_PITCH;
   const source = given ?? pitchSource(camera!, marks, drawn);
@@ -336,7 +339,7 @@ export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline,
   const sideline = sidelineTracks(all, drawn, id => timeline.tracks.get(id)?.source === "you");
   const paths = new Map([...all].filter(([id]) => !sideline.has(id)));
   const teamAt = (track: number, time: number) => timeline.at(track, time) ?? timeline.tracks.get(track);
-  return analyticsTags({ paths, ball: ballPath(ball, source, frame.w, frame.h), size: drawn, teamAt, params, held: ballsHeld(rows, ball), box: marksBox(marks) });
+  return analyticsTags({ paths, ball: ballPath(ball, source, frame.w, frame.h), size: drawn, teamAt, params, held: ballsHeld(rows, ball), box: marksBox(marks), ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) });
 }
 
 export type RunFiles = {

@@ -1,4 +1,5 @@
 import {applyRay,multiply,rayPanorama} from "./atlasGeometry";
+import {groundLine} from "./groundLine";
 import {DEFAULT_CORNERS,fitLandmarks,fixesPitch,inverse,PITCH_CORNERS,project,type Point} from "./landmarks";
 import {panoramaBoundaryAt,panoramaLineAt,panoramaMatrixAt,type Panorama} from "./panorama";
 import type {PitchSize} from "./metres";
@@ -136,8 +137,6 @@ export function penaltyBoxes({length_m:l,width_m:w}:PitchSize,box?:BoxShare|null
 
 /** The penalty boxes' three marked sides in the frame, each a straight ground line. */
 export function markerBoxesAt(m:MarkerModel,at:number,size:PitchSize,box?:BoxShare|null):Corners[]{
- return penaltyBoxes(size,box).flatMap(b=>{
-  const atlas=atlasPoints(m,at,b.points.map(p=>p.pitch));
-  return [0,1,2].flatMap(k=>{const line=panoramaLineAt(m.data,[atlas[k],atlas[k+1]],at);return line?[line]:[];});
- });
+ const toPitch=markerImageToPitch(m,at);
+ return toPitch?penaltyBoxes(size,box).flatMap(b=>[0,1,2].flatMap(k=>{const line=groundLine(toPitch,b.points[k].pitch,b.points[k+1].pitch);return line?[line]:[];})):[];
 }

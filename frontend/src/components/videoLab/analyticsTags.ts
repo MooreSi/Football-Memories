@@ -3,6 +3,7 @@ import type { Assignment, Observation, Team } from "./labTypes";
 import { pointAt, type PitchPoint } from "./livePitch";
 import type { PitchSize } from "./metres";
 import type { BoxShare } from "./penaltyBox";
+import { inQuad, type Quads, type Side } from "./boxShapes";
 
 /* Pitch analytics tags: Hudl-style match tags read from the live 2D pitch (the ball's and every
  * placed player's ground position over time). They sit beside Hudl's, Veo's and your tags and are
@@ -156,9 +157,11 @@ export function attackDirection(paths: Map<number, PitchPoint[]>, teamAt: TeamAt
 }
 
 /** `box`: the penalty boxes you set in the line editor, as shares of the pitch (spec 1040). */
-type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: PitchSize; teamAt: TeamAt; params?: Partial<AnalyticsParams>; held?: Held[]; box?: BoxShare | null };
+type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: PitchSize; teamAt: TeamAt; params?: Partial<AnalyticsParams>; held?: Held[]; box?: BoxShare | null;
+  /** Spec 1480: the ends you shaped on the video, at a moment; a point is in that box when it is in the shape. */
+  shapedAt?: (time: number) => Partial<Quads> };
 
-export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box }: Input): AnalyticsTag[] {
+export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt }: Input): AnalyticsTag[] {
   const BOX_DEPTH = box?.depth ?? DEFAULT_BOX_DEPTH, BOX_WIDTH = box?.width ?? DEFAULT_BOX_WIDTH;
   const p = { ...DEFAULT_PARAMS, ...params };
   if (!ball.length) return [];
@@ -167,7 +170,12 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
   /** How far up the pitch a point is for a team: 0 at its own goal line, 1 at the one it attacks. */
   const progress = (team: Team, x: number) => { const f = x / l; return (team === "own") === (dir > 0) ? f : 1 - f; };
   const third = (team: Team, x: number) => { const f = progress(team, x); return f < 1 / 3 ? 0 : f < 2 / 3 ? 1 : 2; };
-  const inBox = (team: Team, q: PitchPoint) => progress(team, q.x) >= 1 - BOX_DEPTH && Math.abs(q.y - w / 2) <= (BOX_WIDTH * w) / 2;
+  /** The end a team attacks, and the box you shaped there, if you did. */
+  const goalEnd = (team: Team): Side => ((team === "own") === (dir > 0) ? "Right" : "Left");
+  const inBox = (team: Team, q: PitchPoint) => {
+    const quad = shapedAt?.(q.time_s)[goalEnd(team)];
+    return quad ? inQuad(goalEnd(team), quad, [q.x / l, q.y / w]) : progress(team, q.x) >= 1 - BOX_DEPTH && Math.abs(q.y - w / 2) <= (BOX_WIDTH * w) / 2;
+  };
   /** The team defending the goal at the x = 0 end. */
   const defendsLow: Team = dir > 0 ? "own" : "opponent";
   const tags: AnalyticsTag[] = [];
@@ -179,7 +187,13 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
   const band = (team: Team, f0: number, f1: number, y0 = 0, y1 = w): TagDetail =>
     ({ zone: attacks(team) > 0 ? { x0: mm(f0 * l), x1: mm(f1 * l), y0: mm(y0), y1: mm(y1) } : { x0: mm((1 - f1) * l), x1: mm((1 - f0) * l), y0: mm(y0), y1: mm(y1) }, attack: attacks(team) });
   const thirdZone = (team: Team, k: number) => band(team, k / 3, (k + 1) / 3);
-  const boxZone = (team: Team) => band(team, 1 - BOX_DEPTH, 1, w / 2 - (BOX_WIDTH * w) / 2, w / 2 + (BOX_WIDTH * w) / 2);
+  const boxZone = (team: Team, t: number): TagDetail => {
+    const quad = shapedAt?.(t)[goalEnd(team)];
+    if (!quad) return plainBox(team);
+    const [xs, ys] = [quad.map(p => p[0] * l), quad.map(p => p[1] * w)], within = (v: number, most: number) => mm(Math.min(most, Math.max(0, v)));
+    return { zone: { x0: within(Math.min(...xs), l), x1: within(Math.max(...xs), l), y0: within(Math.min(...ys), w), y1: within(Math.max(...ys), w) }, attack: attacks(team) };
+  };
+  const plainBox = (team: Team) => band(team, 1 - BOX_DEPTH, 1, w / 2 - (BOX_WIDTH * w) / 2, w / 2 + (BOX_WIDTH * w) / 2);
 
   // 1. Who has the ball at each check.
   const sorted = [...ball].sort((a, b) => a.time_s - b.time_s);
@@ -305,7 +319,7 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     for (let t = s.start; t <= end + 1e-9; t = round(t + p.step_s)) {
       const q = ballAt.get(round(t));
       if (!q) continue;
-      if (!boxed && inBox(s.team, q)) { boxed = true; add("penalty_area_entry", s.team, t, t, null, `Ball into the box at ${where(q)}`, boxZone(s.team)); }
+      if (!boxed && inBox(s.team, q)) { boxed = true; add("penalty_area_entry", s.team, t, t, null, `Ball into the box at ${where(q)}`, boxZone(s.team, t)); }
       const now = third(s.team, q.x);
       if (now > reached) {
         if (since === null || now !== candidate) { since = t; candidate = now; }

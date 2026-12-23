@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { PitchLineLayer } from "./PitchLineLayer";
+import { BoxEditLayer } from "./BoxEditLayer";
+import type { BoxEdit } from "./useBoxEdit";
 import type { EditState, Ground } from "./pitchLines";
 import { panoramaMatrixAt } from "./panorama";
 import type { Assignment, Assignments, Observation } from "./labTypes";
@@ -13,7 +15,8 @@ import { ballAt, type BallPoint } from "./ball";
 import { guessAt, type BallFill, type BallGuess, type OutOfPlay } from "./ballFill";
 import { wholeNow, type WholeSighting } from "./ballWhole";
 import { marksBox, type BoxShare } from "./penaltyBox";
-import { markerBoxesAt } from "./pitchMarkers";
+import { boxLines, boxSides, defaultQuads, quadsAt, SIDES, type BoxShape } from "./boxShapes";
+import { unitPitchAt } from "./pitchPlace";
 import type { PitchSize } from "./metres";
 import { pitchToImage, sceneAt, type Scene } from "./analyticsGraphic";
 import { NumberTag } from "./NumberTag";
@@ -84,14 +87,16 @@ export type OverlayInput = {
   /** Spec 1130: the worker's guessed ball in gaps, drawn only with the switch on. */ fill?: BallFill; showGuess?: boolean;
   /** Spec 1140: spans the Lab reads as the ball out of play; no guess is drawn in them. */ outOfPlay?: OutOfPlay;
   camera?: Camera; marks?: PitchKeyframe[]; boundaries?: Boundary[]; automaticBoundaries?: Boundary[];
-  /** The pitch size in use; with your pitch marks it places the penalty boxes (spec 800). */
+  /** The pitch size in use, which sizes the penalty boxes until you shape them (specs 800 and 1480). */
   size?: PitchSize;
+  /** Spec 1480: the penalty boxes you shaped, on the pitch as placed now (boxShapes.restated). */
+  shapes?: BoxShape[];
 };
 export type OverlayPerson = { row: Observation; info: Assignment | undefined; colour: string };
 export type OverlayFrame = { w: number; h: number; outline: Corners | null; halfway: Corners | null; people: OverlayPerson[]; ball: BallPoint | null; guess?: BallGuess | null; boxes?: Corners[] };
 
 /** Everything the player draws at one moment. The analysed video export paints the same frame. */
-export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, everyone, ball, showBall, fill, showGuess = false, outOfPlay = [], camera, marks = [], boundaries = [], automaticBoundaries = [], size }: OverlayInput, now: number): OverlayFrame {
+export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, everyone, ball, showBall, fill, showGuess = false, outOfPlay = [], camera, marks = [], boundaries = [], automaticBoundaries = [], size, shapes = [] }: OverlayInput, now: number): OverlayFrame {
   const here = showBoxes ? boxesAt(index, now) : [];
   const frameTeams = new Map<number, Assignment>();
   for (const o of here) {
@@ -105,8 +110,9 @@ export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, eve
   // Spec 600: the owner's pitch outline, carried with the camera; without one, the far-edge rule.
   const outline = camera ? boundaryAt(camera, boundaries, automaticBoundaries, now) ?? outlineAt(camera, marks, now) : null;
   const halfway = camera ? halfwayAt(camera, now) : null;
-  // Penalty boxes only where your marks place the pitch exactly.
-  const boxes = camera?.markers && size ? markerBoxesAt(camera.markers, now, size, marksBox(marks)) : [];
+  // Spec 1480: both penalty boxes wherever anything places the pitch, as you shaped them where you have.
+  const toPitch = camera && size ? unitPitchAt(camera, marks, now) : null;
+  const boxes = toPitch ? boxLines(toPitch, quadsAt(defaultQuads(size!, marksBox(marks)), shapes, now)) : [];
   const visible = everyone ? here : outline
     ? here.filter(o => o.track_id === selected || insidePitch(feet(o), outline, footMargin(o)))
     : inPlay(here, frameTeams, selected);
@@ -165,6 +171,8 @@ type Props = {
   camera?: Camera; marks?: PitchKeyframe[]; size?: PitchSize; showOutline?: boolean; marking?: Corners | null; onMarking?: (corners: Corners) => void;
   /** The pitch line editor (pitchLines.ts): the five lines drawn over the full-size picture, at the playhead. */
   lines?: { ground: Ground; state: EditState; onChange: (next: EditState) => void; box?: BoxShare } | null;
+  /** Spec 1480: the penalty boxes you shaped, and the box editor when it is open. */
+  shapes?: BoxShape[]; boxEdit?: BoxEdit | null;
   /** Spec 980: the app's call at the playhead (and the club's tag under it), and its graphic when switched on. */
   live?: Live;
   /** App spec 1280 (revision 2): the library plays a whole match as one video made of the runs'
@@ -176,14 +184,14 @@ type Props = {
   numbers?: { at: (now: number) => { tags: Map<number, TagSeen>; asked: number | null }; shirts: boolean };
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, live, shift = 0, callouts = true, numbers }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, shapes = [], boxEdit = null, live, shift = 0, callouts = true, numbers }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
   const now = useFrameTime(videoRef, at, shift);
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   // Spec 1140: the Lab's own out-of-play reading (never Hudl's or Veo's) keeps guesses off stoppages.
   const outOfPlay = useMemo<OutOfPlay>(() => (live?.analytics ?? []).filter(t => t.type === "ball_out_of_play").map(t => [t.time_s, t.end_s]), [live?.analytics]);
-  const { outline, halfway, boxes = [], people: ordered, ball: shownNow, guess: guessed } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, fill, showGuess, outOfPlay, camera, marks, boundaries, automaticBoundaries, size }, now);
+  const { outline, halfway, boxes = [], people: ordered, ball: shownNow, guess: guessed } = overlayAt({ w, h, index, teams, teamAt, selected, showBoxes: showBoxes && !!assignments, everyone, ball, showBall, fill, showGuess, outOfPlay, camera, marks, boundaries, automaticBoundaries, size, shapes }, now);
   // Spec 1250: where the follow-cam has no ball, the whole pitch's sighting (in the picture, or off it:
   // a marker at the edge pointing towards it). A sighting beats a guess.
   // A ball the Lab only carries at a player's feet (spec 1080) is a guess, and gives way to a sighting.
@@ -191,25 +199,30 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   const ballNow = sighting ? null : shownNow;
   const guess = sighting ? null : guessed;
   const edge = sighting && !sighting.inFrame ? edgeToward(sighting.u, sighting.v, w, h) : null;
-  const tagged = numbers && !lines && !marking && !boundaryEditing ? numbers.at(now) : null, tags = tagged ? boxesAt(index, now).filter(o => tagged.tags.has(o.track_id) || o.track_id === tagged.asked) : [];
+  const tagged = numbers && !lines && !boxEdit && !marking && !boundaryEditing ? numbers.at(now) : null, tags = tagged ? boxesAt(index, now).filter(o => tagged.tags.has(o.track_id) || o.track_id === tagged.asked) : [];
   const glows = Object.entries(TEAM_COLOUR);
   // While the corner or outline editor is open the picture shrinks to leave a margin for corners off it.
   // The line editor keeps it at full size (owner, 3 December 2026: shrunk, the pitch was too small to place),
   // with nothing laid over it but the lines: no browser controls along the bottom, no call pills or graphic.
   // Any editor hides the saved pitch.
   const shrunk = !!(marking || boundaryEditing), editing = shrunk || !!lines;
+  // The box editor keeps the pitch on show behind it. The line editor draws both boxes at one size, but
+  // an end you shaped (spec 1480) stays as you shaped it.
+  const shaped = lines ? SIDES.filter(side => shapes.some(s => s.quads[side])) : [];
+  const kept = shaped.length && camera && size ? unitPitchAt(camera, marks, now) : null, keptQuads = kept && quadsAt(defaultQuads(size!, marksBox(marks)), shapes, now);
+  const boxesNow = kept && keptQuads ? shaped.flatMap(side => boxSides(kept, keptQuads[side])) : editing || boxEdit ? [] : boxes;
   // Spec 980: the call at the playhead, and (switched on, no editor open) its graphic on the players as they are now.
-  const { calls, scene } = callSceneAt(live, { index, ball, w, h, hidden: editing }, now);
+  const { calls, scene } = callSceneAt(live, { index, ball, w, h, hidden: editing || !!boxEdit }, now);
   return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={shrunk ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
-    <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime - shift)} onSeeked={e => onTime(e.currentTarget.currentTime - shift)} className="aspect-video w-full" controls={!lines} preload="metadata" src={src} aria-label="Match video" />
-    {((showBoxes && assignments) || ballNow || guess || sighting || tags.length > 0) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
+    <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime - shift)} onSeeked={e => onTime(e.currentTarget.currentTime - shift)} className="aspect-video w-full" controls={!lines && !boxEdit} preload="metadata" src={src} aria-label="Match video" />
+    {((showBoxes && assignments) || ballNow || guess || sighting || tags.length > 0 || (showOutline && !!(outline || boxesNow.length)) || boxesNow.length > 0) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
       <defs>{glows.map(([key, colour]) => <linearGradient key={key} id={`lab-glow-${key}`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor={colour} stopOpacity="0" /><stop offset="0.55" stopColor={colour} stopOpacity="0.22" /><stop offset="1" stopColor={colour} stopOpacity="0.55" />
       </linearGradient>)}</defs>
       {outline && showOutline && !editing && <polygon points={outline.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="#22c55e" fillOpacity={0.05} stroke="white" strokeOpacity={0.7} strokeWidth={h / 400} strokeDasharray={`${h / 60} ${h / 90}`} aria-label="Pitch outline" />}
       {halfway && showOutline && !editing && <polyline points={halfway.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="none" stroke="#f59e0b" strokeOpacity={0.85} strokeWidth={h / 350} strokeDasharray={`${h / 50} ${h / 80}`} aria-label="Halfway line" />}
-      {showOutline && !editing && boxes.map((line, n) => <polyline key={n} points={line.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="none" stroke="white" strokeOpacity={0.7} strokeWidth={h / 400} strokeDasharray={`${h / 60} ${h / 90}`} aria-label="Penalty box line" />)}
+      {(showOutline || !!lines) && boxesNow.map((line, n) => <polyline key={n} points={line.map(([x, y]) => `${x * w},${y * h}`).join(" ")} fill="none" stroke="white" strokeOpacity={0.7} strokeWidth={h / 400} strokeDasharray={`${h / 60} ${h / 90}`} aria-label="Penalty box line" />)}
       {ordered.map(({ row, info, colour }) => {
         const [x1, y1, x2, y2] = row.image_box!;
         const key = glows.find(([, c]) => c === colour)?.[0] ?? "none";
@@ -257,10 +270,11 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
     </svg>}
     {scene && calls?.app && <AnalyticsGraphic scene={scene} call={calls.app} w={w} h={h} now={now} />}
     </div>
-    {!lines && callouts && <LiveCallouts calls={calls} scene={scene} />}
+    {!lines && !boxEdit && callouts && <LiveCallouts calls={calls} scene={scene} />}
     {boundaryEditing && onBoundaryEditing && <BoundaryLayer points={boundaryEditing} onChange={onBoundaryEditing} selected={boundarySelected} onSelect={onBoundarySelect ?? (()=>undefined)} />}
     {marking && onMarking && <MarkLayer corners={marking} onChange={onMarking} landmarks={markLandmarks} onLandmarks={onMarkLandmarks} />}
-    {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} box={lines.box} />}
+    {lines && <PitchLineLayer ground={lines.ground} pose={panoramaMatrixAt(lines.ground.data, now)} state={lines.state} onChange={lines.onChange} box={lines.box} shaped={shaped} />}
+    {boxEdit?.open && boxEdit.toPitch && <BoxEditLayer toPitch={boxEdit.toPitch} quads={boxEdit.quads} onChange={boxEdit.change} />}
   </div>;
 }
 

@@ -1,4 +1,5 @@
 import { applyRay, aspectBounds, groundCalibration, multiply, rayPanorama, type GroundCalibration } from "./atlasGeometry";
+import { SIDES, type Quads } from "./boxShapes";
 import type { Review } from "./labTypes";
 import { inverse } from "./landmarks";
 import type { PitchPoint } from "./livePitch";
@@ -136,10 +137,22 @@ export function veoBird(g: VeoGeometry): GroundCalibration | null {
 /** The touchlines, goal lines and halfway line of a pitch (as Veo draws them) in view pixels, through
  * a world ray -> pitch metres matrix; points above the horizon are left out. */
 export function pitchLinesInView(data: Panorama, toPitch: number[], size: PitchSize): number[][][] {
-  const back = inverse(toPitch), L = size.length_m, W = size.width_m;
-  const lines: [number, number][][] = [[[0, 0], [L, 0]], [[L, 0], [L, W]], [[L, W], [0, W]], [[0, W], [0, 0]], [[L / 2, 0], [L / 2, W]]];
+  const L = size.length_m, W = size.width_m;
+  return groundInView(data, toPitch, [[[0, 0], [L, 0]], [[L, 0], [L, W]], [[L, W], [0, W]], [[0, W], [0, 0]], [[L / 2, 0], [L / 2, W]]], 0.5);
+}
+
+/** Spec 1480: both penalty boxes' marked sides on the whole-pitch view, from the same placement as its other
+ * lines: your marks or confirmed corners, else Veo's calibration. */
+export function boxesInView(camera: Camera, quads: Quads, at: number): number[][][] {
+  const data = (camera.panorama ?? camera.proposal)?.data, toPitch = markedPitch(camera, { length_m: 1, width_m: 1 }, at) ?? camera.plan;
+  return data && toPitch ? groundInView(data, toPitch, SIDES.flatMap(side => [0, 1, 2].map(k => [quads[side][k], quads[side][k + 1]])), 0.01) : [];
+}
+
+/** Straight ground lines on the whole-pitch view, which bends them: sampled every `step` of the pitch's units. */
+function groundInView(data: Panorama, toPitch: number[], lines: [number, number][][], step: number): number[][][] {
+  const back = inverse(toPitch);
   return lines.map(([a, b]) => {
-    const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5) + 1);
+    const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step) + 1);
     return Array.from({ length: n }, (_, k) => {
       const f = k / (n - 1);
       let ray = applyRay(back, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 1]);

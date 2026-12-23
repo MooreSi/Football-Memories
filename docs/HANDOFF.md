@@ -1,3 +1,13 @@
+## 23 Dec: penalty boxes on every Video Lab run, each adjustable (spec 1480)
+
+Owner: the boxes must show on the player for all Veo and Hudl games, both ends, with more adjustment for camera angles.
+Spec [1480](todo/football-memories/1480-penalty-boxes-on-every-run.md). Both boxes are drawn wherever the pitch is placed
+(they were missing on every Veo run), and "Adjust penalty boxes" drags a corner, a side or a whole box, each end on its
+own, at any number of moments, without moving the pitch. App only; no worker or gateway change, nothing analysed again.
+**Open:** Hudl run 76452daf has no boxes for about half its length (no goal lines known in those shots; the Lab says so);
+on Hudl 5ed92984 the boxes show that its pitch is the wrong size and place: correct it with Edit pitch on video.
+`ReelCrest.test.tsx` can fail when the Mac is saturated (one test's reel posts into the next); passes otherwise.
+
 ## 23 Dec: our players numbered across a match, a trial (spec 1470)
 
 Owner: "Build the trial" (each of our players a number from 1, keeper 1, kept on the player through substitutions). Spec

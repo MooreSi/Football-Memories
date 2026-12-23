@@ -50,7 +50,8 @@ try {
   const { DEFAULT_PARAMS } = await server.ssrLoadModule("/src/components/videoLab/analyticsTags.ts");
 
   // The run, exactly as the page builds it.
-  const review = existsSync(join(job, "review.json")) ? JSON.parse(readFileSync(join(job, "review.json"), "utf8")) : null;
+  const { asReview } = await server.ssrLoadModule("/src/components/videoLab/useLabData.ts");
+  const review = existsSync(join(job, "review.json")) ? asReview(JSON.parse(readFileSync(join(job, "review.json"), "utf8"))) : null;
   const summary = json("summary.json"), assignments = json("team_assignments.json"), dense = json("dense_tracks.json");
   const atlas = existsSync(join(result, "pitch_atlas.json")) && existsSync(join(result, "pitch_atlas.jpg"));
   const title = flag("--title") ?? (existsSync(join(job, "request.json")) ? JSON.parse(readFileSync(join(job, "request.json"), "utf8")).match_title : undefined);

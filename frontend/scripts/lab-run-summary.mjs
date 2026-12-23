@@ -14,7 +14,8 @@ try {
   const { labPredictions, labRows, labKits } = await server.ssrLoadModule("/src/components/videoLab/decisions.ts");
   const { playShare } = await server.ssrLoadModule("/src/components/videoLab/playShare.ts");
   const { rememberKits } = await server.ssrLoadModule("/src/components/videoLab/kits.ts");
-  const review = json(job, "review.json") ?? null;
+  const { asReview } = await server.ssrLoadModule("/src/components/videoLab/useLabData.ts");
+  const saved = json(job, "review.json"), review = saved ? asReview(saved) : null;
   const summary = json(result, "summary.json");
   const atlas = json(result, "pitch_atlas.json");
   const assignments = json(result, "team_assignments.json");

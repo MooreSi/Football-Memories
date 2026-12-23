@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useQuery } from "@tanstack/react-query";
 import type { Review } from "./labTypes";
 import type { SavedModel } from "./kits";
+import { joinMarks, splitMarks } from "./boxShapes";
 
 export { VIDEO_LAB_BASE as BASE } from "../../api/videoLabEndpoint";
 import { VIDEO_LAB_BASE as BASE } from "../../api/videoLabEndpoint";
@@ -36,10 +37,15 @@ export async function csrfToken() {
 }
 
 /** A review as the lab uses it, every list present (the server leaves empty ones out of a new review). */
-export const asReview = (review: Partial<Review>): Review => ({
-  revision: 0, source_sha256: "", events: [], identities: [], reviewed_intervals: [], review_complete: false,
-  track_labels: [], group_labels: [], rejected_suggestions: [], pitch_keyframes: [], ...review,
-});
+export const asReview = (review: Partial<Review>): Review => {
+  const { marks, shapes } = splitMarks(review.pitch_keyframes ?? []);
+  return {
+    revision: 0, source_sha256: "", events: [], identities: [], reviewed_intervals: [], review_complete: false,
+    track_labels: [], group_labels: [], rejected_suggestions: [], ...review, pitch_keyframes: marks,
+    // Spec 1480: the penalty boxes you shaped travel among the pitch marks; here they are apart from them.
+    ...(shapes.length ? { box_shapes: shapes } : {}),
+  };
+};
 
 /** What a save sends: only the keys the gateway knows, and the newer ones only once used. */
 export function reviewBody(review: Review) {
@@ -49,7 +55,7 @@ export function reviewBody(review: Review) {
     identities: review.identities.map(({ track_id, player_id, start_s, end_s }) => ({ track_id, player_id, start_s, end_s })),
     reviewed_intervals: review.reviewed_intervals, review_complete: review.review_complete,
     track_labels: review.track_labels, group_labels: review.group_labels, rejected_suggestions: review.rejected_suggestions,
-    pitch_keyframes: review.pitch_keyframes ?? [], pitch_size: review.pitch_size ?? null,
+    pitch_keyframes: joinMarks(review.pitch_keyframes ?? [], review.box_shapes ?? []), pitch_size: review.pitch_size ?? null,
     ...(review.pitch_panorama !== undefined ? {pitch_panorama:review.pitch_panorama}:{}),
     ...(review.pitch_boundaries !== undefined ? {pitch_boundaries:review.pitch_boundaries}:{}),
     // Spec 930: sent only once a label made on the video has a moment (older gateways refuse the key).

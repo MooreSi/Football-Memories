@@ -39,7 +39,8 @@ try {
   const { labPredictions } = await server.ssrLoadModule("/src/components/videoLab/decisions.ts");
   const { rememberKits } = await server.ssrLoadModule("/src/components/videoLab/kits.ts");
   const { isPitchTracks, pitchPeople } = await server.ssrLoadModule("/src/components/videoLab/veoPitch.ts");
-  const review = existsSync(join(job, "review.json")) ? JSON.parse(readFileSync(join(job, "review.json"), "utf8")) : null;
+  const { asReview } = await server.ssrLoadModule("/src/components/videoLab/useLabData.ts");
+  const review = existsSync(join(job, "review.json")) ? asReview(JSON.parse(readFileSync(join(job, "review.json"), "utf8"))) : null;
   if (review && flags.includes("--no-labels")) review.track_labels = [];
   const atlas = existsSync(join(result, "pitch_atlas.json")) && existsSync(join(result, "pitch_atlas.jpg"));
   const summary = json("summary.json");

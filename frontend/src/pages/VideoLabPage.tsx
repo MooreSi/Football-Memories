@@ -36,6 +36,11 @@ import { PitchPanel } from "../components/videoLab/PitchPanel";
 import { MissedBallPanel } from "../components/videoLab/MissedBallPanel";
 import { PitchLinesPanel, usePitchLines } from "../components/videoLab/PitchLinesPanel";
 import { isLineMark } from "../components/videoLab/pitchLines";
+import { BoxEditPanel } from "../components/videoLab/BoxEditPanel";
+import { useBoxEdit, type BoxEdit } from "../components/videoLab/useBoxEdit";
+import { defaultQuads, quadsAt, restated, SIDES } from "../components/videoLab/boxShapes";
+import { marksBox } from "../components/videoLab/penaltyBox";
+import { formatFromTitle } from "../components/videoLab/goalPitch";
 import { DEFAULT_CORNERS, landmarksToSave, markingStart } from "../components/videoLab/markingStart";
 import { PitchMap } from "../components/videoLab/PitchMap";
 import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
@@ -59,7 +64,7 @@ import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../c
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
 import { officialsView, type PitchSeen } from "../components/videoLab/officials";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
-import { markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
+import { boxesInView, markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
 import { VeoPitchReview } from "../components/videoLab/VeoPitchReview";
 import { pitchSource } from "../components/videoLab/livePitch";
 import { groundOutline } from "../components/videoLab/levelGround";
@@ -212,7 +217,11 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const savedMarks = useMemo(() => review?.pitch_keyframes ?? [], [review?.pitch_keyframes]);
   const marks = useMemo(() => usableMarks(camera, review), [camera, review?.pitch_keyframes]);
   // The pitch size in use (the live map's assumption until you set one): it sizes the penalty boxes.
-  const pitchSize = review?.pitch_size ?? automaticPitchSize(motion.data, camera) ?? ASSUMED_PITCH;
+  // Spec 1480: a Veo run's is Veo's own; elsewhere the outline's own size, then the age group's, before the assumption.
+  const pitchSize = useMemo(() => review?.pitch_size ?? automaticPitchSize(motion.data, camera) ?? (veoData ? geometry.data?.pitch : undefined) ?? pitchData?.pitch_outline?.size ?? formatFromTitle(title)?.size ?? ASSUMED_PITCH,
+    [review?.pitch_size, motion.data, camera, veoData, geometry.data, pitchData, title]);
+  // The penalty boxes you shaped, on the pitch as it is placed now.
+  const boxShapes = useMemo(() => restated(camera, marks, review?.box_shapes ?? []), [camera, marks, review?.box_shapes]);
   // Shirt numbers: your corrections, else the worker's reading of each tracked stretch.
   const numbers = useMemo(() => shirtNumbers(shirtReads.data, review?.shirt_numbers), [shirtReads.data, review?.shirt_numbers]);
   const boundaries=useMemo(()=>review?.pitch_boundaries ?? [],[review?.pitch_boundaries]);
@@ -277,6 +286,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     const m = veoData && camera && veoView?.corrected ? markedPitch(camera, veoView.size, at) : null;
     return m && veoData ? pitchLinesInView(veoData, m, veoView!.size) : undefined;
   }, [veoData, camera, veoView, at]);
+  const viewBoxes = useMemo(() => veoData && camera ? boxesInView(camera, quadsAt(defaultQuads(pitchSize, marksBox(marks)), boxShapes, at), at) : [], [veoData, camera, marks, pitchSize, boxShapes, at]);
   const viewMarks = useMemo(() => {
     const accepted = veoData && camera?.panorama?.review;
     if (!veoData || !accepted) return { boundary: null, halfway: null };
@@ -368,10 +378,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const readAnalytics = useMemo(() => {
     const frame = { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 };
     const reader = wholePitch
-      ? (veoView ? labAnalytics({ rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline }) : [])
-      : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline });
+      ? (veoView ? labAnalytics({ rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline, shapes: boxShapes }) : [])
+      : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline, shapes: boxShapes });
     return matchMoments.data ? withoutReaderAttempts(withReaderPlay(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), reader)) : reader;
-  }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView]);
+  }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView, boxShapes]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
   // Owner, 14 December 2026: after a goal the next call is the kick-off (goalRestart.ts), placed by
@@ -417,7 +427,9 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   }, [visible, cursor, current, playAt, update, !!bare, !!pitchOnly, background]);
   // The pitch as five lines dragged on the paused video (pitchLines.ts); saved as a pitch mark at that moment.
   // A whole-pitch Veo run too (owner, 7 December 2026): its lines are placed through Veo's camera path.
-  const lines = usePitchLines({ camera, enabled: tools, video, at, review, update, size: pitchSize, onOpen: () => { setMarking(null); setBoundaryEditing(null); }, onSeek: setAt });
+  const lines = usePitchLines({ camera, enabled: tools, video, at, review, update, size: pitchSize, onOpen: () => { setMarking(null); setBoundaryEditing(null); boxEdit.cancel(); }, onSeek: setAt });
+  // Spec 1480: each penalty box fitted on its own, on any run whose pitch is placed.
+  const boxEdit: BoxEdit = useBoxEdit({ camera, marks, shapes: boxShapes, size: pitchSize, video, at, review, update, onOpen: () => { setMarking(null); setBoundaryEditing(null); lines.cancel(); }, onSeek: setAt });
   const summary = job.summary;
   // Pre-analysis: does the outline in use hold the players? Judged on the level ground, never by atlas rows.
   const atlasData = atlas && pitchData?.source_sha256 === summary?.source_sha256 ? pitchData : undefined;
@@ -427,10 +439,11 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // The clean sample sits under the clickable overlay; annotated.mp4 has boxes burned in.
   const clip = has("sample.mp4") ? "sample.mp4" : has("annotated.mp4") ? "annotated.mp4" : null;
   const canEditLines = !!(lines.ground && review && videoView === "follow" && clip && !lines.state);
+  const canAdjustBoxes = !!(boxEdit.offered && review && videoView === "follow" && clip && !boxEdit.open);
   // The analysed video export paints the same frame as the player, with its current toggles.
   const overlayIndex = useMemo(() => indexObservations(mergeDense(assignments.data?.observations ?? [], peopleDense)), [assignments.data, peopleDense]);
   const frameAt = (time: number) => overlayAt({ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080, index: overlayIndex, teams, teamAt: timeline.at, selected: null,
-    showBoxes: boxes && !!assignments.data, everyone, ball, showBall, camera, marks, boundaries, automaticBoundaries, size: pitchSize }, time);
+    showBoxes: boxes && !!assignments.data, everyone, ball, showBall, camera, marks, boundaries, automaticBoundaries, size: pitchSize, shapes: boxShapes }, time);
   // Spec 1070: the call pills, the strap and the graphic, as the player asks for them.
   const callAt = (time: number) => callSceneAt(live, { index: overlayIndex, ball, w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }, time);
   const withoutOutline = (time: number) => { const frame = frameAt(time); return showOutline ? frame : { ...frame, outline: null, halfway: null, boxes: [] }; };
@@ -452,7 +465,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   }, [!!review, review?.pitch_size, review?.match_names, review?.pitch_panorama, wholeView, published ? 1 : 0, viewOnly, background, job.id]);
   if (background) return null;
   if (pitchOnly) return veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))
-    ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} />
+    ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} shapes={boxShapes} />
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} />
@@ -464,18 +477,20 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {published && !viewOnly && <p role="status" aria-label="Library version" className={`text-xs ${libraryState === "error" ? "text-warn" : "text-fg-muted"}`}>
           {LIBRARY_STATE[libraryState]}</p>}
         {has("panorama_view.mp4") && clip && geometry.data && <div role="group" aria-label="Video view" className="flex flex-wrap items-center gap-1">
-          {([["follow", "Follow-cam"], ["whole", "Whole pitch"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={videoView === v} onClick={() => switchView(v)}
+          {([["follow", "Follow-cam"], ["whole", "Whole pitch"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={videoView === v} onClick={() => { boxEdit.cancel(); switchView(v); }}
             className={`min-h-9 rounded-md border px-3 text-sm ${videoView === v ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:text-fg"}`}>{label}</button>)}
           <span className="text-xs text-fg-muted">{videoView === "whole" ? "Veo's fixed whole-pitch camera, the same moment. Click a marker to select that player." : "Veo's follow-cam: label and review here."}</span></div>}
         {runView(job) === "follow-cam only" && <p className="text-xs text-fg-muted"><span className="font-semibold text-fg">Follow-cam only.</span> This window was analysed without Veo's whole pitch. To see it here, analyse the window again with Whole pitch (Veo panorama) ticked.</p>}
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={viewLines} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} numbers={squad.tagOf && squad.panel ? { tagOf: squad.tagOf, shirts: squad.panel.show === "shirts", asked: squad.panel.asking?.track ?? null, zoom: squad.panel.zoom !== null, onPick: (id, t) => { video.current?.pause(); squad.pick(id, t); } } : undefined} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={[...(viewLines ?? geometry.data.view.pitch_lines), ...viewBoxes]} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={people} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} numbers={squad.tagOf && squad.panel ? { tagOf: squad.tagOf, shirts: squad.panel.show === "shirts", asked: squad.panel.asking?.track ?? null, zoom: squad.panel.zoom !== null, onPick: (id, t) => { video.current?.pause(); squad.pick(id, t); } } : undefined} /></div>
           : clip
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={squad.tagsOnFollow && squad.panel ? { at: squad.tagsOnFollow, shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} live={live} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={squad.tagsOnFollow && squad.panel ? { at: squad.tagsOnFollow, shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} shapes={boxShapes} boxEdit={boxEdit.open ? boxEdit : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
         {squad.panel && <SquadNumbersPanel n={squad.panel} playing={playing} followCam={videoView === "follow"} onWholePitch={() => switchView("whole")} />}
         {squad.failed && <p role="alert" className="panel p-3 text-sm text-warn">The numbered players could not be loaded.</p>}
-        {!viewOnly && <PitchLinesPanel lines={lines} />}
+        {!viewOnly && <PitchLinesPanel lines={lines} shaped={SIDES.filter(side => boxShapes.some(s => s.quads[side]))} />}
+        {!viewOnly && review && videoView === "follow" && clip && <BoxEditPanel edit={boxEdit} />}
+        {!viewOnly && review && currentBoundary && !boxEdit.placed && !marking && <p role="status" className="panel p-3 text-sm text-fg-muted">No penalty boxes are drawn{boxEdit.offered ? " at this moment" : ""}: the edge of the pitch is known here, but not where its goal lines are. {canEditLines ? "Set the pitch with Edit pitch on video" : "Set the pitch with Mark pitch here below"} and both boxes appear, to check and adjust.</p>}
         {/* A run whose registered camera poses rock against its measured motion (registrationSteady): an
             outline set on the whole-pitch picture cannot sit on the paint, so say where to set the pitch. */}
         {/* Spec 1150: a Hudl run's pitch fitted to the painted 11v11 lines, until you place it yourself. */}
@@ -499,10 +514,11 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm" title="Include spectators and people on other pitches"><input type="checkbox" checked={everyone} onChange={e => setEveryone(e.target.checked)} />Show everyone</label>}
           {has("sample.mp4") && <AnalysedExport src={`${base}/jobs/${job.id}/files/sample.mp4`} title={job.match_title ?? "Video Lab"} frameAt={withoutOutline} callAt={callAt} whole={videoView === "whole"} />}
           {!viewOnly && canEditLines && <Button onClick={lines.start} title="Drag the touchlines, goal lines and halfway line onto the painted lines on the paused frame">Edit pitch on video</Button>}
+          {!viewOnly && canAdjustBoxes && <Button onClick={boxEdit.start} title="Fit each penalty box to its painted lines or cones on the paused frame, a corner at a time">Adjust penalty boxes</Button>}
         </div>
         {!viewOnly && missed && <MissedBallPanel jobId={job.id} ball={ball} onClose={() => setMissed(false)} />}
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
-        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} onSize={size => update(r => ({ ...r, pitch_size: size }))} />}
+        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} shapes={boxShapes} onSize={size => update(r => ({ ...r, pitch_size: size }))} />}
         {summary && <RanPlacement summary={summary} />}
         {summary && <MatchProfilePanel summary={summary} />}
         {!tools && <p className="panel p-3 text-sm text-fg-muted">This run uses Veo's own pitch calibration.</p>}
@@ -512,13 +528,13 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {!viewOnly && tools && summary?.source_sha256 && <CalibrationBenchmarkPanel jobId={job.id} sourceHash={summary.source_sha256} data={calibrationBenchmark.data}/>}
         {tools && camera?.panorama && !panoramaBoundaryAt(camera.panorama,at) && <p role="status" className="text-sm text-warn">No usable pitch projection in this view. The panorama remains accepted for other registered moments.</p>}
         {!viewOnly && tools && camera && review && !camera.panorama && <BoundaryPanel editing={boundaryEditing} selected={boundarySelected} setSelected={setBoundarySelected} onChange={setBoundaryEditing} marks={boundaries} manual={!!boundaryAt(camera,boundaries,[],at)} automatic={!!currentBoundary}
-          onStart={()=>{video.current?.pause();setMarking(null);lines.cancel();setBoundarySelected(0);const time=video.current?.currentTime ?? at;setBoundaryEditing(boundaryAt(camera,boundaries,automaticBoundaries,time) ?? outlineAt(camera,marks,time) ?? DEFAULT_CORNERS);}}
+          onStart={()=>{video.current?.pause();setMarking(null);lines.cancel();boxEdit.cancel();setBoundarySelected(0);const time=video.current?.currentTime ?? at;setBoundaryEditing(boundaryAt(camera,boundaries,automaticBoundaries,time) ?? outlineAt(camera,marks,time) ?? DEFAULT_CORNERS);}}
           onSave={()=>{const time=Math.round((video.current?.currentTime ?? at)*1000)/1000;update(r=>({...r,pitch_boundaries:[...(r.pitch_boundaries ?? []).filter(k=>Math.abs(k.time_s-time)>=0.001),{time_s:time,points:boundaryEditing!}].sort((a,b)=>a.time_s-b.time_s)}));setBoundaryEditing(null);}}
           onCancel={()=>setBoundaryEditing(null)} onDelete={time=>update(r=>({...r,pitch_boundaries:(r.pitch_boundaries ?? []).filter(k=>k.time_s!==time)}))}
           onSeek={time=>{if(video.current){video.current.pause();video.current.currentTime=time;setAt(time);}}} />}
         {!viewOnly && tools && has("team_assignments.json") && summary?.source_sha256 && <PitchPanel jobId={job.id} sourceHash={summary.source_sha256} hasCamera={has("camera_motion.json") || !!veoData} veo={!!veoData} marks={savedMarks} at={at} marking={!!marking} onQueued={onQueued}
           cornerIndices={cornerIndices} onCornerIndices={setCornerIndices} canSave={!!(marking && fitLandmarks([...marking.flatMap((image,i)=>cornerIndices.includes(i)?[{image,pitch:PITCH_CORNERS[i]}]:[]),...markLandmarks]) && fixesPitch([...cornerIndices.map(i=>PITCH_CORNERS[i]),...landmarksToSave(markLandmarks, markStart, cornerIndices.length, cornerIndices.map(i=>PITCH_CORNERS[i])).map(l=>l.pitch)]))} landmarks={markLandmarks} onAddPoint={name => { const point=EXTRA_POINTS.find(p=>p.name===name); const h=marking && fitLandmarks(marking.map((image,i)=>({image,pitch:PITCH_CORNERS[i]}))); if(point && h) setMarkLandmarks(points=>[...points,{...point,image:project(inverse(h),point.pitch)}]); }}
-          onStart={() => { setBoundaryEditing(null); lines.cancel(); video.current?.pause(); const start=markingStart(camera, savedMarks, video.current?.currentTime ?? at, pitchSize); setCornerIndices(start.cornerIndices); setMarkLandmarks(start.landmarks); setMarkStart(start.landmarks); setMarking(start.corners); }}
+          onStart={() => { setBoundaryEditing(null); lines.cancel(); boxEdit.cancel(); video.current?.pause(); const start=markingStart(camera, savedMarks, video.current?.currentTime ?? at, pitchSize); setCornerIndices(start.cornerIndices); setMarkLandmarks(start.landmarks); setMarkStart(start.landmarks); setMarking(start.corners); }}
           onSave={() => { const time = Math.round((video.current?.currentTime ?? at) * 1000) / 1000, corners = marking!, saved = landmarksToSave(markLandmarks, markStart, cornerIndices.length, cornerIndices.map(i=>PITCH_CORNERS[i])); update(r => ({ ...r, pitch_keyframes: [...(r.pitch_keyframes ?? []).filter(k => Math.abs(k.time_s - time) >= 0.001), { time_s: time, corners, ...(saved.length || cornerIndices.length!==4?{landmarks:saved}:{}), ...(cornerIndices.length!==4?{fit_corner_indices:cornerIndices}:{}) }].sort((a, b) => a.time_s - b.time_s) })); setMarking(null); }}
           onCancel={() => setMarking(null)} onDelete={time => update(r => ({ ...r, pitch_keyframes: (r.pitch_keyframes ?? []).filter(k => k.time_s !== time) }))}
           onSeek={time => { if (video.current) { video.current.pause(); video.current.currentTime = time; setAt(time); } }} showOutline={showOutline} setShowOutline={setShowOutline} onVideo={!!(camera?.panorama || camera?.proposal || camera?.markers)} />}

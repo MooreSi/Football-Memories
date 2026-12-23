@@ -33,6 +33,9 @@ export type Review = {
   track_labels: TrackLabel[]; group_labels: GroupLabel[]; rejected_suggestions: string[];
   label_moments?: LabelMoment[];
   pitch_keyframes?: PitchKeyframe[];
+  /** App spec 1480: the penalty boxes you shaped. Sent among `pitch_keyframes`, and split from them as a
+   *  review is read (useLabData.asReview), so nothing that places the pitch ever sees one. */
+  box_shapes?: import("./boxShapes").BoxShape[];
   pitch_boundaries?: import("./boundary").Boundary[];
   pitch_size?: PitchSize | null;
   pitch_panorama?: import("./panorama").PanoramaReview | null;

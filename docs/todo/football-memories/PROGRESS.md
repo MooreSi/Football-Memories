@@ -1,3 +1,12 @@
+## Spec 1480: penalty boxes on every Video Lab run (23 December 2026)
+
+| Task | Status |
+|---|---|
+| Both boxes drawn on every Veo and Hudl run whose pitch is placed, both views, download, 2D pitch | Done. `penaltyBoxesEveryRun.test.ts`, seen red; 38 real runs counted |
+| "Adjust penalty boxes": corner, side, whole box, off-picture handle, each end on its own, by moment | Done. `boxEdit.test.ts`, `boxShapes.test.ts`, `BoxEditWorkspace.test.tsx`; 12 rules broken in turn, all caught |
+| Saved without moving the pitch, accepted by the gateway's model | Done |
+| Seen on real Veo and Hudl runs in the browser | Done, local harness, both ends |
+
 ## Spec 1470: our players numbered across a match, a trial (23 December 2026)
 
 | Task | Status |

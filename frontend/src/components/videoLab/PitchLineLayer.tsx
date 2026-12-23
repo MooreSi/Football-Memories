@@ -16,11 +16,12 @@ const NUDGE: Record<string, Point> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], A
  * (pitchLines.ts), and the two penalty boxes, dashed, with their front corners to drag (spec 1040).
  * Dragging a line anywhere along it moves it whole, keeping its direction; dragging a dot lays it
  * through that dot. The layer is the picture edge to edge; only what is in the picture is drawn, and a
- * line off it is brought into view from the panel. `box` is the box size shown until you set one. */
-export function PitchLineLayer({ ground, pose, state, onChange, box }: { ground: Ground; pose: number[] | null; state: EditState; onChange: (next: EditState) => void; box?: BoxShare }) {
+ * line off it is brought into view from the panel. `box` is the box size shown until you set one. An end in `shaped` has
+ * a box of its own (spec 1480), drawn by the player and not sized here. */
+export function PitchLineLayer({ ground, pose, state, onChange, box, shaped = [] }: { ground: Ground; pose: number[] | null; state: EditState; onChange: (next: EditState) => void; box?: BoxShare; shaped?: ("Left" | "Right")[] }) {
   const svg = useRef<SVGSVGElement>(null), held = useRef<Held | null>(null);
   const view = pose ? linesInView(ground, pose, state, IN_PICTURE) : [];
-  const shown = state.box ?? box, boxes = pose && shown ? boxesInView(ground, pose, state, shown, IN_PICTURE) : [];
+  const shown = state.box ?? box, boxes = pose && shown ? boxesInView(ground, pose, state, shown, IN_PICTURE).filter(b => !shaped.includes(b.side)) : [];
   const anchors = Object.fromEntries(view.map(l => [l.line, l.anchor])) as Record<LineName, Plan>;
   const dotsOf = (line: LineName) => view.find(l => l.line === line)!.dots.map(d => d.plan);
   const plan = (image: Point) => (pose ? toPlan(ground, pose, image) : null);
