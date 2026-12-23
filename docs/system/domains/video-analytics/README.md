@@ -1450,7 +1450,7 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - `match_identities.json` stays version 1 with additive `role`/`end`/`keeper_s`/`keepers`
   fields: the app's reader accepts only `version === 1`.
 
-## Numbered players (trial, specs 1470 and 1490, 23 December 2026)
+## Numbered players (trial, specs 1470, 1490 and 1500, 23 December 2026)
 
 - **Shirt numbers can be read on the whole-pitch film**, not only the follow-cam: everyone is in view all
   the time, and the nearer half is legible. General text readers (EasyOCR, Apple's) read almost none of
@@ -1468,16 +1468,24 @@ Offline only; nothing live changed. On the 130 held-out frames:
   (`useSquadNumbers.ts` finds the newest match players run that covers the part). Whichever part is open,
   answers save to that run's review, so never open a second live copy of it (`useReview`): the two would conflict.
 - The match players run is itself a copy of one part. Ordinary labels saved on the copy do not reach the library.
-- **Looks beat shirt numbers for keeping a tag on a player (spec 1490, `squad_looks.py`).** One linear layer over the
-  player-matching network's output, taught in the match itself from stretches whose number was well read, names a
-  player 97% of the time in a part it never saw. Hair, skin, boots, socks and sleeves carry it; position alone is 48%
-  right and adds nothing. With readings held back, tags went from 127 to 337 right of 349.
-- **A sure-looking answer is not a known player.** Somebody never taught is named as whoever is most like them. Check
-  also how near they are to that player's usual look (`FAMILIAR`): strangers named fell from 21% to 3%.
-- Judge each part by a layer taught on the other parts, or a wrong reading agrees with itself.
+- **Looks beat shirt numbers for keeping a tag on a player.** Hair, skin, boots, socks and sleeves through the
+  player-matching network name a player 95% or more of the time once they have been shown; position alone is 48% right and
+  adds nothing. The worker writes each picture as 16 numbers (`album`, `squad_looks.py`) and names nobody; the app learns
+  who is who from shirt numbers read and the owner's answers (`squadTeach.ts`), again after every answer.
+- **Discount what varies along one track before comparing two.** Along a track the player is the same, so that scatter is
+  light and pose. Correlating the features this way gains most on short stretches (spec 1500 has the table).
+- **One answer names a moment, not a track.** The tracker had passed from one player to another inside the stretch of the
+  first question on Birmingham, and the answer taught one as the other. An answer teaches from 15 s either side only.
+- **A question worth asking is a long stretch of one player.** A short stretch of two players looks a little like
+  everybody, so a plain "who is this most like" ranking asks about it first.
+- **A sure-looking answer is not a known player.** Somebody never shown is named as whoever is most like them unless
+  "nobody shown yet" is one of the choices, and it must weigh more while few of the players are known.
+- **One average colour is not a kit.** In low sun a shirt has two shades and the middle matches neither: our players at
+  Stratford and Easington were mostly missed until `squad_kits.py`. Check how many of ours are found at once per part.
 - Looks fail under about 45 px tall and in a crowd. Those pictures are not lessons.
 - Deciding short scraps of track one at a time makes tags flicker. Hold the tag through them, or change once.
-- The looks are taught by shirt numbers, so a match whose numbers cannot be read has no looks either.
+- Runs made before spec 1500 have no `album`: answers there name moments and teach nothing until match players is built again.
+- With nobody of ours labelled no kit is ours and there are no numbered players: the panel says what to label.
 - Archived windows keep their `review.json` with them on the MacBook share: a script that reads labels only from the
   mini's runtime finds none, no kit is known as ours, and `squad_tracks.build` gives nothing.
 - Hudl runs have no whole-pitch tracks, so there are no numbers there (rule 80 gap: a rebuild cannot add them).

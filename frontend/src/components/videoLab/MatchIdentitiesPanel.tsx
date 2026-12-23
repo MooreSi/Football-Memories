@@ -44,7 +44,7 @@ function Build({ windows, onQueued }: { windows: ReturnType<typeof matchWindows<
   }
   return <section className="panel space-y-2 p-3" aria-label="Whole match players">
     <div className="flex flex-wrap items-center gap-3">
-      <p className="min-w-0 flex-1 text-sm text-fg-muted"><strong className="text-fg">Players across the whole match.</strong> Joins the people in {windows.length === 1 ? "this window" : `these ${windows.length} whole-pitch windows`} into players, by where they stand where windows overlap, how they look where team-mates meet, and their shirt numbers. A new run; takes a minute or two.</p>
+      <p className="min-w-0 flex-1 text-sm text-fg-muted"><strong className="text-fg">Players across the whole match.</strong> Joins the people in {windows.length === 1 ? "this window" : `these ${windows.length} whole-pitch windows`} into players, by where they stand where windows overlap, how they look where team-mates meet, and their shirt numbers. A new run; a full match takes 10 to 20 minutes.</p>
       <Button disabled={busy || !first.summary?.source_sha256} onClick={() => void start()}>{busy ? "Starting…" : "Build match players"}</Button>
     </div>
     <p className="text-xs text-fg-muted">Windows: {windows.map(w => `${clock(w.offset_s)}${w.numbers ? " (numbers read)" : ""}`).join(", ")}.</p>
@@ -73,6 +73,7 @@ function Results({ job, doc, onOpen, review, update }: { job: Run; doc: MatchIde
   const windowAt = (jobId: string) => doc.windows.find(w => w.job_id === jobId);
   return <section className="panel space-y-3 p-3" aria-label="Whole match players">
     <h2 className="font-semibold">Players across the match</h2>
+    {!job.artifacts?.includes("squad_tracks.json") && !doc.kits.some(k => k.team === "own") && <p className="text-sm text-warn">Our players cannot be numbered here: the app does not know which kit is ours. Open the match's first part, click two or three of ours on the video and choose Our player, do the same for the opponents, then Build match players again.</p>}
     <p className="text-sm text-fg-muted">{doc.windows.length} {doc.windows.length === 1 ? "window" : "windows"}, {Math.round(doc.analysed_s / 60)} min analysed. {doc.players.length} players joined by shirt number or your labels; {doc.people.length - doc.players.reduce((n, p) => n + p.people.length, 0)} stretches of people stay unassigned and count for nobody. Where team-mates met: {Object.entries(doc.meetings).map(([k, v]) => `${v} ${k === "kept" ? "kept their tracks" : k === "swapped" ? "swapped tracks" : "unclear (cut)"}`).join(", ") || "none"}.</p>
     {players.length > 0 ? <table className="w-full text-sm"><thead><tr className="text-left text-xs text-fg-muted"><th>Player</th><th>Followed</th><th>Distance</th><th>Top speed</th><th>Sprints</th></tr></thead><tbody>
       {players.map((p, i) => <tr key={i} className={`cursor-pointer border-t border-line ${chosen === i ? "bg-ink-800" : ""}`} onClick={() => setChosen(chosen === i ? null : i)}>

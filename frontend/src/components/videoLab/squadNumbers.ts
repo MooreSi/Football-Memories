@@ -14,12 +14,16 @@
  * A player is a shirt number ("8"), the goalkeeper ("gk"), or somebody you added whose number was
  * never read ("x1"). Nobody is named here (owner decision 033).
  */
+import { lessons, type SquadAlbum, type SquadPics } from "./squadTeach";
+
 export type SquadPiece = {
   id: number; w: number; track: number; from_s: number; to_s: number; a: [number, number]; b: [number, number];
   keeper: boolean; votes: Record<string, number>; reads: [number, number, number][];
   /** Spec 1490, how they look: the mean log chance of each number over `views` pictures; `seen`, the moments the
    *  looks are sure on their own [time, number, chance]; `plain`, when nobody is near them in the picture. */
-  looks?: Record<string, number>; views?: number; seen?: [number, number, number][]; plain?: number[];
+  looks?: Record<string, number>; views?: number; seen?: [number, number | string, number][]; plain?: number[];
+  /** Spec 1500: this piece's pictures in the file's `album`. */
+  pics?: SquadPics;
 };
 export type SquadLink = { a: number; b: number; kind: "track" | "cross" | "seam" };
 export type SquadTracks = {
@@ -28,6 +32,8 @@ export type SquadTracks = {
   windows: { job_id: string; offset_s: number; duration_s: number; read?: boolean }[]; pieces: SquadPiece[]; links: SquadLink[];
   /** The numbers whose looks were learnt in this match. */
   looks?: string[];
+  /** Spec 1500: what tells our players apart, for your answers to teach (`squadTeach.ts`). */
+  album?: SquadAlbum;
 };
 /** Your answer: who this track is at this moment of its window (`null`: not one of ours). */
 export type SquadMark = { job_id: string; track: number; time_s: number; player: string | null };
@@ -39,7 +45,7 @@ export type How = "read" | "you" | "look" | "between" | "carried";
 /** Who a piece is, and since when to when it is certain (`sure`, in its window's time). */
 export type Carried = { player: string | null; sure: [number, number, How][] };
 /** `doc`: the tracks as carried, cut where your answers differ from what was read before or after. */
-export type Carry = { doc: SquadTracks; players: string[]; of: Map<number, Carried> };
+export type Carry = { doc: SquadTracks; players: string[]; of: Map<number, Carried>; /** The pieces you answered on. */ yours: Set<number> };
 
 export const NO_SQUAD: SquadReview = { marks: [], subs: [], tags: [] };
 export const KEEPER = "gk";
@@ -47,7 +53,8 @@ export const KEEPER = "gk";
 export function isSquadTracks(v: unknown): v is SquadTracks {
   const d = v as SquadTracks;
   return !!d && d.version === 1 && Array.isArray(d.windows) && Array.isArray(d.pieces) && Array.isArray(d.links)
-    && typeof d.outfield === "number" && d.pieces.every(p => typeof p.id === "number" && !!p.votes && Array.isArray(p.a) && Array.isArray(p.b));
+    && typeof d.outfield === "number" && (!d.album || (typeof d.album.data === "string" && d.album.dims > 0 && Array.isArray(d.album.spread)))
+    && d.pieces.every(p => typeof p.id === "number" && !!p.votes && Array.isArray(p.a) && Array.isArray(p.b));
 }
 
 // What each oddity costs, in units of one clear look at a shirt that says otherwise.
@@ -75,31 +82,45 @@ const total = (votes: Record<string, number>) => Object.values(votes).reduce((n,
 
 const holds = (d: SquadTracks, m: SquadMark) => d.pieces.find(q => d.windows[q.w].job_id === m.job_id && q.track === m.track && q.from_s <= m.time_s && m.time_s <= q.to_s);
 
-/** Cuts a piece halfway between your answer and the nearest reading or answer that says otherwise. */
-function cutAtMarks(d: SquadTracks, marks: SquadMark[]): SquadTracks {
-  const held = new Map<number, SquadMark[]>();
-  for (const m of marks) { const p = holds(d, m); if (p) held.set(p.id, [...(held.get(p.id) ?? []), m]); }
-  if (!held.size) return d;
+/** The tracks with these pieces cut at these moments, everything on them divided between the parts. */
+export function cutPieces(d: SquadTracks, cutsOf: Map<number, number[]>): SquadTracks {
+  if (!cutsOf.size) return d;
   const pieces: SquadPiece[] = [], first = new Map<number, number>(), last = new Map<number, number>(), links: SquadLink[] = [];
   for (const p of d.pieces) {
-    const own = held.get(p.id), cuts: number[] = [];
-    if (own) {
-      const top = Object.entries(p.votes).sort((a, b) => b[1] - a[1])[0]?.[0];
-      const said = [...(p.seen ?? []).map(r => ({ t: r[0], player: String(r[1]) as string | null, yours: false })), ...p.reads.filter(r => String(r[1]) === top).map(r => ({ t: r[0], player: top as string | null, yours: false })), ...own.map(m => ({ t: m.time_s, player: m.player, yours: true }))].sort((a, b) => a.t - b.t);
-      said.forEach((s, i) => { const was = said[i - 1]; if (was && was.player !== s.player && (was.yours || s.yours)) cuts.push((was.t + s.t) / 2); });
-    }
+    const cuts = cutsOf.get(p.id) ?? [];
     const edges = [p.from_s, ...cuts, p.to_s], place = (t: number): [number, number] => { const f = (t - p.from_s) / Math.max(0.1, p.to_s - p.from_s); return [p.a[0] + f * (p.b[0] - p.a[0]), p.a[1] + f * (p.b[1] - p.a[1])]; };
     for (let k = 0; k + 1 < edges.length; k++) {
-      const within = (r: number[]) => (k === 0 || r[0] >= edges[k]) && (k + 2 === edges.length || r[0] < edges[k + 1]);
+      const within = (r: readonly (number | string)[]) => (k === 0 || Number(r[0]) >= edges[k]) && (k + 2 === edges.length || Number(r[0]) < edges[k + 1]);
       const id = pieces.length, reads = cuts.length ? p.reads.filter(within) : p.reads;
       const votes = cuts.length ? reads.reduce<Record<string, number>>((v, r) => ({ ...v, [r[1]]: (v[r[1]] ?? 0) + r[2] }), {}) : p.votes;
-      pieces.push({ ...p, id, from_s: edges[k], to_s: edges[k + 1], a: k ? place(edges[k]) : p.a, b: k + 2 < edges.length ? place(edges[k + 1]) : p.b, reads, votes, ...(cuts.length && p.seen ? { seen: p.seen.filter(within), plain: (p.plain ?? []).filter(t => within([t])), views: Math.round((p.views ?? 0) * (edges[k + 1] - edges[k]) / Math.max(0.1, p.to_s - p.from_s)) } : {}) });
+      const from = p.pics?.t.findIndex(t => within([t])) ?? -1, count = p.pics?.t.filter(t => within([t])).length ?? 0;
+      pieces.push({ ...p, id, from_s: edges[k], to_s: edges[k + 1], a: k ? place(edges[k]) : p.a, b: k + 2 < edges.length ? place(edges[k + 1]) : p.b, reads, votes,
+        ...(cuts.length && p.seen ? { seen: p.seen.filter(within), views: Math.round((p.views ?? 0) * (edges[k + 1] - edges[k]) / Math.max(0.1, p.to_s - p.from_s)) } : {}),
+        ...(cuts.length && p.plain ? { plain: p.plain.filter(t => within([t])) } : {}),
+        ...(cuts.length && p.pics ? { pics: { first: p.pics.first + Math.max(0, from), t: count ? p.pics.t.slice(from, from + count) : [], clear: count ? p.pics.clear.slice(from, from + count) : "" } } : {}) });
       if (k) links.push({ a: id - 1, b: id, kind: "track" });
       if (!k) first.set(p.id, id);
       last.set(p.id, id);
     }
   }
   return { ...d, pieces, links: [...links, ...d.links.map(l => ({ ...l, a: last.get(l.a)!, b: first.get(l.b)! }))] };
+}
+
+/** Cuts a piece halfway between your answer and the nearest reading or answer that says otherwise. */
+function cutAtMarks(d: SquadTracks, marks: SquadMark[]): SquadTracks {
+  const held = new Map<number, SquadMark[]>();
+  for (const m of marks) { const p = holds(d, m); if (p) held.set(p.id, [...(held.get(p.id) ?? []), m]); }
+  if (!held.size) return d;
+  const cutsOf = new Map<number, number[]>();
+  for (const p of d.pieces) {
+    const own = held.get(p.id), cuts: number[] = [];
+    if (!own) continue;
+    const top = Object.entries(p.votes).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const said = [...(p.seen ?? []).map(r => ({ t: r[0], player: String(r[1]) as string | null, yours: false })), ...p.reads.filter(r => String(r[1]) === top).map(r => ({ t: r[0], player: top as string | null, yours: false })), ...own.map(m => ({ t: m.time_s, player: m.player, yours: true }))].sort((a, b) => a.t - b.t);
+    said.forEach((s, i) => { const was = said[i - 1]; if (was && was.player !== s.player && (was.yours || s.yours)) cuts.push((was.t + s.t) / 2); });
+    if (cuts.length) cutsOf.set(p.id, cuts);
+  }
+  return cutPieces(d, cutsOf);
 }
 
 type Step = { parent: Step | null; piece: number; player: number };
@@ -116,7 +137,8 @@ const sameBut = (a: Int32Array, b: Int32Array, k: number, piece: number) => { fo
 export function carry(tracks: SquadTracks, review: SquadReview): Carry {
   const d = cutAtMarks(tracks, review.marks), marked = new Map<number, string | null>();
   for (const m of review.marks) { const p = holds(d, m); if (p) marked.set(p.id, m.player); }
-  const order = d.pieces.filter(p => !p.keeper || marked.has(p.id)).sort((p, q) => start(d, p) - start(d, q) || p.id - q.id);
+  // A piece you said is our goalkeeper needs no carrying; one you said is not is carried like any other.
+  const order = d.pieces.filter(p => marked.has(p.id) ? marked.get(p.id) !== KEEPER : !p.keeper).sort((p, q) => start(d, p) - start(d, q) || p.id - q.id);
   const seen = new Map<string, number>();
   for (const p of order) for (const [n, v] of Object.entries(p.votes)) seen.set(n, (seen.get(n) ?? 0) + v);
   const players = [...new Set([...[...seen].filter(([, v]) => v >= KNOWN).map(([n]) => n), ...(tracks.looks ?? []), ...[...marked.values()].filter((v): v is string => v !== null && v !== KEEPER)])].sort(byShirt);
@@ -136,8 +158,9 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
       if (k < K && offThen(review.subs, players[k], start(d, p)) && !p.votes[players[k]]) costs[k] += OFF_PITCH;
     }
     if (p.looks && p.views) {
-      const best = Math.max(...Object.values(p.looks)), views = Math.min(MOST_VIEWS, p.views);
-      for (let k = 0; k <= K; k++) costs[k] += LOOK * views * Math.min(MOST_APART, Math.max(0, best - (k < K ? p.looks[players[k]] ?? STRANGER : NO_ONE)));
+      // `none`: how like somebody you said is not one of ours.
+      const best = Math.max(...Object.values(p.looks)), none = p.looks.none ?? NO_ONE, views = Math.min(MOST_VIEWS, p.views);
+      for (let k = 0; k <= K; k++) costs[k] += LOOK * views * Math.min(MOST_APART, Math.max(0, best - (k < K ? p.looks[players[k]] ?? STRANGER : none)));
     }
     costs[K] += NOBODY + Math.min(4, (p.to_s - p.from_s) / 30);
     own.set(p.id, costs);
@@ -195,9 +218,9 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
 
   const chosen = new Map<number, string | null>();
   for (let s = beam.sort((a, b) => a.cost - b.cost)[0]?.steps ?? null; s; s = s.parent) chosen.set(s.piece, s.player < K ? players[s.player] : null);
-  for (const p of d.pieces) if (!chosen.has(p.id)) chosen.set(p.id, p.keeper ? KEEPER : null);
+  for (const p of d.pieces) if (!chosen.has(p.id)) chosen.set(p.id, p.keeper || marked.get(p.id) === KEEPER ? KEEPER : null);
   if (d.looks) keepOn(d, chosen, marked);
-  return { doc: d, players: d.pieces.some(p => chosen.get(p.id) === KEEPER) ? [KEEPER, ...players] : players, of: howSure(d, chosen, review.marks, linkOf) };
+  return { doc: d, yours: new Set(marked.keys()), players: d.pieces.some(p => chosen.get(p.id) === KEEPER) ? [KEEPER, ...players] : players, of: howSure(d, chosen, review.marks, linkOf) };
 }
 
 /** Whether anything was seen on a piece itself of who it is. */
@@ -284,13 +307,14 @@ function unsure(p: SquadPiece, c: Carried): [number, number][] {
   return out;
 }
 
-export type Question = { job_id: string; track: number; time_s: number; match_s: number; seconds: number; player: string | null; options: string[] };
+/** `teaches`: how many seconds of the match its answer would settle, by showing the app what they look like. */
+export type Question = { job_id: string; track: number; time_s: number; match_s: number; seconds: number; player: string | null; options: string[]; teaches?: number };
 
 /** The moments worth asking about, the most playing time first: each unsure run of one track. Asked at
  *  the end farthest from what is known, so an answer that agrees settles all of it (a little before it:
  *  a stretch ends where players bunch together); in the middle when
  *  both ends are known (the change is in between) or neither is. */
-export function questions(c: Carry, atLeast = 8): Question[] {
+export function questions(c: Carry, atLeast = 8, here?: string): Question[] {
   const d = c.doc, runs: { player: string | null; from: number; to: number; seconds: number; before: boolean; after: boolean; parts: [SquadPiece, number, number][] }[] = [];
   const tracks = new Map<string, SquadPiece[]>();
   for (const p of d.pieces) tracks.set(`${p.w}:${p.track}`, [...(tracks.get(`${p.w}:${p.track}`) ?? []), p]);
@@ -310,7 +334,9 @@ export function questions(c: Carry, atLeast = 8): Question[] {
     }
   }
   const sureOf = (t: number, p: SquadPiece) => new Set(d.pieces.filter(q => q.id !== p.id && start(d, q) <= t && t <= end(d, q)).filter(q => { const at = t - d.windows[q.w].offset_s; return c.of.get(q.id)!.sure.some(([a, b]) => a <= at && at <= b); }).map(q => c.of.get(q.id)!.player));
-  return runs.filter(r => r.seconds >= atLeast).map(r => {
+  // First the answers that show the app what somebody looks like; then what is left, one stretch at a time.
+  const first = lessons(c, p => unsure(p, c.of.get(p.id)!).reduce((n, [a, b]) => n + b - a, 0), p => c.yours.has(p.id), here), covered = new Set(first.map(q => `${q.job_id}:${q.track}`));
+  const rest = runs.filter(r => r.seconds >= atLeast).map((r): Question => {
     const target = r.before === r.after ? (r.from + r.to) / 2 : r.before ? r.to - Math.min(4, r.seconds / 2) : r.from + Math.min(4, r.seconds / 2);
     const [p, from, to] = r.parts.find(([, a, b]) => a <= target && target <= b) ?? r.parts[r.before ? r.parts.length - 1 : 0];
     const wish = Math.max(from + 0.1, Math.min(to - 0.1, target));
@@ -321,6 +347,8 @@ export function questions(c: Carry, atLeast = 8): Question[] {
     return { job_id: d.windows[p.w].job_id, track: p.track, time_s, match_s, seconds: r.seconds, player: r.player,
       options: r.player && options.includes(r.player) ? [r.player, ...options.filter(o => o !== r.player)] : options };
   }).sort((a, b) => b.seconds - a.seconds);
+  // Until everybody has been shown once the rest cannot be asked well: most of it settles by itself.
+  return first.length ? [...first, ...(c.players.length > 1 ? rest.filter(q => !covered.has(`${q.job_id}:${q.track}`)) : [])] : rest;
 }
 
 /** How much of our outfield players' tracked time the app is sure of, 0 to 1. */

@@ -55,3 +55,15 @@ it("shows the players of a match identities run, names our number from the squad
   await waitFor(() => expect(JSON.parse(screen.getByRole("status", { name: "saved checks" }).textContent ?? "[]")).toEqual([{ job_id: W, a: 4, b: 21, start_s: 61.3, answer: "swapped" }]));
   expect(screen.getByText(/the app agreed with you on 0 of 1/)).toBeInTheDocument();
 });
+
+it("says what to do when nobody has shown which kit is ours, so nobody can be numbered", async () => {
+  const show = (kits: MatchIdentities["kits"]) => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("match_identities.json") ? Response.json({ ...DOC, kits }) : Response.json([])));
+    return renderWithProviders(<MatchIdentitiesPanel job={{ id: RUN, state: "complete", mode: "match-identities", artifacts: ["match_identities.json"] }} others={[]} onQueued={() => undefined} review={REVIEW} update={() => undefined} />);
+  };
+  const { unmount } = show([{ team: "kit 1", lab: [20, 120, 130] }, { team: "kit 2", lab: [110, 140, 170] }]);
+  expect(await screen.findByText(/does not know which kit is ours/)).toBeInTheDocument();
+  unmount(); show(DOC.kits);
+  expect(await screen.findByText("Players across the match")).toBeInTheDocument();
+  expect(screen.queryByText(/does not know which kit is ours/)).toBeNull();
+});

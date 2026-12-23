@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Review } from "./labTypes";
 import { carry, isSquadTracks, KEEPER, NO_SQUAD, questions, spells, squadTags, substitutions, sureShare, tagIndex, type SquadReview, type SquadTracks, type TagSeen } from "./squadNumbers";
+import { canTeach, teach } from "./squadTeach";
 import { useLabBase, useReview } from "./useLabData";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
@@ -46,15 +47,16 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   const held = review?.squad, answers = held ? JSON.stringify([held.marks.map(m => [m.job_id, m.track, m.time_s, m.player]), held.subs.map(s => [s.time_s, s.off, s.on]), held.tags.map(t => [t.player, t.tag])]) : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const squad = useMemo(() => held ?? NO_SQUAD, [answers]);
-  const carried = useMemo(() => doc ? carry(doc, squad) : null, [doc, squad]);
+  // Shirt numbers read and your answers first teach what each player looks like (spec 1500).
+  const carried = useMemo(() => doc ? carry(teach(doc, squad.marks), squad) : null, [doc, squad]);
   const tags = useMemo(() => carried ? squadTags(carried, squad) : new Map<string, number>(), [carried, squad]);
   const tagAt = useMemo(() => carried ? tagIndex(carried, tags) : null, [carried, tags]);
-  const asked = useMemo(() => carried ? questions(carried) : [], [carried]);
   const changes = useMemo(() => carried ? substitutions(carried, squad) : [], [carried, squad]);
   const on = useMemo(() => carried ? spells(carried) : new Map<string, [number, number][]>(), [carried]);
   const share = useMemo(() => carried ? sureShare(carried) : 0, [carried]);
   // The match players run is a copy of its first window.
-  const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? doc.windows[0] : null;
+  const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? doc.windows[0] : null, part = here?.job_id;
+  const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 
   const [show, setShowState] = useState<Show>(savedShow), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);
   const [skipped, setSkipped] = useState<string[]>([]), [picked, setPicked] = useState<Moment | null>(null);
@@ -74,7 +76,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   useEffect(() => { if (ready) showNext(); }, [nextKey, ready]);
 
   if (!doc || !carried || !tagAt || !here || !review) return { failed: found.isError, panel: null, tagOf: null, tagsOnFollow: null, pick: () => undefined, pickOnFollow: () => undefined, startAnswering };
-  const asking = picked ? { ...picked, match_s: here.offset_s + picked.time_s, seconds: null, player: tagAt(here.job_id, picked.track, picked.time_s)?.player ?? null, options: carried.players.filter(p => p !== KEEPER) } : next ? { ...next } : null;
+  const asking = picked ? { ...picked, match_s: here.offset_s + picked.time_s, seconds: null, teaches: undefined, player: tagAt(here.job_id, picked.track, picked.time_s)?.player ?? null, options: carried.players.filter(p => p !== KEEPER) } : next ? { ...next } : null;
   const save = (change: (s: SquadReview) => SquadReview) => update(r => {
     const before = r.squad ?? NO_SQUAD;
     // The tags in use are kept, so an answer never renumbers anybody you already know by their tag.
@@ -105,7 +107,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
     panel: {
       doc, here, squad, tags, changes, spells: on, share, asking, mine, asked, answering, picked: !!picked, close, setClose, show, setShow, error, players: carried.players,
       copy: run === job.id && here.job_id !== job.id, skipped: skipped.length,
-      zoom: answering && close && asking ? asking.track : null,
+      zoom: answering && close && asking ? asking.track : null, learns: canTeach(doc),
       startAnswering, stopAnswering: () => { setAnswering(false); setPicked(null); },
       say: (player: string | null) => { if (!asking) return; const m = { job_id: here.job_id, track: asking.track, time_s: asking.time_s, player }; save(s => ({ ...s, marks: [...s.marks.filter(k => k.job_id !== m.job_id || keyOf(k) !== keyOf(m)), m] })); setPicked(null); },
       undo: () => save(s => ({ ...s, marks: s.marks.slice(0, -1) })),

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "../ui/Button";
 import { KEEPER } from "./squadNumbers";
 import type { Show, SquadPanel } from "./useSquadNumbers";
@@ -14,7 +15,9 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: 
   const name = (player: string) => player === KEEPER ? "1 (goalkeeper)" : `${tags.get(player) ?? "new"}${player.startsWith("x") ? "" : ` (shirt ${player})`}`;
   const start = doc.windows[0].offset_s, end = Math.max(...doc.windows.map(w => w.offset_s + w.duration_s)), span = Math.max(1, end - start);
   const added = `x${1 + Math.max(0, ...n.players.filter(p => p.startsWith("x")).map(p => Number(p.slice(1))))}`;
-  const elsewhere = doc.windows.filter(w => w.job_id !== here.job_id).map(w => ({ w, left: n.asked.filter(q => q.job_id === w.job_id).length })), left = n.mine.length;
+  const [typed, setTyped] = useState(""), number = /^[1-9][0-9]?$/.test(typed) ? typed : null, teaching = n.mine.filter(q => q.teaches).length;
+  const say = (player: string | null) => { setTyped(""); n.say(player); };
+  const elsewhere = doc.windows.filter(w => w.job_id !== here.job_id).map(w => ({ w, left: n.asked.filter(q => q.job_id === w.job_id).length, teach: n.asked.some(q => q.job_id === w.job_id && q.teaches) && !n.asked.some(q => !q.teaches) })), left = n.mine.length;
 
   return <section className="panel space-y-3 p-3" aria-label="Numbered players">
     <div className="flex flex-wrap items-center gap-2">
@@ -27,30 +30,37 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: 
     {n.error && <p role="alert" className="text-sm text-warn">{n.error}</p>}
     {n.copy && <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"><span className="min-w-0 flex-1 basis-60">This run is a copy of the match's first part. Numbers are shared with every part, but other labels saved here stay on the copy.</span>
       <Button className={small} onClick={n.openFirst}>Open the first part</Button></p>}
-    {!doc.windows.some(w => w.read !== false) && <p className="text-sm text-warn">Shirt numbers could not be read on this match: the trial's reader only knows our orange kit as it looked against Leamington. You can still say who somebody is by clicking them.</p>}
+    {!doc.windows.some(w => w.read !== false) && (n.learns
+      ? <p className="text-sm text-fg-muted">Shirt numbers cannot be read on this match, so your answers teach the app what each player looks like. One answer a player is a good start; a second in another part of the match helps.</p>
+      : <p className="text-sm text-warn">Shirt numbers could not be read on this match: the trial's reader only knows our orange kit as it looked against Leamington. You can still say who somebody is by clicking them. Build match players again and your answers will teach the app what each player looks like.</p>)}
 
     {asking && <div role="group" aria-label="Who is this?" className="tile space-y-2 border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 basis-60 text-sm"><strong>Who is this?</strong> <span className="text-pin">{clock(asking.match_s)}</span>{asking.seconds !== null ? <>. The app has been unsure for {clock(asking.seconds)}{asking.player ? `, carrying ${name(asking.player)}` : ""}.</> : <>. {asking.player ? `Tagged ${name(asking.player)}.` : "No tag here."}</>}</p>
+        <p className="min-w-0 flex-1 basis-60 text-sm"><strong>Who is this?</strong> <span className="text-pin">{clock(asking.match_s)}</span>{asking.teaches ? <>. {asking.player ? `Carried as ${name(asking.player)}. ` : ""}Your answer shows the app what they look like and settles about {Math.max(1, Math.round(asking.teaches / 60))} min of our players' time.</> : asking.seconds !== null ? <>. The app has been unsure for {clock(asking.seconds)}{asking.player ? `, carrying ${name(asking.player)}` : ""}.</> : <>. {asking.player ? `Tagged ${name(asking.player)}.` : "No tag here."}</>}</p>
         <Button className={small} disabled={playing} onClick={n.playMoment}>Play the moment</Button>
         {n.answering && <Button className={small} onClick={() => { n.setClose(followCam || !n.close); if (followCam) onWholePitch(); }}>{n.close && !followCam ? "Show whole pitch" : "Close up"}</Button>}
         {n.picked ? <Button className={small} onClick={n.back}>{n.answering ? "Back to the list" : "Close"}</Button> : <Button className={small} onClick={n.skip}>Can't tell</Button>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {asking.options.map(p => <Button key={p} variant={p === asking.player ? "primary" : undefined} onClick={() => n.say(p)}>{name(p)}{p === asking.player ? ", as tagged" : ""}</Button>)}
-        <Button onClick={() => n.say(added)}>Another player of ours</Button>
-        <Button onClick={() => n.say(null)}>Not one of ours</Button>
+        {asking.options.map(p => <Button key={p} variant={p === asking.player ? "primary" : undefined} onClick={() => say(p)}>{name(p)}{p === asking.player ? ", as tagged" : ""}</Button>)}
+        <form className="flex gap-1" onSubmit={e => { e.preventDefault(); if (number) say(number); }}>
+          <input aria-label="Their shirt number" inputMode="numeric" maxLength={2} placeholder="Shirt no." value={typed} onChange={e => setTyped(e.target.value.trim())} className="w-20 rounded border border-line bg-ink-900 px-2 text-sm" />
+          <Button type="submit" disabled={!number}>Set number</Button>
+        </form>
+        <Button onClick={() => say(added)}>Another player of ours</Button>
+        <Button onClick={() => say(KEEPER)}>1 (goalkeeper)</Button>
+        <Button onClick={() => say(null)}>Not one of ours</Button>
       </div>
     </div>}
     <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-      {!n.answering && left > 0 && <Button variant="primary" onClick={n.startAnswering}>Answer the {left} unsure here</Button>}
-      <span>{n.answering && left > 0 ? `${left} unsure in this part, the longest first. ` : left ? "" : "Nothing left to ask in this part. "}{squad.marks.length} answered.</span>
+      {!n.answering && left > 0 && <Button variant="primary" onClick={n.startAnswering}>{teaching ? `Show the app who is who: ${teaching} to answer here` : `Answer the ${left} unsure here`}</Button>}
+      <span>{n.answering && left > 0 ? teaching ? `${teaching} to answer in this part, the ones that teach the most first. ` : `${left} unsure in this part, the longest first. ` : left ? "" : "Nothing left to ask in this part. "}{squad.marks.length} answered.</span>
       {n.skipped > 0 && <button type="button" className="underline hover:text-accent" onClick={n.askSkipped}>Ask the {n.skipped} skipped again</button>}
       {squad.marks.length > 0 && <Button className={small} onClick={n.undo}>Undo last answer</Button>}
       {n.answering && <Button className={small} onClick={n.stopAnswering}>Stop answering</Button>}
     </div>
     {elsewhere.some(e => e.left > 0) && <div role="group" aria-label="Other parts of the match" className="flex flex-wrap items-center gap-1 text-xs text-fg-muted"><span className="mr-1">Other parts</span>
-      {elsewhere.map(({ w, left: open }) => <Button key={w.job_id} className={small} disabled={!open} title="Opens that part in the player, at its first question" onClick={() => n.open(w, { t: null, play: false, answering: true })}>{clock(w.offset_s)} to {clock(w.offset_s + w.duration_s)}: {open} unsure</Button>)}</div>}
+      {elsewhere.map(({ w, left: open, teach }) => <Button key={w.job_id} className={small} disabled={!open} title="Opens that part in the player, at its first question" onClick={() => n.open(w, { t: null, play: false, answering: true })}>{clock(w.offset_s)} to {clock(w.offset_s + w.duration_s)}: {open} {teach ? "to answer" : "unsure"}</Button>)}</div>}
 
     {(n.changes.length > 0 || squad.subs.length > 0) && <div aria-label="Substitutions" role="group" className="space-y-1">
       <h3 className="text-sm font-semibold">Substitutions</h3>

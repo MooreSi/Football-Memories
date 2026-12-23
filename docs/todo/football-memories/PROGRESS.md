@@ -1,3 +1,15 @@
+## Spec 1500: your answers teach the app what each player looks like (23 December 2026)
+
+| Task | Status |
+|---|---|
+| How few answers are enough, and whether correlating the features helps | Measured on Leamington: 91.7% v 91.3% with one answer a player, 95.9% v 95.1% with three; short stretches 92.3% v 89.7%; position adds nothing |
+| Worker: pictures as 16 numbers, cuts where they shift, film read for every kit | Done. `test_squad_looks.py` rewritten with the layer it tested; `test_squad_kits.py` |
+| Our kit in sun and shadow | Done: Stratford 0.2 to 2.3 of ours at once before, 4.5 to 7.1 now; Easington 0.1 to 4.1, now 6.2 to 7.5 |
+| App: `squadTeach.ts`, questions that teach the most first, shirt number box, goalkeeper button | Done. `squadTeach.test.ts` (15), 3 new in `SquadInPlayer.test.tsx`; seen in the browser on Birmingham's real film |
+| Second match | Birmingham, 106 stretches named by eye: 97 right, none wrong, after six answers |
+| A match with none of ours labelled | The panel says what to label (`MatchIdentitiesPanel.test.tsx`) |
+| Substitutions with no shirt number read | Four found on Leamington with its numbers hidden; none looked for on Birmingham |
+
 ## Spec 1490: our numbered players told apart by their looks (23 December 2026)
 
 | Task | Status |
@@ -7,7 +19,7 @@
 | Worker `squad_looks.py` inside "Build match players" | Done. `test_squad_looks.py` |
 | App: looks as evidence, no flicker, questions in plain view, substitutions from sure time | Done. `squadLooks.test.ts`, 9 of 12 seen red on the old code, 3 guard what must not change |
 | Substitutions on real film | Four found and checked by eye |
-| Other matches | Not possible yet: no readable numbers to teach from |
+| Other matches | Done by spec 1500: the owner's answers teach the looks |
 
 ## Spec 1480: penalty boxes on every Video Lab run (23 December 2026)
 
