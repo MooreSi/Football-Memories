@@ -4,6 +4,8 @@ Owner: the "Sign in on Hudl" button on Settings, Connections conflicted with the
 button, its explanation, the three capture notes and the "Details: HUDL_INTEGRATION.md" line. The saved-account form,
 home team and (local app only) "Capture a match by URL" are unchanged. Page only: no login, helper or stored account
 code changed; the API still reports the notes. The old button's test was replaced, as the owner asked for it to go.
+**Live 23 Dec:** app 48a97b2 on admin (`_move`) and 8765; families update themselves. Checked in the browser on 8765; on the
+hosted site only the served files were checked, not signed in.
 
 ## 23 Dec: the 40 Hudl analysis runs deleted, training data kept
 
