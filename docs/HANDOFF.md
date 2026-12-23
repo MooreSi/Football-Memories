@@ -14,6 +14,8 @@ the ones measured. The panel was seen in a local harness on the real match, not 
 **Revision 2, same day.** Owner: "incorporated into the main video lab player ... so i only have one video to review and
 update". The panel's own film is gone: tags, questions and answers are on the main player, both views, on every part of
 the match, and all answers save to the one match players run. App only; the gateway and worker are as above.
+Live 23 Dec 13:20 UTC: app 3fca005 on admin (`_move`) and 8765; families update themselves. Seen in a local harness on
+the real match, not signed in to the hosted site.
 
 ## 23 Dec: saves to watch on analysed matches (spec 1460)
 
