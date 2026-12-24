@@ -1,3 +1,4 @@
+import { analysedCommentary } from "../lib/commentaryInput";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { veoScoreNote } from "../components/analysed/veoNote";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -239,7 +240,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
           {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} source={record.match.provider === "hudl" ? "Hudl" : "Veo"} />
             {veoNote && <p className="mt-2 text-xs text-fg-subtle">{veoNote}</p>}</div>}
         </div> : null}
-        commentary={{ matchId: trial.id, source: "app", events: app.events, halves: record.match.halves, periods, score: trial.score ?? null, ageGroup: record.match.age_group, opponent }}
+        commentary={analysedCommentary(trial)}
         goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} ours={team} theirs="Opponent" />} />
     </div>
   </div>;

@@ -154,3 +154,6 @@ request, so no restart is needed). The admin saves that key in Settings > Advanc
 (spec 1580, decision 039); a new file put in its place would reach neither container. The service calls Claude, and its only way out is `commentary-filter` (api.anthropic.com). The provisioner joins it to each
 library's crest network as `commentary`. It counts 30 a day (UTC) in its own volume. The 8765 app calls Claude itself with
 `data/secrets/anthropic_api_key` and its own count. Neither ever logs the facts, the answer or the key.
+Since spec 1590 it keeps each answer, in codes, under `/commentary/shared` and gives it to every library with the same match
+(`commentary_share.py`); that costs nothing and is not counted. Raise `STYLE` in `commentary_writer.py` when the instructions change, or
+libraries keep being given ones in the old style. `POST /commentary` (no sharing) stays until every library is past that version.

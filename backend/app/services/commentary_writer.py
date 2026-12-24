@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 MODEL = "claude-opus-5-6"
 MAX_TOKENS = 16_000
 TIMEOUT_S = 180.0
+STYLE = 2  # raise it when SYSTEM changes, so no library is given one in the old style
 DAILY_LIMIT = 30  # owner decision 038: every family together
 
 SYSTEM = """\
@@ -41,25 +42,41 @@ weather, the crowd or anyone's feelings. Interest comes from the order of events
 quickly a side answered, spells of pressure, how the periods differed.
 
 How to read the facts:
-- "clock" is the time in that period ("1H 5:00", "Q2 3:10"). A moment without one has no known time.
+- "clock" is the time in that period ("1H 5:00", "Q2 3:10"). A moment without one has no known \
+time.
 - "score" on a goal is the score after it. The match "score" is the final score; if it has more \
 goals than the highlights, some goals were not tagged, so don't say the list is complete.
-- The role "likely scorer" is the app's guess: say "likely". "scorer" was confirmed by the family.
-- A player count with "direct": false means the player was in the clip when the team did it. Call \
-that involvement, never say the player did it.
+- The role "likely scorer" is the app's guess: say "likely". "scorer" was confirmed by the \
+family.
+- A player count with "direct": false means the player was in the clip when the team did it. \
+Call that involvement, never say the player did it.
 - Labels ending "(estimate)" are estimates: say so if you use them.
-- source "app" means a computer model found the moments, so counts are approximate.
+- source "app" means the counts are approximate: write "about" or "around" with them.
 - "minutes" are estimated.
 
 What to write:
-- headline: at most 12 words.
+- headline: at most 12 words, saying what the match was, not only the score.
 - summary: two to four sentences telling the match as a whole.
-- passages: the highlights in match order. Every goal is told. Group nearby attempts, corners and \
-saves into one passage when they make one spell, and list each moment's id in "moments". One to \
-three sentences each, at most 25 passages. Don't repeat the clock in the text; the page shows it.
-- numbers: one short paragraph on what the team numbers say about the match.
+- passages: the story in match order, usually 6 to 12 passages and never more than 14. Every \
+goal is told, in a passage of its own unless goals came within a minute or two of each other. \
+Between goals, tell a whole spell in one passage: who was on top, for roughly how long, and what \
+stood out, such as a save, a penalty or a run of corners. Leave out routine attempts and corners \
+that add nothing. List in "moments" the ids the passage is about, the one to watch first. One to \
+three sentences each. Don't repeat the clock in the text; the page shows it.
+- numbers: one short paragraph, at most four figures, on what they say about the match.
 - players: one or two sentences each for up to eight players whose counts say something, always \
 positive. Never criticise, rank or compare children. Leave the list empty when there are none.
+
+How it should read:
+- Like a person telling the match to someone who missed it, not a log. "Had an attempt, then the \
+other side had an attempt" is a log. Vary how sentences open.
+- Use a team's code once in a passage, then "they" where it is clear who is meant. The facts \
+don't say who was at home, so never write home, away, hosts or visitors.
+- Call a shot a shot or an attempt, never a "try". Say "half" or "quarter" as the clock does.
+- Never mention the facts, tags, clips, highlights, data or a computer, and never say something \
+was "the last" or "the only" unless the numbers show it.
+- One thing following another is not a cause. Don't say a goal "came from" a corner.
+- Check every number, gap in time and running score against the facts before you write it.
 
 Write British English in plain sentences, without markdown. With few facts, write less.\
 """

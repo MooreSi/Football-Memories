@@ -1,3 +1,10 @@
+## 24 Dec: commentaries shared and written by themselves (spec 1590)
+
+Owner: fix what reads wrong, write new matches' by themselves, share each with every library that has the match, and do the existing ones.
+Built: new instructions, sharing in the commentary service, and a keeper in the app shell. Spec
+[1590](todo/football-memories/1590-commentaries-shared-and-automatic.md). **State:** releasing; then the existing 267 matches (about 17 US
+dollars in all) are written within the day's 30, or at once if the owner says so.
+
 ## 24 Dec: Set up teams and Prepared sample removed from Video Lab
 
 Owner: "is this offering any benefit now", then "Remove them all". Gone from the page: the Analysis tab's **Set up teams** panel, the
@@ -12,7 +19,7 @@ gateway's `POST /jobs`. A saved clip can no longer be re-analysed from the page;
 Owner: "Add the ai key field settings > advanced and only visible to the admin user", and yes to the gateway opening that one key file
 (decision [039](owner-decisions/039-gateway-writes-the-claude-key.md)). Spec [1580](todo/football-memories/1580-claude-key-in-settings.md).
 Gateway 3a57a20 is live (`~/fm-archive-gateway/images-commentarykey.yaml`, image `key-3a57a20`). The 8765 app has no admin sign-in, so it
-keeps its own key file. **Waiting on the owner:** the key itself; no real commentary has been written yet.
+keeps its own key file. The hosted key was saved on 24 Dec; the 8765 one is still empty.
 
 ## 24 Dec: Birmingham's and Stratford's shirts read (spec 1570)
 

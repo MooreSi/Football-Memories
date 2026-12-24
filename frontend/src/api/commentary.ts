@@ -11,7 +11,20 @@ export async function getCommentary(matchId: string): Promise<CommentaryState> {
   return response.json();
 }
 
-export async function writeCommentary(matchId: string, facts: CommentaryFacts): Promise<void> {
-  const response = await fetch("/api/commentary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ match_id: matchId, facts }) });
+async function post(matchId: string, facts: CommentaryFacts, how: { again?: true; auto?: true }): Promise<boolean> {
+  const response = await fetch("/api/commentary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ match_id: matchId, facts, ...how }) });
   if (!response.ok) throw new Error("The commentary could not be started. Please try again.");
+  return Boolean((await response.json()).accepted);
+}
+
+/** Someone pressed the button. `again` writes a new one instead of giving the one already kept. */
+export const writeCommentary = (matchId: string, facts: CommentaryFacts, again: boolean) => post(matchId, facts, again ? { again: true } : {});
+/** Spec 1590: written by itself. False when this match has one, or is not to be tried again. */
+export const askForCommentary = (matchId: string, facts: CommentaryFacts) => post(matchId, facts, { auto: true });
+
+/** The matches that have a commentary. */
+export async function getWritten(): Promise<{ available: boolean; left_today: number; written: string[] }> {
+  const response = await fetch("/api/commentaries");
+  if (!response.ok) throw new Error("The commentaries could not be listed.");
+  return response.json();
 }

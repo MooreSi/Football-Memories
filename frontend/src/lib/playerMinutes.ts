@@ -11,6 +11,7 @@ async function request(matchId: string, entry?: { player: string; minutes: numbe
   return Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 600)
     .map(([name, value]) => [codeKey(name), value])) as Minutes;
 }
+export const minutesOf = (matchId: string) => request(matchId);
 export function usePlayerMinutes(matchId: string, enabled = true) {
   return useQuery({ enabled, queryKey: ["player-minutes", matchId], queryFn: () => request(matchId), retry: false, staleTime: 60_000 });
 }

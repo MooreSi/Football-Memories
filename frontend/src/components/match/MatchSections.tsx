@@ -5,14 +5,11 @@ import type { Minute } from "../../lib/insights";
 import { keeperLine, savesCell, summaryCells } from "../../lib/matchSummary";
 import type { TeamRow } from "../../lib/veoTeamSplit";
 import { MomentumBars } from "./MatchInsights";
-import { type CommentaryFacts, commentaryFacts, type FactsInput } from "../../lib/commentaryFacts";
+import type { CommentaryFacts } from "../../lib/commentaryFacts";
+import { type CommentaryInput, factsOf } from "../../lib/commentaryInput";
 import { usePlayerMinutes } from "../../lib/playerMinutes";
 import { CommentaryPanel } from "./CommentaryPanel";
 import { PlayerStatsPanel } from "./PlayerStatsPanel";
-
-/** Spec 1560: what AI Commentary needs beyond the other tabs. `matchId` is where it is kept, so a
- *  Veo match and its analysed page share one. */
-export type CommentaryInput = Pick<FactsInput, "source" | "events" | "halves" | "periods" | "score" | "ageGroup"> & { matchId: string; opponent: string };
 
 type Section = { id: string; label: string; content: ReactNode | null };
 
@@ -28,7 +25,7 @@ export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSe
   const entries = useGoalEntries();
   const data = useMemo(() => matchGoals(match, club, entries.data?.[match.id]), [match, club, entries.data]);
   const minutes = usePlayerMinutes(match.id, Boolean(commentary) && data.players.length > 0);
-  const facts: CommentaryFacts | null = commentary ? commentaryFacts({ ...commentary, match, club, goals: data, rows, ours, theirs: commentary.opponent, minutes: minutes.data ?? {} }) : null;
+  const facts: CommentaryFacts | null = commentary ? factsOf(commentary, entries.data, minutes.data ?? {}) : null;
   const sections: Section[] = [
     // Owner request 4 December 2026: no count on Moments, and no Team stats tab (Match stats
     // shows every one of its numbers).

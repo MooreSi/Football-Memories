@@ -203,6 +203,44 @@ def encode(facts: Facts) -> tuple[CodedFacts, dict[str, str]]:
     return CodedFacts.model_validate(data), names
 
 
+def _texts(written: Written) -> list[str]:
+    return [
+        written.headline, written.summary, written.numbers,
+        *(p.text for p in written.passages),
+        *(t for p in written.players for t in (p.player, p.text)),
+    ]  # fmt: skip
+
+
+def check(written: Written, coded: CodedFacts) -> Written:
+    """The answer, if every name in it is one the facts gave it."""
+    known = {OURS, THEIRS, *(p.name for p in coded.players), *(k.name for k in coded.keepers)}
+    known |= {p.name for m in coded.moments for p in m.people}
+    for text in _texts(written):
+        if any(found.group(0) not in known for found in _CODE.finditer(text)):
+            raise BadAnswer("unknown code in the answer")
+    return written
+
+
+def recode(written: Written, swap: dict[str, str | None]) -> Written | None:
+    """The answer in another library's codes, or None when it names someone who is not there."""
+
+    def change(value: Any) -> Any:
+        if isinstance(value, str):
+            return _CODE.sub(lambda m: codes.get(m.group(0)) or missing(), value)
+        if isinstance(value, list):
+            return [change(v) for v in value]
+        return {k: change(v) for k, v in value.items()} if isinstance(value, dict) else value
+
+    def missing() -> str:
+        raise BadAnswer("somebody this library does not have")
+
+    codes: dict[str, str | None] = {OURS: OURS, THEIRS: THEIRS, **swap}
+    try:
+        return Written.model_validate(change(written.model_dump()))
+    except BadAnswer:
+        return None
+
+
 def finish(written: Written, coded: CodedFacts, names: dict[str, str]) -> dict[str, Any]:
     """The commentary to keep: names back in, only moments of this match, no goal left out."""
 
@@ -220,15 +258,16 @@ def finish(written: Written, coded: CodedFacts, names: dict[str, str]) -> dict[s
     rows: list[tuple[int, dict[str, Any]]] = []
 
     def add(ids: list[str], text: str) -> None:
-        first = known[min(ids, key=order.__getitem__)]
-        kinds = {known[i].kind for i in ids}
+        ids = sorted(ids, key=order.__getitem__)
+        # A passage telling a goal opens at the goal, not at the attempt before it.
+        first = known[next((i for i in ids if known[i].kind == "goal"), ids[0])]
         rows.append(
             (
                 order[first.id],
                 {
                     "time_s": first.time_s,
                     "clock": first.clock,
-                    "kind": "goal" if "goal" in kinds else first.kind,
+                    "kind": first.kind,
                     "side": first.side,
                     "text": text,
                 },

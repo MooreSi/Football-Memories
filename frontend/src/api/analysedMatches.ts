@@ -100,9 +100,9 @@ export function usePublishedRecords() {
 }
 
 /** Published matches for this library (none outside a hosted library, or when the gateway has none). */
-export function useTrialMatches() {
+export function useTrialMatches(wanted = true) {
   return useQuery<TrialMatch[]>({
-    queryKey: ["analysed-matches"], enabled: HOSTED, retry: false, staleTime: 5 * 60_000,
+    queryKey: ["analysed-matches"], enabled: HOSTED && wanted, retry: false, staleTime: 5 * 60_000,
     queryFn: () => loadTrials().catch(() => []),
   });
 }

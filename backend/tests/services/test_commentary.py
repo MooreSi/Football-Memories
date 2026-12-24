@@ -271,3 +271,18 @@ def test_the_service_answers_only_its_two_routes_and_only_coded_facts(
     refused = service.post("/commentary", json=coded)
     assert refused.status_code == 422 and "Rovers" not in refused.text
     assert service.get("/docs").status_code == 404
+
+
+def test_a_passage_with_a_goal_opens_at_the_goal() -> None:
+    moments = [
+        {"id": "m1", "kind": "attempt", "side": "theirs", "time_s": 60, "clock": "1H 1:00"},
+        {"id": "m2", "kind": "goal", "side": "ours", "time_s": 200, "clock": "1H 3:20"},
+        {"id": "m3", "kind": "corner", "side": "ours", "time_s": 300, "clock": "1H 5:00"},
+    ]
+    coded, names = cf.encode(facts(moments=moments))
+    told = [{"moments": ["m1", "m2"], "text": "One."}, {"moments": ["m3"], "text": "Two."}]
+    got = cf.finish(cf.Written.model_validate(answer(passages=told)), coded, names)["passages"]
+    assert [(p["clock"], p["kind"], p["side"]) for p in got] == [
+        ("1H 3:20", "goal", "ours"),
+        ("1H 5:00", "corner", "ours"),
+    ]

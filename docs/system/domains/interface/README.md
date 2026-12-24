@@ -907,6 +907,10 @@ A Veo match and its analysed page share one commentary (kept under the analysed 
 told once. A period with nothing in it is left out: it is untagged, not quiet. The app's players-by-number (Who did what) are not
 used: their numbers are the app's own, not the shirts'.
 
+`lib/commentaryInput.ts` (spec 1590) is the one place that says what each kind of match sends; the three pages and
+`useCommentaryKeeper` (mounted in `AppShell`, writes missing ones by itself) both use it. The keeper waits until the family's teams,
+goals and scores have loaded, because those change the text, and passes over matches with no highlights.
+
 ## The Claude key field (spec 1580, 24 December 2026)
 
 `CommentaryKeySettings` in Settings > Advanced, hosted admin only. It knows only `available` and `saved`; the key is never sent back to

@@ -2,6 +2,7 @@ import { PlayerLabLink } from "./PlayerLabAccess";
 import { VideoLabLink } from "./VideoLabAccess";
 import { useHudlAutoCheck } from "./hudl/useHudlAutoCheck";
 import { useVeoAutoCheck } from "./veo/useVeoAutoCheck";
+import { useCommentaryKeeper } from "./match/useCommentaryKeeper";
 import { Clapperboard, FolderInput, HardDriveDownload, Library, Search, Settings, Swords, UserRound } from "lucide-react";
 import { Fragment, type FormEvent, useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
@@ -88,6 +89,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   useHudlAutoCheck();
   useVeoAutoCheck();
+  useCommentaryKeeper();
   const screen = pathname.startsWith("/player") ? "profile"
     : (pathname.startsWith("/matches/") || pathname.startsWith("/hudl/")) || pathname.startsWith("/clips") ? "analysis"
     : pathname === "/" ? "dashboard" : "settings";

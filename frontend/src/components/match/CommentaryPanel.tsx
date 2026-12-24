@@ -8,15 +8,15 @@ import { Card, StatsHeader } from "./statsUi";
 
 const KIND: Record<CommentaryPassage["kind"], string> = { goal: "Goal", attempt: "Attempt", penalty: "Penalty", corner: "Corner", save: "Save" };
 
-/** Spec 1560: the match told in words, written by Claude from the numbers on the other tabs,
- *  only when someone asks for it, and kept with the library. */
+/** Spec 1560: the match told in words, written by Claude from the numbers on the other tabs and
+ *  kept with the library. Spec 1590: written by itself (useCommentaryKeeper), or when pressed. */
 export function CommentaryPanel({ matchId, facts, onSeek, pollMs = 3000 }: { matchId: string; facts: CommentaryFacts; onSeek: (t: number) => void; pollMs?: number }) {
   const qc = useQueryClient();
   const key = ["commentary", matchId];
   const query = useQuery({ queryKey: key, queryFn: () => getCommentary(matchId), retry: false,
     refetchInterval: q => q.state.data?.state === "writing" ? pollMs : false });
   const write = useMutation({
-    mutationFn: () => writeCommentary(matchId, facts),
+    mutationFn: () => writeCommentary(matchId, facts, Boolean(data?.commentary)),
     onSuccess: () => {
       qc.setQueryData<CommentaryState>(key, old => old && { ...old, state: "writing", error: null });
       return qc.invalidateQueries({ queryKey: key });
@@ -35,7 +35,7 @@ export function CommentaryPanel({ matchId, facts, onSeek, pollMs = 3000 }: { mat
     {can && !writing && data.left_today < 1 && <p className="text-sm text-fg-muted">Today's commentaries are used up. More can be written tomorrow.</p>}
     {data && !data.available && <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">Writing commentaries is not switched on yet.</p>}
     {data?.available && !hasFacts(facts) && <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">This match has nothing tagged to write about.</p>}
-    {can && !text && !writing && !error && <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">No commentary yet. Claude can write one from this match's highlights, team numbers{facts.players.length > 0 ? " and player stats" : ""}.</p>}
+    {can && !text && !writing && !error && <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">No commentary yet. New matches get one by themselves while the app is open, or press Write commentary to have it now. Claude writes it from this match's highlights, team numbers{facts.players.length > 0 ? " and player stats" : ""}.</p>}
     {text && <Told text={text} onSeek={onSeek} />}
     {(can || text) && <p className="text-xs text-fg-subtle">
       Written by AI from what was tagged, so check it against the video.{(text?.source ?? facts.source) === "app" && " This match's moments are the model's suggestions, not a person's tags."} Player
