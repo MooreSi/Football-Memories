@@ -11,6 +11,17 @@ import type { BallChains } from "./ballChains";
 import { invert } from "./ballWhole";
 import type { VeoGeometry } from "./veoPitch";
 
+/** The switch (spec 1520): off until the owner says. */
+export const DROP_FIXED = false;
+
+/** The chains the match ball is chosen from: on a whole-pitch Veo run, with the switch on, without the
+ * sightings that lie on fixed things. Everything read off the ball (tags, possession, what is drawn)
+ * follows, the library's version of a match included. */
+export function playedChains(doc: BallChains | undefined, geometry: VeoGeometry | null | undefined, on: boolean): BallChains | undefined {
+  const direction = on && doc && geometry ? veoDirection(geometry) : null;
+  return doc && direction ? dropFixed(doc, direction) : doc;
+}
+
 /** Where a picture point (fractions) lies in the still world, in whole-pitch view pixels, and
  * whether a direction is in the follow-cam's picture at a moment. */
 export type Direction = {

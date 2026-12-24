@@ -1872,6 +1872,9 @@ account, and most Lab tools read the clip's frames on the Mac.
   places within 3 m (spec 1250) miss signs and most cones. A chain that hops from the ball to a sign counts as moving, so judge the
   sighting, not the chain.
 - **Weak place:** a ball on a corner spot beside a corner cone is dropped with the cone.
+- **Comparing a Lab rule on whole matches:** render `Workspace background` over the saved parts with fetch answered from the job folders
+  and catch the library version it saves. With nothing changed it matches the stored `library_analytics.json` exactly (36 of 36), so any
+  difference is the rule's. The model's moments never read the app's ball: only passes, entries and possession can move.
 
 ## Outside ball models (spec 1510, 23 December 2026)
 

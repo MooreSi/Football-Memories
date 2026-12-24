@@ -5,7 +5,8 @@
 | Why today's path goes wrong | Done: 13 of 25 known wrong choices sit on a spot that shows a "ball" for minutes, 1 of 69 right ones |
 | `ballFixed.ts`, off, with tests | Done, 10 tests, each seen red |
 | Judged on three fresh matches | Passes: wrong -1.82 per 100 moments (-2.07 to -1.54), right level |
-| Wire into the Lab and analytics, measure tags and possession | Not started, waits for the owner |
+| Wire into the Lab and analytics, measure tags and possession | Done, switched off: moments identical, passes and entries shift slightly, one possession figure moves 1.5 points |
+| Switch on and refresh the published matches | Waits for the owner |
 
 ## Spec 1510: outside ball models and FiftyOne (23 December 2026)
 

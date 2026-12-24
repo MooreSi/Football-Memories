@@ -1,6 +1,6 @@
 # 1520: Things that never move are not the match ball
 
-**Status:** Trial done 24 December 2026: passes its rule on three fresh matches. The code is in, off, and not wired into the Lab. Nothing live changed.
+**Status:** Trial done 24 December 2026: passes its rule on three fresh matches. Wired into the Video Lab page the same day behind `DROP_FIXED`, which is off. Nothing live changed.
 **Sensitive:** no. Offline scoring and the Lab's ball choice in a separate checkout. No Hudl or Veo request, no library file touched.
 
 Owner: "Start the trial" (choose the match ball better, with today's ball model).
@@ -66,7 +66,34 @@ Checks: 10 tests, seven parts of the rule each broken in turn and each seen red;
 off the 17 earlier paths are byte-identical. Backend untouched, its suites not run. Tools, pictures and paths:
 `~/Football-Memories-Workspace/research/ball-1520` (not in git: footage of children). `lab-ball-path.mjs --fixed` runs it.
 
-## Before it goes live
-1. Wire `dropFixed` into the Video Lab page and `appAnalytics` alike, with tests.
-2. Measure what changes in tags, possession and moments on whole matches.
-3. The owner's word.
+## Wired in and compared on whole matches (24 December 2026)
+`playedChains` (ballFixed.ts) feeds the page's ball, so tags, possession and what is drawn follow, and through the saved library
+version the match's stats (`appAnalytics`) do too: no second place to wire. `DROP_FIXED = false` ships.
+
+**Method:** the real page (`Workspace background`) over all 36 saved parts, save caught in memory. With the switch off it reproduces
+every stored library version exactly (tags and possession, 36 of 36), so every difference below is the rule's.
+
+| Six whole matches | Off | On |
+|---|---|---|
+| Score, saves, and every shot, goal, restart, foul and ball out | same | same |
+| Passes | 1,679 | 1,721 (67 go, 109 new) |
+| Entries (three thirds and the box) | 1,822 | 1,825 (132 go, 135 new) |
+| Our possession, Wolverhampton City | 66.5% | 65.0% |
+| Our possession, the other five | | within 0.1 of a point |
+
+- **Are the changed tags better?** 72 judged with the version hidden (36 that go, 36 that are new; G only if the marker was on the match
+  ball in all three frames). Go: 16 right, 14 wrong, 6 cannot tell. New: 19 right, 8 wrong, 9 cannot tell. The right way, but not
+  settled: the gain in right ones is +8 points of 100 with a range of -14 to +31.
+- **The Wolverhampton change is right:** one 20-second spell (part e77bce5b, 2:10 to 2:31) moves from us to them. Their keeper is
+  holding the ball for much of it.
+- 16 of the 36 dropped tags were on the match ball. A dropped tag is not always a mistake put right.
+- In a browser on Stratford (part 4, 6:10): the marker is on the match ball, not the spare by the bags. The rule takes 22 ms there.
+  The other matches were not opened in a browser: their files are on the MacBook share.
+
+Checks: page test seen red before the wiring; frontend 2,447 tests, typecheck and build pass. Backend untouched, its suites not run.
+Tools: `research/ball-1520/page` (the page harness and the browser copy) and `tools/tags.py`, `tagsheets.py`, `tagscore.py`.
+
+## To put it live, on the owner's word
+1. `DROP_FIXED = true`, and turn the "as shipped" page test round (it says the switch is off).
+2. Move `RULES_SINCE` (libraryVersion.ts) to that day, so stored library versions are worked out again.
+3. Release as usual, then open each published match once in the Lab to refresh its parts.
