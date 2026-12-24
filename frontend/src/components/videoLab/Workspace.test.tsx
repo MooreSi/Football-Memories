@@ -96,11 +96,12 @@ it("rejecting a suggestion records it and hides it from the list", async () => {
   await waitFor(() => expect(puts.at(-1)?.body.rejected_suggestions).toEqual(["tdeed-drive-2"]), { timeout: 3000 });
 });
 
-it("marks a look-alike group as not players", async () => {
+it("has no Set up teams panel or look-alike groups, only the way to label people in Training", async () => {
   serve(); renderWithProviders(<VideoLabPage />);
-  const setup = await screen.findByRole("region", { name: "Team setup" });
-  await userEvent.click(await within(setup).findByRole("button", { name: "Not players" }));
-  await waitFor(() => expect(puts.at(-1)?.body.group_labels).toEqual([{ group_id: 0, team: null, role: "other" }]), { timeout: 3000 });
+  expect(await screen.findByRole("link", { name: "Label people one by one in Training" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Team setup" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Not players" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Mixed / leave" })).toBeNull();
 });
 
 it("a save conflict tells you to reload instead of overwriting", async () => {

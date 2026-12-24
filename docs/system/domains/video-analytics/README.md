@@ -597,6 +597,12 @@ nothing (`usableMarks`); never let them fall back to the camera-motion carry.
 
 ## Set up teams in the Training tab (spec 890, 29 November 2026)
 
+**24 December 2026:** the Analysis tab's Set up teams panel and every look-alike group button were removed (owner). In
+`propagateTeams`, once anyone with separate views is labelled, a person with views is compared with labelled people only and the
+group label is never read, so on current runs the buttons did nothing. Saved `group_labels` still load, save and count on runs with
+no labelled people: do not drop the field. The groups remain as a filter in Training's people list. The Prepared sample box went too;
+`/samples` is still read for run names, lengths and offsets.
+
 Owner: select individual players, referees and sideline people and say who they are, so the lab
 learns this match and future ones. Look-alike groups mix kits (RCW v Leamington 90ea45a0: group 1
 held a black referee, coats and a dark player), so most stayed "Mixed / leave".

@@ -129,6 +129,15 @@ it("one selected person can be given a shirt number; with two the field is hidde
   expect(screen.queryByLabelText("Shirt number")).toBeNull();
 });
 
+it("people are labelled one by one: no buttons for a whole look-alike group", async () => {
+  serve();
+  renderWithProviders(<VideoLabPage />, `/video-lab?tab=training&run=${RUN}`);
+  await panel();
+  await waitFor(() => expect(person(3)).toBeInTheDocument());
+  expect(screen.queryByText("Label a whole look-alike group")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Mixed / leave" })).toBeNull();
+});
+
 it("a run without player views offers to prepare them", async () => {
   const calls = serve();
   renderWithProviders(<VideoLabPage />, `/video-lab?tab=training&run=${BARE}`);
@@ -137,9 +146,8 @@ it("a run without player views offers to prepare them", async () => {
   await waitFor(() => expect(calls.some(c => c.url.endsWith(`/jobs/${BARE}/prepare-review`) && c.method === "POST")).toBe(true));
 });
 
-it("the Analysis tab's Set up teams links to this run in Training", async () => {
+it("the Analysis tab links to this run in Training", async () => {
   serve({ runs: [run(RUN, VIEWS)] });
   renderWithProviders(<VideoLabPage />, "/video-lab");
-  const setup = await screen.findByRole("region", { name: "Team setup" });
-  expect(within(setup).getByRole("link", { name: "Label people one by one in Training" })).toHaveAttribute("href", expect.stringContaining(`tab=training&run=${RUN}`));
+  expect(await screen.findByRole("link", { name: "Label people one by one in Training" })).toHaveAttribute("href", expect.stringContaining(`tab=training&run=${RUN}`));
 });

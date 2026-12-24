@@ -1,3 +1,11 @@
+## 24 Dec: Set up teams and Prepared sample removed from Video Lab
+
+Owner: "is this offering any benefit now", then "Remove them all". Gone from the page: the Analysis tab's **Set up teams** panel, the
+**Prepared sample** box, and Training's **Label a whole look-alike group**. Group choices did nothing once anyone was labelled
+([why](system/domains/video-analytics/README.md)). A link to Training stands where the panel was; labelling on the video is unchanged.
+Kept on purpose: saved `group_labels` and how they are read, the Prepare/Update buttons on older runs, all clips on disk, and the
+gateway's `POST /jobs`. A saved clip can no longer be re-analysed from the page; start from Analyse a Match.
+
 ## 24 Dec: the Claude key in Settings > Advanced (spec 1580)
 
 Owner: "Add the ai key field settings > advanced and only visible to the admin user", and yes to the gateway opening that one key file

@@ -9,7 +9,7 @@ import { isPanorama } from "../panorama";
 import { isShirtCandidates, shirtNumbers } from "../shirtNumbers";
 import { kitColour, rememberKits, type KitPrototype } from "../kits";
 import { matchTitle, relatedRuns } from "../relatedRuns";
-import { KitsLearned, LookAlikeGroups } from "../TeamSetup";
+import { KitsLearned } from "../TeamSetup";
 import { PeoplePicker } from "./PeoplePicker";
 import { tally } from "./people";
 import type { Run } from "./runs";
@@ -73,9 +73,5 @@ const ourKit = (k: KitPrototype) => k.team === "own" && (k.role === "player" || 
         : "label a few of your own players and your team's kit is reused on later matches that share a club name with this one."} Opponents, referees and sideline people change from match to match, so they teach this match only.</p>
       <a className="text-xs text-accent underline" href={`${BASE}/jobs/${job.id}/review/learned-model`}>View saved learned model</a>
     </div>
-    {appearance.data.groups.length > 0 && <details className="rounded-xl border border-line p-3">
-      <summary className="cursor-pointer text-sm font-semibold">Label a whole look-alike group</summary>
-      <div className="mt-3"><LookAlikeGroups jobId={job.id} appearance={appearance.data} review={review} update={update} /></div>
-    </details>}
   </div>;
 }

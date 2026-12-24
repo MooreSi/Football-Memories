@@ -1,29 +1,25 @@
 import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { focusManager } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../test/render";
 import VideoLabPage from "./VideoLabPage";
 
 afterEach(()=>vi.unstubAllGlobals());
-it("submits a real sample through the admin API with CSRF and shows outputs",async()=>{
- const calls:{url:string;init?:RequestInit}[]=[];
- vi.stubGlobal("fetch",vi.fn(async(url:string,init?:RequestInit)=>{
-  calls.push({url,init});
-  if(url.endsWith("/me"))return Response.json({csrf_token:"synthetic-csrf"});
-  if(url.endsWith("/samples"))return Response.json([{id:"sample-a",label:"Synthetic sample",duration_s:120,source_offset_s:300}]);
-  if(url.endsWith("/jobs")&&init?.method==="POST")return Response.json({id:"a".repeat(32),state:"queued"});
-  if(url.endsWith("/jobs"))return Response.json([]);
-  return Response.json({id:"a".repeat(32),state:"complete",progress:1,summary:{sampled_frames:360,person_detections:1200,ball_detections:0,unique_tracklets:60,ball_observation_coverage:0,football_events_confirmed:0},artifacts:["annotated.mp4","bundle.zip","summary.json"]});
+it("opens the newest finished run with its outputs, and has no Prepared sample box",async()=>{
+ const done="a".repeat(32);
+ vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+  if(url.endsWith("/samples"))return Response.json([{id:"sample-a",label:"Synthetic sample",duration_s:600,source_offset_s:300}]);
+  if(url.endsWith("/jobs"))return Response.json([{id:done,sample_id:"sample-a",state:"complete",progress:1}]);
+  return Response.json({id:done,sample_id:"sample-a",state:"complete",progress:1,summary:{sampled_frames:360,person_detections:1200,ball_detections:0,unique_tracklets:60,ball_observation_coverage:0,football_events_confirmed:0},artifacts:["annotated.mp4","bundle.zip","summary.json"]});
  }));
  renderWithProviders(<VideoLabPage/>);
- await screen.findByText("Synthetic sample");
- await userEvent.click(screen.getByRole("button",{name:"Analyse two minutes"}));
  expect(await screen.findByRole("link",{name:"Download bundle.zip"})).toHaveAttribute("href",expect.stringContaining("/_admin/api/video-analytics/jobs/"));
  expect(screen.getByText(/No confirmed football events/)).toBeInTheDocument();
- const post=calls.find(c=>c.init?.method==="POST")!;
- expect(post.init?.body).toBe(JSON.stringify({sample_id:"sample-a"}));
- expect(post.init?.headers).toMatchObject({"X-CSRF-Token":"synthetic-csrf"});
+ // The catalogue still names the run; new analyses start from Analyse a Match.
+ expect(await screen.findByRole("option",{name:/Synthetic sample · 10 min/})).toBeInTheDocument();
+ expect(screen.getByRole("region",{name:"Analyse a Match"})).toBeInTheDocument();
+ expect(screen.queryByLabelText("Prepared sample")).toBeNull();
+ expect(screen.queryByRole("button",{name:/^Analyse (two|\d+) minutes$/})).toBeNull();
 });
 it("reports API refusal without inventing a finished analysis",async()=>{
  vi.stubGlobal("fetch",vi.fn(async()=>new Response("",{status:503})));
@@ -48,12 +44,6 @@ it("says where an archived run is when the MacBook share is away",async()=>{
  }));
  renderWithProviders(<VideoLabPage/>);
  expect(await screen.findByRole("alert")).toHaveTextContent("This run is stored on the MacBook. Connect the MacBook to open it.");
-});
-it("shows the selected ten-minute sample duration",async()=>{
- vi.stubGlobal("fetch",vi.fn(async(url:string)=>url.endsWith("/samples")?Response.json([{id:"ten-minute",label:"Synthetic ten-minute fixture",duration_s:600,source_offset_s:900}]):Response.json([])));
- renderWithProviders(<VideoLabPage/>);
- expect(await screen.findByRole("button",{name:"Analyse 10 minutes"})).toBeInTheDocument();
- expect(screen.getByText(/600-second local sample/)).toBeInTheDocument();
 });
 it("labels jersey-tagging runs with the run they were tagged from",async()=>{
  const parent="b".repeat(32),child="c".repeat(32);

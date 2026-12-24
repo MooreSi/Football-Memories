@@ -1,3 +1,9 @@
+## Set up teams and Prepared sample removed (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Remove both panels and Training's look-alike group buttons | Done, tests first |
+
 ## Spec 1580: the Claude key in Settings > Advanced (24 December 2026)
 
 | Task | Status |

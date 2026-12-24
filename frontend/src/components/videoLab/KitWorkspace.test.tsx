@@ -33,7 +33,11 @@ it("labelling one player per team assigns everyone else in those kits and draws 
   expect(await screen.findByRole("button", { name: "Person 3: Our (kit)" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Person 5: Opp (kit)" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Person 2: Our" })).toBeInTheDocument();
-  const learned = screen.getByLabelText("Kits learned");
+});
+
+it("Training shows the kits those labels taught and how many people each matched", async () => {
+  serve(); renderWithProviders(<VideoLabPage />, "/video-lab?tab=training");
+  const learned = await screen.findByLabelText("Kits learned");
   expect(within(learned).getAllByText("1 matched by kit")).toHaveLength(2);
 });
 

@@ -6,7 +6,7 @@ import {PanoramaPanel} from "../components/videoLab/PanoramaPanel";
 import { DeleteRun } from "../components/videoLab/DeleteRun";
 import {isPanorama,panoramaBoundaryAt} from "../components/videoLab/panorama";
 import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Film, FlaskConical, Pause, Play } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { TrainingTab } from "../components/videoLab/training/TrainingTab";
@@ -20,7 +20,7 @@ import { AnalysedExport } from "../components/videoLab/AnalysedExport";
 import { MomentRail } from "../components/videoLab/MomentRail";
 import type { Live } from "../components/videoLab/LiveAnalytics";
 import { Inspector, decide } from "../components/videoLab/Inspector";
-import { PrepareGrouping, TeamSetup, TeamSummary } from "../components/videoLab/TeamSetup";
+import { PrepareGrouping, TeamSummary } from "../components/videoLab/TeamSetup";
 import { VeoAnalysisPicker } from "../components/videoLab/VeoAnalysisPicker";
 import { AnalysisProgress } from "../components/videoLab/AnalysisProgress";
 import { PreAnalysisCheck } from "../components/videoLab/PreAnalysisCheck";
@@ -53,7 +53,7 @@ import { mergeDense } from "../components/videoLab/playArea";
 import { buildMoments, filterMoments, type Filter } from "../components/videoLab/moments";
 import { publishedSeed, rememberKits, windowKits, type KitPrototype } from "../components/videoLab/kits";
 import { labPeople, ASSUMED_PITCH, automaticPitchSize, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
-import { BASE, csrfToken, useJobFile, useJobText, useLabBase, useReview, useSavedModels } from "../components/videoLab/useLabData";
+import { BASE, useJobFile, useJobText, useLabBase, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isBallFill } from "../components/videoLab/ballFill";
 import { MatchProfilePanel } from "../components/videoLab/MatchProfile";
 import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
@@ -546,7 +546,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {/* App spec 1220: players across every whole-pitch window of the match. */}
         {!viewOnly && (wholePitch || has("match_identities.json")) && <MatchIdentitiesPanel job={job} others={others} onQueued={onQueued} review={review} update={update} />}
         {!viewOnly && has("team_assignments.json") && !has("dense_tracks.json") && moments.length > 0 && summary?.source_sha256 && <RefineMoments jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
-        {viewOnly ? null : appearance.data && review ? <TeamSetup jobId={job.id} appearance={appearance.data} review={review} update={update} teams={teams} kits={kits} remembered={remembered} />
+        {viewOnly ? null : appearance.data && review ? <Link to={{ search: `?tab=training&run=${job.id}` }} className="inline-block text-sm text-accent underline">Label people one by one in Training</Link>
           : !has("track_appearance.json") && summary?.source_sha256 && <PrepareGrouping jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {!viewOnly && appearance.data && !appearance.data.tracks.some(t=>t.views?.length) && summary?.source_sha256 && <PrepareGrouping upgrade jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {!viewOnly && appearance.data && appearance.data.tracks.some(t=>t.views?.length) && !has("identities.json") && summary?.source_sha256 && <PrepareGrouping people jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
@@ -613,7 +613,6 @@ export default function VideoLabPage() {
 
 function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) => void }) {
   const cache = useQueryClient();
-  const [sample, setSample] = useState("");
   const [selected, setSelected] = useState<string | null>(run);
   // A run named in the link is checked once against the list: a deleted one falls back to the newest.
   const [checked, setChecked] = useState(false);
@@ -630,11 +629,6 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
     if (!selected && jobs.data.length) setSelected(jobs.data[0].id);
   }, [jobs.data, selected, checked]);
   useEffect(() => { if (selected && selected !== run) onRun(selected); }, [selected]); // the Training tab follows the run you pick
-  const submit = useMutation({ mutationFn: async () => {
-    const response = await fetch(BASE + "/jobs", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": await csrfToken() }, body: JSON.stringify({ sample_id: sample || samples.data?.[0]?.id }) });
-    if (!response.ok) throw new Error(response.status === 409 ? "An analysis is already queued or running." : "Could not start analysis.");
-    return response.json() as Promise<Job>;
-  }, onSuccess: data => { setSelected(data.id); cache.setQueryData(["video-lab-job", data.id], data); void cache.invalidateQueries({ queryKey: ["video-lab-jobs"] }); } });
   const queued = useCallback((id: string) => { setSelected(id); void cache.invalidateQueries({ queryKey: ["video-lab-jobs"] }); void cache.invalidateQueries({queryKey:["video-lab-samples"]}); },[cache]);
   const selectedRun = jobs.data?.find(j => j.id === selected);
   // App spec 1280 (revision 2): a match in the library is edited here, a part (window) at a time;
@@ -669,10 +663,7 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
   const openPart = useCallback((id: string, at: PartStart) => { setStart({ job: id, at }); setSelected(id); }, []);
   const active = job.data;
   const running = active && ["queued", "running"].includes(active.state);
-  const error = samples.error || jobs.error || job.error || submit.error;
-  const chosen = samples.data?.find(s => s.id === sample) || samples.data?.[0];
-  const duration = chosen?.duration_s ?? 120;
-  const durationLabel = duration === 120 ? "two minutes" : `${duration / 60} minutes`;
+  const error = samples.error || jobs.error || job.error;
   return <>
     <VeoAnalysisPicker busy={!!running || !!jobs.data?.some(j=>["queued","running"].includes(j.state))} onQueued={queued} />
     {error && <p role="alert" className="panel p-4 text-warn">{error.message}</p>}
@@ -700,10 +691,5 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
       start={start?.job === active.id ? start.at : null} onStarted={() => setStart(null)} onOpenPart={openPart}
       published={part && active.id === part.job_id && versions.isFetched ? published : undefined} onLibraryState={part && active.id === part.job_id ? openSaved : undefined}
       onSettings={part && active.id === part.job_id ? settingsSeen : undefined} />}
-      <div className="panel flex flex-wrap items-end gap-3 p-3">
-        <label className="text-sm">Prepared sample<select className="mt-1 block w-64 rounded-lg border border-line bg-ink-900 p-1.5" value={sample || samples.data?.[0]?.id || ""} onChange={e => setSample(e.target.value)}>{samples.data?.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
-        <div><p className="mb-1 max-w-52 text-xs text-fg-muted">{duration}-second local sample. Originals stay unchanged. Processing runs on this Mac.</p>
-          <Button onClick={() => submit.mutate()} disabled={!samples.data?.length || submit.isPending || !!running}>{submit.isPending ? "Queueing…" : `Analyse ${durationLabel}`}</Button></div>
-      </div>
   </>;
 }

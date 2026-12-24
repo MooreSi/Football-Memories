@@ -1,16 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Button } from "../ui/Button";
 import type { Moment } from "./moments";
-import { teamName, type Appearance, type Assignment, type Review, type Role, type Team } from "./labTypes";
+import { teamName, type Assignment, type Team } from "./labTypes";
 import { BASE, csrfToken } from "./useLabData";
 import { kitColour, type KitPrototype } from "./kits";
-
-type Change = (change: (review: Review) => Review) => void;
-const GROUP_CHOICES: { label: string; team: Team | null; role: Role | null }[] = [
-  { label: "Mixed / leave", team: null, role: null }, { label: "Our players", team: "own", role: "player" },
-  { label: "Opponent players", team: "opponent", role: "player" }, { label: "Referees", team: null, role: "referee" }, { label: "Not players", team: null, role: "other" },
-];
 
 /** `plain`: inside another panel (the Training tab's Set up teams), without its own card and heading. */
 export function PrepareGrouping({ jobId, sourceHash, onQueued, upgrade = false, plain = false, people = false, ball = false }: { jobId: string; sourceHash: string; onQueued: (id: string) => void; upgrade?: boolean; plain?: boolean; people?: boolean; ball?: boolean }) {
@@ -66,44 +59,6 @@ export function KitsLearned({ kits, remembered, teams }: { kits: KitPrototype[];
       <span className="tabular-nums text-fg-muted">{matched(k) ? `${matched(k)} matched by kit` : "dark kit: decided by your labels and look-alikes"}</span>
     </li>)}</ul>
   </div>;
-}
-
-/** Look-alike groups with a label for the whole group (spec 590); shared by Analysis and Training. */
-export function LookAlikeGroups({ jobId, appearance, review, update }: { jobId: string; appearance: Appearance; review: Review; update: Change }) {
-  const sprite = appearance.sprite;
-  const thumbs = new Map(appearance.tracks.map(t => [t.track_id, t.thumb]));
-  const setGroup = (group: number, team: Team | null, role: Role | null) => update(r => ({ ...r, group_labels: [...r.group_labels.filter(g => g.group_id !== group), ...(role ? [{ group_id: group, team, role }] : [])] }));
-  return <>
-    <div className="space-y-2">{appearance.groups.map(group => {
-      const current = review.group_labels.find(g => g.group_id === group.id);
-      return <div key={group.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-2">
-        <div className="flex gap-0.5" aria-label={`Look-alike group ${group.id + 1}: ${group.size} tracked people`}>{group.examples.slice(0, 10).map(track => { const i = thumbs.get(track) ?? 0; return <div key={track} className="rounded-sm" style={{ width: sprite.w, height: sprite.h, backgroundImage: `url(${BASE}/jobs/${jobId}/files/${sprite.file})`, backgroundPosition: `-${(i % sprite.cols) * sprite.w}px -${Math.floor(i / sprite.cols) * sprite.h}px` }} />; })}</div>
-        <span className="text-xs text-fg-muted">Group {group.id + 1} · {group.size}</span>
-        <div className="ml-auto flex flex-wrap gap-1">{GROUP_CHOICES.map(choice => { const on = choice.role ? current?.role === choice.role && current?.team === choice.team : !current; return <button key={choice.label} aria-pressed={on} onClick={() => setGroup(group.id, choice.team, choice.role)} className={`rounded-md border px-2 py-1 text-xs ${on ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:border-accent/60"}`}>{choice.label}</button>; })}</div>
-      </div>;
-    })}</div>
-    <p className="text-xs text-fg-muted">Groups are look-alikes, not teams: sun and shade split one kit, and similar kits can mix.</p>
-  </>;
-}
-
-export function TeamSetup({ jobId, appearance, review, update, teams, kits = [], remembered = [] }: { jobId: string; appearance: Appearance; review: Review; update: Change; teams: Map<number, Assignment>; kits?: KitPrototype[]; remembered?: KitPrototype[] }) {
-  const mine = review.track_labels.filter(l => l.role === "player" || l.role === "goalkeeper");
-  const tally = (team: Team) => [...teams.values()].filter(t => t.team === team && t.role !== "referee").length;
-  return <section className="panel space-y-4 p-4" aria-label="Team setup">
-    <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-semibold">Set up teams</h2>
-      <p className="text-sm text-fg-muted">You labelled {mine.length} players · tracked people now: {teamName("own")} {tally("own")}, {teamName("opponent")} {tally("opponent")}</p></div>
-    {/* Spec 890: everyone in this run as pictures, labelled one by one or many at once. */}
-    <Link to={{ search: `?tab=training&run=${jobId}` }} className="inline-block text-sm text-accent underline">Label people one by one in Training</Link>
-    <KitsLearned kits={kits} remembered={remembered} teams={teams} />
-    <p className="text-sm text-fg-muted">Team and role suggestions update across this run as you correct people. Different camera views are learned separately; conflicting views stay unassigned. <a className="text-accent underline" href={`${BASE}/jobs/${jobId}/review/learned-model`}>View saved learned model</a></p>
-    <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
-      <li>Below, mark look-alike groups that are clearly <strong>not players</strong> (spectators, coaches) or referees. Leave mixed groups alone.</li>
-      <li>On the video, click one player from each team and choose their team. Everyone else in that kit is assigned straight away, through the whole clip, even when the tracker loses and picks them up again. Goalkeepers have their own buttons.</li>
-      <li>Keepers and referees in black or dark kits look alike, so label one of each; similar-looking people follow. Rings: blue our team, orange opponent, yellow referee, white not assigned. Bold rings are your labels, solid rings are matched by kit, faint rings are look-alike suggestions. Correct any that are wrong.</li>
-      <li>Once a few players are labelled, people beyond the far edge of play (spectators, other pitches) lose their rings. Tick <strong>Show everyone</strong> under the video to see them again.</li>
-    </ol>
-    <LookAlikeGroups jobId={jobId} appearance={appearance} review={review} update={update} />
-  </section>;
 }
 
 /** hudl: a run made from a Hudl match counts Hudl's tags where a Veo run counts Veo's. */
