@@ -1,3 +1,12 @@
+## Spec 1570: reading Birmingham's and Stratford's shirts (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Reader taught, colour filter widened | Done, tests first (worker) |
+| Readings help the grouping | Done, tests first |
+| Checked on all six matches | Done |
+| Release and rebuild all six matches | In progress |
+
 ## Spec 1560: AI Commentary and tab names (24 December 2026)
 
 | Task | Status |

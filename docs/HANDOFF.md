@@ -1,3 +1,11 @@
+## 24 Dec: Birmingham's and Stratford's shirts read (spec 1570)
+
+Owner said yes to reading these two better. New shirt reader and a wider colour filter (worker), and shirt readings now help
+decide which stretches are one player (`squadAuto.ts`). Birmingham gains 4, 6 and 17; Stratford gains 14 and loses its extra players.
+Scores and limits: spec [1570](todo/football-memories/1570-reading-more-shirts.md). **State:** releasing; the six matches are then rebuilt by
+deleting `runtime/match-players/<record>.json`, and the old runs show until the new ones are complete.
+Scripts, pictures and teaching: `~/Football-Memories-Workspace/research/shirts-1570` (never commit).
+
 ## 24 Dec: AI Commentary on every match (spec 1560)
 
 Owner: tabs renamed Match Stats and Player Stats, and a new **AI Commentary** tab on Hudl, Veo, Veo with app analytics and analysed

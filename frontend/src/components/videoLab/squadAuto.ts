@@ -42,6 +42,18 @@ const MATCH_READS = 30, SHOWN = 2;
 type Group = { pieces: number[]; seconds: number; pictures: number; votes: Map<string, number>; span: [number, number][] };
 const overlap = (a: [number, number][], b: [number, number][]) => a.reduce((n, [f, t]) => n + b.reduce((m, [g, u]) => m + Math.max(0, Math.min(t, u) - Math.max(f, g)), 0), 0);
 
+/** What a stretch's readings say of each number, as log chances: a reading is right RIGHT of the time and otherwise any
+ *  other number. More than CAP on one stretch are no more witnesses, for they share their light and angle, and TRUST keeps
+ *  them light beside the pictures: enough to part two who look nearly alike (dark sleeves in shade), and too little to
+ *  part one player by misreads (0.2 did). */
+const NUMBERS = 25, RIGHT = 0.75, CAP = 10, TRUST = 0.15;
+function shirtChances(votes: Record<string, number>): number[] {
+  const total = Object.values(votes).reduce((n, v) => n + v, 0), scale = total ? TRUST * Math.min(1, CAP / total) : 0, odd = Math.log((1 - RIGHT) / 6);
+  return Array.from({ length: NUMBERS }, (_, k) => { const own = votes[k + 1] ?? 0; return scale * (own * Math.log(RIGHT) + (total - own) * odd); });
+}
+/** Log chance of readings that are all of one player, whoever that is. */
+const evidence = (r: number[]) => { const top = Math.max(...r); return top + Math.log(r.reduce((n, v) => n + Math.exp(v - top), 0) / r.length); };
+
 /** The stretches that show one player, the most seen first. */
 export function groupStretches(d: SquadTracks, points: Points): SquadPiece[][] {
   const all = d.pieces.filter(p => !p.keeper && p.pics && clearOf(p).length >= LEAST), n = all.length, D = points.dims, B = points.spread.map(v => Math.max(0.02, v));
@@ -49,12 +61,14 @@ export function groupStretches(d: SquadTracks, points: Points): SquadPiece[][] {
   // Each group as sums: weight and weighted place per direction, how well one player explains it, its time.
   const W = new Float64Array(n), S = new Float64Array(n * D), fit = new Float64Array(n), sec = new Float64Array(n), live = new Array<boolean>(n).fill(true), of = all.map((_, i) => [i]);
   const from = all.map(p => d.windows[p.w].offset_s + p.from_s), to = all.map(p => d.windows[p.w].offset_s + p.to_s), X = new Float64Array(n * n);
+  // Shirt readings too: how much likelier they are on one player than on any, for each number.
+  const R = all.map(p => shirtChances(p.votes)), said = R.map(evidence);
   const alone = (i: number) => { let s = 0; for (let k = 0; k < D; k++) s += -0.5 * Math.log1p(B[k] * W[i]) + 0.5 * S[i * D + k] ** 2 / (W[i] + 1 / B[k]); return s; };
   all.forEach((p, i) => { const m = mean(points, clearOf(p)); W[i] = 1 / (DRIFT + 1 / m.n); for (let k = 0; k < D; k++) S[i * D + k] = m.at[k] * W[i]; fit[i] = alone(i); sec[i] = to[i] - from[i]; });
   for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) X[i * n + j] = X[j * n + i] = Math.max(0, Math.min(to[i], to[j]) - Math.max(from[i], from[j]));
   const gain = (i: number, j: number) => {
     if (X[i * n + j] > TWICE_S + TWICE * Math.min(sec[i], sec[j])) return -Infinity;
-    let s = -fit[i] - fit[j] - X[i * n + j]; const w = W[i] + W[j];
+    let s = -fit[i] - fit[j] - X[i * n + j] + evidence(R[i].map((v, k) => v + R[j][k])) - said[i] - said[j]; const w = W[i] + W[j];
     for (let k = 0; k < D; k++) s += -0.5 * Math.log1p(B[k] * w) + 0.5 * (S[i * D + k] + S[j * D + k]) ** 2 / (w + 1 / B[k]);
     return s;
   };
@@ -68,7 +82,7 @@ export function groupStretches(d: SquadTracks, points: Points): SquadPiece[][] {
     if (a < 0 || most[a] <= 0) break;
     const b = best[a];
     W[a] += W[b]; for (let k = 0; k < D; k++) S[a * D + k] += S[b * D + k];
-    fit[a] = alone(a); sec[a] += sec[b]; of[a].push(...of[b]); live[b] = false;
+    fit[a] = alone(a); R[a] = R[a].map((v, k) => v + R[b][k]); said[a] = evidence(R[a]); sec[a] += sec[b]; of[a].push(...of[b]); live[b] = false;
     for (let j = 0; j < n; j++) { X[a * n + j] += X[b * n + j]; X[j * n + a] = X[a * n + j]; }
     seek(a);
     for (let j = 0; j < n; j++) if (live[j] && j !== a) {

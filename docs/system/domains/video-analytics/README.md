@@ -1879,6 +1879,10 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
 - It does not carry over to a new digit shape: `shirt_net.knows` lists the kits taught. Add a kit only after reading it.
 - A back with no number can be a player far from the camera. A coach is told by standing at the edge of the pitch.
 - Automatic numbers are per match. They are not the same child from match to match.
+- Readings also count, lightly, in deciding which stretches are one player (spec 1570): in shade, two players in dark sleeves look
+  alike and only the number parts them. Any heavier and one player's misreads split them in two.
+- A kit in two lights has shirts in between: the colour filter must reach the half-lit ones, and stop short of the other kit.
+- A number high on the back is cut off by the crop (Birmingham's 4 and 17). The reader learns the lower half well enough.
 
 ## Who did what (spec 1540)
 

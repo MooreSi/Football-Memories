@@ -6,7 +6,7 @@ import { NOBODY } from "./squadTeach";
 /** Spec 1550: our players numbered with nobody asked. A made-up match: each player is a place among four
  *  numbers that their pictures scatter around, and `reads` are shirt numbers seen on a stretch. */
 const JOB = "a".repeat(32), DIMS = 4, STEP = 1 / 12;
-const LOOKS: Record<string, number[]> = { ann: [7, 0, 0, 0], bob: [-7, 0, 0, 0], cat: [0, 7, 0, 0], coach: [0, -7, 0, 0], annInShade: [0, 0, 7, 0] };
+const LOOKS: Record<string, number[]> = { ann: [7, 0, 0, 0], bob: [-7, 0, 0, 0], cat: [0, 7, 0, 0], coach: [0, -7, 0, 0], annInShade: [0, 0, 7, 0], annsDouble: [5.5, 3, 0, 0] };
 type Seen = { who: string; from_s: number; to_s: number; reads?: Record<string, number>; keeper?: boolean };
 const wobble = (n: number) => Math.sin(n * 12.9898) * 1.4;
 function match(stretches: Seen[], outfield = 2): SquadTracks {
@@ -92,6 +92,13 @@ describe("our players numbered with nobody asked", () => {
     const d = match([...two({ reads: { "8": 60 } }, { reads: { "4": 60 } }), { who: "cat", from_s: 600, to_s: 660 }]);
     expect(who(d)[4]).toBeNull();
     expect(who(match([...two(), { who: "cat", from_s: 600, to_s: 660 }]))[4]).toBe("x3");
+  });
+  it("keeps two like-looking players apart by the numbers read on them, however they take turns", () => {
+    const turns = (a: string, b: string, n: number) => match([...[0, 1, 2, 3].map((k): Seen => ({ who: k % 2 ? "annsDouble" : "ann", from_s: k * 70, to_s: k * 70 + 60, reads: { [k % 2 ? b : a]: n } })), { who: "bob", from_s: 0, to_s: 280, reads: { "4": 20 } }]);
+    expect(who(turns("16", "11", 18))).toEqual(["16", "11", "16", "11", "4"]);
+    // Negative controls: read alike they are one player, and a reading or two is no reason to part them.
+    expect(who(turns("16", "16", 18))).toEqual(["16", "16", "16", "16", "4"]);
+    expect(new Set(who(turns("16", "11", 1)).slice(0, 4)).size).toBe(1);
   });
   it("makes no player of a misread number", () => {
     const d = match(two({ reads: { "8": 20, "9": 3 } }, { reads: { "4": 20 } }));
