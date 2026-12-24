@@ -1,6 +1,7 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { HudlMoment } from "../api/hudl";
 import { commentaryFacts, type FactsInput } from "./commentaryFacts";
+import { factsOf, hudlCommentary } from "./commentaryInput";
 import { matchGoals } from "./goals";
 import type { Goal, MatchGoals } from "./goals";
 
@@ -90,4 +91,21 @@ it("sends whole numbers for the team rows and an age group only when it is one",
 it("leaves out a period with nothing in it, which is untagged rather than quiet", () => {
   const facts = commentaryFacts(input({ events: [{ side: "ours", kind: "corner", time_s: 50 }], halves: [[0, 600], [700, 1300]] }));
   expect(facts.periods.map(p => p.label)).toEqual(["1st half"]);
+});
+
+// 24 December 2026: quarters whose kick-offs were not all tagged read "FT" from the second one on.
+describe("a match with kick-offs missing from its tags", () => {
+  const at = (category: string, time_s: number) => tag(`${category}${time_s}`, category, time_s, 5);
+  const clocks = (moments: HudlMoment[]) => {
+    const input = hudlCommentary({ id: "h", title: "Rovers v Town", age_group: "U11", capture_key: "k", moments } as never, "ROVERS", {});
+    return factsOf(input, {}, {}).moments.map(m => m.clock);
+  };
+  it("places each moment in its own quarter", () => {
+    expect(clocks([at("ROVERS KICK OFF", 10), at("OPPOSITION CORNER", 70), at("END HALF", 600), at("ROVERS CORNER", 700), at("END HALF", 1200),
+      at("ROVERS CORNER", 1300), at("END HALF", 1800), at("OPPOSITION CORNER", 1860), at("END HALF", 2400)])).toEqual(["Q1 1:00", "Q2 1:40", "Q3 1:40", "Q4 1:00"]);
+  });
+  it("gives no clock to one tagged between periods, rather than calling it half-time", () => {
+    expect(clocks([at("ROVERS KICK OFF", 10), at("ROVERS CORNER", 70), at("END HALF", 600), at("OPPOSITION CORNER", 650),
+      at("ROVERS KICK OFF", 700), at("ROVERS CORNER", 760), at("END HALF", 1300)])).toEqual(["1H 1:00", null, "2H 1:00"]);
+  });
 });

@@ -286,3 +286,19 @@ def test_a_passage_with_a_goal_opens_at_the_goal() -> None:
         ("1H 3:20", "goal", "ours"),
         ("1H 5:00", "corner", "ours"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("told", "read"),
+    [
+        ("[OURS]' terms", "Rovers Juniors' terms"),
+        ("[OURS]'s terms", "Rovers Juniors' terms"),
+        ("[THEIRS]' goal", "Northgate's goal"),
+        ("[THEIRS]\u2019s goal", "Northgate's goal"),
+        ("[OURS] won 4\u20131", "Rovers Juniors won 4-1"),
+    ],
+)
+def test_names_and_scores_read_properly_once_put_back(told: str, read: str) -> None:
+    coded, names = cf.encode(facts(theirs="Northgate"))
+    done = cf.finish(cf.Written.model_validate(answer(summary=told)), coded, names)
+    assert done["summary"] == read

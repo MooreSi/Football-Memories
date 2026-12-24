@@ -62,7 +62,7 @@ function highlights(input: FactsInput, events: StatEvent[], players: PlayerStat[
   const { goals, periods, source, score } = input;
   const kickOff = kickOffOf(periods);
   const opens = (t: number) => source === "hudl" ? t : Math.max(0, t - LEAD_S);
-  const clock = (t: number) => matchClock(t, periods);
+  const clock = clockOf(events.map(e => e.time_s), periods, input.halves);
   const total = scoreAt(goals.goals, Number.POSITIVE_INFINITY);
   const complete = !total.untimed && (!score || (score.ours === total.ours && score.theirs === total.theirs));
   const scored = goals.goals.filter(g => g.time_s === null || kickOff === null || instantOf(g)! >= kickOff);
@@ -94,6 +94,20 @@ function highlights(input: FactsInput, events: StatEvent[], players: PlayerStat[
   const keep = (d: Draft) => ["goal", "penalty", "save", "attempt", "corner"].indexOf(d.kind);
   return drafts.sort((a, b) => keep(a) - keep(b)).slice(0, MAX_MOMENTS).sort((a, b) => a.at === b.at ? 0 : a.at - b.at)
     .map(({ at: _at, ...m }, i) => ({ id: `m${i + 1}`, ...m, people: m.people.slice(0, 8) }));
+}
+
+/** Hudl's coaches don't always tag a kick-off for every period, and the clock then reads "FT" (or "HT")
+ *  through the rest of the match. When the periods the Match Stats tab splits by leave fewer
+ *  events outside, they are used instead, from the first kick-off. An event still outside has no clock. */
+function clockOf(times: number[], periods: number[][], halves: number[][] | undefined): (t: number) => string | null {
+  const outside = (t: number, all: number[][]) => all.length > 0 && !all.some(([from, to]) => t >= from && t <= to);
+  const lost = (all: number[][]) => times.filter(t => outside(t, all)).length;
+  let use = periods;
+  if (periods.length && halves && halves.length > periods.length && (halves.length === 2 || halves.length === 4)) {
+    const split = halves.map(([from, to], i) => [i ? from : Math.max(from, periods[0][0]), to]);
+    if (lost(split) < lost(periods)) use = split;
+  }
+  return t => outside(t, use) ? null : matchClock(t, use);
 }
 
 export function commentaryFacts(input: FactsInput): CommentaryFacts {

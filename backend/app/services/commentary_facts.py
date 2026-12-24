@@ -29,6 +29,8 @@ PLAYER_LABELS = {
 
 OURS, THEIRS = "[OURS]", "[THEIRS]"
 _CODE = re.compile(r"\[([^\[\]]*)\]")
+_OWNED = re.compile(r"(\[[^\[\]]*\])['\u2019](?:s\b|(?=\s))")
+_SCORE_DASH = re.compile(r"(?<=\d)[\u2013\u2014](?=\d)")
 
 
 def _one_of(allowed: set[str]) -> AfterValidator:
@@ -250,7 +252,13 @@ def finish(written: Written, coded: CodedFacts, names: dict[str, str]) -> dict[s
                 raise BadAnswer("unknown code in the answer")
             return names[found.group(0)]
 
-        return _CODE.sub(swap, text).strip()
+        def owned(found: re.Match[str]) -> str:
+            # "[OURS]' goal" is right for Rovers and wrong for Vale: only the name decides.
+            code = found.group(1)
+            return code + ("'" if names.get(code, "").lower().endswith("s") else "'s")
+
+        text = _OWNED.sub(owned, text)
+        return _SCORE_DASH.sub("-", _CODE.sub(swap, text)).strip()
 
     known = {m.id: m for m in coded.moments}
     order = {m.id: i for i, m in enumerate(coded.moments)}

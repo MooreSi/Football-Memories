@@ -910,6 +910,8 @@ used: their numbers are the app's own, not the shirts'.
 `lib/commentaryInput.ts` (spec 1590) is the one place that says what each kind of match sends; the three pages and
 `useCommentaryKeeper` (mounted in `AppShell`, writes missing ones by itself) both use it. The keeper waits until the family's teams,
 goals and scores have loaded, because those change the text, and passes over matches with no highlights.
+Hudl matches often lack a kick-off tag for some period; `clockOf` in `commentaryFacts.ts` then uses the Match Stats periods, or every later
+moment would read "FT".
 
 ## The Claude key field (spec 1580, 24 December 2026)
 
