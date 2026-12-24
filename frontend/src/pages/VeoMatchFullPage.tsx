@@ -33,6 +33,8 @@ import { broadcastCallAt, broadcastGraphic, kickOffOf, matchClock, scoreAt, veoB
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 import { trialLink, useTrialMatches } from "../api/analysedMatches";
 import { AppMomentList } from "../components/analysed/AppAnalytics";
+import { LibraryPlayerStats } from "../components/analysed/LibraryPlayerStats";
+import { useLibraryPlayers } from "../components/analysed/matchPlayers";
 import { AppPitch } from "../components/analysed/AppPitch";
 import { appMatchStats } from "../lib/appMatchStats";
 
@@ -99,6 +101,7 @@ export function VeoMatchFull({ id }: { id: string }) {
   const match = library.data?.find(m => m.id === id);
   // App spec 1280: the app's own analysis of this match, when one was published, listed apart from Veo's.
   const trial = useTrialMatches().data?.find(t => t.record.veo_match_id === id);
+  const players = useLibraryPlayers(trial).data;
   const [appActive, setAppActive] = useState<string | null>(null);
   // Owner request 14 December 2026: the 2D match under the player's buttons; the video plays on.
   const [pitch2d, setPitch2d] = useState(false);
@@ -341,6 +344,7 @@ export function VeoMatchFull({ id }: { id: string }) {
           previous={earlier((library.data ?? []).filter(m => m.id !== id && clubOf(m) === team && teamSplit(m.team_data).length), match.title, m => m.title)
             .map(veoRows)} /> : null}
         goals={<GoalsPanel match={keptMatch} club={null} onSeek={seekTo} ours={team || "Us"} theirs="Opponent" />}
+        players={players && <LibraryPlayerStats found={players} onSeek={seekTo} />}
         commentary={veoCommentary(match, team, trial, goalEntries.data)}
         record={h2h && <div className="panel p-5"><HeadToHeadRecord record={h2h} current={match.id} linkTo={mid => matchLink({ id: mid, source: "veo" })} /></div>} />
     </div>

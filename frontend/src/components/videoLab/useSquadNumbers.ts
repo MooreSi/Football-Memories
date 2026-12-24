@@ -16,7 +16,7 @@ export type PartStart = { t: number | null; play: boolean; answering: boolean };
 export type Watch = (t: number, how?: { play?: boolean; hold?: number; whole?: boolean }) => void;
 export type Show = "tags" | "shirts" | "off";
 const SHOW_KEY = "fm-lab-player-numbers";
-const savedShow = (): Show => { try { const v = localStorage.getItem(SHOW_KEY); return v === "shirts" || v === "off" ? v : "tags"; } catch { return "tags"; } };
+export const savedShow = (): Show => { try { const v = localStorage.getItem(SHOW_KEY); return v === "shirts" || v === "off" ? v : "tags"; } catch { return "tags"; } };
 
 /** The match players run whose numbers cover this run: itself, or the newest one with this run among its windows. */
 function useSquadRun(job: Run, others: Run[], off: boolean) {

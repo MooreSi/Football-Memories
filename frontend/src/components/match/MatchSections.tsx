@@ -17,10 +17,12 @@ type Section = { id: string; label: string; content: ReactNode | null };
  *  and a summary strip, then the page's panels as tabs with Moments first. A tab with
  *  nothing to show is left out. Inactive panels stay mounted (an edit in Goals and
  *  keepers survives a tab switch) and are hidden with CSS. */
-export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSeek, moments, matchStats = null, goals, record = null, commentary }: {
+export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSeek, moments, matchStats = null, goals, record = null, commentary, players = null }: {
   match: GoalsSource & { id: string }; club: string | null; rows: TeamRow[]; flow: { minutes: Minute[]; halves: number[] };
   ours: string; theirs: string; now: number; onSeek: (time: number) => void;
   moments: ReactNode | null; matchStats?: ReactNode | null; goals: ReactNode; record?: ReactNode | null; commentary?: CommentaryInput;
+  /** Spec 1600: the app's own player stats, in place of the panel that counts tagged players. */
+  players?: ReactNode | null;
 }) {
   const entries = useGoalEntries();
   const data = useMemo(() => matchGoals(match, club, entries.data?.[match.id]), [match, club, entries.data]);
@@ -36,7 +38,7 @@ export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSe
     { id: "match-stats", label: "Match Stats", content: matchStats || record ? <>{matchStats}{record}</> : null },
     // Owner request 2026-11-27: no score in this title.
     { id: "goals", label: "Goals & Keepers", content: goals },
-    { id: "players", label: "Player Stats", content: <PlayerStatsPanel match={match} club={club} goals={data} onSeek={onSeek} /> },
+    { id: "players", label: "Player Stats", content: players ?? <PlayerStatsPanel match={match} club={club} goals={data} onSeek={onSeek} /> },
     // Owner request 24 December 2026.
     { id: "commentary", label: "AI Commentary", content: facts && commentary ? <CommentaryPanel matchId={commentary.matchId} facts={facts} onSeek={onSeek} /> : null },
   ];

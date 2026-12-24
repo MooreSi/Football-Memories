@@ -1,3 +1,12 @@
+## 24 Dec: player numbers and Player Stats in the library; numbers stop slipping (specs 1600, 1610)
+
+Owner: "Fix the slips", then "ensure it adds to the player number to the main library, along with the player stats". Analysed matches now
+show our players' numbers on the library's match video and beside moments, and Player Stats lists each by number (minutes, passes,
+received, crosses, final third) on both the analysed page and the Veo page. Numbers only; decision 033 is still open. Read from Video Lab's
+files, so only accounts with Video Lab access see them. A number no longer jumps to somebody else for a moment (`steady.ts`).
+Specs [1600](todo/football-memories/1600-player-numbers-in-the-library.md) and [1610](todo/football-memories/1610-numbers-stay-on-their-player.md).
+**State:** on main; see PROGRESS for the release. No match needs rebuilding.
+
 ## 24 Dec: commentaries shared and written by themselves (spec 1590)
 
 Owner: fix what reads wrong, write new matches' by themselves, share each with every library that has the match, and do the existing ones.

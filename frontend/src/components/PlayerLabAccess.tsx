@@ -15,14 +15,18 @@ export function allowedLabIdentity(me:unknown,hosted:boolean,feature:LabFeature=
   const allowed=feature==="player_lab_next" ? m.role==="admin" : m.labs ? m.labs[feature]===true : m.role==="admin";
   return allowed&&m.stage==="full"&&typeof m.email==="string"&&m.email.length>0?m.email.toLowerCase():null;
 }
-/** Feature presentation gate; no new privileged API, library or cross-user capability. */
-export function PlayerLabAccess({children,quiet=false,feature="player_lab"}:{children:(account:string)=>ReactNode;quiet?:boolean;feature?:LabFeature}) {
-  const identity=useQuery({queryKey:["lab-access",feature],enabled:HOSTED,retry:false,staleTime:0,refetchOnMount:"always",refetchInterval:60_000,
+/** The signed-in account when it may use this lab, else null. */
+export function useLabIdentity(feature:LabFeature) {
+  return useQuery({queryKey:["lab-access",feature],enabled:HOSTED,retry:false,staleTime:0,refetchOnMount:"always",refetchInterval:60_000,
     queryFn:async()=>{const r=await fetch("/_portal/api/me",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
       if(!r.ok)throw new Error("Admin check unavailable");
       const me=await r.json();
       if(feature==="video_lab")selectVideoLabEndpoint(me.role);
       return allowedLabIdentity(me,HOSTED,feature);}});
+}
+/** Feature presentation gate; no new privileged API, library or cross-user capability. */
+export function PlayerLabAccess({children,quiet=false,feature="player_lab"}:{children:(account:string)=>ReactNode;quiet?:boolean;feature?:LabFeature}) {
+  const identity=useLabIdentity(feature);
   if(HOSTED&&identity.isPending)return quiet?null:<Spinner label="Checking admin access"/>;
   if(!HOSTED||identity.isError||!identity.data)return quiet?null:<div className="panel p-6"><h1 className="text-xl font-semibold">Admin testing area</h1><p className="mt-2 text-fg-muted">Only the signed-in admin or a user granted access with completed verification can open this lab. Enable it in Advanced settings.</p><Link className="mt-4 inline-block text-accent" to="/player">Back to My Player</Link></div>;
   return children(identity.data);
