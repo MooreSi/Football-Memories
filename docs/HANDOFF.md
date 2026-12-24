@@ -5,6 +5,7 @@ Owner: "is this offering any benefit now", then "Remove them all". Gone from the
 ([why](system/domains/video-analytics/README.md)). A link to Training stands where the panel was; labelling on the video is unchanged.
 Kept on purpose: saved `group_labels` and how they are read, the Prepare/Update buttons on older runs, all clips on disk, and the
 gateway's `POST /jobs`. A saved clip can no longer be re-analysed from the page; start from Analyse a Match.
+**Live 24 Dec:** app 75647c9 on admin (`_move`), families update themselves. 8765 not rebuilt: Video Lab only opens on the hosted site.
 
 ## 24 Dec: the Claude key in Settings > Advanced (spec 1580)
 
