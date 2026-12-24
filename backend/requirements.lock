@@ -6,8 +6,12 @@ annotated-doc==0.0.5
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
+anthropic==2.25.0
+    # via football-memories
 anyio==4.16.0
     # via
+    #   anthropic
+    #   httpx2
     #   starlette
     #   watchfiles
 cffi==2.1.1 ; platform_python_implementation != 'PyPy'
@@ -16,22 +20,38 @@ click==8.5.1
     # via uvicorn
 cryptography==50.0.2
     # via football-memories
+docstring-parser==0.18.0
+    # via anthropic
 fastapi==0.162.2
     # via football-memories
 greenlet==3.5.6
     # via playwright
 h11==0.16.0
-    # via uvicorn
+    # via
+    #   httpcore2
+    #   uvicorn
+httpcore2==2.18.2 ; sys_platform != 'emscripten'
+    # via httpx2
 httptools==0.9.0
     # via uvicorn
+httpx2==2.18.2
+    # via anthropic
+httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
+    # via httpx2
 idna==3.20
-    # via anyio
+    # via
+    #   anyio
+    #   httpx2
+jiter==0.21.0
+    # via anthropic
 mako==1.4.3
     # via alembic
 markupsafe==3.0.4
     # via mako
 opentelemetry-api==1.45.2
-    # via fastapi
+    # via
+    #   anthropic
+    #   fastapi
 playwright==1.64.1
     # via football-memories
 psycopg==3.3.8
@@ -42,6 +62,7 @@ pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementati
     # via cffi
 pydantic==2.14.3
     # via
+    #   anthropic
     #   fastapi
     #   football-memories
     #   pydantic-settings
@@ -59,17 +80,26 @@ python-multipart==0.0.33
     # via football-memories
 pyyaml==6.0.3
     # via uvicorn
+sniffio==1.3.1
+    # via anthropic
 sqlalchemy==2.1.8
     # via
     #   alembic
     #   football-memories
 starlette==1.10.0
     # via fastapi
+truststore==0.10.5 ; sys_platform != 'emscripten'
+    # via
+    #   anthropic
+    #   httpcore2
+    #   httpx2
 typing-extensions==4.16.0
     # via
     #   alembic
+    #   anthropic
     #   anyio
     #   fastapi
+    #   httpx2
     #   opentelemetry-api
     #   psycopg
     #   pydantic

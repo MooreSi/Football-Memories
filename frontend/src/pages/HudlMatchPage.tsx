@@ -329,6 +329,7 @@ export function HudlMatchView({ id, initialCode = '', initialMoment, initialTime
           ours={ours} theirs={theirs} previous={earlierRows(library.data, match, club)} onSeek={seekTo} source="Hudl"
           territory={territory(moments, club)} /> : null}
         goals={<GoalsPanel match={match} club={club} onSeek={seekTo} ours={ours} theirs={theirs} />}
+        commentary={{ matchId: match.id, source: 'hudl', events: hudlStatEvents(moments, club), halves: matchPeriods(moments), periods, score: matchScore(match, club, corrections.data), ageGroup: match.age_group, opponent: theirs }}
         record={h2h && <div className="panel p-5"><HeadToHeadRecord record={h2h.record} current={match.id} allLink={h2h.allLink} /></div>} />}
     </div>
     {asking && <DownloadChoice count={chosen.length} onChoose={download} onCancel={() => setAsking(false)} />}

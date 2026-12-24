@@ -5,7 +5,14 @@ import type { Minute } from "../../lib/insights";
 import { keeperLine, savesCell, summaryCells } from "../../lib/matchSummary";
 import type { TeamRow } from "../../lib/veoTeamSplit";
 import { MomentumBars } from "./MatchInsights";
+import { type CommentaryFacts, commentaryFacts, type FactsInput } from "../../lib/commentaryFacts";
+import { usePlayerMinutes } from "../../lib/playerMinutes";
+import { CommentaryPanel } from "./CommentaryPanel";
 import { PlayerStatsPanel } from "./PlayerStatsPanel";
+
+/** Spec 1560: what AI Commentary needs beyond the other tabs. `matchId` is where it is kept, so a
+ *  Veo match and its analysed page share one. */
+export type CommentaryInput = Pick<FactsInput, "source" | "events" | "halves" | "periods" | "score" | "ageGroup"> & { matchId: string; opponent: string };
 
 type Section = { id: string; label: string; content: ReactNode | null };
 
@@ -13,13 +20,15 @@ type Section = { id: string; label: string; content: ReactNode | null };
  *  and a summary strip, then the page's panels as tabs with Moments first. A tab with
  *  nothing to show is left out. Inactive panels stay mounted (an edit in Goals and
  *  keepers survives a tab switch) and are hidden with CSS. */
-export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSeek, moments, matchStats = null, goals, record = null }: {
+export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSeek, moments, matchStats = null, goals, record = null, commentary }: {
   match: GoalsSource & { id: string }; club: string | null; rows: TeamRow[]; flow: { minutes: Minute[]; halves: number[] };
   ours: string; theirs: string; now: number; onSeek: (time: number) => void;
-  moments: ReactNode | null; matchStats?: ReactNode | null; goals: ReactNode; record?: ReactNode | null;
+  moments: ReactNode | null; matchStats?: ReactNode | null; goals: ReactNode; record?: ReactNode | null; commentary?: CommentaryInput;
 }) {
   const entries = useGoalEntries();
   const data = useMemo(() => matchGoals(match, club, entries.data?.[match.id]), [match, club, entries.data]);
+  const minutes = usePlayerMinutes(match.id, Boolean(commentary) && data.players.length > 0);
+  const facts: CommentaryFacts | null = commentary ? commentaryFacts({ ...commentary, match, club, goals: data, rows, ours, theirs: commentary.opponent, minutes: minutes.data ?? {} }) : null;
   const sections: Section[] = [
     // Owner request 4 December 2026: no count on Moments, and no Team stats tab (Match stats
     // shows every one of its numbers).
@@ -27,10 +36,12 @@ export function MatchSections({ match, club, rows, flow, ours, theirs, now, onSe
     // Owner request 2026-11-26: the match's numbers as charts.
     // Owner request 2026-11-27: Insights left the tabs (its numbers are in the others);
     // the record against this opponent moved here so it is not lost.
-    { id: "match-stats", label: "Match stats", content: matchStats || record ? <>{matchStats}{record}</> : null },
+    { id: "match-stats", label: "Match Stats", content: matchStats || record ? <>{matchStats}{record}</> : null },
     // Owner request 2026-11-27: no score in this title.
     { id: "goals", label: "Goals & Keepers", content: goals },
-    { id: "players", label: "Player stats", content: <PlayerStatsPanel match={match} club={club} goals={data} onSeek={onSeek} /> },
+    { id: "players", label: "Player Stats", content: <PlayerStatsPanel match={match} club={club} goals={data} onSeek={onSeek} /> },
+    // Owner request 24 December 2026.
+    { id: "commentary", label: "AI Commentary", content: facts && commentary ? <CommentaryPanel matchId={commentary.matchId} facts={facts} onSeek={onSeek} /> : null },
   ];
   const shown = sections.filter((s) => s.content);
   return <>

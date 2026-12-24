@@ -39,8 +39,8 @@ export function MatchStatsPanel({ rows, events, halves, duration, ours, theirs, 
   const byPeriod = goalsAndSaves(events, halves, saves);
   const heads = HEADLINES.map(labels => rows.find(r => labels.includes(r.label))).filter((r): r is TeamRow => Boolean(r)).slice(0, 4);
   const hasAttempts = events.some(e => e.kind === "attempt" || e.kind === "goal");
-  return <section aria-label="Match stats" className="panel space-y-6 p-5">
-    <StatsHeader icon={<BarChart3 size={18} className="text-accent" aria-hidden />} title="Match stats" sub="This match in numbers, both teams">
+  return <section aria-label="Match Stats" className="panel space-y-6 p-5">
+    <StatsHeader icon={<BarChart3 size={18} className="text-accent" aria-hidden />} title="Match Stats" sub="This match in numbers, both teams">
       <Legend ours={ours} theirs={theirs} />
     </StatsHeader>
 

@@ -25,11 +25,14 @@ services:
       FM_DATABASE_URL: postgresql+psycopg://${FM_DB_USER:-memories}:${FM_DB_PASSWORD}@db:5432/${FM_DB_NAME:-memories}
       FM_LOG_LEVEL: ${FM_LOG_LEVEL:-INFO}
       FM_CORS_ORIGINS: '["http://localhost:${FM_PORT:-8765}"]'
+      # Spec 1560: AI Commentary is off until this file holds a Claude API key.
+      FM_ANTHROPIC_KEY_FILE: /run/fm-secrets/anthropic_api_key
     volumes:
       - ${FM_HOST_ARCHIVE:-./data/archive}:/archive
       - ${FM_HOST_INBOX:-./data/inbox}:/inbox:ro
       # Owner request 2026-11-14: videos added on the Import page; only this subfolder is writable.
       - ${FM_HOST_INBOX:-./data/inbox}/uploaded:/inbox/uploaded
+      - ${FM_HOST_SECRETS:-./data/secrets}:/run/fm-secrets:ro
     depends_on:
       db:
         condition: service_healthy

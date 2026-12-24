@@ -37,7 +37,7 @@ it("reads the match stats and momentum from the app's analytics, as on a Hudl ma
   renderWithProviders(<VeoMatchFull id="veo-a" />);
   // Veo's team events give no momentum; the app's chance and entry do.
   expect(await screen.findByRole("img", { name: "Match timeline" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("tab", { name: "Match stats" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Match Stats" }));
   const key = screen.getByRole("group", { name: "Key match stats" });
   expect(within(key).getByLabelText("Possession: Us 75%, Opponent 25%")).toBeInTheDocument();
   expect(within(key).getByLabelText("Chances: Us 1, Opponent 0")).toBeInTheDocument();
@@ -49,7 +49,7 @@ it("keeps Veo's own figures on a match the app has not analysed, with no 2D butt
   stubFetch(routes([]));
   renderWithProviders(<VeoMatchFull id="veo-a" />);
   await screen.findByLabelText("Veo match video");
-  await userEvent.click(await screen.findByRole("tab", { name: "Match stats" }));
+  await userEvent.click(await screen.findByRole("tab", { name: "Match Stats" }));
   expect(within(screen.getByRole("group", { name: "Key match stats" })).getByLabelText("Corners: Us 7, Opponent 2")).toBeInTheDocument();
   expect(screen.queryByRole("img", { name: "Match timeline" })).toBeNull();
   expect(screen.queryByRole("button", { name: "2D" })).toBeNull();

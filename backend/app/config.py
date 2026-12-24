@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Hosted instances only (owner decision 011): disk limit for archive + import folders.
     quota_bytes: int | None = Field(default=None, gt=0)
 
+    # Spec 1560: a file holding the Claude API key; absent or empty means AI Commentary is off.
+    anthropic_key_file: Path | None = None
+
     @field_validator("archive_root", "import_root")
     @classmethod
     def _absolute(cls, v: Path) -> Path:

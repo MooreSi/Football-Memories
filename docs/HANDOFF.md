@@ -1,3 +1,12 @@
+## 24 Dec: AI Commentary on every match (spec 1560)
+
+Owner: tabs renamed Match Stats and Player Stats, and a new **AI Commentary** tab on Hudl, Veo, Veo with app analytics and analysed
+matches. Claude writes it from the tabs' own numbers when someone presses the button; it is saved with the library. Names are swapped
+for codes before anything is sent. Every family, 30 a day in all (decision [038](owner-decisions/038-claude-commentary.md)).
+Method and limits: spec [1560](todo/football-memories/1560-ai-commentary.md); hosting: [domain notes](system/domains/hosting/README.md).
+**Waiting on the owner:** the Claude API key. Until its file is filled the tab says it is not switched on, and **no real commentary has
+been written yet**: read the first few against the video, and change the instructions in `commentary_writer.py` if they need it.
+
 ## 24 Dec: players number themselves (spec 1550)
 
 Owner: does not know who the players are; number them from 2 automatically on every game, with shirt numbers, names later.

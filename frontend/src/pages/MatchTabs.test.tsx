@@ -32,12 +32,12 @@ it("opens a Hudl match on the Moments tab, with the other sections one tab away"
   openHudl();
   const tabs = await screen.findByRole("tablist", { name: "Match sections" });
   expect(within(tabs).getAllByRole("tab").map((x) => x.textContent)).toEqual([
-    "Moments", "Match stats", "Goals & Keepers", "Player stats"]);
+    "Moments", "Match Stats", "Goals & Keepers", "Player Stats", "AI Commentary"]);
   expect(within(tabs).getByRole("tab", { name: /^Moments/ })).toHaveAttribute("aria-selected", "true");
   expect(panel("Moments")).toContainElement(screen.getByRole("region", { name: "Hudl tagged moments" }));
   expect(panel("Moments")).not.toHaveClass("hidden");
-  expect(panel("Match stats")).toHaveClass("hidden");
-  expect(panel("Match stats")).toContainElement(screen.getByRole("region", { name: "Match stats" }));
+  expect(panel("Match Stats")).toHaveClass("hidden");
+  expect(panel("Match Stats")).toContainElement(screen.getByRole("region", { name: "Match Stats" }));
   // Owner request 4 December 2026: Team stats left the tabs, Match stats has its numbers.
   expect(screen.queryByRole("region", { name: "Team stats" })).toBeNull();
 });
@@ -45,16 +45,16 @@ it("opens a Hudl match on the Moments tab, with the other sections one tab away"
 it("switches tabs by click and by arrow key", async () => {
   openHudl();
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("tab", { name: "Match stats" }));
-  expect(screen.getByRole("tab", { name: "Match stats" })).toHaveAttribute("aria-selected", "true");
-  expect(panel("Match stats")).not.toHaveClass("hidden");
+  await user.click(await screen.findByRole("tab", { name: "Match Stats" }));
+  expect(screen.getByRole("tab", { name: "Match Stats" })).toHaveAttribute("aria-selected", "true");
+  expect(panel("Match Stats")).not.toHaveClass("hidden");
   expect(panel("Moments")).toHaveClass("hidden");
   await user.keyboard("{ArrowRight}");
   const goals = screen.getByRole("tab", { name: "Goals & Keepers" });
   expect(goals).toHaveAttribute("aria-selected", "true");
   expect(goals).toHaveFocus();
   await user.keyboard("{End}");
-  expect(screen.getByRole("tab", { name: "Player stats" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: "AI Commentary" })).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Home}");
   expect(screen.getByRole("tab", { name: /^Moments/ })).toHaveAttribute("aria-selected", "true");
 });
@@ -71,7 +71,7 @@ it("shows a summary strip and a match timeline above the tabs", async () => {
 it("leaves out the team numbers and the timeline when the tags name no side", async () => {
   openHudl([t("s1", "SAM EXAMPLE", 25, 5), t("s2", "ALEX DEMO", 60, 5)]);
   await screen.findByRole("tablist", { name: "Match sections" });
-  expect(screen.queryByRole("region", { name: "Match stats" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Match Stats" })).toBeNull();
   expect(screen.queryByRole("img", { name: "Match timeline" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Match summary" })).toBeNull();
 });
@@ -97,9 +97,9 @@ it("lays out a Veo match the same way", async () => {
   openVeo();
   const tabs = await screen.findByRole("tablist", { name: "Match sections" });
   expect(within(tabs).getAllByRole("tab").map((x) => x.textContent)).toEqual([
-    "Moments", "Match stats", "Goals & Keepers", "Player stats"]);
+    "Moments", "Match Stats", "Goals & Keepers", "Player Stats", "AI Commentary"]);
   expect(panel("Moments")).toContainElement(screen.getByRole("region", { name: "Veo highlight moments" }));
-  expect(panel("Match stats")).toHaveClass("hidden");
+  expect(panel("Match Stats")).toHaveClass("hidden");
   const strip = screen.getByRole("region", { name: "Match summary" });
   expect(within(strip).getByText("Attempts").closest("div")).toHaveTextContent("7–3");
 });
@@ -116,5 +116,5 @@ it("seeks the Veo video from the match timeline", async () => {
 it("has no team numbers for a Veo match Veo gave none for", async () => {
   openVeo({ ...veoMatch, team_data: null });
   await screen.findByRole("tablist", { name: "Match sections" });
-  expect(screen.queryByRole("region", { name: "Match stats" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Match Stats" })).toBeNull();
 });

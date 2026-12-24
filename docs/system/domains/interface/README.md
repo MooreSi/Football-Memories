@@ -898,3 +898,11 @@ read is "Shirt not read (5 on the video)" in Player Lab: "Player 5" beside "Shir
 
 `components/player/WhoDidWhat.tsx`, on both Player Lab pages. Uses the Video Lab's files, so it is hidden without Video
 Lab access. Shirt numbers only (decision 033 open). `/analysed/:id?t=` opens a match at a moment, in match seconds.
+
+## AI Commentary (spec 1560, 24 December 2026)
+
+Last tab of `MatchSections`. `lib/commentaryFacts.ts` builds what is sent from the same functions as the other tabs; a change to a team
+or player label there must be added to the lists in `backend/app/services/commentary_facts.py` (a backend test reads the page's labels).
+A Veo match and its analysed page share one commentary (kept under the analysed match's id). A goal's own shot, and a saved shot, are
+told once. A period with nothing in it is left out: it is untagged, not quiet. The app's players-by-number (Who did what) are not
+used: their numbers are the app's own, not the shirts'.

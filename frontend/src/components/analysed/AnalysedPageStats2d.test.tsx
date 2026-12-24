@@ -31,7 +31,7 @@ function open() {
 it("reads the match stats and momentum from the app's analytics, as on a Hudl match", async () => {
   open();
   expect(await screen.findByRole("img", { name: "Match timeline" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("tab", { name: "Match stats" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Match Stats" }));
   const key = screen.getByRole("group", { name: "Key match stats" });
   expect(within(key).getByLabelText("Possession: RJ 75%, Opponent 25%")).toBeInTheDocument();
   expect(within(key).getByLabelText("Chances: RJ 1, Opponent 0")).toBeInTheDocument();

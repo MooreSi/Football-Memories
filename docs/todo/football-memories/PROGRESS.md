@@ -1,3 +1,13 @@
+## Spec 1560: AI Commentary and tab names (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Match Stats and Player Stats names | Done |
+| Commentary writer, saved per library, names as codes | Done, tests first |
+| AI Commentary tab on Hudl, Veo, Veo with app analytics and analysed matches | Done; facts checked on 243 real tagged matches |
+| Shared hosted service with its own filter | Done (gateway 9cdab29) |
+| Owner's Claude key, then read the first real commentaries | Waiting on the owner |
+
 ## Spec 1550: players number themselves (24 December 2026)
 
 | Task | Status |

@@ -150,7 +150,7 @@ it("leads with headline figures and what stood out, in the Match stats style", (
     { ...t("a1", "Ali Demo", 60), actions: ["tackles"] },
   ] };
   renderWithProviders(<PlayerStatsPanel match={m} club="Aston Villa" goals={matchGoals(m, "Aston Villa")} onSeek={vi.fn()} />);
-  expect(screen.getByRole("heading", { level: 2, name: "Player stats" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 2, name: "Player Stats" })).toBeInTheDocument();
   expect(screen.getByRole("figure", { name: "Players tagged headline" })).toHaveTextContent("2");
   expect(screen.getByRole("figure", { name: "Tagged moments headline" })).toHaveTextContent("3");
   expect(screen.getByRole("figure", { name: "Most involved headline" })).toHaveTextContent("Sam Example");

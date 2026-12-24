@@ -17,7 +17,7 @@ const base = { rows, events, halves: [[0, 1500], [1600, 3000]], duration: 3000, 
 
 it("draws the head-to-head bars, the conversion rings and what stood out", () => {
   render(<MatchStatsPanel {...base} previous={[]} onSeek={vi.fn()} />);
-  const panel = screen.getByRole("region", { name: "Match stats" });
+  const panel = screen.getByRole("region", { name: "Match Stats" });
   const key = within(panel).getByRole("group", { name: "Key match stats" });
   expect(within(key).getByLabelText("Goals: Racing 2, Opponent 4")).toBeInTheDocument();
   expect(within(key).getByLabelText("Fouls: Racing 12, Opponent 9")).toBeInTheDocument();

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.backup_routes import router as backup_router
 from app.api.body_limits import BodyLimitMiddleware
+from app.api.commentary_routes import router as commentary_router
 from app.api.logo_routes import router as logo_router
 from app.api.moment_routes import router as moment_router
 from app.api.player_minutes_routes import router as player_minutes_router
@@ -128,4 +129,5 @@ def create_app(
     app.include_router(reel_router)
     app.include_router(viewer_router)
     app.include_router(tournament_router)
+    app.include_router(commentary_router)
     return app

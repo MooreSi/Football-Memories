@@ -49,8 +49,8 @@ it('shows the team stats from the tags that name a side', async () => {
   'http://127.0.0.1:8766/account':{configured:true,state:'idle',busy:false},'http://127.0.0.1:8766/account/action':{accepted:true},
   '/api/settings/home-teams':{hudl:'Riverside',veo:null},'/api/notes':[]});
  renderWithProviders(<App/>,'/hudl/synthetic-a');
- await userEvent.setup().click(await screen.findByRole('tab',{name:'Match stats'}));
- const panel=screen.getByRole('region',{name:'Match stats'});
+ await userEvent.setup().click(await screen.findByRole('tab',{name:'Match Stats'}));
+ const panel=screen.getByRole('region',{name:'Match Stats'});
  expect(within(panel).getByLabelText('Corners: Riverside 2, Rovers 1')).toBeInTheDocument();
  expect(within(panel).getByLabelText('Goals: Riverside 1, Rovers 1')).toBeInTheDocument();
  expect(screen.queryByRole('region',{name:'Team stats'})).toBeNull();
@@ -65,8 +65,8 @@ it('shows a Match stats tab from the tags that name a side', async () => {
   'http://127.0.0.1:8766/account':{configured:true,state:'idle',busy:false},'http://127.0.0.1:8766/account/action':{accepted:true},
   '/api/settings/home-teams':{hudl:'Riverside',veo:null},'/api/notes':[]});
  renderWithProviders(<App/>,'/hudl/synthetic-a');
- await userEvent.setup().click(await screen.findByRole('tab',{name:'Match stats'}));
- const panel=screen.getByRole('region',{name:'Match stats'});
+ await userEvent.setup().click(await screen.findByRole('tab',{name:'Match Stats'}));
+ const panel=screen.getByRole('region',{name:'Match Stats'});
  expect(within(panel).getByLabelText('Corners: Riverside 2, Rovers 1')).toBeInTheDocument();
  expect(within(panel).getByRole('button',{name:'Rovers goal at 0:50'})).toBeInTheDocument();
 });
@@ -81,7 +81,7 @@ it('shows where the game was played in Match stats', async () => {
   'http://127.0.0.1:8766/account':{configured:true,state:'idle',busy:false},'http://127.0.0.1:8766/account/action':{accepted:true},
   '/api/settings/home-teams':{hudl:'Riverside',veo:null},'/api/notes':[]});
  renderWithProviders(<App/>,'/hudl/synthetic-a');
- await userEvent.setup().click(await screen.findByRole('tab',{name:'Match stats'}));
+ await userEvent.setup().click(await screen.findByRole('tab',{name:'Match Stats'}));
  const card=screen.getByRole('group',{name:'Where the game was played'});
  expect(within(card).getByText('Mostly in the Rovers third')).toBeInTheDocument();
  expect(within(card).getByText('60%')).toBeInTheDocument();

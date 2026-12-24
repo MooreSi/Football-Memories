@@ -12,12 +12,12 @@ it("places Player stats after Goals & Keepers, with no score in the title and no
     moments={<p>Moments</p>} goals={<p>Goals</p>} />);
   const tabs = screen.getByRole("tablist", { name: "Match sections" });
   expect(within(tabs).getAllByRole("tab").map(t => t.textContent)).toEqual([
-    "Moments", "Goals & Keepers", "Player stats",
+    "Moments", "Goals & Keepers", "Player Stats",
   ]);
   await user.click(screen.getByRole("tab", { name: "Goals & Keepers" }));
   await user.keyboard("{ArrowRight}");
-  expect(screen.getByRole("tab", { name: "Player stats" })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByRole("region", { name: "Player stats" })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Player Stats" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("region", { name: "Player Stats" })).toBeInTheDocument();
 });
 
 // Owner request 4 December 2026: no Team stats tab (Match stats has its numbers) and no
@@ -28,7 +28,7 @@ it("puts Match stats right after Moments, with no Team stats tab and no count", 
     club="Aston Villa" rows={[]} flow={{ minutes: [], halves: [] }} ours="Us" theirs="Them" now={0} onSeek={vi.fn()}
     moments={<p>Moments</p>} matchStats={<p>Match</p>} goals={<p>Goals</p>} />);
   const tabs = within(screen.getByRole("tablist", { name: "Match sections" })).getAllByRole("tab").map(t => t.textContent);
-  expect(tabs).toEqual(["Moments", "Match stats", "Goals & Keepers", "Player stats"]);
+  expect(tabs).toEqual(["Moments", "Match Stats", "Goals & Keepers", "Player Stats"]);
 });
 
 // Owner request 2026-11-27: Insights left the tabs; the record against this opponent
@@ -38,6 +38,6 @@ it("shows the head-to-head record in the Match stats tab", () => {
   renderWithProviders(<MatchSections match={{ id: "a", moments: [] }}
     club="Aston Villa" rows={[]} flow={{ minutes: [], halves: [] }} ours="Us" theirs="Them" now={0} onSeek={vi.fn()}
     moments={null} matchStats={null} goals={<p>Goals</p>} record={<section aria-label="Head to head">H2H</section>} />);
-  const tab = screen.getByRole("tab", { name: "Match stats" });
+  const tab = screen.getByRole("tab", { name: "Match Stats" });
   expect(document.getElementById(tab.getAttribute("aria-controls")!)).toContainElement(screen.getByRole("region", { name: "Head to head" }));
 });

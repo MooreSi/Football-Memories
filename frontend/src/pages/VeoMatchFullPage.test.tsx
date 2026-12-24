@@ -150,8 +150,8 @@ const teamData = {
 it("shows Veo's team-split stats, us v the opponent, in Match stats", async () => {
   routes([{ ...match, team_data: teamData }], ready);
   renderWithProviders(<App />, "/veo/veo-a");
-  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match stats" }));
-  const panel = screen.getByRole("region", { name: "Match stats" });
+  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match Stats" }));
+  const panel = screen.getByRole("region", { name: "Match Stats" });
   expect(within(panel).getByLabelText("Attempts: Us 7, Opponent 3")).toBeInTheDocument();
   expect(within(panel).getByLabelText("Corners: Us 1, Opponent 4")).toBeInTheDocument();
   expect(within(panel).getByLabelText("Throw-ins: Us 1, Opponent 0")).toBeInTheDocument();
@@ -162,10 +162,10 @@ it("jumps to a goal from Match stats", async () => {
   routes([{ ...match, team_data: teamData }], ready);
   renderWithProviders(<App />, "/veo/veo-a");
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("tab", { name: "Match stats" }));
+  await user.click(await screen.findByRole("tab", { name: "Match Stats" }));
   const video = await screen.findByLabelText("Veo match video") as HTMLVideoElement;
   Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
-  await user.click(within(screen.getByRole("region", { name: "Match stats" })).getByRole("button", { name: "Opponent goal at 31:40" }));
+  await user.click(within(screen.getByRole("region", { name: "Match Stats" })).getByRole("button", { name: "Opponent goal at 31:40" }));
   expect(video.currentTime).toBe(1900);
 });
 
@@ -174,8 +174,8 @@ it("shows the match's numbers as charts in a Match stats tab, against earlier ma
   const earlierMatch = { ...match, id: "veo-0", title: "261020 RJ vs Eastfield CB", team_data: { stats: { goals: { own: 1, opponent: 0 } }, events: [] } };
   routes([{ ...match, team_data: teamData }, earlierMatch], ready);
   renderWithProviders(<App />, "/veo/veo-a");
-  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match stats" }));
-  const panel = screen.getByRole("region", { name: "Match stats" });
+  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match Stats" }));
+  const panel = screen.getByRole("region", { name: "Match Stats" });
   expect(within(panel).getByLabelText("Attempts: Us 7, Opponent 3")).toBeInTheDocument();
   expect(within(panel).getByRole("figure", { name: "Goals headline" })).toHaveTextContent(/vs last 1 avg.*\+100%/);
   expect(within(panel).getByRole("button", { name: "Opponent goal at 31:40" })).toBeInTheDocument();
@@ -282,8 +282,8 @@ it("names the club the title names in the match stats", async () => {
     [`${H}/veo/account`]: ready, [`${H}/veo/action`]: { accepted: true }, [`${H}/library`]: [], [`${H}/account`]: { configured: false, state: "idle", busy: false },
     "/api/settings/home-teams": { hudl: null, veo: "Riverside Juniors" }, "/api/notes": [] });
   renderWithProviders(<App />, "/veo/veo-a");
-  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match stats" }));
-  expect(await within(screen.getByRole("region", { name: "Match stats" })).findByLabelText("Attempts: Hill Town 7, Opponent 3")).toBeInTheDocument();
+  await userEvent.setup().click(await screen.findByRole("tab", { name: "Match Stats" }));
+  expect(await within(screen.getByRole("region", { name: "Match Stats" })).findByLabelText("Attempts: Hill Town 7, Opponent 3")).toBeInTheDocument();
 });
 
 // Owner report 2026-11-17: Next during Play Tagged ended the queue and the match just played on.

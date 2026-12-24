@@ -47,12 +47,12 @@ export function PlayerStatsPanel({ match, club, goals, onSeek }: {
   const peak = Math.max(1, ...busiest.map(p => p.moments.length));
   // Owner request 2026-11-27: the Match stats look (headline tiles, what stood out, gradient
   // charts) with player figures. Counts only; nothing here rates a player.
-  return <section aria-label="Player stats" className="panel min-w-0 space-y-6 p-4 sm:p-5">
-    <StatsHeader icon={<Users size={18} className="text-accent" aria-hidden />} title="Player stats" sub="This match in numbers, player by player">
+  return <section aria-label="Player Stats" className="panel min-w-0 space-y-6 p-4 sm:p-5">
+    <StatsHeader icon={<Users size={18} className="text-accent" aria-hidden />} title="Player Stats" sub="This match in numbers, player by player">
       {players.length > 0 && <span className="text-sm text-fg-muted">{players.length} tagged players</span>}
     </StatsHeader>
     {!players.length ? <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">{match.source === "veo"
-      ? "Veo’s match data does not provide named player stats. Team stats are available in the Team stats tab when supplied."
+      ? "Veo’s match data does not provide named player stats. Team numbers are in the Match Stats tab when supplied."
       : "No tagged outfield players are available for this match. Player names and timed tags are needed for this comparison."}</p>
       : <>
         {notes.length > 0 && <Standouts notes={notes} footnote="From labels on players’ clips and saved scorers. Team-tag overlap and ties never name a leader." />}
