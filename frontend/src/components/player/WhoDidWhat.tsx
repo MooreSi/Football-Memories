@@ -48,7 +48,7 @@ function Matches({ name }: { name: string }) {
 }
 
 /** Spec 1540: per-player numbers from the app's own analysis. Read from the Video Lab's runs, so only for
- *  whoever may open the Video Lab; the matches it is shared with see nothing new. */
+ *  whoever may open the Video Lab; the people a match is shared with have the library's Player Stats (spec 1620). */
 export function WhoDidWhat({ name }: { name: string }) {
   return <PlayerLabAccess quiet feature="video_lab">{() => <Matches name={name} />}</PlayerLabAccess>;
 }

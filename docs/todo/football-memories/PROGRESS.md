@@ -1,3 +1,11 @@
+## Spec 1620: player numbers for the people a match is shared with (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Gateway serves a shared match's players, read-only | Done, tests first; live 24 Dec (92cdb45) |
+| Library pages read them through the share | Done, tests first |
+| Release | Pushed; being released |
+
 ## Spec 1590: commentaries shared and automatic (24 December 2026)
 
 | Task | Status |

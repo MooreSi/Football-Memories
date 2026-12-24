@@ -1,9 +1,16 @@
+## 24 Dec: Lambro sees the player numbers and Player Stats too (spec 1620)
+
+Owner: "Make it available for Lambro to see in his library". The numbers now come with the shared match (gateway `/players` routes), not with
+Video Lab access, so whoever a match is shared with sees them, and nothing else of Video Lab. Lambro has five of the six; Wolverhampton is
+not shared. Spec [1620](todo/football-memories/1620-player-numbers-for-the-people-a-match-is-shared-with.md).
+**Live 24 Dec:** gateway 92cdb45 (override `images-sharedplayers.yaml`). App: see PROGRESS.
+
 ## 24 Dec: player numbers and Player Stats in the library; numbers stop slipping (specs 1600, 1610)
 
 Owner: "Fix the slips", then "ensure it adds to the player number to the main library, along with the player stats". Analysed matches now
 show our players' numbers on the library's match video and beside moments, and Player Stats lists each by number (minutes, passes,
 received, crosses, final third) on both the analysed page and the Veo page. Numbers only; decision 033 is still open. Read from Video Lab's
-files, so only accounts with Video Lab access see them. A number no longer jumps to somebody else for a moment (`steady.ts`).
+files, so only accounts with Video Lab access saw them (until spec 1620). A number no longer jumps to somebody else for a moment (`steady.ts`).
 Specs [1600](todo/football-memories/1600-player-numbers-in-the-library.md) and [1610](todo/football-memories/1610-numbers-stay-on-their-player.md).
 **Live 24 Dec:** app 156df5d on admin (`_move`), families update themselves. No match needs rebuilding. 8765 not rebuilt: it has no Video Lab access.
 

@@ -20,7 +20,7 @@ Telling players apart takes 2 to 16 seconds, so it runs in a worker (`playersWor
 ## Rules kept
 
 - By number only: no names (decision 033 is open), and no ranking. Counts are of moments the app is sure of, and say so.
-- Read from the Video Lab's files, so for whoever may open the Video Lab. Anybody else a match is shared with sees what they saw before.
+- Read from the Video Lab's files, so for whoever may open the Video Lab. Anybody else a match is shared with sees what they saw before (changed the same day by spec 1620: the share is enough).
 - A match with no numbered players keeps the old Player Stats panel. Hudl matches keep their tagged players.
 
 ## Checked

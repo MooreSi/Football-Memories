@@ -27,8 +27,7 @@ const routes = ({ access = true, run = true } = {}) => ({
   "/_portal/api/me": { role: access ? "admin" : "user", stage: "full", email: "admin@example.test", labs: { video_lab: access } }, "/_portal/api/analysed-matches": [record],
   [`${BASE}/jobs/${JOB}/library-analytics`]: version, [`${BASE}/media/timeline.json`]: { segments: [{ job_id: JOB, match_from: 600, match_to: 800, run_from: 0, video_from: 0 }] }, [`${BASE}/jobs/${JOB}`]: job, [`${BASE}/samples`]: [],
   [`${BASE}/jobs/${JOB}/files/pitch_tracks.json`]: tracks, [`${BASE}/jobs/${JOB}/files/veo_geometry.json`]: geometry, [`${BASE}/jobs/${JOB}/files/team_assignments.json`]: { image_width: 1920, image_height: 1080, observations: seen },
-  [`${LAB}/jobs`]: run ? [{ id: RUN, state: "complete", created_at: "2026-12-23T09:00:00Z", artifacts: ["squad_tracks.json"] }] : [], [`${LAB}/jobs/${RUN}/files/squad_tracks.json`]: squad,
-  [`${LAB}/jobs/${RUN}/review`]: { revision: 1, source_sha256: "f".repeat(64) }, [`${LAB}/jobs/${JOB}/files/pitch_tracks.json`]: tracks,
+  [`${BASE}/players`]: run ? { run: RUN, squad: null } : { run: null, squad: null }, ...(run ? { [`${BASE}/players/squad_tracks.json`]: squad } : {}),
   "/api/notes": [], "/api/settings/home-teams": { hudl: null, veo: null }, "/_portal/api/connections": { wording: "", hudl: { confirmed_at: null }, veo: { confirmed_at: "2026-12-01T00:00:00Z" } },
   [`${H}/veo/library`]: [veo], [`${H}/veo/account`]: { configured: true, busy: false, state: "ready", message: "", summary: null, match_id: "veo-a", stream_url: `${H}/veo/stream/tok` } });
 const analysed = (options = {}) => { const calls = stubFetch(routes(options)); renderWithProviders(<Routes><Route path="/analysed/:id" element={<AnalysedMatchPage />} /></Routes>, `/analysed/${RECORD}`); return calls; };
@@ -63,12 +62,12 @@ it("has the same stats on the match's Veo page, playing that page's video", asyn
   const panel = await stats();
   expect(await panel.findByRole("row", { name: /^3 · shirt 8/ })).toBeInTheDocument();
 });
-it("shows nothing new, and asks for no Video Lab file, without the Video Lab", async () => {
+// Spec 1620 (owner, 24 Dec 2026: "Make it available for Lambro to see in his library"): the share is enough.
+it("shows the numbers and stats to somebody the match is shared with, and asks for no Video Lab file", async () => {
   const calls = analysed({ access: false }), panel = await stats();
-  expect(panel.getByText(/does not provide named player stats/)).toBeInTheDocument();
-  await new Promise(r => setTimeout(r, 50));
-  expect(calls.filter(c => c.startsWith(LAB))).toEqual([]);
-  expect(screen.queryByRole("img", { name: /^Number/ })).toBeNull();
+  expect(await panel.findByRole("row", { name: /^3 · shirt 8/ })).toBeInTheDocument();
+  expect(await screen.findByRole("img", { name: "Number 3, sure" })).toBeInTheDocument();
+  expect(calls.filter(c => c.includes(LAB))).toEqual([]);
 });
 it("keeps the old panel when the match has no numbered players", async () => {
   analysed({ run: false });
