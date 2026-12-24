@@ -13,7 +13,8 @@ Owner: fix what reads wrong, write new matches' by themselves, share each with e
 Built: new instructions, sharing in the commentary service, and a keeper in the app shell. Spec
 [1590](todo/football-memories/1590-commentaries-shared-and-automatic.md). **Live 24 Dec** on admin and families.
 Existing matches: the owner chose to stay within 30 a day, so the app writes the rest itself, up to 25 a day while anyone has it open.
-On 24 Dec 13 requests gave 56 commentaries in six libraries; about 250 matches are left, roughly two weeks. Do not go over the limit.
+On 24 Dec 19 matches were done (62 commentaries in six libraries) and the day's 30 used up; about 250 matches are left, 10 days or more.
+Do not go over the limit. Period clocks and apostrophes fixed the same day (a0a2b49), and the five affected ones rewritten.
 
 ## 24 Dec: Set up teams and Prepared sample removed from Video Lab
 
