@@ -135,7 +135,7 @@ function markMap(steps: WholeBall[][]): Set<WholeBall> {
 function homography(g: VeoGeometry, t: number): number[] {
   return g.follow.ground[Math.min(g.follow.ground.length - 1, Math.max(0, Math.round(t * g.fps)))];
 }
-function invert(h: number[]): number[] | null {
+export function invert(h: number[]): number[] | null {
   const [a, b, c, d, e, f, g, i, k] = h;
   const A = e * k - f * i, B = -(d * k - f * g), C = d * i - e * g, det = a * A + b * B + c * C;
   if (!Number.isFinite(det) || Math.abs(det) < 1e-15) return null;

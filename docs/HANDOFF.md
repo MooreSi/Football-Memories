@@ -1,3 +1,11 @@
+## 24 Dec: a better match-ball choice, trialled and passed, not live (spec 1520)
+
+Owner: "Start the trial". On whole-pitch Veo runs, a spot that shows a "ball" for minutes (fence sign, cone, spare, goal wheel) is taken
+off the chains before the Lab chooses. Three fresh matches, judged blind: wrong -1.82 per 100 moments, right level.
+Code is `frontend/src/components/videoLab/ballFixed.ts`, called only by `scripts/lab-ball-path.mjs --fixed`; the Lab does not use it.
+**Next, on the owner's word:** wire it into the Lab and `appAnalytics`, and measure tags and possession first.
+Spec [1520](todo/football-memories/1520-fixed-things-are-not-the-ball.md). Test checkout: `worktrees/app/fm-app-1520`.
+
 ## 23 Dec: an outside ball model won on frames and lost on whole ball paths (trial, nothing live)
 
 Owner approved two downloads and a FiftyOne try. Spec [1510](todo/football-memories/1510-outside-ball-models-and-fiftyone.md).

@@ -1864,6 +1864,15 @@ that run. `bundle.zip` is never listed. The clean clip cannot be streamed instea
 families cannot use the owner's helper, Veo videos expire, Hudl playback would lean on the
 account, and most Lab tools read the clip's frames on the Mac.
 
+## Things that never move (spec 1520, 24 December 2026; trial, not live)
+
+- **Veo's camera only turns, so every sighting has a direction in the still world**, signs above the horizon included (the ground
+  point then lies behind the camera: check the sign of the homography's last row). `ballFixed.ts` `veoDirection`.
+- **A spot that shows a "ball" for 40 s or more at other times, and in 12% or more of the time it is in view, is a fixed thing.** Ground
+  places within 3 m (spec 1250) miss signs and most cones. A chain that hops from the ball to a sign counts as moving, so judge the
+  sighting, not the chain.
+- **Weak place:** a ball on a corner spot beside a corner cone is dropped with the cone.
+
 ## Outside ball models (spec 1510, 23 December 2026)
 
 - **RF-DETR trained on amateur Veo film beat ball-v2 on the held-out frames** (84 found / 23 false v 82 / 53 live). Not live: one

@@ -6,6 +6,7 @@
 // --no-carry: the ball only where it was seen (spec 1080's "Ball stays with its player" off).
 // --no-whole: a whole-pitch Veo run read without its whole-pitch balls (spec 1250 off).
 // --hide, --restarts: spec 1300 trials (off in the Lab).
+// --fixed: spec 1520 trial, things that never move are not the ball (off in the Lab).
 //
 // Output: { ball: [{time_s, x, y}] in picture pixels, chains: [reading...] }; on a whole-pitch run
 // with spec 1250 on, also whole: [whole-pitch sightings taken into follow-cam gaps].
@@ -18,7 +19,7 @@ if (!jobArg || !outArg) { console.error("usage: node scripts/lab-ball-path.mjs <
 const job = resolve(jobArg), result = join(job, "result"), out = resolve(outArg);
 if (existsSync(out)) { console.error(`${out} already exists; write a new file`); process.exit(1); }
 const json = name => (existsSync(join(result, name)) ? JSON.parse(readFileSync(join(result, name), "utf8")) : undefined);
-const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
 try {
   const { labTeams, labBall, labBallWho } = await server.ssrLoadModule("/src/components/videoLab/decisions.ts");
   const { isPitchTracks, isVeoGeometry, pitchPeople } = await server.ssrLoadModule("/src/components/videoLab/veoPitch.ts");
@@ -49,6 +50,11 @@ try {
   const chain = { ...(flags.includes("--hide") ? { hide: true } : {}),
     ...(flags.includes("--restarts") ? { restarts: tags.filter(e => ["kick_off", "corner", "goal_kick", "throw_in"].includes(e.type)).map(e => ({ time_s: e.time_s, kind: e.type })),
       ...(wholePitch ? { restartGround: toPitch(geometry), restartSize: geometry.pitch } : {}) } : {}) };
+  if (flags.includes("--fixed") && wholePitch && f.ballChains) {
+    const { dropFixed, veoDirection } = await server.ssrLoadModule("/src/components/videoLab/ballFixed.ts");
+    const direction = veoDirection(geometry);
+    if (direction) f.ballChains = dropFixed(f.ballChains, direction);
+  }
   const ball = labBall(f.dense, f.detections, f.assignments, ballCamera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry"), chain, ...(whole ? { whole: wholeCheck(geometry, whole) } : {}) });
   const gaps = whole ? wholeSightings(ball, geometry, whole) : null;
   writeFileSync(out, JSON.stringify({ ball: ball.map(b => ({ time_s: b.time_s, x: b.x * w, y: b.y * h, r: b.r * w, ...(b.carried ? { carried: true } : {}), ...(b.held ? { held: true } : {}) })), chains: readings, ...(gaps ? { whole: gaps } : {}) }), { flag: "wx" });
