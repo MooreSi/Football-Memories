@@ -6,7 +6,7 @@
 | `ballFixed.ts`, off, with tests | Done, 10 tests, each seen red |
 | Judged on three fresh matches | Passes: wrong -1.82 per 100 moments (-2.07 to -1.54), right level |
 | Wire into the Lab and analytics, measure tags and possession | Done, switched off: moments identical, passes and entries shift slightly, one possession figure moves 1.5 points |
-| Switch on and refresh the published matches | Waits for the owner |
+| Switch on and refresh the published matches | Done 24 December 2026: app 3c4f208, 36 parts refreshed with backups |
 
 ## Spec 1510: outside ball models and FiftyOne (23 December 2026)
 

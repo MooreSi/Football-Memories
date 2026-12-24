@@ -1,10 +1,10 @@
-## 24 Dec: a better match-ball choice, trialled and passed, not live (spec 1520)
+## 24 Dec: a better match-ball choice, live (spec 1520)
 
 Owner: "Start the trial". On whole-pitch Veo runs, a spot that shows a "ball" for minutes (fence sign, cone, spare, goal wheel) is taken
 off the chains before the Lab chooses. Three fresh matches, judged blind: wrong -1.82 per 100 moments, right level.
-Wired into the Video Lab page behind `DROP_FIXED` (ballFixed.ts), **off**. Six whole matches through the real page: score, saves, shots,
-goals and restarts identical; passes and entries shift slightly (more right than wrong, not settled); Wolverhampton possession 66.5% to
-65.0%, checked and right. **Next, on the owner's word:** the three go-live steps at the end of the spec.
+**Live on the owner's "Yes"**: `DROP_FIXED = true` (app 3c4f208, admin moved, families update themselves) and all 36 published parts
+refreshed, `library_analytics.before-1520.json` beside each. Score, saves, shots, goals and restarts unchanged; passes and entries shift
+slightly; Wolverhampton possession 66.5% to 65.0%. How to undo is at the end of the spec.
 Spec [1520](todo/football-memories/1520-fixed-things-are-not-the-ball.md). Test checkout: `worktrees/app/fm-app-1520`.
 
 ## 23 Dec: an outside ball model won on frames and lost on whole ball paths (trial, nothing live)

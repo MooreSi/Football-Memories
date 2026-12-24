@@ -1,6 +1,6 @@
 # 1520: Things that never move are not the match ball
 
-**Status:** Trial done 24 December 2026: passes its rule on three fresh matches. Wired into the Video Lab page the same day behind `DROP_FIXED`, which is off. Nothing live changed.
+**Status:** Trial done 24 December 2026: passes its rule on three fresh matches. **Live the same day** (app 3c4f208), the six published matches refreshed.
 **Sensitive:** no. Offline scoring and the Lab's ball choice in a separate checkout. No Hudl or Veo request, no library file touched.
 
 Owner: "Start the trial" (choose the match ball better, with today's ball model).
@@ -93,7 +93,16 @@ every stored library version exactly (tags and possession, 36 of 36), so every d
 Checks: page test seen red before the wiring; frontend 2,447 tests, typecheck and build pass. Backend untouched, its suites not run.
 Tools: `research/ball-1520/page` (the page harness and the browser copy) and `tools/tags.py`, `tagsheets.py`, `tagscore.py`.
 
-## To put it live, on the owner's word
-1. `DROP_FIXED = true`, and turn the "as shipped" page test round (it says the switch is off).
-2. Move `RULES_SINCE` (libraryVersion.ts) to that day, so stored library versions are worked out again.
-3. Release as usual, then open each published match once in the Lab to refresh its parts.
+## Live (24 December 2026)
+Owner: "Yes" to putting it live and refreshing the six matches.
+- `DROP_FIXED = true`, app 3c4f208, admin library moved; families take it in their own update round. The live page's script was read
+  and calls the rule switched on.
+- All 36 published parts' library versions replaced by those worked out with the rule on (29 differ), after checking that none had been
+  saved or relabelled since the comparison. The gateway returns the new ones, 36 of 36. `library_analytics.before-1520.json` beside each.
+- `RULES_SINCE` was **not** moved, unlike planned: every part was refreshed directly, so none is stale, and moving it would have meant
+  changing a test that has nothing to do with this.
+- Checks: frontend 2,448 tests, typecheck, build; backend 1,178 tests, ruff, mypy. The Postgres run was skipped (no backend change).
+- Not looked at signed in on the live site.
+
+**To undo:** `DROP_FIXED = false`, release, and copy each `*.before-1520.json` back over `library_analytics.json`.
+A Lab tab left open from before the release still runs the old rule and can save an old version: reload it.

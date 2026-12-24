@@ -1864,7 +1864,7 @@ that run. `bundle.zip` is never listed. The clean clip cannot be streamed instea
 families cannot use the owner's helper, Veo videos expire, Hudl playback would lean on the
 account, and most Lab tools read the clip's frames on the Mac.
 
-## Things that never move (spec 1520, 24 December 2026; trial, not live)
+## Things that never move (spec 1520, live 24 December 2026)
 
 - **Veo's camera only turns, so every sighting has a direction in the still world**, signs above the horizon included (the ground
   point then lies behind the camera: check the sign of the homography's last row). `ballFixed.ts` `veoDirection`.
