@@ -15,7 +15,7 @@
 | Group and number our outfield players with nobody asked | Done, tests first |
 | Shirt reader taught on six matches, our kit found without labels | Done (worker) |
 | Video Lab and Who did what use it | Done |
-| Release and rebuild all six matches | In progress |
+| Release and rebuild all six matches | Done, live results checked |
 
 ## Spec 1540: who did what, in Player Lab (24 December 2026)
 

@@ -39,6 +39,26 @@ player.
 Stratford's lead rule was relaxed after its blind check had shown shirt 8 missing (30 of 37 before). A match kept out of the
 teaching read well for our orange kit (Easington, Wolverhampton, Cropredy) and badly for a new digit shape (Birmingham).
 
+## The live results (24 December 2026)
+
+The six runs the gateway queued, through the app's own code. The table above is from test copies; a new run picks slightly
+different pictures, so groups can differ. Cropredy and Wolverhampton gave the same player at over 99% of shared sure moments.
+Easington and Stratford did not (97% and 91%), so both were judged again on fresh random moments, answers hidden.
+
+| Match | Run | Right | Sure of our time | Passer known |
+|---|---|---|---|---|
+| Cropredy | fa414413 | not judged again | 97% | 145 of 208 |
+| Leamington | a469d14a | 338 of 357 | 90% | 162 of 193 |
+| Birmingham | 2533133d | 101 of 106 | 84% | 105 of 135 |
+| Wolverhampton | 79f15767 | not judged again | 83% | 139 of 170 |
+| Easington | bfa808a3 | 34 of 36 | 75% | 181 of 266 |
+| Stratford | d114026d | 25 of 29 | 57% | 48 of 114 |
+
+- Stratford: two of the four misses are the wrong player; the other two are shirt 8 shown as an extra, unread player.
+- Extra unread players: Easington one (6 minutes), Leamington one, Stratford two (10 and 16 minutes, one mostly shirt 8).
+- Birmingham's shirt 6 can be read by eye on some frames though the app marks that player unread: that kit's reader can improve.
+- `pitch_tracks.json` uses the same ids for people and balls: filter `kind == "person"` before looking a track up.
+
 ## Limits
 
 - A new kit or digit shape gets automatic numbers without shirts until the reader is taught it.
