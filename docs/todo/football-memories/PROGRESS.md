@@ -19,7 +19,7 @@
 | Reader taught, colour filter widened | Done, tests first (worker) |
 | Readings help the grouping | Done, tests first |
 | Checked on all six matches | Done |
-| Release and rebuild all six matches | In progress |
+| Release and rebuild all six matches | Done, live results checked |
 
 ## Spec 1560: AI Commentary and tab names (24 December 2026)
 

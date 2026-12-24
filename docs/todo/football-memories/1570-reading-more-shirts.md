@@ -45,6 +45,23 @@ moments where a number could be read, neither version's answer shown while readi
 - The final numbers flatter it: the reader has now been shown pictures from every match here, and the grouping weight was picked
   on Stratford, Birmingham and Leamington. 0.2 gave much the same there, with one extra 4 minute player at Birmingham.
 
+## Live results, 24 December
+
+All six rebuilt with the released worker and scored on the same moments and stretches as above:
+
+| Match | Live now | Share of time sure |
+|---|---|---|
+| Stratford | 33 right, 1 wrong, 3 not sure (37) | 57% |
+| Easington | 21 right, 3 wrong (24); one extra player for 3 minutes | 73% |
+| Birmingham | 103 of 106, the other three not numbered; shirts 4, 5, 6, 9, 16, 17 | 85% |
+| Leamington | 340 of 357; none extra | 91% |
+| Wolverhampton | the same player at 99.5% of shared sure moments | 81% |
+| Cropredy | the same player at 99.9% of shared sure moments | 96% |
+
+- Known fault, not new here: a player's track can land on somebody else for one sample (a third of a second) and come back.
+  In 48 random sure moments at Stratford, 2 were on somebody who is not ours; one was followed and was such a jump.
+- When drawing on film, use the frame at the sample's own time. The nearest whole second is up to 0.17 s off, a body width at a run.
+
 ## Tried
 
 - Grouping weight 0.3 to 0.6: broke "a number misread now and then is no second player". 0.15 keeps it.
