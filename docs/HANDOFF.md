@@ -4,7 +4,7 @@ Owner: "do 2 and 3, ignore 1, remove it". **Vertical export and music for reels 
 Passes: a player "passing" to his own broken track, and tackles, no longer count. 65 fewer in the 36 published parts, other tags
 unchanged; `library_analytics.before-1530.json` beside each. Spec [1530](todo/football-memories/1530-fewer-wrong-passes.md).
 Player Lab: a **Who did what** panel by shirt number, sure players only, Leamington only until the owner answers Numbered players on
-Birmingham, Stratford and Easington. No gateway change. Spec [1540](todo/football-memories/1540-who-did-what.md).
+Birmingham, Stratford and Easington. No gateway change. **Live:** app e774a5c, admin moved. Spec [1540](todo/football-memories/1540-who-did-what.md).
 
 ## 24 Dec: a better match-ball choice, live (spec 1520)
 

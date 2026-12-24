@@ -33,6 +33,9 @@ unchanged. A small gain; most remaining mistakes are the ball path's (boots, spa
 
 ## Live and undo
 
+Live 24 December 2026: app e774a5c on the admin library, families take it in their own round. All 36 parts refreshed.
+Not looked at signed in on the live site.
+
 Each part keeps `library_analytics.before-1530.json` beside it; copy it back over `library_analytics.json` to undo, and
 set both parameters to 0. Tools and pictures: `~/Football-Memories-Workspace/research/passes-1530` (pictures of
 children, never commit).
