@@ -21,6 +21,7 @@ commentary more than necessary. also run this for existing matches for all users
 800 library matches are 300 different ones, 267 with highlights to tell. Keyed on all the facts, sharing would have needed 590
 requests: libraries hold more or less player detail, and one spells a club differently. Keyed as above it needs 301.
 Five real ones cost about 7 US cents each; all existing matches come to roughly 17 US dollars.
+First live run: 13 requests gave 56 commentaries in six libraries.
 
 ## Not covered
 

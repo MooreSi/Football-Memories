@@ -19,7 +19,7 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 /** Spec 1590 (owner request 24 December 2026): a match with no AI commentary gets one by itself
  *  while the app is open, one at a time. The service gives a match another library already has at
  *  no cost, and keeps some of each day's for people pressing the button. A saved one is never
- *  replaced here, and each match is asked for once per visit. */
+ *  replaced here, and each match is asked for once a day (UTC, as the service counts) per visit. */
 export function useCommentaryKeeper(pace = 5000) {
   const qc = useQueryClient();
   const written = useQuery({ queryKey: ["commentaries"], queryFn: getWritten, retry: false, staleTime: 5 * 60_000, refetchInterval: 10 * 60_000 });
@@ -43,10 +43,13 @@ export function useCommentaryKeeper(pace = 5000) {
   }
   const now = useRef({ missing, entries: entries.data });
   now.current = { missing: missing.filter(m => !has.has(m.id)), entries: entries.data };
-  const asked = useRef(new Set<string>()), running = useRef(false), gone = useRef(false);
+  const today = new Date().toISOString().slice(0, 10);
+  const asked = useRef(new Set<string>()), day = useRef(today), running = useRef(false), gone = useRef(false);
   useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
 
+  if (day.current !== today) { day.current = today; asked.current = new Set(); }
   const waiting = now.current.missing.some(m => !asked.current.has(m.id));
+  // On every render: `asked` changes without one, so a list of dependencies would miss new matches.
   useEffect(() => {
     if (!waiting || running.current) return;
     running.current = true;
@@ -67,5 +70,5 @@ export function useCommentaryKeeper(pace = 5000) {
       }
       // Off the network or signed out: the next visit carries on.
     })().catch(() => undefined).finally(() => { running.current = false; });
-  }, [waiting, pace, qc]);
+  });
 }

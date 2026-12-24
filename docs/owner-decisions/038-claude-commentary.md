@@ -16,6 +16,7 @@ The matches are children's. The key is a credential, and every hosted family wou
 - As put to the owner: player and team names are swapped for codes before anything is sent.
 - Changed the same day: "when a new match is available it should automatically create" one, shared with every library that has the
   match (spec 1590). The cap of 30 a day stays; the last 5 are kept for people pressing the button.
+- Asked whether to go over it once for all 261 existing matches (about 16 US dollars): "No, stay within 30 a day".
 
 ## Bounds in use
 - Sent: coded teams and players, times, moment kinds, counts, the age group. Never sent: names, match title, date, footage.

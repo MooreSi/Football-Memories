@@ -5,7 +5,7 @@
 | Instructions rewritten; five real ones read against their facts | Done |
 | One commentary for every library with the match | Done, tests first |
 | Missing ones written by themselves | Done, tests first |
-| Existing matches for every library | In progress |
+| Existing matches for every library | Running by itself, up to 25 a day (owner, 24 Dec: stay within 30) |
 
 ## Set up teams and Prepared sample removed (24 December 2026)
 
