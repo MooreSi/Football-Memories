@@ -889,6 +889,11 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   until one is picked. The stinger (`lib/reelStinger.ts`, card kind `stinger`, 1.2 s) is recorded
   like a title card; its bands sit on the helper's wipe edge in its first and last quarter.
 
+## Numbered players ask nothing (spec 1550, 24 December 2026)
+
+The panel says the app numbers players itself; checking unsure moments is optional and not the primary button. A player with no shirt
+read is "Shirt not read (5 on the video)" in Player Lab: "Player 5" beside "Shirt 5" would read as one child.
+
 ## Who did what in Player Lab (spec 1540, 24 December 2026)
 
 `components/player/WhoDidWhat.tsx`, on both Player Lab pages. Uses the Video Lab's files, so it is hidden without Video

@@ -1487,7 +1487,7 @@ Offline only; nothing live changed. On the 130 held-out frames:
 - Correcting a file inside a finished run needs its `manifest.json` entry changed too, or no new run can be built from it
   (`ValueError`, no details): it happened to Birmingham's corrected `veo_tags.json`.
 - Runs made before spec 1500 have no `album`: answers there name moments and teach nothing until match players is built again.
-- With nobody of ours labelled no kit is ours and there are no numbered players: the panel says what to label.
+- With nobody of ours labelled, our kit comes from the sides of the part's saved passes (spec 1550).
 - Archived windows keep their `review.json` with them on the MacBook share: a script that reads labels only from the
   mini's runtime finds none, no kit is known as ours, and `squad_tracks.build` gives nothing.
 - Hudl runs have no whole-pitch tracks, so there are no numbers there (rule 80 gap: a rebuild cannot add them).
@@ -1869,6 +1869,16 @@ account, and most Lab tools read the clip's frames on the Mac.
 A pass needs two players. The follow-cam gives one player a new track when it loses him, which read as a pass to a
 team-mate; and a tackle under 2 m read as one too. `notAPass` in `analyticsTags.ts` refuses both. A jump in the ball
 marker is **not** a good reason to refuse a pass: it cost as many right ones as wrong ones.
+
+## Players number themselves (spec 1550, 24 December 2026)
+
+`squadAuto.ts` numbers our outfield players with nobody asked; `teach` then places the scraps.
+- A shirt number belongs to a whole player, never one stretch: single stretches are misread, and misreads scatter.
+- One child can be two groups (sun and shade), so one number may join groups, but only ones never on the pitch together.
+- A reader taught by "same group, same number" learns the child's look instead of the digits. Teach it digits marked by eye.
+- It does not carry over to a new digit shape: `shirt_net.knows` lists the kits taught. Add a kit only after reading it.
+- A back with no number can be a player far from the camera. A coach is told by standing at the edge of the pitch.
+- Automatic numbers are per match. They are not the same child from match to match.
 
 ## Who did what (spec 1540)
 

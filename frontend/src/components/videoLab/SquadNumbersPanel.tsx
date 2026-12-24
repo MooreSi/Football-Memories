@@ -12,7 +12,7 @@ const small = "px-2 py-1 text-xs";
  */
 export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: SquadPanel; playing: boolean; followCam: boolean; onWholePitch: () => void }) {
   const { asking, tags, doc, here, squad, spells } = n;
-  const name = (player: string) => player === KEEPER ? "1 (goalkeeper)" : `${tags.get(player) ?? "new"}${player.startsWith("x") ? "" : ` (shirt ${player})`}`;
+  const name = (player: string) => player === KEEPER ? "1 (goalkeeper)" : `${tags.get(player) ?? "new"} (${player.startsWith("x") ? "shirt not read" : `shirt ${player}`})`;
   const start = doc.windows[0].offset_s, end = Math.max(...doc.windows.map(w => w.offset_s + w.duration_s)), span = Math.max(1, end - start);
   const added = `x${1 + Math.max(0, ...n.players.filter(p => p.startsWith("x")).map(p => Number(p.slice(1))))}`;
   const [typed, setTyped] = useState(""), number = /^[1-9][0-9]?$/.test(typed) ? typed : null, teaching = n.mine.filter(q => q.teaches).length;
@@ -30,9 +30,8 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: 
     {n.error && <p role="alert" className="text-sm text-warn">{n.error}</p>}
     {n.copy && <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"><span className="min-w-0 flex-1 basis-60">This run is a copy of the match's first part. Numbers are shared with every part, but other labels saved here stay on the copy.</span>
       <Button className={small} onClick={n.openFirst}>Open the first part</Button></p>}
-    {!doc.windows.some(w => w.read !== false) && (n.learns
-      ? <p className="text-sm text-fg-muted">Shirt numbers cannot be read on this match, so your answers teach the app what each player looks like. One answer a player is a good start; a second in another part of the match helps.</p>
-      : <p className="text-sm text-warn">Shirt numbers could not be read on this match: the trial's reader only knows our orange kit as it looked against Leamington. You can still say who somebody is by clicking them. Build match players again and your answers will teach the app what each player looks like.</p>)}
+    {n.learns ? <p className="text-sm text-fg-muted">The app tells our outfield players apart by how they look and numbers them from 2, the goalkeeper 1. Where it can read a shirt it shows that number too. Nothing needs answering, and names can wait. If a number is wrong, click the player on the video.</p>
+      : !doc.windows.some(w => w.read !== false) && <p className="text-sm text-warn">Shirt numbers could not be read on this match when its match players were built. Build match players again and the app will number our players by itself. You can still say who somebody is by clicking them.</p>}
 
     {asking && <div role="group" aria-label="Who is this?" className="tile space-y-2 border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -53,13 +52,13 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: 
       </div>
     </div>}
     <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-      {!n.answering && left > 0 && <Button variant="primary" onClick={n.startAnswering}>{teaching ? `Show the app who is who: ${teaching} to answer here` : `Answer the ${left} unsure here`}</Button>}
+      {!n.answering && left > 0 && (n.learns ? <Button className={small} onClick={n.startAnswering}>Check {left} unsure {left === 1 ? "moment" : "moments"} here</Button> : <Button variant="primary" onClick={n.startAnswering}>{`Answer the ${left} unsure here`}</Button>)}
       <span>{n.answering && left > 0 ? teaching ? `${teaching} to answer in this part, the ones that teach the most first. ` : `${left} unsure in this part, the longest first. ` : left ? "" : "Nothing left to ask in this part. "}{squad.marks.length} answered.</span>
       {n.skipped > 0 && <button type="button" className="underline hover:text-accent" onClick={n.askSkipped}>Ask the {n.skipped} skipped again</button>}
       {squad.marks.length > 0 && <Button className={small} onClick={n.undo}>Undo last answer</Button>}
       {n.answering && <Button className={small} onClick={n.stopAnswering}>Stop answering</Button>}
     </div>
-    {elsewhere.some(e => e.left > 0) && <div role="group" aria-label="Other parts of the match" className="flex flex-wrap items-center gap-1 text-xs text-fg-muted"><span className="mr-1">Other parts</span>
+    {(!n.learns || n.answering) && elsewhere.some(e => e.left > 0) && <div role="group" aria-label="Other parts of the match" className="flex flex-wrap items-center gap-1 text-xs text-fg-muted"><span className="mr-1">Other parts</span>
       {elsewhere.map(({ w, left: open, teach }) => <Button key={w.job_id} className={small} disabled={!open} title="Opens that part in the player, at its first question" onClick={() => n.open(w, { t: null, play: false, answering: true })}>{clock(w.offset_s)} to {clock(w.offset_s + w.duration_s)}: {open} {teach ? "to answer" : "unsure"}</Button>)}</div>}
 
     {(n.changes.length > 0 || squad.subs.length > 0) && <div aria-label="Substitutions" role="group" className="space-y-1">

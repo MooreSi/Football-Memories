@@ -1,10 +1,19 @@
+## Spec 1550: players number themselves (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Group and number our outfield players with nobody asked | Done, tests first |
+| Shirt reader taught on six matches, our kit found without labels | Done (worker) |
+| Video Lab and Who did what use it | Done |
+| Release and rebuild all six matches | In progress |
+
 ## Spec 1540: who did what, in Player Lab (24 December 2026)
 
 | Task | Status |
 |---|---|
 | Credit moments to shirts, sure players only | Done, tests first; 51 of 51 readable shirts right on Leamington |
 | Panel on both Player Lab pages, moments open the match | Done |
-| Other matches | Waiting on the owner's Numbered players answers (three) and team labels (two) |
+| Other matches | Superseded by spec 1550: no answers needed |
 
 ## Spec 1530: fewer wrong passes (24 December 2026)
 

@@ -1,3 +1,4 @@
+import { clearOf, mean, picturesOf, pointsOf, type Mean, type Points } from "./squadAlbum";
 import { cutPieces, KEEPER, type Carry, type Question, type SquadMark, type SquadPiece, type SquadTracks } from "./squadNumbers";
 
 /**
@@ -10,8 +11,6 @@ import { cutPieces, KEEPER, type Carry, type Question, type SquadMark, type Squa
  * from every known place is nobody the app has been shown. Stretches it is then very sure of sharpen
  * the places. Everything is worked out again from the answers each time: nothing learnt is saved.
  */
-export type SquadAlbum = { dims: number; step: number; spread: number[]; data: string };
-export type SquadPics = { first: number; t: number[]; clear: string };
 
 /** How far the same player's stretches lie apart: light and distance change more slowly than a stretch lasts. */
 const DRIFT = 0.3;
@@ -33,27 +32,8 @@ const AWAY = 0.6;
 /** An answer speaks for the pictures this near it: further along the track may have gone over to somebody else. */
 const VOUCHES_S = 15;
 /** Somebody you said is not one of ours. */
-const NOBODY = "none";
+export const NOBODY = "none";
 
-type Points = { dims: number; spread: number[]; at: Float32Array };
-const decoded = new WeakMap<SquadAlbum, Points>();
-function pointsOf(album: SquadAlbum): Points {
-  let held = decoded.get(album);
-  if (!held) {
-    const raw = atob(album.data), at = new Float32Array(raw.length);
-    for (let i = 0; i < raw.length; i++) { const v = raw.charCodeAt(i); at[i] = (v > 127 ? v - 256 : v) * album.step; }
-    held = { dims: album.dims, spread: album.spread, at }; decoded.set(album, held);
-  }
-  return held;
-}
-
-type Mean = { at: Float64Array; n: number };
-function mean(points: Points, places: number[]): Mean {
-  const at = new Float64Array(points.dims);
-  for (const i of places) for (let d = 0; d < points.dims; d++) at[d] += points.at[i * points.dims + d];
-  for (let d = 0; d < points.dims; d++) at[d] /= Math.max(1, places.length);
-  return { at, n: places.length };
-}
 const noise = (n: number) => DRIFT + 1 / Math.max(1, n);
 
 /** A place: where it is and how uncertain, per direction. */
@@ -95,24 +75,22 @@ function steady(rows: number[][]): number[] {
   return path.reverse();
 }
 
-const picturesOf = (p: SquadPiece) => (p.pics?.t ?? []).map((_, i) => p.pics!.first + i);
-const clearOf = (p: SquadPiece) => picturesOf(p).filter((_, i) => p.pics!.clear[i] === "1");
-
 /** Shirt numbers this well read, and this much agreed, say whose pictures a stretch holds, as an answer does. */
 const READ = 2.5, AGREED = 0.85;
 const readAs = (p: SquadPiece) => { const all = Object.values(p.votes).reduce((n, v) => n + v, 0), top = Object.entries(p.votes).sort((a, b) => b[1] - a[1])[0]; return top && top[1] >= READ && top[1] >= AGREED * all ? top[0] : null; };
 /** Whether answers can teach this match: it has the pictures. */
 export const canTeach = (d: SquadTracks) => !!d.album;
 
-/** The tracks with what your answers teach on them, as if shirt numbers had: `looks` and `seen` on each piece. */
-export function teach(tracks: SquadTracks, marks: SquadMark[]): SquadTracks {
+/** The tracks with what your answers teach on them, as if shirt numbers had: `looks` and `seen` on each piece.
+ *  `auto`: who the app itself takes stretches for (`squadAuto`, spec 1550), which teach where nothing else says. */
+export function teach(tracks: SquadTracks, marks: SquadMark[], auto?: Map<number, string>): SquadTracks {
   if (!canTeach(tracks)) return tracks;
   const points = pointsOf(tracks.album!), outfield = tracks.pieces.filter(p => !p.keeper && p.pics?.t.length);
   // Your answers: each picture of an answered stretch belongs to the answer nearest in time.
   const shown = new Map<string, Mean[]>(), answered = new Set<number>();
   for (const p of outfield) {
     const own = marks.filter(m => m.job_id === tracks.windows[p.w].job_id && m.track === p.track && p.from_s <= m.time_s && m.time_s <= p.to_s);
-    const read = own.length ? null : readAs(p), sharp = read ? clearOf(p) : [];
+    const read = own.length ? null : readAs(p) ?? auto?.get(p.id) ?? null, sharp = read ? clearOf(p) : [];
     if (read && sharp.length >= LEAST) { answered.add(p.id); const m = mean(points, sharp), held = shown.get(read); if (held) held.push(m); else shown.set(read, [m]); }
     if (!own.length) continue;
     answered.add(p.id);

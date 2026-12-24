@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { autoPlayers, numberPlayers } from "./squadAuto";
+import { carry, squadTags, tagIndex, type SquadMark, type SquadPiece, type SquadReview, type SquadTracks } from "./squadNumbers";
+import { NOBODY } from "./squadTeach";
+
+/** Spec 1550: our players numbered with nobody asked. A made-up match: each player is a place among four
+ *  numbers that their pictures scatter around, and `reads` are shirt numbers seen on a stretch. */
+const JOB = "a".repeat(32), DIMS = 4, STEP = 1 / 12;
+const LOOKS: Record<string, number[]> = { ann: [7, 0, 0, 0], bob: [-7, 0, 0, 0], cat: [0, 7, 0, 0], coach: [0, -7, 0, 0], annInShade: [0, 0, 7, 0] };
+type Seen = { who: string; from_s: number; to_s: number; reads?: Record<string, number>; keeper?: boolean };
+const wobble = (n: number) => Math.sin(n * 12.9898) * 1.4;
+function match(stretches: Seen[], outfield = 2): SquadTracks {
+  const bytes: number[] = [];
+  const pieces = stretches.map((s, id): SquadPiece => {
+    const t: number[] = [], first = bytes.length / DIMS;
+    for (let at = s.from_s; at < s.to_s; at += 0.5) { t.push(at); LOOKS[s.who].forEach((v, d) => bytes.push(Math.round((v + wobble(bytes.length + d)) / STEP))); }
+    return { id, w: 0, track: id + 1, from_s: s.from_s, to_s: s.to_s, a: [10 + id, 20], b: [10 + id, 20], keeper: !!s.keeper, votes: s.reads ?? {}, reads: [], pics: { first, t, clear: "1".repeat(t.length) }, plain: [] };
+  });
+  return { version: 1, pitch: { length_m: 60, width_m: 40 }, outfield, windows: [{ job_id: JOB, offset_s: 0, duration_s: 900, read: false }], pieces, links: [],
+    album: { dims: DIMS, step: STEP, spread: [12, 12, 12, 12], data: btoa(String.fromCharCode(...bytes.map(b => b & 255))) } };
+}
+const says = (track: number, time_s: number, player: string | null): SquadMark => ({ job_id: JOB, track, time_s, player });
+const review = (marks: SquadMark[]): SquadReview => ({ marks, subs: [], tags: [] });
+const who = (d: SquadTracks, marks: SquadMark[] = []) => { const found = autoPlayers(d, marks); return d.pieces.map(p => found.get(p.id) ?? null); };
+/** Two players on the pitch together, twice. */
+const two = (a: Partial<Seen> = {}, b: Partial<Seen> = {}) => [{ who: "ann", from_s: 0, to_s: 200, ...a }, { who: "bob", from_s: 0, to_s: 200, ...b }, { who: "bob", from_s: 300, to_s: 500 }, { who: "ann", from_s: 300, to_s: 500 }];
+
+describe("our players numbered with nobody asked", () => {
+  it("gives each player one key wherever they are seen, with no number read and no answer", () => {
+    expect(who(match(two()))).toEqual(["x1", "x2", "x2", "x1"]);
+  });
+  it("numbers them from 2 upwards on the video, and is sure of them", () => {
+    const d = match([...two(), { who: "coach", from_s: 0, to_s: 500, keeper: true }]), c = carry(numberPlayers(d, []), review([])), tags = squadTags(c, review([])), at = tagIndex(c, tags);
+    expect([...tags].filter(([k]) => k !== "gk").map(([, n]) => n).sort()).toEqual([2, 3]);
+    expect(at(JOB, 1, 100)).toMatchObject({ sure: true }); expect(at(JOB, 4, 400)?.tag).toBe(at(JOB, 1, 100)?.tag); expect(at(JOB, 3, 400)?.tag).not.toBe(at(JOB, 1, 100)?.tag);
+  });
+  it("takes the shirt number its readings agree on, and keeps an automatic one where they do not", () => {
+    expect(who(match(two({ reads: { "8": 18, "16": 2 } }, { reads: { "6": 18, "16": 18 } })))).toEqual(["8", "x1", "x1", "8"]);
+  });
+  it("needs more than a glimpse of a number, or a few misreads that happen to agree", () => {
+    expect(who(match(two({ reads: { "8": 1.4 } })))[0]).toBe("x1");
+    expect(who(match(two({ reads: { "8": 9 } })))[0]).toBe("x1");
+  });
+  it("takes a number well ahead of scattered misreads", () => {
+    expect(who(match(two({ reads: { "8": 36, "5": 13, "9": 12, "7": 9 } })))[0]).toBe("8");
+    expect(who(match(two({ reads: { "8": 36, "5": 28, "9": 3 } })))[0]).toBe("x1");
+  });
+  it("joins one player's sun and shade when the same number was read in both", () => {
+    const d = match([{ who: "ann", from_s: 0, to_s: 200, reads: { "8": 18 } }, { who: "bob", from_s: 0, to_s: 200, reads: { "4": 18 } }, { who: "annInShade", from_s: 300, to_s: 500, reads: { "8": 18 } }]);
+    expect(who(d)).toEqual(["8", "4", "8"]);
+  });
+  it("never gives one number to two people on the pitch together: the better read keeps it", () => {
+    const d = match([{ who: "ann", from_s: 0, to_s: 300, reads: { "8": 20 } }, { who: "bob", from_s: 0, to_s: 300, reads: { "8": 4 } }]);
+    expect(who(d)).toEqual(["8", "x1"]);
+  });
+  it("leaves out somebody who stands by the line: a coach, not a player", () => {
+    const stood = (y: number) => { const d = match([...two(), { who: "coach", from_s: 0, to_s: 500 }]); d.pieces[4].a = [30, y]; d.pieces[4].b = [33, y]; return d; };
+    expect(who(stood(39.5))).toEqual(["x1", "x2", "x2", "x1", NOBODY]);
+    expect(carry(numberPlayers(stood(39.5), []), review([])).players).toEqual(["x1", "x2"]);
+    // Negative control: the same person in the middle of the pitch plays.
+    expect(who(stood(20))[4]).toBe("x3");
+  });
+  it("takes a name you give one stretch for all of that player, and leaves the others' keys alone", () => {
+    const d = match(two());
+    expect(who(d, [says(1, 100, "7")])).toEqual(["7", "x2", "x2", "7"]);
+    expect(who(d, [says(1, 100, null)])).toEqual([NOBODY, "x2", "x2", NOBODY]);
+  });
+  it("does not take a key you already gave somebody you added", () => {
+    const d = match([...two(), { who: "cat", from_s: 0, to_s: 500 }]);
+    expect(who(d, [says(5, 100, "x1")])).toEqual(["x2", "x3", "x3", "x2", "x1"]);
+  });
+  it("makes no player of a passing scrap, a goalkeeper or a match without pictures", () => {
+    const d = match([...two(), { who: "cat", from_s: 600, to_s: 612 }, { who: "coach", from_s: 0, to_s: 500, keeper: true }]);
+    expect(who(d).slice(4)).toEqual([null, null]);
+    const { album: _, ...blind } = d;
+    expect(autoPlayers(blind, []).size).toBe(0);
+  });
+  it("tells a substitute from the player they replaced, alike and never on together, by the number read", () => {
+    const run = (from_s: number, n: string): Seen => ({ who: "ann", from_s, to_s: from_s + 60, reads: { [n]: 18 } });
+    const d = match([run(0, "6"), run(70, "6"), run(140, "6"), run(210, "15"), run(280, "15"), { who: "ann", from_s: 350, to_s: 410 }, { who: "bob", from_s: 0, to_s: 410, reads: { "4": 20 } }]);
+    expect(who(d)).toEqual(["6", "6", "6", "15", "15", null, "4"]);
+    // Negative control: a number misread now and then through the whole match is no second player.
+    expect(who(match([run(0, "6"), run(70, "8"), run(140, "6"), run(210, "8"), run(280, "6"), { who: "bob", from_s: 0, to_s: 410, reads: { "4": 20 } }]))).toEqual(["6", "6", "6", "6", "6", "4"]);
+  });
+  it("gives a number to the groups that can all be one player, and splits the one that cannot", () => {
+    // Shade mixes 16 with a team-mate: while 16 is in the sun, whoever is in that group is the other one.
+    const d = match([{ who: "ann", from_s: 0, to_s: 150, reads: { "16": 18 } }, { who: "cat", from_s: 200, to_s: 350, reads: { "16": 18 } },
+      { who: "annInShade", from_s: 0, to_s: 150 }, { who: "annInShade", from_s: 200, to_s: 340 }, { who: "annInShade", from_s: 400, to_s: 500, reads: { "16": 18 } }, { who: "annInShade", from_s: 520, to_s: 600 }]);
+    expect(who(d)).toEqual(["16", "16", "x1", "x1", "16", null]);
+  });
+  it("makes no extra player of a short group where numbers are read: they are one of the others, seen badly", () => {
+    const d = match([...two({ reads: { "8": 60 } }, { reads: { "4": 60 } }), { who: "cat", from_s: 600, to_s: 660 }]);
+    expect(who(d)[4]).toBeNull();
+    expect(who(match([...two(), { who: "cat", from_s: 600, to_s: 660 }]))[4]).toBe("x3");
+  });
+  it("makes no player of a misread number", () => {
+    const d = match(two({ reads: { "8": 20, "9": 3 } }, { reads: { "4": 20 } }));
+    d.pieces.push({ ...d.pieces[0], id: 4, track: 5, from_s: 600, to_s: 604, pics: undefined, votes: { "17": 3 }, reads: [[602, 17, 0.9]] });
+    const c = carry(numberPlayers(d, []), review([]));
+    expect(c.players).toEqual(["4", "8"]);
+    // Negative control: an answer of yours makes 17 a player, and then the reading counts.
+    const seventeen = [says(5, 602, "17")];
+    expect(carry(numberPlayers(d, seventeen), review(seventeen)).players).toEqual(["4", "8", "17"]);
+  });
+  it("comes out the same every time", () => { expect(who(match(two()))).toEqual(who(match(two()))); });
+});

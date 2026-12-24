@@ -216,25 +216,36 @@ function unread(): SquadTracks {
   return { ...DOC, pieces, windows: DOC.windows.map(w => ({ ...w, read: false })), album: { dims: 2, step: 1 / 12, spread: [18, 18], data: btoa(String.fromCharCode(...bytes)) } };
 }
 
-it("asks who is who when no shirt number can be read, and takes a typed shirt number", async () => {
+it("numbers our players by itself when no shirt number can be read, and asks nothing", async () => {
+  // Spec 1550, at the owner's request: they do not know who is who, and need not. Until then this asked.
   doc = unread(); serve(ONE);
-  expect(await panel()).toHaveTextContent("your answers teach the app what each player looks like");
-  await userEvent.click(await within(await panel()).findByRole("button", { name: "Show the app who is who: 2 to answer here" }));
-  const ask = await asked();
-  expect(ask).toHaveTextContent("Your answer shows the app what they look like");
-  const set = within(ask).getByRole("button", { name: "Set number" });
-  expect(set).toBeDisabled();
-  await userEvent.type(within(ask).getByLabelText("Their shirt number"), "0"); expect(set).toBeDisabled();
-  await userEvent.clear(within(ask).getByLabelText("Their shirt number")); await userEvent.type(within(ask).getByLabelText("Their shirt number"), "14");
-  await userEvent.click(set);
-  await waitFor(() => expect(puts).toHaveLength(1), { timeout: 3000 });
-  expect(puts[0].body.squad!.marks).toEqual([expect.objectContaining({ job_id: ONE, player: "14" })]);
-  expect(await screen.findByLabelText("Their shirt number")).toHaveValue("");
+  const box = await panel();
+  expect(box).toHaveTextContent("Nothing needs answering");
+  expect(within(box).queryByRole("button", { name: /Show the app who is who|^Answer/ })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Whole pitch" })); at(5);
+  for (const n of [1, 2, 3]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
+  await userEvent.click(within(box).getByText("When each player was on the pitch"));
+  expect(within(box).getByRole("cell", { name: "2 (shirt not read)" })).toBeInTheDocument();
 });
 
-it("says to build match players again when the run is too old to learn from answers", async () => {
+it("takes a typed shirt number for a player you click, and uses it for them everywhere", async () => {
+  doc = unread(); serve(ONE); await panel();
+  await screen.findByLabelText(/^Number \d, sure$/);
+  fireEvent.click(screen.getByRole("button", { name: /^Person 12:/ }));
+  const ask = await asked(), before = /Tagged (\d) /.exec(ask.textContent!)![1], set = within(ask).getByRole("button", { name: "Set number" }), typed = () => screen.getByLabelText("Their shirt number");
+  expect(set).toBeDisabled();
+  await userEvent.type(typed(), "0"); expect(set).toBeDisabled();
+  await userEvent.clear(typed()); await userEvent.type(typed(), "14"); await userEvent.click(set);
+  await waitFor(() => expect(puts).toHaveLength(1), { timeout: 3000 });
+  expect(puts[0].body.squad!.marks).toEqual([expect.objectContaining({ job_id: ONE, player: "14" })]);
+  await userEvent.click(within(await panel()).getByText("When each player was on the pitch"));
+  expect(within(await panel()).getByRole("cell", { name: `${before} (shirt 14)` })).toBeInTheDocument();
+  expect(within(await panel()).getAllByRole("cell", { name: /shirt not read/ })).toHaveLength(1);
+});
+
+it("says to build match players again when the run is too old for the app to number players itself", async () => {
   doc = { ...DOC, windows: DOC.windows.map(w => ({ ...w, read: false })) }; serve(ONE);
-  expect(await panel()).toHaveTextContent("Build match players again and your answers will teach the app");
+  expect(await panel()).toHaveTextContent("Build match players again and the app will number our players by itself");
 });
 
 it("lets you say it is our goalkeeper", async () => {

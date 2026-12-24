@@ -1,3 +1,11 @@
+## 24 Dec: players number themselves (spec 1550)
+
+Owner: does not know who the players are; number them from 2 automatically on every game, with shirt numbers, names later.
+**Never ask the owner to say who somebody is.** App `squadAuto.ts` groups and numbers; the worker finds our kit without labels and has
+a new shirt reader. Method, scores and limits: spec [1550](todo/football-memories/1550-players-number-themselves.md).
+**State:** code done and checked; release and the rebuild of match players on all six matches follow.
+Pictures, scripts and the reader's teaching: `~/Football-Memories-Workspace/research/auto-1550` (never commit).
+
 ## 24 Dec: fewer wrong passes, and who did what in Player Lab (specs 1530, 1540)
 
 Owner: "do 2 and 3, ignore 1, remove it". **Vertical export and music for reels are declined: do not propose them.**

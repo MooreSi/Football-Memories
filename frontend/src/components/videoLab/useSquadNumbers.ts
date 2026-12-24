@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Review } from "./labTypes";
 import { carry, isSquadTracks, KEEPER, NO_SQUAD, questions, spells, squadTags, substitutions, sureShare, tagIndex, type SquadReview, type SquadTracks, type TagSeen } from "./squadNumbers";
-import { canTeach, teach } from "./squadTeach";
+import { numberPlayers } from "./squadAuto";
+import { canTeach } from "./squadTeach";
 import { useLabBase, useReview } from "./useLabData";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
@@ -47,8 +48,8 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   const held = review?.squad, answers = held ? JSON.stringify([held.marks.map(m => [m.job_id, m.track, m.time_s, m.player]), held.subs.map(s => [s.time_s, s.off, s.on]), held.tags.map(t => [t.player, t.tag])]) : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const squad = useMemo(() => held ?? NO_SQUAD, [answers]);
-  // Shirt numbers read and your answers first teach what each player looks like (spec 1500).
-  const carried = useMemo(() => doc ? carry(teach(doc, squad.marks), squad) : null, [doc, squad]);
+  // The app tells our players apart by itself (spec 1550); your answers, if any, come before that.
+  const carried = useMemo(() => doc ? carry(numberPlayers(doc, squad.marks), squad) : null, [doc, squad]);
   const tags = useMemo(() => carried ? squadTags(carried, squad) : new Map<string, number>(), [carried, squad]);
   const tagAt = useMemo(() => carried ? tagIndex(carried, tags) : null, [carried, tags]);
   const changes = useMemo(() => carried ? substitutions(carried, squad) : [], [carried, squad]);
@@ -109,7 +110,10 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
       copy: run === job.id && here.job_id !== job.id, skipped: skipped.length,
       zoom: answering && close && asking ? asking.track : null, learns: canTeach(doc),
       startAnswering, stopAnswering: () => { setAnswering(false); setPicked(null); },
-      say: (player: string | null) => { if (!asking) return; const m = { job_id: here.job_id, track: asking.track, time_s: asking.time_s, player }; save(s => ({ ...s, marks: [...s.marks.filter(k => k.job_id !== m.job_id || keyOf(k) !== keyOf(m)), m] })); setPicked(null); },
+      say: (player: string | null) => { if (!asking) return; const m = { job_id: here.job_id, track: asking.track, time_s: asking.time_s, player }; 
+        // Somebody the app numbered itself keeps that number on the video when you give them their shirt's.
+        const was = asking.player, named = was?.startsWith("x") && player && !tags.has(player) && !squad.marks.some(k => k.player === was);
+        save(s => ({ ...s, tags: named ? s.tags.map(t => t.player === was ? { ...t, player } : t) : s.tags, marks: [...s.marks.filter(k => k.job_id !== m.job_id || keyOf(k) !== keyOf(m)), m] })); setPicked(null); },
       undo: () => save(s => ({ ...s, marks: s.marks.slice(0, -1) })),
       confirm: (sub: SquadReview["subs"][number]) => save(s => ({ ...s, subs: [...s.subs, sub] })), remove: (n: number) => save(s => ({ ...s, subs: s.subs.filter((_, k) => k !== n) })),
       skip: () => asking && setSkipped(s => [...s, keyOf(asking)]), askSkipped: () => setSkipped([]),

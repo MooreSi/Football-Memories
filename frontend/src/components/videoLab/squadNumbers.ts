@@ -14,7 +14,8 @@
  * A player is a shirt number ("8"), the goalkeeper ("gk"), or somebody you added whose number was
  * never read ("x1"). Nobody is named here (owner decision 033).
  */
-import { lessons, type SquadAlbum, type SquadPics } from "./squadTeach";
+import type { SquadAlbum, SquadPics } from "./squadAlbum";
+import { lessons } from "./squadTeach";
 
 export type SquadPiece = {
   id: number; w: number; track: number; from_s: number; to_s: number; a: [number, number]; b: [number, number];
@@ -402,7 +403,8 @@ export function substitutions(c: Carry, review: SquadReview): SquadSub[] {
  *  Tags already in use (`review.tags`) never change; a newcomer takes the next free number. */
 export function squadTags(c: Carry, review: SquadReview): Map<string, number> {
   const out = new Map<string, number>(c.players.includes(KEEPER) ? [[KEEPER, 1]] : []);
-  for (const t of review.tags) if (t.player !== KEEPER) out.set(t.player, t.tag);
+  // Somebody without a shirt number who has since been given one, or found to be another player, is nobody now.
+  for (const t of review.tags) if (t.player !== KEEPER && (!t.player.startsWith("x") || c.players.includes(t.player))) out.set(t.player, t.tag);
   const on = spells(c), first = (k: string) => on.get(k)?.[0]?.[0] ?? Infinity;
   const began = Math.min(...[...on.values()].map(s => s[0][0]));
   const rest = c.players.filter(k => !out.has(k) && first(k) < Infinity)

@@ -17,10 +17,10 @@ const piece = (id: number, track: number, shirt: number, x: number) => ({ id, w:
 const squad = (known: boolean) => ({ version: 1, pitch: { length_m: 60, width_m: 40 }, outfield: 2, links: [], windows: [{ job_id: JOB, offset_s: 600, duration_s: 200, read: known }],
   pieces: known ? [piece(0, 2, 8, 20), piece(1, 3, 4, 40)] : [{ ...piece(0, 2, 8, 20), votes: {}, reads: [] }] });
 const review = { revision: 1, source_sha256: "f".repeat(64) };
-function setup({ known = true, run = true, access = true } = {}) {
+function setup({ known = true, run = true, access = true, doc = squad(known) as object } = {}) {
   const calls = stubFetch({ "/_portal/api/me": { role: "admin", stage: "full", email: "admin@example.test", labs: { player_lab: true, video_lab: access } }, "/_portal/api/analysed-matches": [record],
     [`${BASE}/jobs/${JOB}/library-analytics`]: version, [`${LAB}/jobs`]: run ? [{ id: RUN, state: "complete", created_at: "2026-12-23T09:00:00Z", artifacts: ["squad_tracks.json"] }] : [],
-    [`${LAB}/jobs/${RUN}/files/squad_tracks.json`]: squad(known), [`${LAB}/jobs/${RUN}/review`]: review, [`${LAB}/jobs/${JOB}/files/pitch_tracks.json`]: { version: 1, sample_fps: 3, fields: FIELDS, tracks: [person(2, 20, 12), person(3, 40, 13), person(9, 50, 19)] } });
+    [`${LAB}/jobs/${RUN}/files/squad_tracks.json`]: doc, [`${LAB}/jobs/${RUN}/review`]: review, [`${LAB}/jobs/${JOB}/files/pitch_tracks.json`]: { version: 1, sample_fps: 3, fields: FIELDS, tracks: [person(2, 20, 12), person(3, 40, 13), person(9, 50, 19)] } });
   renderWithProviders(<WhoDidWhat name="Sam Example" />);
   return calls;
 }
@@ -55,4 +55,13 @@ it("is not there for somebody without the Video Lab", async () => {
   setup({ access: false });
   await new Promise(r => setTimeout(r, 50));
   expect(screen.queryByRole("region", { name: "Who did what" })).toBeNull();
+});
+it("counts for a player whose shirt was never read, by their number on the video (spec 1550)", async () => {
+  // Two of ours told apart by looks alone: tracks 2 and 3, on the pitch together.
+  const bytes: number[] = [], album = (n: number, side: number) => { const first = bytes.length / 2, t = Array.from({ length: 180 }, (_, i) => i + 5); t.forEach((_, i) => [side, 0].forEach((v, d) => bytes.push(Math.round((v + Math.sin((i + d) * 12.9898)) * 12) & 255))); return { ...piece(n, n + 2, 8, 20 + 20 * n), votes: {}, reads: [], pics: { first, t, clear: "1".repeat(180) }, plain: [] }; };
+  const pieces = [album(0, 6), album(1, -6)];
+  setup({ doc: { ...squad(false), pieces, album: { dims: 2, step: 1 / 12, spread: [18, 18], data: btoa(String.fromCharCode(...bytes)) } } }); await pick();
+  expect(await screen.findByRole("row", { name: /^Shirt not read \(2 on the video\)/ })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Shirt not read (2 on the video), passes: 3, show the moments" }));
+  expect(screen.getAllByRole("link")).toHaveLength(3);
 });
