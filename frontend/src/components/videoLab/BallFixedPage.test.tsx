@@ -4,7 +4,7 @@ import { renderWithProviders } from "../../test/render";
 import VideoLabPage from "../../pages/VideoLabPage";
 
 /* Spec 1520 on the page: a whole-pitch Veo run whose chains keep finding a sign. The switch
- * (DROP_FIXED) is off as shipped, so both answers are checked here. Synthetic files only. */
+ * (DROP_FIXED) is on as shipped (owner, 24 December 2026); both answers are checked here. Synthetic files only. */
 const drop = vi.hoisted(() => ({ on: false }));
 vi.mock("./ballFixed", async load => ({ ...await load<typeof import("./ballFixed")>(), get DROP_FIXED() { return drop.on; } }));
 
@@ -53,7 +53,11 @@ const open = async () => {
   seek(70); await waitFor(() => expect(ball()).not.toBeInTheDocument()); // nothing seen here
 };
 
-it("shows a ball on the sign while the switch is off (as shipped)", async () => {
+it("ships with the switch on", async () => {
+  expect((await vi.importActual<typeof import("./ballFixed")>("./ballFixed")).DROP_FIXED).toBe(true);
+});
+
+it("shows a ball on the sign with the switch off", async () => {
   await open();
   seek(202); await waitFor(() => expect(ball()).toBeInTheDocument());
 });

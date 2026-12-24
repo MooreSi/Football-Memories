@@ -11,8 +11,8 @@ import type { BallChains } from "./ballChains";
 import { invert } from "./ballWhole";
 import type { VeoGeometry } from "./veoPitch";
 
-/** The switch (spec 1520): off until the owner says. */
-export const DROP_FIXED = false;
+/** The switch (spec 1520): on since 24 December 2026, on the owner's word. */
+export const DROP_FIXED = true;
 
 /** The chains the match ball is chosen from: on a whole-pitch Veo run, with the switch on, without the
  * sightings that lie on fixed things. Everything read off the ball (tags, possession, what is drawn)
