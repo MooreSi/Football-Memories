@@ -4,7 +4,7 @@
 |---|---|
 | Gateway serves a shared match's players, read-only | Done, tests first; live 24 Dec (92cdb45) |
 | Library pages read them through the share | Done, tests first |
-| Release | Pushed; being released |
+| Release | Live 24 Dec: app 386ec10 on admin and Lambro's library, other families update themselves |
 
 ## Spec 1590: commentaries shared and automatic (24 December 2026)
 

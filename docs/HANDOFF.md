@@ -3,7 +3,8 @@
 Owner: "Make it available for Lambro to see in his library". The numbers now come with the shared match (gateway `/players` routes), not with
 Video Lab access, so whoever a match is shared with sees them, and nothing else of Video Lab. Lambro has five of the six; Wolverhampton is
 not shared. Spec [1620](todo/football-memories/1620-player-numbers-for-the-people-a-match-is-shared-with.md).
-**Live 24 Dec:** gateway 92cdb45 (override `images-sharedplayers.yaml`). App: see PROGRESS.
+**Live 24 Dec:** gateway 92cdb45 (override `images-sharedplayers.yaml`). App 386ec10 on admin (`_move`) and on Lambro's library (its own
+update, 22:17 UTC); the other families update themselves. Not looked at signed in as Lambro.
 
 ## 24 Dec: player numbers and Player Stats in the library; numbers stop slipping (specs 1600, 1610)
 
