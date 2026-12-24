@@ -4,6 +4,9 @@ Owner: tabs renamed Match Stats and Player Stats, and a new **AI Commentary** ta
 matches. Claude writes it from the tabs' own numbers when someone presses the button; it is saved with the library. Names are swapped
 for codes before anything is sent. Every family, 30 a day in all (decision [038](owner-decisions/038-claude-commentary.md)).
 Method and limits: spec [1560](todo/football-memories/1560-ai-commentary.md); hosting: [domain notes](system/domains/hosting/README.md).
+**Live 24 Dec:** app 44735be on admin (`_move`) and 8765, families update themselves; gateway 9cdab29: provisioner `commentary-9cdab29`
+(`~/fm-archive-gateway/images-commentary.yaml`), `commentary` and `commentary-filter` running, updater moves both. Rehearsed with a
+made-up key on both routes: Claude's own 401 came back, nothing was logged or counted.
 **Waiting on the owner:** the Claude API key. Until its file is filled the tab says it is not switched on, and **no real commentary has
 been written yet**: read the first few against the video, and change the instructions in `commentary_writer.py` if they need it.
 

@@ -33,3 +33,12 @@ shared service (`python -m app.commentary_service`) which alone holds the key an
 - Veo names no players, so a Veo match has no player lines unless the owner saved scorers or keepers.
 - App analytics are a model's suggestions, and the tab says so.
 - 30 requests a day over all hosted libraries. The local app counts its own 30.
+
+## Live checks (24 December 2026)
+
+- Facts from all 243 tagged matches in the admin's cache pass the strict request model, with no player or team name left in them.
+- `commentary-filter` opens api.anthropic.com and refuses www.hudl.com and example.com; the service has no other way out; a library's
+  web container cannot reach the service; facts carrying a name are refused.
+- A made-up key gives "Claude refused the API key" from 8765 and from the hosted service, is not logged and not counted.
+- A key written into the file is seen within a few seconds, with no restart.
+- **Not checked:** a real commentary, which needs the owner's key.
