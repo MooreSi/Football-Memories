@@ -1,3 +1,19 @@
+## Spec 1540: who did what, in Player Lab (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Credit moments to shirts, sure players only | Done, tests first; 51 of 51 readable shirts right on Leamington |
+| Panel on both Player Lab pages, moments open the match | Done |
+| Other matches | Waiting on the owner's Numbered players answers (three) and team labels (two) |
+
+## Spec 1530: fewer wrong passes (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Same-player and tackle rules | Done, tests first; judged blind on three matches |
+| Jumping-marker rule | Dropped: as many right passes lost as wrong ones |
+| Entries | Left alone: 24 of 26 right |
+
 ## Spec 1520: things that never move are not the match ball (24 December 2026)
 
 | Task | Status |

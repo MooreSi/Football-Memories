@@ -1,3 +1,11 @@
+## 24 Dec: fewer wrong passes, and who did what in Player Lab (specs 1530, 1540)
+
+Owner: "do 2 and 3, ignore 1, remove it". **Vertical export and music for reels are declined: do not propose them.**
+Passes: a player "passing" to his own broken track, and tackles, no longer count. 65 fewer in the 36 published parts, other tags
+unchanged; `library_analytics.before-1530.json` beside each. Spec [1530](todo/football-memories/1530-fewer-wrong-passes.md).
+Player Lab: a **Who did what** panel by shirt number, sure players only, Leamington only until the owner answers Numbered players on
+Birmingham, Stratford and Easington. No gateway change. Spec [1540](todo/football-memories/1540-who-did-what.md).
+
 ## 24 Dec: a better match-ball choice, live (spec 1520)
 
 Owner: "Start the trial". On whole-pitch Veo runs, a spot that shows a "ball" for minutes (fence sign, cone, spare, goal wheel) is taken

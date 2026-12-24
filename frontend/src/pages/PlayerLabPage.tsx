@@ -21,6 +21,7 @@ import { LabGoals, LabMatchEditor } from "../components/player/PlayerLabNotebook
 import { Button } from "../components/ui/Button";
 import { Spinner } from "../components/ui/Spinner";
 import { PlayerLabNextLink } from "../components/PlayerLabAccess";
+import { WhoDidWhat } from "../components/player/WhoDidWhat";
 const matchesAge=(row:LabRow,age:string)=>(row.match.age_groups?.length?row.match.age_groups:[row.match.age_group]).includes(age);
 function Evidence({row,metric,name}:{row:LabRow;metric:string;name:string}){
  const stat=row.stats[metric];
@@ -122,6 +123,7 @@ export default function PlayerLabPage({account}:{account:string}){
    <div className="flex flex-wrap gap-3"><Button variant="primary" disabled={!scopedPicks.length} onClick={reel}><Clapperboard size={15} aria-hidden/>Make season film · {scopedPicks.length} moments</Button><Link to="/report/season" className="inline-flex items-center gap-1 text-sm text-accent">Open existing team season report <ArrowUpRight size={14} aria-hidden/></Link></div>
   </section>
   </>}
+  <WhoDidWhat name={name}/>
   <section className={`${LAB_CARD} space-y-4`} aria-label="Data capabilities"><h2 className="text-lg font-semibold">What the data can tell us</h2><div className="grid gap-3 sm:grid-cols-3">{[["Available now","Timed tags, player actions where recorded, assigned goals and keeper records, footage and season history."],["Add through the notebook","Attempts + outcomes unlock accuracy percentages. Match positions + confirmed minutes enable per-30-minute teammate comparisons."],["Needs a different data source","Heatmaps and shot maps need pitch coordinates. Distance and speed need tracking. xG needs shot context and a validated model."]].map(([title,text])=><div key={title} className={LAB_TILE}><p className="text-sm font-semibold text-accent">{title}</p><p className="mt-2 text-xs leading-relaxed text-fg-muted">{text}</p></div>)}</div><p className="text-xs text-fg-subtle">No overall skill rating is inferred. Generic passing tags cannot establish pass accuracy; 1v1 encounters do not establish wins. Veo highlights have no named player attribution.</p></section>
  </div>;
 }

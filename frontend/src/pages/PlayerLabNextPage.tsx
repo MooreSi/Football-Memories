@@ -20,6 +20,7 @@ import { LabGoals, LabMatchEditor } from "../components/player/PlayerLabNotebook
 import { ACTIVE_ROW, GradientBar } from "../components/match/statsUi";
 import { OURS, THEIRS } from "../lib/teamColours";
 import { PlayerAvatar } from "../components/player/PlayerAvatar";
+import { WhoDidWhat } from "../components/player/WhoDidWhat";
 import { Button } from "../components/ui/Button";
 import { Spinner } from "../components/ui/Spinner";
 
@@ -219,6 +220,8 @@ export default function PlayerLabNextPage({ account }: { account: string }) {
         </section>}
       </>}
     </div>
+
+    <WhoDidWhat name={name} />
 
     <details className={`${LAB_CARD} text-xs text-fg-muted`}>
       <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-fg"><Info size={15} className="text-accent" aria-hidden />About this data</summary>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { veoScoreNote } from "../components/analysed/veoNote";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Info, SkipBack, SkipForward } from "lucide-react";
 import { analysedBase, recordKickOff, useTrialMatches, type TrialMatch } from "../api/analysedMatches";
 import { getAnalysed } from "../api/analysedFiles";
@@ -115,6 +115,13 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
     const go = () => { el.currentTime = v; setVideoNow(v); void Promise.resolve(el.play?.()).catch(() => undefined); };
     if (el.readyState >= 1) go(); else el.addEventListener("loadedmetadata", go, { once: true });
   }, [timeline]);
+  // Spec 1540: a link to a moment (?t= in match seconds) opens there, once the player is up.
+  const asked = useSearchParams()[0].get("t"), start = useRef(asked && /^\d+$/.test(asked) ? Number(asked) : null);
+  useEffect(() => {
+    if (start.current === null || !videoEl()) return;
+    seekMatch(start.current - LEAD_S);
+    start.current = null;
+  }, [job, seekMatch]);
   // The Lab's player tells run time in the run playing; the page keeps video time.
   const onRunTime = useCallback((runT: number) => setVideoNow(runT + shiftNow.current), []);
 

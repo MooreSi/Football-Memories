@@ -58,6 +58,11 @@ export const DEFAULT_PARAMS = {
   pass_min_m: 5,
   /** ...within this long. */
   pass_max_s: 4,
+  /** Not a pass (spec 1530): the receiver was not tracked as the ball left, the passer is not seen elsewhere as
+   *  it arrives, and could have run there no faster than this (m/s): one player, his track broken. */
+  same_player_ms: 7,
+  /** Not a pass: the two are this close (metres) as the ball arrives, a tackle. */
+  tackle_m: 2,
   /** A chance: ball speed towards goal at least this (m/s)... */
   shot_speed_ms: 5,
   /** ...ending within this share of the length from the goal line. */
@@ -95,6 +100,8 @@ export const DEFAULT_PARAMS = {
 };
 export type AnalyticsParams = typeof DEFAULT_PARAMS;
 
+/** A player counts as seen at a moment when tracked this near to it (seconds). */
+const SEEN_S = 0.3;
 const DEFAULT_BOX_DEPTH = 0.157, DEFAULT_BOX_WIDTH = 0.593, GOAL_WIDTH = 0.11, WING = 0.3;
 type Control = { time: number; team: Team | null; track: number | null; contested: boolean };
 const playing = (a: Assignment | undefined): a is Assignment & { team: Team } => !!a?.team && (a.role === "player" || a.role === "goalkeeper");
@@ -332,6 +339,15 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
   }
 
   // 4. Passes and crosses: the ball between two players of one team, inside one spell.
+  /** Spec 1530: the ball went from one track to another, but nobody passed it. */
+  const notAPass = (touches: Control[], i: number, dist: number): boolean => {
+    const a = touches[i - 1], b = touches[i], passer = paths.get(a.track!) ?? [], receiver = paths.get(b.track!) ?? [];
+    const left = pointAt(passer, b.time, SEEN_S), there = pointAt(receiver, b.time);
+    const apart = left && there ? Math.hypot(left.x - there.x, left.y - there.y) : null;
+    // A passer still seen a pass away from the receiver is somebody else, however late the receiver was picked up.
+    if (!pointAt(receiver, a.time, SEEN_S) && dist / (b.time - a.time) < p.same_player_ms && (apart === null || apart < p.pass_min_m)) return true;
+    return apart !== null && apart < p.tackle_m;
+  };
   for (const s of spells) for (let i = 1; i < s.touches.length; i++) {
     const a = s.touches[i - 1], b = s.touches[i];
     if (a.track === null || b.track === null || a.track === b.track || b.time - a.time > p.pass_max_s) continue;
@@ -340,7 +356,7 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     // Pass length is passer to receiver; the ball is only seen near each of them.
     const passer = pointAt(paths.get(a.track) ?? [], a.time), receiver = pointAt(paths.get(b.track) ?? [], b.time);
     const dist = passer && receiver ? Math.hypot(receiver.x - passer.x, receiver.y - passer.y) : Math.hypot(to.x - from.x, to.y - from.y);
-    if (dist < p.pass_min_m) continue;
+    if (dist < p.pass_min_m || notAPass(s.touches, i, dist)) continue;
     const wide = Math.abs(from.y - w / 2) > WING * w && third(s.team, from.x) === 2;
     const detail: TagDetail = { to_track_id: b.track, metres: Math.round(dist * 10) / 10 };
     if (wide && inBox(s.team, to)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`, detail);

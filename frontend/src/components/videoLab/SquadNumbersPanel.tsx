@@ -77,6 +77,6 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: 
       </tbody></table>
       <p className="mt-2 text-xs text-fg-muted">A gap can be a substitution or the app losing them. Select a bar to watch from there.</p>
     </details>
-    <p className="text-xs text-fg-muted">Click one of ours on the video to say who they are. No statistic uses these numbers.</p>
+    <p className="text-xs text-fg-muted">Click one of ours on the video to say who they are. Player Lab counts passes by these numbers, only where the app is sure.</p>
   </section>;
 }

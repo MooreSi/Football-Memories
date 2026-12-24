@@ -1864,6 +1864,17 @@ that run. `bundle.zip` is never listed. The clean clip cannot be streamed instea
 families cannot use the owner's helper, Veo videos expire, Hudl playback would lean on the
 account, and most Lab tools read the clip's frames on the Mac.
 
+## What is not a pass (spec 1530, 24 December 2026)
+
+A pass needs two players. The follow-cam gives one player a new track when it loses him, which read as a pass to a
+team-mate; and a tackle under 2 m read as one too. `notAPass` in `analyticsTags.ts` refuses both. A jump in the ball
+marker is **not** a good reason to refuse a pass: it cost as many right ones as wrong ones.
+
+## Who did what (spec 1540)
+
+Tags name follow-cam tracks, numbered players name whole-pitch tracks: join them with `linkedNow` at the tag's run time,
+and at the pass's end for the receiver. Shots, goals and box entries carry no track, so they cannot be credited.
+
 ## Things that never move (spec 1520, live 24 December 2026)
 
 - **Veo's camera only turns, so every sighting has a direction in the still world**, signs above the horizon included (the ground

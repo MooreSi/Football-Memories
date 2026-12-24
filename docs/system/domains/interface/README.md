@@ -888,3 +888,8 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   Straight cut. The choice is remembered in `localStorage` (`fm.reel.transition`), Straight cut
   until one is picked. The stinger (`lib/reelStinger.ts`, card kind `stinger`, 1.2 s) is recorded
   like a title card; its bands sit on the helper's wipe edge in its first and last quarter.
+
+## Who did what in Player Lab (spec 1540, 24 December 2026)
+
+`components/player/WhoDidWhat.tsx`, on both Player Lab pages. Uses the Video Lab's files, so it is hidden without Video
+Lab access. Shirt numbers only (decision 033 open). `/analysed/:id?t=` opens a match at a moment, in match seconds.
