@@ -39,7 +39,7 @@ Runs without Veo's geometry, and every run while the option is off (the default)
 - Judged by the assistant, not the owner.
 
 ## Result (24 December 2026): passes
-Fresh matches: Birmingham 6 parts, Wolverhampton City 7, Stratford 6 (163 minutes, 74,492 searched moments). 128 moments judged with the
+Fresh matches: Birmingham 6 parts, Wolverhampton City 7, Stratford 6 (166 minutes, 74,492 searched moments). 128 moments judged with the
 versions hidden (up to 20 a kind a match, not the 24 allowed; 22 looked at again larger, 0.8 s either side, before the key was opened).
 
 | On the judged moments where the paths differ | Match ball | Spare ball | Not a ball | Cannot tell |
