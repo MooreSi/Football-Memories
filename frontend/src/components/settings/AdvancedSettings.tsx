@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLabAdmin } from "../../api/labAdmin";
 import { Button } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
+import { CommentaryKeySettings } from "./CommentaryKeySettings";
 import { VideoNodeSettings } from "./VideoNodeSettings";
 
 type Account={id:string;display_name:string;email:string;self:boolean;player_lab:boolean;video_lab:boolean};
@@ -53,6 +54,7 @@ export function AdvancedSettings(){
       </fieldset>)}
     {save.isPending&&<p role="status" className="text-sm text-fg-muted">Saving lab access…</p>}
     {save.isError&&<p role="alert" className="text-sm text-danger">{save.error.message}</p>}
+    <CommentaryKeySettings admin={admin}/>
     <VideoNodeSettings admin={admin}/>
     <div className="space-y-3 border-t border-line pt-4">
       <h3 className="font-semibold">App updates for everyone</h3>

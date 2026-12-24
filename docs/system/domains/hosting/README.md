@@ -149,7 +149,8 @@ release.
 ## The Claude key and the commentary service (spec 1560, 24 December 2026)
 
 Hosted backends have no internet, so one shared `commentary` container (this backend's image, `python -m app.commentary_service`, port
-8300) writes for every library. It alone reads the key, from the gateway's `secrets/anthropic_api_key` (empty means off, read on each
-request, so no restart is needed), and its only way out is `commentary-filter` (api.anthropic.com). The provisioner joins it to each
+8300) writes for every library. It reads the key from the gateway's `secrets/anthropic_api_key` (empty means off, read on each
+request, so no restart is needed). The admin saves that key in Settings > Advanced: the gateway writes the same file in place
+(spec 1580, decision 039); a new file put in its place would reach neither container. The service calls Claude, and its only way out is `commentary-filter` (api.anthropic.com). The provisioner joins it to each
 library's crest network as `commentary`. It counts 30 a day (UTC) in its own volume. The 8765 app calls Claude itself with
 `data/secrets/anthropic_api_key` and its own count. Neither ever logs the facts, the answer or the key.

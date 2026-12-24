@@ -906,3 +906,8 @@ or player label there must be added to the lists in `backend/app/services/commen
 A Veo match and its analysed page share one commentary (kept under the analysed match's id). A goal's own shot, and a saved shot, are
 told once. A period with nothing in it is left out: it is untagged, not quiet. The app's players-by-number (Who did what) are not
 used: their numbers are the app's own, not the shirts'.
+
+## The Claude key field (spec 1580, 24 December 2026)
+
+`CommentaryKeySettings` in Settings > Advanced, hosted admin only. It knows only `available` and `saved`; the key is never sent back to
+the page. A gateway without the route or the file leaves the section out.

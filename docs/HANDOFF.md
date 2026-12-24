@@ -1,3 +1,10 @@
+## 24 Dec: the Claude key in Settings > Advanced (spec 1580)
+
+Owner: "Add the ai key field settings > advanced and only visible to the admin user", and yes to the gateway opening that one key file
+(decision [039](owner-decisions/039-gateway-writes-the-claude-key.md)). Spec [1580](todo/football-memories/1580-claude-key-in-settings.md).
+Gateway 3a57a20 is live (`~/fm-archive-gateway/images-commentarykey.yaml`, image `key-3a57a20`). The 8765 app has no admin sign-in, so it
+keeps its own key file. **Waiting on the owner:** the key itself; no real commentary has been written yet.
+
 ## 24 Dec: Birmingham's and Stratford's shirts read (spec 1570)
 
 Owner said yes to reading these two better. New shirt reader and a wider colour filter (worker), and shirt readings now help

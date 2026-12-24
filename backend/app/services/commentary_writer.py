@@ -190,7 +190,7 @@ def _explained(error: anthropic.APIError) -> CommentaryError:
     request = error.request_id if isinstance(error, anthropic.APIStatusError) else None
     log.warning("claude refused: %s %s %s", type(error).__name__, status, request)
     if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
-        return CommentaryError("Claude refused the API key. Check the key file.", 503)
+        return CommentaryError("Claude refused the API key. It needs replacing.", 503)
     if isinstance(error, anthropic.APIStatusError) and "credit balance" in error.message:
         return CommentaryError("The Claude account has no API credit left.", 503)
     if isinstance(error, anthropic.RateLimitError) or (status is not None and status >= 500):

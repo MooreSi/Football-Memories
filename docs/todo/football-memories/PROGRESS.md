@@ -1,3 +1,11 @@
+## Spec 1580: the Claude key in Settings > Advanced (24 December 2026)
+
+| Task | Status |
+|---|---|
+| Gateway route, admin only, writing the one key file | Done, tests first; live |
+| Field in Settings > Advanced | Done, tests first |
+| Owner saves the key and reads the first commentaries | Waiting on the owner |
+
 ## Spec 1570: reading Birmingham's and Stratford's shirts (24 December 2026)
 
 | Task | Status |
