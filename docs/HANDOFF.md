@@ -5,7 +5,7 @@ show our players' numbers on the library's match video and beside moments, and P
 received, crosses, final third) on both the analysed page and the Veo page. Numbers only; decision 033 is still open. Read from Video Lab's
 files, so only accounts with Video Lab access see them. A number no longer jumps to somebody else for a moment (`steady.ts`).
 Specs [1600](todo/football-memories/1600-player-numbers-in-the-library.md) and [1610](todo/football-memories/1610-numbers-stay-on-their-player.md).
-**State:** on main; see PROGRESS for the release. No match needs rebuilding.
+**Live 24 Dec:** app 156df5d on admin (`_move`), families update themselves. No match needs rebuilding. 8765 not rebuilt: it has no Video Lab access.
 
 ## 24 Dec: commentaries shared and written by themselves (spec 1590)
 

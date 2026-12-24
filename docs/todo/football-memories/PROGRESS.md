@@ -14,7 +14,7 @@
 | Numbers stop slipping to somebody else for a moment | Done, tests first; judged on film with versions hidden |
 | Player Stats by number on the analysed page and the Veo page | Done, tests first |
 | Numbers on the library's match video and beside moments | Done, tests first; looked at in a browser |
-| Release | In progress |
+| Release | Live 24 Dec: app 156df5d on admin, families update themselves |
 
 ## Set up teams and Prepared sample removed (24 December 2026)
 
