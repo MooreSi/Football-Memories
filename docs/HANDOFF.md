@@ -7,7 +7,8 @@ a card a match with minutes, goals, shots, passes and the rest, linked to the ma
 name and says what it does. With only Veo and nobody named, the hub says how. Frontend only.
 Spec [1680](todo/football-memories/1680-my-player-from-the-names-you-give.md). Looked at locally as a Veo-only library on two real analysed
 matches (Stratford Town, Studley) with a made-up player: the hub's numbers equal the Player Stats rows, two numbers given one name add up.
-Release state: see PROGRESS.
+**Live 25 Dec:** app 3646df5 on admin (`_move`), families update themselves; no gateway or backend change, 8765 not rebuilt (it is not
+hosted, so it has no analysed matches and shows nothing new). On admin only the build, health and page files were checked, not the signed-in page.
 
 ## 25 Dec: My Player by hand, for a library with only Veo (spec 1670)
 
