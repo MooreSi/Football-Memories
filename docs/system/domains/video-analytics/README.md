@@ -1938,3 +1938,11 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
 - **Do not cut a track where its shirt changes.** It scored well, but on film a yellow shirt with blue sleeves was one player cut in two.
 - **Better shirt reading can make Player Stats worse.** It moved the shares of a kit's two shades, and the smaller one fell under the limit
   for a second shade. After any change to shirt colours, run the player numbers too and compare the credits before publishing.
+
+## Who a pass or shot belongs to (spec 1690, 25 December 2026)
+
+- **A track can be theirs, then ours.** Never decide a track's team once: our stretches of it are kept (worker `squad_tracks._worn`).
+- **Links from the follow camera blink.** To say who did something, the nearest sure link within a second will do (`whoFollowed`).
+  Never use it for drawing.
+- **More credits is not better on its own.** Check new ones against shirts read by eye with the app's answer hidden. The first
+  version was right on 82 of 94; not crediting where another of our numbers is read nearby made it 71 of 76.

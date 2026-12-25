@@ -22,6 +22,8 @@ export type SquadPiece = {
   keeper: boolean; votes: Record<string, number>; reads: [number, number, number][];
   /** Spec 1490, how they look: the mean log chance of each number over `views` pictures; `seen`, the moments the
    *  looks are sure on their own [time, number, chance]; `plain`, when nobody is near them in the picture. */
+  /** Spec 1690: every reading of one of our numbers here, the ones that disagree with who this is too. */
+  said?: [number, number, number][];
   looks?: Record<string, number>; views?: number; seen?: [number, number | string, number][]; plain?: number[];
   /** Spec 1500: this piece's pictures in the file's `album`. */
   pics?: SquadPics;
@@ -249,10 +251,18 @@ function keepOn(d: SquadTracks, chosen: Map<number, string | null>, marked: Map<
   }
 }
 
-/** What is left of a piece's sure stretches once the moments it looks like somebody else are out; your answer outweighs looks. */
+/** Another of our numbers read this near a moment, and this player's not read better there, leaves it open who that was (spec 1690). */
+const DENIED_S = 2.5;
+/** What is left of a piece's sure stretches once the moments it looks like, or is read as, somebody else are out; your answer outweighs both. */
 function without(p: SquadPiece, player: string, yours: boolean, sure: [number, number, How][]): [number, number, How][] {
   if (yours) return sure;
-  for (const [t, n] of p.seen ?? []) if (String(n) !== player) sure = sure.flatMap(([a, b, how]) => ([[a, Math.min(b, t - SEEN_S), how], [Math.max(a, t + SEEN_S), b, how]] as [number, number, How][]).filter(([x, y]) => y > x));
+  const out = (t: number, by: number) => { sure = sure.flatMap(([a, b, how]) => ([[a, Math.min(b, t - by), how], [Math.max(a, t + by), b, how]] as [number, number, How][]).filter(([x, y]) => y > x)); };
+  for (const [t, n] of p.seen ?? []) if (String(n) !== player) out(t, SEEN_S);
+  const said = p.said ?? [];
+  for (const [t, n] of said) if (String(n) !== player) {
+    const near = said.filter(r => Math.abs(r[0] - t) <= DENIED_S), sum = (own: boolean) => near.reduce((v, r) => v + ((String(r[1]) === player) === own ? r[2] : 0), 0);
+    if (sum(false) >= sum(true)) out(t, DENIED_S);
+  }
   return sure;
 }
 

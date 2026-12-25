@@ -37,6 +37,11 @@ describe("our players numbered with nobody asked", () => {
   it("takes the shirt number its readings agree on, and keeps an automatic one where they do not", () => {
     expect(who(match(two({ reads: { "8": 18, "16": 2 } }, { reads: { "6": 18, "16": 18 } })))).toEqual(["8", "x1", "x1", "8"]);
   });
+  it("remembers another player's number read on a stretch, and forgets a number nobody wears (spec 1690)", () => {
+    const d = match(two({ reads: { "8": 18 } }, { reads: { "6": 18 } })); d.pieces[0].reads = [[20, 8, 0.9], [100, 6, 0.9], [150, 23, 0.9]];
+    const p = numberPlayers(d, []).pieces[0];
+    expect(p.reads.map(r => r[1])).toEqual([8]); expect(p.said?.map(r => r[1])).toEqual([8, 6]);
+  });
   it("needs more than a glimpse of a number, or a few misreads that happen to agree", () => {
     expect(who(match(two({ reads: { "8": 1.4 } })))[0]).toBe("x1");
     expect(who(match(two({ reads: { "8": 9 } })))[0]).toBe("x1");

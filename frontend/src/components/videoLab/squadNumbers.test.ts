@@ -117,6 +117,14 @@ describe("what it is sure of", () => {
     const next = questions(c)[0];
     expect(next.time_s).toBeGreaterThan(20); expect(next.time_s).toBeLessThan(105);
   });
+  it("is not sure at a moment when the shirt read there is somebody else's (spec 1690)", () => {
+    const seen = Array.from({ length: 50 }, (_, i): [number, string, number] => [i * 2, "8", 0.9]), piece = { from_s: 0, to_s: 100, votes: { "8": 4 }, seen, reads: [[10, 8, 0.9], [80, 8, 0.9]] as [number, number, number][] };
+    const at = (said: [number, number, number][] | undefined, t: number) => sure(doc([{ ...piece, said }]), t)?.sure;
+    const said: [number, number, number][] = [...piece.reads, [50, 4, 0.9], [81, 4, 0.7]];
+    expect([at(said, 50), at(said, 51.5), at(said, 60)]).toEqual([false, false, true]);
+    expect(at(said, 80.5)).toBe(true); // 8 was read there too, and better
+    expect(at(undefined, 50)).toBe(true); // Control: with nothing else read, the looks stand.
+  });
   it("splits one stretch where your answer and an earlier reading differ", () => {
     const d = doc([{ from_s: 0, to_s: 100, votes: { "8": 2.7 }, reads: [[2, 8, 0.9], [5, 8, 0.9], [8, 8, 0.9]] }]);
     const review = { ...empty, marks: [{ job_id: JOB, track: 1, time_s: 90, player: "x1" }] };

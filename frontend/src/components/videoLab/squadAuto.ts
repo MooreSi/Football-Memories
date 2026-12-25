@@ -169,7 +169,7 @@ export function numberPlayers(d: SquadTracks, marks: SquadMark[]): SquadTracks {
   const pieces = d.pieces.map((p): SquadPiece => {
     if (p.keeper || !Object.keys(p.votes).length) return p;
     const own = auto.get(p.id), counts = (n: string) => players.has(n) && (own === undefined || own === n);
-    return { ...p, votes: Object.fromEntries(Object.entries(p.votes).filter(([n]) => counts(n))), reads: p.reads.filter(r => counts(String(r[1]))) };
+    return { ...p, said: p.reads.filter(r => players.has(String(r[1]))), votes: Object.fromEntries(Object.entries(p.votes).filter(([n]) => counts(n))), reads: p.reads.filter(r => counts(String(r[1]))) };
   });
   return teach({ ...d, pieces }, marks, auto);
 }

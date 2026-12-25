@@ -9,7 +9,8 @@ import { carry, isSquadTracks, KEEPER, NO_SQUAD, spells, squadTags, sureShare, t
 import { numberPlayers } from "../videoLab/squadAuto";
 import { canTeach } from "../videoLab/squadTeach";
 import { steady } from "../videoLab/steady";
-import { isPitchTracks, linkedNow, pitchPeople, type PitchPerson } from "../videoLab/veoPitch";
+import { isPitchTracks, pitchPeople, type PitchPerson } from "../videoLab/veoPitch";
+import { whoFollowed } from "./whoFollowed";
 
 /* Specs 1540 and 1600: a match's numbered players and what each did, for Player Lab and the library. */
 
@@ -84,15 +85,15 @@ async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlaye
     if (!isPitchTracks(tracks)) throw new Error("pitch tracks unreadable");
     people.set(id, steady(pitchPeople(tracks))); sizes.set(id, tracks.pitch ?? doc.pitch);
   }));
-  const trackAt = (job: string, follow: number, t: number) => linkedNow(people.get(job) ?? [], t).get(follow);
-  const who: Who = (job, follow, t) => { const track = trackAt(job, follow, t); return track === undefined ? null : tagAt(job, track, t); };
+  const followed = (job: string, follow: number, t: number) => whoFollowed(people.get(job) ?? [], follow, t, (track, at) => tagAt(job, track, at));
+  const who: Who = (job, follow, t) => followed(job, follow, t)?.who ?? null;
   const credits = creditPlayers(match.analytics, who), windows = match.record.windows, kickOff = recordKickOff(match.record) ?? 0;
   const pitch: MovementPart[] = windows.flatMap(w => people.has(w.job_id) ? [{ job: w.job_id, people: people.get(w.job_id)!, size: sizes.get(w.job_id)!,
     counts: (t: number) => w.offset_s + t >= kickOff && windowAt(windows, w.offset_s + t) === w }] : []);
   const right = new Map(pitch.map(p => [p.job, attacksRight(p, tagAt)]));
   const spots = credits.lines.flatMap(l => { const scored = new Set(l.goals.map(g => shotOf(g, l.shots)));
     return l.shots.flatMap((tag): ShotSpot[] => {
-      const part = pitch.find(p => p.job === tag.job_id), way = right.get(tag.job_id), track = part && trackAt(tag.job_id, tag.track_id!, tag.run_time_s);
+      const part = pitch.find(p => p.job === tag.job_id), way = right.get(tag.job_id), track = part && followed(tag.job_id, tag.track_id!, tag.run_time_s)?.track;
       const samples = part?.people.find(p => p.id === track)?.samples, at = samples?.reduce((a, b) => Math.abs(b.t - tag.run_time_s) < Math.abs(a.t - tag.run_time_s) ? b : a);
       return !part || !at || way == null ? [] : [{ tag, player: l.player, at: forwards(at.x, at.y, part, way), result: scored.has(tag) ? "goal" : l.onTarget.includes(tag) ? "target" : "off" }];
     }); }).sort((a, b) => a.tag.time_s - b.tag.time_s);

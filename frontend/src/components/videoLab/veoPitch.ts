@@ -99,6 +99,20 @@ export function linkedNow(people: PitchPerson[], t: number): Map<number, number>
   return out;
 }
 
+/** App spec 1690: the pitch track a follow-cam person is on at a moment, or was or will be within LINK_S of it, and
+ * when: links blink, and a pass is often struck in a blink. For saying who did something, never for drawing. */
+const LINK_S = 1;
+export function linkedNear(people: PitchPerson[], follow: number, t: number): { track: number; t: number } | null {
+  let best: { track: number; t: number } | null = null;
+  for (const { id, samples: s } of people) {
+    if (!s.length || t < s[0].t - LINK_S || t > s[s.length - 1].t + LINK_S) continue;
+    const i = nearest(s, t);
+    for (const step of [-1, 1]) for (let k = i; k >= 0 && k < s.length && Math.abs(s[k].t - t) <= LINK_S; k += step)
+      if (s[k].follow === follow) { if (!best || Math.abs(s[k].t - t) < Math.abs(best.t - t)) best = { track: id, t: s[k].t }; break; }
+  }
+  return best;
+}
+
 /** Everyone's spot in the whole-pitch view (view pixels) at a moment, between samples. */
 export function viewPointsAt(people: PitchPerson[], t: number): { id: number; x: number; y: number }[] {
   const out: { id: number; x: number; y: number }[] = [];
