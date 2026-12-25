@@ -24,3 +24,25 @@ Rule and numbers: [90-kick-off.md](../../system/rules/90-kick-off.md), "No kick-
   shirt with blue sleeves reads as either; even cuts kept to clean changes were wrong about one time in four.
 - Before, on players whose side was sure (right / no side / wrong): Norton Lindsey 462/94/49. After: 514/67/24. The other six matches
   lose at most 5 of about 1,150 to "no side" on our side and 8 of 1,400 on the other, with no more wrong.
+- **Tracking, one ten-minute part of each match** (readings on the wrong side, before and after): Studley 2,304 to 1,340, Stratford 2,312 to
+  1,736, Easington 3,202 to 2,407, Wolverhampton 1,667 to 1,019. Easington's tracks that mix both teams rose from 21 to 27.
+- **A kit's second shade needs 15% of its readings, not a fifth** (`squad_kits.SECOND`). With the shade read properly, the sunlit yellow
+  fell just short of a fifth, a quarter of our playing time was in nobody's kit, and only 1 of 29 shots had a player. The other six
+  published matches learn the same kits at 0.15.
+
+## 3. This match, rebuilt
+
+| | before | after |
+|---|---|---|
+| Our tracks' readings on the wrong side, six parts | 19,423 | 10,583 |
+| Veo's restarts found, given to the right side | 50 of 56 | 56 of 57 |
+| Score | 5-1 | 5-1 |
+| Possession | 42% | 43% |
+| Passes with a player | 19 of 63 | 22 of 65 |
+| Passes with a receiver | 23 of 63 | 26 of 65 |
+| Goals with a player | 1 of 5 | 2 of 5 |
+| Shots with a player | 7 of 30 | 5 of 29 |
+
+Not fixed: the worker alone still finds too few of ours here (part 1: 100 tracks, 121 with the hand correction), so the six parts carry
+the hand correction again and a fresh analysis would lack it. Most passes and shots still have no player. The scorer
+given for 68:06 was not confirmed on the pictures: the ball is not visible there.

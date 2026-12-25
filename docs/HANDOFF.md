@@ -3,8 +3,10 @@
 Owner: a Studley goal at 41:58 was a save, "build this logic in". An app goal with no kick-off after it and another restart instead is no
 goal, in the Lab and the library; the library also adds the club's goals the app missed when a kick-off followed (`goalSettled.ts`, rule 90).
 Norton Lindsey v Studley now reads 5-1 with the right moments; the other six published matches are unchanged.
-Spec [1660](todo/football-memories/1660-no-kick-off-no-goal-and-shaded-shirts.md). Its second part (shaded shirts, worker) and the
-rebuild of this match are in progress: worktree `worktrees/worker/fm-worker-1550`, scratch in `research/tracks-1660`.
+Spec [1660](todo/football-memories/1660-no-kick-off-no-goal-and-shaded-shirts.md). **All live 25 Dec**: shaded shirts and
+colour weight in tracking (worker 31dd6a2 on both Macs, MacBook backups `src.71a0030` and `src.e55bdcb`), and this match rebuilt with it in
+both libraries. Wrong-side shirt readings on our tracks 19,423 to 10,583; Player Stats credit 22 of 65 passes (was 19 of 63), 5 of 29 shots
+(was 7 of 30). The rebuilt parts still needed the hand colour correction. Backup: runtime `before-1660-rebuild`. Not looked at signed in.
 
 ## 25 Dec: Norton Lindsey v Studley analysed and published (spec 1650)
 

@@ -1931,3 +1931,10 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
 - **Labels made from old models' boxes flatter a new model:** its new false balls land where nobody left a verdict. Count and
   judge the unlabelled places, model hidden, before comparing.
 - **Most false balls are real spare balls** (28 of ball-v2's 39). A detector cannot fix those; choosing the match ball can.
+
+## Shirts in the shade (spec 1660, 25 December 2026)
+
+- **Compare a shirt with the surface beside the player, not with the picture's.** A yellow shirt in shade is the colour of sunlit grass.
+- **Do not cut a track where its shirt changes.** It scored well, but on film a yellow shirt with blue sleeves was one player cut in two.
+- **Better shirt reading can make Player Stats worse.** It moved the shares of a kit's two shades, and the smaller one fell under the limit
+  for a second shade. After any change to shirt colours, run the player numbers too and compare the credits before publishing.
