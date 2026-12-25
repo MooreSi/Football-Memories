@@ -6,7 +6,9 @@ position, plays for, card style, photo) and a new `POST /api/players`. With only
 games and moments on the card, won-drawn-lost and goals in the tiles, a list of the matches, the opponent map and the bars. All of it is
 labelled as the team's: nothing is counted for the player alone. Libraries with Hudl shown are unchanged.
 Spec [1670](todo/football-memories/1670-my-player-by-hand-on-veo.md). Not done: picking up the names typed in an analysed match's Player Stats.
-**State:** on main, not yet released. Looked at locally on the real Veo list with a made-up player in a scratch database; not on a hosted library.
+**Live 25 Dec:** app 0d7f531 on admin (`_move`), families update themselves; no gateway change, 8765 not rebuilt (it has Hudl, so nothing
+shows there). Looked at locally on the real Veo list with a made-up player in a scratch database. On admin only the route was tried (an
+empty request is refused, no player made) and the page files checked; not looked at signed in on a library with only Veo.
 
 ## 25 Dec: no kick-off, no goal (spec 1660)
 
