@@ -1,3 +1,11 @@
+## 25 Dec: no kick-off, no goal (spec 1660)
+
+Owner: a Studley goal at 41:58 was a save, "build this logic in". An app goal with no kick-off after it and another restart instead is no
+goal, in the Lab and the library; the library also adds the club's goals the app missed when a kick-off followed (`goalSettled.ts`, rule 90).
+Norton Lindsey v Studley now reads 5-1 with the right moments; the other six published matches are unchanged.
+Spec [1660](todo/football-memories/1660-no-kick-off-no-goal-and-shaded-shirts.md). Its second part (shaded shirts, worker) and the
+rebuild of this match are in progress: worktree `worktrees/worker/fm-worker-1550`, scratch in `research/tracks-1660`.
+
 ## 25 Dec: Norton Lindsey v Studley analysed and published (spec 1650)
 
 Owner asked for the full analysis, in the main library and Lambro's, with Player Stats. Record 575d4403, six parts, shared with Lambro.

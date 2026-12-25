@@ -27,12 +27,13 @@ bare shirts from this match, read by eye by the assistant.
 | Studley, passes with a known passer | 10 of 62 | 19 of 63 |
 
 Shirts 4, 5, 6, 7, 9 and 16 are numbered; 17 is on the film but shows as unnumbered. Of 54 random sure moments 53 were on one of ours (one was
-the turquoise keeper); the four backs that could be read were right. Coverage is the lowest of the seven matches (others 42% to 92%).
+our own turquoise keeper); the four backs that could be read were right. Coverage is the lowest of the seven matches (others 42% to 92%).
 
 ## Not fixed
 
 - A track that goes from one of ours to one of theirs belongs to one side as a whole: about 15 of the 44 uncredited passes.
-- About 5 passes of the turquoise (Studley) keeper count as ours.
+- Corrected 25 December: the turquoise keeper is ours (Norton Lindsey's), not Studley's as first written here. He stands behind the yellow
+  side at both kick-offs, so his passes were rightly counted as ours.
 - `teams.observe_frame` drops yellow in shade as grass and keeps the blue. This match's results were corrected by hand (chest centre read again;
   originals in each job's `before-recolour/`). Analysing it again brings the error back.
 - Distances for this match may read 15% to a third short.

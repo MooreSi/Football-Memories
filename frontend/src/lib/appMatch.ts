@@ -8,6 +8,7 @@ import { KINDS, trustedMoment, withoutReaderAttempts } from "../components/video
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
 import { estimatesOnTarget, isOnTargetEstimate, readOnFilm, savedShots, withEstimatedOnTarget } from "./onTargetEstimate";
 import { afterGoals, type ClubRestarts } from "../components/videoLab/goalRestart";
+import { addMissedGoals, settledGoals } from "../components/videoLab/goalSettled";
 import { afterThrowIns, type ClubThrowIns } from "../components/videoLab/throwRestart";
 import { afterSetPieces, type ClubSetPieces } from "../components/videoLab/setPieceRestart";
 
@@ -199,7 +200,10 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
     const w = windowAt(sorted.map(s => s.window), added.time_s);
     return { ...added, id: `${(w?.job_id ?? "match").slice(0, 8)}-${added.id}`, job_id: w?.job_id ?? "", run_time_s: Math.round((added.time_s - (w?.offset_s ?? 0)) * 1000) / 1000 };
   };
-  const held = afterSetPieces(afterThrowIns(afterGoals(sortedOut, club, place), throwIns, place), setPieces, place);
+  // Owner, 25 Dec 2026: a goal is only a goal when the next restart is a kick-off. Judged over the whole
+  // match, since a part may end before the restart that settles it.
+  const goals = addMissedGoals(settledGoals(sortedOut, club, setPieces), club, setPieces, place);
+  const held = afterSetPieces(afterThrowIns(afterGoals(goals, club, place), throwIns, place), setPieces, place);
   // A pass at the very moment of a kick-off or throw is that restart's own: the restart is listed first.
   const kickFirst = (t: AppTag) => t.type === "kick_off" || t.type === "throw" || t.type === "goal_kick" || t.type === "corner" ? 0 : 1;
   return held === sortedOut ? sortedOut : held.sort((a, b) => a.time_s - b.time_s || kickFirst(a) - kickFirst(b) || a.id.localeCompare(b.id));

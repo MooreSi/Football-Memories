@@ -4,6 +4,8 @@ import type { MatchMoments } from "../components/videoLab/matchMoments";
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
 import { teamProfile } from "./matchProfile";
 import { possession } from "./insights";
+import { matchRestarts } from "../components/videoLab/goalRestart";
+import { matchSetPieces } from "../components/videoLab/setPieceRestart";
 
 /* App spec 1280 (revision 2): the library's final version of a whole match analysed by the app. */
 
@@ -184,5 +186,19 @@ describe("from the ball going out to a goal kick or corner, only the restart (li
     const v = version([["defensive_third_entry", "opponent", 249.9], ["pass", "opponent", 250.5, 251], ["chance", "opponent", 252.6], ["pass", "opponent", 263, 264]]);
     const got = appAnalytics([{ window: w("c", 3000, 600), version: v, file: null }], null, null, null, setPieces);
     expect(got.map(t => [t.type, t.team, t.time_s, t.job_id, t.run_time_s])).toEqual([["corner", "opponent", 3261.7, "c", 261.7], ["pass", "opponent", 3263, "c", 263]]);
+  });
+});
+
+describe("a goal is only a goal when the next restart is a kick-off (library, rule 90)", () => {
+  // Norton Lindsey v Studley, 20 Dec 2026. Part 2 ends five seconds after its false goal at 41:58, so only
+  // the whole match shows the goal kick after it; part 3 saw neither Studley's goal nor NL's kick-off.
+  const events = [{ type: "KICK OFF", side: "opponent", time_s: 2506.8 }, { type: "GOAL KICK", side: "opponent", time_s: 2546.8 },
+    { type: "GOAL", side: "opponent", time_s: 2572.9 }, { type: "KICK OFF", side: "own", time_s: 2631.4 }];
+  const windows = [{ window: w("b", 1923, 600), version: version([["kick_off", "opponent", 584], ["shot", "opponent", 594.6], ["goal", "opponent", 595.3]]), file: null },
+    { window: w("c", 2511, 600), version: version([["goal_kick", "opponent", 35.8], ["pass", "own", 140, 141]]), file: null }];
+  it("drops the part's false goal and adds the one it missed, in its part's run time", () => {
+    const got = appAnalytics(windows, null, matchRestarts(events), null, matchSetPieces(events));
+    expect(got.filter(t => t.type === "goal").map(t => [t.team, t.time_s, t.job_id, t.run_time_s])).toEqual([["opponent", 2572.9, "c", 61.9]]);
+    expect(got.some(t => t.type === "shot")).toBe(true);
   });
 });

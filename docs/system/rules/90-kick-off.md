@@ -61,6 +61,24 @@ moments, stats and exports agree. Same on Hudl and Veo runs (rule 80).
 - When the app's own kick-off call is a moment (up to 4 s) after the club's, the hold runs to it, and
   a pass at the same instant is listed after the kick-off: the kick-off is the first call.
 
+## No kick-off, no goal (owner, 25 December 2026)
+
+"its clear it wasn't a goal based on it not going in the goal and not resetting the game and starting off
+with a kick-off, you need to build this logic in". Seen on Norton Lindsey v Studley at 41:58: the app
+called a Studley goal, the shot had been saved, and the next restart was a goal kick.
+
+The next restart after a goal is a kick-off by the side that conceded. One place,
+`components/videoLab/goalSettled.ts`, applied before the after-goal rule in the Lab and in the library's
+`appAnalytics`, where it is judged over the whole match (that part of the match ended 5 s after the shot,
+so the part alone could not tell).
+
+- **Dropped**: an app goal with no such kick-off within 75 s and another restart within 180 s. Its shot stays.
+- **Kept**: a goal the club has too; one with no restart seen after it (the half or the match ended); any
+  goal where no kick-off was read at all, since then a missing one says nothing.
+- **Added, library only**: a goal of the club's the app missed, when a kick-off followed it.
+- Measured on the seven published matches: every real goal was followed by its kick-off within 67 s or by
+  the end of the half, and the one false goal by a goal kick. The app's score then equals each match's.
+
 ## Before a throw-in (owner, 14 December 2026)
 
 Same rule as after a goal: from the ball going out to the throw-in the app calls nothing but the

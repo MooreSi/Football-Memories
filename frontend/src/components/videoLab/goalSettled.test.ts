@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
+import { addMissedGoals, settledGoals } from "./goalSettled";
+import { matchRestarts } from "./goalRestart";
+import type { Team } from "./labTypes";
+import { matchSetPieces } from "./setPieceRestart";
+
+const tag = (type: AnalyticsType, team: Team | null, time_s: number, end_s = time_s): AnalyticsTag =>
+  ({ id: `${type}-${time_s}`, type, team, time_s, end_s, track_id: null, evidence: "test" });
+const at = (tags: AnalyticsTag[]) => tags.map(t => `${t.type}@${t.time_s}:${t.team}`);
+const settle = (tags: AnalyticsTag[], events: { type: string; side?: string; time_s: number }[] | null) =>
+  at(settledGoals(tags, matchRestarts(events), matchSetPieces(events)));
+
+/* Norton Lindsey v Studley, 20 Dec 2026, match seconds. The app called a Studley goal at 41:58: the shot was
+ * saved and the next restart was a goal kick. Studley did score at 42:53, and NL kicked off at 43:51. */
+const VEO = [
+  { type: "GOAL", side: "own", time_s: 2484.1 }, { type: "KICK OFF", side: "opponent", time_s: 2506.8 }, { type: "OUT OF PLAY", side: "own", time_s: 2534 },
+  { type: "GOAL KICK", side: "opponent", time_s: 2546.8 }, { type: "GOAL", side: "opponent", time_s: 2572.9 }, { type: "KICK OFF", side: "own", time_s: 2631.4 },
+];
+
+describe("settledGoals: a goal is only a goal when the next restart is a kick-off (owner, 25 Dec 2026)", () => {
+  it("drops the goal play went on from, and keeps its shot", () => {
+    const tags = [tag("goal", "own", 2484.3), tag("kick_off", "opponent", 2507), tag("shot", "opponent", 2517.6), tag("goal", "opponent", 2518.3)];
+    expect(settle(tags, VEO)).toEqual(["goal@2484.3:own", "kick_off@2507:opponent", "shot@2517.6:opponent"]);
+  });
+
+  it("does the same from the app's own restarts where the club tagged nothing", () => {
+    expect(settle([tag("kick_off", "own", 1), tag("goal", "opponent", 100), tag("goal_kick", "own", 128)], null)).toEqual(["kick_off@1:own", "goal_kick@128:own"]);
+    expect(settle([tag("goal", "opponent", 100), tag("throw", "own", 110), tag("kick_off", "own", 230)], null)).toEqual(["throw@110:own", "kick_off@230:own"]);
+  });
+
+  it("keeps a goal with a kick-off after it, however the restarts between were read", () => {
+    // Stratford 44:45: the kick-off came 67 s later.
+    expect(settle([tag("goal", "own", 100), tag("goal_kick", "opponent", 110), tag("kick_off", "opponent", 167)], null)).toHaveLength(3);
+  });
+
+  it("does not lend a goal the kick-off of the next one", () => {
+    expect(settle([tag("goal", "own", 100), tag("goal_kick", "opponent", 120), tag("goal", "own", 150), tag("kick_off", "opponent", 168)], null))
+      .toEqual(["goal_kick@120:opponent", "goal@150:own", "kick_off@168:opponent"]);
+  });
+
+  it("does not take the scorers' own kick-off for the restart", () => {
+    expect(settle([tag("goal", "own", 100), tag("corner", "own", 120), tag("kick_off", "own", 160)], null)).toEqual(["corner@120:own", "kick_off@160:own"]);
+  });
+
+  it("keeps a goal as the half or the match ends: no restart is seen before the break", () => {
+    // Leamington 36:24 (the half ended; the next kick-off came 233 s later) and 59:28 (the match ended).
+    expect(settle([tag("goal", "own", 100), tag("kick_off", "own", 333), tag("throw", "opponent", 350), tag("goal", "own", 900)], null)).toHaveLength(4);
+  });
+
+  it("judges nothing where no kick-off was read at all", () => {
+    expect(settle([tag("goal", "own", 130), tag("corner", "opponent", 200)], null)).toEqual(["goal@130:own", "corner@200:opponent"]);
+  });
+
+  it("trusts a goal the club has too", () => {
+    expect(settle([tag("goal", "own", 2484.3), tag("goal_kick", "own", 2490), tag("goal", "opponent", 2573.5)], VEO)).toEqual(["goal@2484.3:own", "goal_kick@2490:own", "goal@2573.5:opponent"]);
+  });
+});
+
+describe("addMissedGoals: the club's goal the app did not see", () => {
+  const add = (tags: AnalyticsTag[], events = VEO) => at(addMissedGoals(tags, matchRestarts(events), matchSetPieces(events), t => t));
+  it("is added when a kick-off follows it", () => {
+    expect(add([tag("goal", "own", 2484.3)])).toEqual(["goal@2484.3:own", "goal@2572.9:opponent"]);
+  });
+  it("is not added when another restart follows it", () => {
+    expect(add([], [{ type: "GOAL", side: "own", time_s: 100 }, { type: "GOAL KICK", side: "opponent", time_s: 130 }])).toEqual([]);
+  });
+  it("adds nothing where the app has every goal, or the club tagged nothing", () => {
+    const tags = [tag("goal", "own", 2484.3), tag("goal", "opponent", 2573.5)];
+    expect(addMissedGoals(tags, matchRestarts(VEO), matchSetPieces(VEO), t => t)).toBe(tags);
+    expect(addMissedGoals(tags, null, null, t => t)).toBe(tags);
+  });
+});

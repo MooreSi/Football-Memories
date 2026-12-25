@@ -1,3 +1,9 @@
+## Spec 1660: no kick-off, no goal; shirts in the shade (25 December 2026)
+
+- [x] Goal rule in the Lab and the library, test first, measured on the seven published matches
+- [ ] Shaded shirts and colour weight in the worker, checked on the other matches, both Macs
+- [ ] Norton Lindsey v Studley rebuilt and republished in both libraries
+
 ## Spec 1650: shirts in low sun, and a pitch set too short (25 December 2026)
 
 | Task | Status |
