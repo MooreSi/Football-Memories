@@ -1,3 +1,11 @@
+## 25 Dec: Norton Lindsey v Studley analysed and published (spec 1650)
+
+Owner asked for the full analysis, in the main library and Lambro's, with Player Stats. Record 575d4403, six parts, shared with Lambro.
+Score 5-1: Veo missed Studley's goal at 42:53 (seen on film). Shirt colours were corrected by hand in the six results, and the moments and library
+versions remade from them; possession 42%. The shirt reader and kit rules changed: worker 71a0030 on both Macs (MacBook backup `src.74ed5d9`).
+Player Stats credit only 19 of 63 passes and 7 of 30 shots. Checked on the live server for both accounts, not looked at signed in.
+Spec [1650](todo/football-memories/1650-low-sun-shirts-and-short-pitches.md) lists what is not fixed.
+
 ## 25 Dec: a chart icon on Stats, and Import off the top bar
 
 Owner: "change the stats icon on the top bar from the swords to a stats icon", then "Release both". Import's removal was asked for on 18 December

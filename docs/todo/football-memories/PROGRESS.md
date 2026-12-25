@@ -1,3 +1,11 @@
+## Spec 1650: shirts in low sun, and a pitch set too short (25 December 2026)
+
+| Task | Status |
+|---|---|
+| Norton Lindsey v Studley analysed, published, shared with Lambro | Live 25 Dec |
+| Kit shades, crop size, reader taught | Done, tests first; worker 71a0030 on both Macs |
+| Tracks that mix both sides; yellow in shade dropped as grass; their keeper's passes | Not done |
+
 ## Spec 1620: player numbers for the people a match is shared with (24 December 2026)
 
 | Task | Status |

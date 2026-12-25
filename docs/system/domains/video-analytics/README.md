@@ -1895,6 +1895,11 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
 - Readings also count, lightly, in deciding which stretches are one player (spec 1570): in shade, two players in dark sleeves look
   alike and only the number parts them. Any heavier and one player's misreads split them in two.
 - A kit in two lights has shirts in between: the colour filter must reach the half-lit ones, and stop short of the other kit.
+- A shirt of two colours can be read as the other side's (blue shoulders, yellow body gone olive in shade and dropped as grass). Possession far
+  from the score is the sign: look at crops by team before publishing (spec 1650). The other side's colour is never a shade of ours.
+- A pitch size set too short in Veo shrinks every metre: the mast reads 3.0 m, not 4.2 to 4.9. Anything measured in metres needs `veo_scale`.
+- Lettering on a shirt front reads as an 11. Teach the reader the fronts of a new kit as bare shirts, not only its numbers.
+- Track ids repeat between people and balls in `pitch_tracks.json`: filter on `kind`.
 - A number high on the back is cut off by the crop (Birmingham's 4 and 17). The reader learns the lower half well enough.
 
 ## Who did what (spec 1540)
