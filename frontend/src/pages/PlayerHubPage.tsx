@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Eye, Heart, Sparkles, Star, Trophy, UserRound } from "lucide-react";
+import { CalendarClock, Eye, Goal, Heart, ListOrdered, Shield, Sparkles, Star, Trophy, UserRound } from "lucide-react";
+import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
+import type { PlayerProfile } from "../api/types";
+import { useVeoLibrary } from "../api/veo";
 import { useHudlLibrary } from "../api/hudl";
 import { hudlPerMatch, hudlPlayerMatches } from "../lib/hudlPlayer";
 import { watchedHudlMoments } from "../lib/hudlWatched";
@@ -19,20 +22,18 @@ import { SeasonStory } from "../components/player/SeasonStory";
 import { MilestonesTimeline } from "../components/player/MilestonesTimeline";
 import { OpponentMap } from "../components/player/OpponentMap";
 import { TopMoments } from "../components/player/TopMoments";
+import { VeoTeamMatches } from "../components/player/VeoTeamMatches";
+import { veoOnly } from "../lib/connections";
+import { useScoreCorrections } from "../lib/matchScore";
 import { useHomeClub } from "../lib/useHomeClub";
+import { useVeoTeam } from "../lib/useHomeTeams";
+import { type VeoTeam, veoTeamOf } from "../lib/veoPlayer";
 
 /** Layout follows reference 03: card left, teams/numbers/teammates beside it (dates column and moments feed removed as duplicates, 2026-11-11),
  *  per-match bars below (the tag radar moved to the Library as the Match Profile, 2026-11-11) */
 export function PlayerHubPage() {
   const id = Number(useParams().id);
-  const remote = useHudlLibrary();
-  const home = useHomeClub();
-  const qc = useQueryClient();
   const profile = useQuery({ queryKey: ["player", id], queryFn: () => api.player(id), enabled: Number.isFinite(id) });
-  const makePrimary = useMutation({
-    mutationFn: () => {localStorage.removeItem("fm.hudl.player");return api.setPrimaryPlayer(id);},
-    onSuccess: () => void qc.invalidateQueries(),
-  });
 
   if (profile.isPending) return <Spinner label="Loading player" />;
   if (profile.isError) {
@@ -42,15 +43,39 @@ export function PlayerHubPage() {
       </EmptyState>
     );
   }
-  const p = profile.data;
+  // Spec 1670: with only Veo in the library the hub fills in from the club's Veo matches.
+  return veoOnly() ? <VeoHub p={profile.data} /> : <Hub p={profile.data} veo={null} />;
+}
+
+/** The club's Veo matches for a player typed in by hand; read only where the library has only Veo. */
+function VeoHub({ p }: { p: PlayerProfile }) {
+  const library = useVeoLibrary();
+  const veoTeam = useVeoTeam();
+  const corrections = useScoreCorrections();
+  const team = useMemo(() => veoTeamOf(library.data, p.club_name, veoTeam, corrections.data), [library.data, p.club_name, veoTeam, corrections.data]);
+  if (library.isPending && library.fetchStatus !== "idle") return <Spinner label="Loading player" />;
+  return <Hub p={p} veo={team} />;
+}
+
+function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
+  const id = p.id;
+  const hudlLibrary = useHudlLibrary();
+  // With Hudl hidden its matches are not this page's to count.
+  const remote = { data: veo ? undefined : hudlLibrary.data };
+  const home = useHomeClub();
+  const qc = useQueryClient();
+  const makePrimary = useMutation({
+    mutationFn: () => {localStorage.removeItem("fm.hudl.player");return api.setPrimaryPlayer(id);},
+    onSuccess: () => void qc.invalidateQueries(),
+  });
   // Hudl tag metadata counts alongside imported matches (owner request 2026-11-10).
   const hudl = hudlPlayerMatches(remote.data, p.display_name, p.club_name);
   const hudlMoments = hudl.flatMap((m) => m.moments);
   const watched = watchedHudlMoments();
-  const perMatch = [...p.per_match, ...hudlPerMatch(hudl, p.display_name)]
+  const perMatch = [...p.per_match, ...hudlPerMatch(hudl, p.display_name), ...(veo?.series ?? [])]
     .filter((m) => m.match_date)
     .sort((a, b) => a.match_date.localeCompare(b.match_date));
-  const club = p.club_name || home;
+  const club = p.club_name || veo?.club || home;
   const href = (m: (typeof perMatch)[number]) => m.href ?? `/matches/${m.match_id}`;
   const first = perMatch[0];
   const latest = perMatch[perMatch.length - 1];
@@ -87,18 +112,30 @@ export function PlayerHubPage() {
       <div className="profile-workspace">
         <div className="profile-details min-w-0 space-y-6">
           <div className="profile-top">
-            <PlayerCard player={p} moments={p.totals.moments + hudlMoments.length} games={p.totals.matches + hudl.length} />
+            {veo
+              ? <PlayerCard player={p} moments={p.totals.moments + veo.moments} games={p.totals.matches + veo.played} caption="Team totals from Veo" />
+              : <PlayerCard player={p} moments={p.totals.moments + hudlMoments.length} games={p.totals.matches + hudl.length} />}
             <ProfilePanel key={`${p.id}-${p.display_name}-${p.shirt_number}-${p.position}-${p.club_name}-${p.card_style}`} player={p} />
             {/* Owner request 2026-11-13: the four counts stack beside Teams, as tall as the card. */}
-            <div className="profile-stats" aria-label="Player totals">
-              <StatTile compact label="Matches" icon={Trophy} value={String(p.totals.matches + hudl.length)} unit="tagged in" />
-              <StatTile compact label="Moments" icon={Sparkles} value={String(p.totals.moments + hudlMoments.length)} unit="tagged" />
-              <StatTile compact label="Unwatched" icon={Eye} value={String(p.totals.unwatched + hudlMoments.filter((m) => !watched.has(m.id)).length)} unit="new" />
-              <StatTile compact label="Favourites" icon={Heart} value={String(p.totals.favourites)} unit="saved" />
-            </div>
+            {veo ? (
+              <div className="profile-stats" aria-label="Team totals from Veo">
+                <StatTile compact label="Team matches" icon={Trophy} value={String(veo.played)} unit="on Veo" />
+                <StatTile compact label="Record" icon={ListOrdered} value={`${veo.won}-${veo.drawn}-${veo.lost}`} unit="won, drawn, lost"
+                  hint={veo.scored < veo.played ? `${veo.scored} of ${veo.played} have a score` : undefined} />
+                <StatTile compact label="Goals for" icon={Goal} value={String(veo.goalsFor)} unit="team goals" />
+                <StatTile compact label="Goals against" icon={Shield} value={String(veo.goalsAgainst)} unit="conceded" />
+              </div>
+            ) : (
+              <div className="profile-stats" aria-label="Player totals">
+                <StatTile compact label="Matches" icon={Trophy} value={String(p.totals.matches + hudl.length)} unit="tagged in" />
+                <StatTile compact label="Moments" icon={Sparkles} value={String(p.totals.moments + hudlMoments.length)} unit="tagged" />
+                <StatTile compact label="Unwatched" icon={Eye} value={String(p.totals.unwatched + hudlMoments.filter((m) => !watched.has(m.id)).length)} unit="new" />
+                <StatTile compact label="Favourites" icon={Heart} value={String(p.totals.favourites)} unit="saved" />
+              </div>
+            )}
           </div>
 
-          <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />
+          {veo ? <VeoTeamMatches team={veo} name={p.display_name} /> : <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />}
           <TopMoments playerId={p.id} name={p.display_name} library={remote.data} club={club} />
           <SeasonStory series={p.per_match} library={remote.data} name={p.display_name} position={p.position} club={club} />
           <MilestonesTimeline library={remote.data} name={p.display_name} position={p.position} club={club} importedGames={p.totals.matches} />
@@ -106,6 +143,7 @@ export function PlayerHubPage() {
 
           <section aria-label="Moments per match" className="panel min-w-0 p-5">
             <h2 className="mb-3 text-lg font-semibold">Recent matches</h2>
+            {veo && veo.series.length > 0 && <p className="-mt-2 mb-3 text-xs text-fg-subtle">Veo&rsquo;s moments in each match are the team&rsquo;s.</p>}
             <MomentsPerMatch series={perMatch} />
           </section>
         </div>
@@ -133,7 +171,8 @@ export function PlayerHubPage() {
 
       <PlayerInsights library={remote.data} name={p.display_name} club={p.club_name || home} />
 
-      <MemoriesTimeline playerId={p.id} categories={p.categories.map((c) => c.name)} hudl={hudl} />
+      {/* With only Veo there are no moments of the player's own unless a match was imported with them. */}
+      {(!veo || p.totals.moments > 0) && <MemoriesTimeline playerId={p.id} categories={p.categories.map((c) => c.name)} hudl={hudl} />}
     </div>
   );
 }

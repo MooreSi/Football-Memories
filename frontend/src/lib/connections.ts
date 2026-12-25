@@ -12,3 +12,9 @@ export function connectionShown(id: string): boolean {
   if (HOSTED && !hostedAllows(id === "veo" ? "veo" : "hudl")) return false;
   return !readHidden().includes(id);
 }
+
+/** Hudl hidden (or, hosted, never allowed) and Veo shown: pages read the Veo matches instead
+ *  (owner request 2026-11-15, as the Stats page does). */
+export function veoOnly(): boolean {
+  return !connectionShown("hudl") && connectionShown("veo");
+}

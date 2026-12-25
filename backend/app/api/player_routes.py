@@ -16,6 +16,7 @@ from app.models import Event, EventMark, Player, TagDefinition
 from app.schemas import (
     FavouriteIn,
     MatchCountOut,
+    PlayerCreate,
     PlayerListItem,
     PlayerMomentOut,
     PlayerMomentPage,
@@ -174,6 +175,27 @@ def choose_hudl_tagged_player(body: TaggedPlayerIn, db: Db) -> dict[str, int]:
             event.players.append(player)
     players.set_primary_player(db, player.id)
     return {"player_id": player.id}
+
+
+@router.post("/players", response_model=PlayerProfileOut, status_code=status.HTTP_201_CREATED)
+def create_player(body: PlayerCreate, db: Db) -> PlayerProfileOut:
+    """Spec 1670: the details typed in on My Player, where no Hudl tag names the player."""
+    try:
+        player = players.create_player(
+            db,
+            display_name=body.display_name,
+            shirt_number=body.shirt_number,
+            position=body.position,
+            club_name=body.club_name,
+            card_style=body.card_style,
+        )
+    except players.NameTaken as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail=f"another player is already called {exc}"
+        ) from exc
+    except players.InvalidName as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return _profile_out(db, player.id)
 
 
 @router.get("/players/{player_id}", response_model=PlayerProfileOut)

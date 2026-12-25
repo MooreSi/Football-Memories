@@ -131,6 +131,16 @@ class PlayerListItem(BaseModel):
     matches: int
 
 
+class PlayerCreate(BaseModel):
+    """Spec 1670: a player made by hand; only the name is needed."""
+
+    display_name: str = Field(min_length=1, max_length=200)
+    shirt_number: str | None = Field(default=None, max_length=10)
+    position: str | None = Field(default=None, max_length=40)
+    club_name: str | None = Field(default=None, max_length=200)
+    card_style: CardStyle = "classic"
+
+
 class PlayerPatch(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=200)
     shirt_number: str | None = Field(default=None, max_length=10)

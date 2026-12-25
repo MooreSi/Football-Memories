@@ -1,3 +1,17 @@
+## Spec 1670: My Player by hand, for a library with only Veo (25 December 2026)
+
+| Step | State |
+|---|---|
+| `POST /api/players` makes the player and makes them primary | Done, tests first |
+| Add your player form, with photo crop, where Hudl is not in the library | Done, tests first |
+| Hub from the club's Veo matches, labelled as the team's | Done, tests first |
+| Looked at in a browser | Done locally: real Veo list, made-up player, scratch database; desktop and 375 px |
+| Release | Not yet |
+
+Checks, 25 Dec: backend 1242 passed on SQLite and 1242 on Postgres, ruff and mypy clean, alembic no drift; frontend 376 files, 2613 passed,
+typecheck and build clean. `ruff format --check` names 8 files this change did not touch; its own four are formatted.
+Not checked on a hosted library or signed in as a family.
+
 ## Spec 1660: no kick-off, no goal; shirts in the shade (25 December 2026)
 
 - [x] Goal rule in the Lab and the library, test first, measured on the seven published matches

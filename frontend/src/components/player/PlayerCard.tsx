@@ -29,7 +29,8 @@ function Crest({ club }: { club: string }) {
 }
 
 /** Reference 03's shield card: headline Moments and Games, then the most frequent tag counts. */
-export function PlayerCard({ player, moments, games }: { player: PlayerProfile; moments?: number; games?: number }) {
+export function PlayerCard({ player, moments, games, caption = "Tag counts, not ratings" }: { player: PlayerProfile; moments?: number; games?: number;
+  /** What the numbers are, under them (spec 1670: a Veo library's are the team's). */ caption?: string }) {
   const style = player.card_style ?? "classic";
   const totalMoments = moments ?? player.totals.moments;
   const totalGames = games ?? player.totals.matches;
@@ -79,7 +80,7 @@ export function PlayerCard({ player, moments, games }: { player: PlayerProfile; 
             <ul className="space-y-0.5 text-left">{right.map(cell)}</ul>
           </div>
         )}
-        <p className="card-muted mt-3 text-[10px] tracking-wider uppercase opacity-80">Tag counts, not ratings</p>
+        <p className="card-muted mt-3 text-[10px] tracking-wider uppercase opacity-80">{caption}</p>
       </div>
     </figure>
   );

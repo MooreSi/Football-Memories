@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star, UserRound } from "lucide-react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { AddPlayerForm } from "../components/player/AddPlayerForm";
 import { PlayerAvatar } from "../components/player/PlayerAvatar";
 import { api } from "../api/client";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -8,6 +9,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 
 import { TaggedPlayerPicker } from "../components/player/TaggedPlayerPicker";
+import { connectionShown } from "../lib/connections";
 import { storageGet, storageRemove } from "../lib/safeStorage";
 
 /** /player: opens the primary player's hub, or lets the owner choose one. */
@@ -29,16 +31,21 @@ export function PlayerPage({ choose = false }: { choose?: boolean }) {
   const remotePlayer = storageGet("fm.hudl.player");
   if (remotePlayer && !choose) return <Navigate to={`/player/hudl/${encodeURIComponent(remotePlayer)}`} replace />;
   if (primary && !choose) return <Navigate to={`/player/${primary}`} replace />;
+  // Spec 1670: with no Hudl in the library no tag names a player, so the details are typed in.
+  const byHand = !connectionShown("hudl");
+  const none = !players.data || players.data.length === 0;
 
   return (
     <>
-      <PageHeader eyebrow="My player" title="Choose your player" />
+      <PageHeader eyebrow="My player" title={byHand && none ? "Add your player" : "Choose your player"} />
       <p className="mb-6 max-w-2xl text-sm text-fg-muted">
-        Pick the player whose football journey you want to follow. The app remembers your choice, shows their moments
-        first and builds their memories timeline. You can change it at any time.
+        {byHand
+          ? none ? "Add the player whose football journey you want to follow. The app remembers them and builds their player card and hub. You can change it at any time."
+            : "Pick the player whose football journey you want to follow, or add another below. You can change it at any time."
+          : "Pick the player whose football journey you want to follow. The app remembers your choice, shows their moments first and builds their memories timeline. You can change it at any time."}
       </p>
-      <TaggedPlayerPicker />
-      {!players.data || players.data.length === 0 ? (
+      {!byHand && <TaggedPlayerPicker />}
+      {none ? byHand ? null : (
         <EmptyState icon={UserRound} title="No players yet">
           Players appear when you import a match with a tags file that names them.{" "}
           <Link to="/import" className="text-accent hover:underline">Import a match</Link>
@@ -64,6 +71,7 @@ export function PlayerPage({ choose = false }: { choose?: boolean }) {
           ))}
         </ul>
       )}
+      {byHand && <AddPlayerForm another={!none} />}
     </>
   );
 }

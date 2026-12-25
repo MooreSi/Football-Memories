@@ -60,6 +60,9 @@ export const api = {
   playerFromHudlTag: (category: string) =>
     request<{ player_id: number }>("/api/players/from-hudl-tag", { method: "POST", body: JSON.stringify({ category }) }),
   player: (id: number) => request<PlayerProfile>(`/api/players/${id}`),
+  /** Spec 1670: a player typed in by hand; they become the primary player. */
+  createPlayer: (body: Pick<PlayerProfile, "display_name"> & Partial<Pick<PlayerProfile, "shirt_number" | "position" | "club_name" | "card_style">>) =>
+    request<PlayerProfile>("/api/players", { method: "POST", body: JSON.stringify(body) }),
   updatePlayer: (id: number, body: Partial<Pick<PlayerProfile, "display_name" | "shirt_number" | "position" | "club_name" | "card_style">>) =>
     request<PlayerProfile>(`/api/players/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   playerMoments(id: number, f: { category?: string; favourites?: boolean; unwatched?: boolean } = {}) {

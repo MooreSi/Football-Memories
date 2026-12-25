@@ -1,3 +1,13 @@
+## 25 Dec: My Player by hand, for a library with only Veo (spec 1670)
+
+Owner: "on an account with just a veo login under My Player allow the user to enter the details manually [...] including picture etc. like
+hudl, do what you can with the data available". With no Hudl in the library, My Player has an **Add your player** form (name, number,
+position, plays for, card style, photo) and a new `POST /api/players`. With only Veo, the hub fills in from the club's Veo matches: team
+games and moments on the card, won-drawn-lost and goals in the tiles, a list of the matches, the opponent map and the bars. All of it is
+labelled as the team's: nothing is counted for the player alone. Libraries with Hudl shown are unchanged.
+Spec [1670](todo/football-memories/1670-my-player-by-hand-on-veo.md). Not done: picking up the names typed in an analysed match's Player Stats.
+**State:** on main, not yet released. Looked at locally on the real Veo list with a made-up player in a scratch database; not on a hosted library.
+
 ## 25 Dec: no kick-off, no goal (spec 1660)
 
 Owner: a Studley goal at 41:58 was a save, "build this logic in". An app goal with no kick-off after it and another restart instead is no

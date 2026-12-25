@@ -931,3 +931,16 @@ tags under a few hundred codes, so work per tag is what counts.
   the Library show its fallback match first. On plain http (a phone on the home network) there is no digest, so it always unpacks.
 - To check: serve a build against a read-only copy of a real library and record `longtask` entries. Test fixtures are far too small to show it.
 - Not changed: the library is still downloaded whole (about 5 MB compressed) every 15 seconds by each open tab.
+
+## My Player without Hudl (spec 1670, 25 December 2026)
+
+- No Hudl in the library (`!connectionShown("hudl")`) means no tag can name a player, so `/player` shows `AddPlayerForm` instead of the tag
+  picker and the import hint. The form goes after the players already there.
+- Only Veo (`veoOnly()` in `lib/connections.ts`, the Stats page's rule) switches the hub to `lib/veoPlayer.ts`: the club's Veo fixtures as
+  team games, results and moments. Veo does not say whose moment it is. Anything put on that hub must be worded as the team's, and a panel
+  that only Hudl codes can fill is left out there, not shown empty.
+- The club is the player's "Plays for" when the Veo list films it, else the Veo team, else the club filmed most. "Plays for" is also given
+  to the title reader as a known club, or titles that write the club as initials ("RJ vs Town") belong to nobody when no Veo team is saved.
+- The Veo hooks sit in `VeoHub`, so a hub with Hudl shown never asks for the Veo list.
+- At 1024 px wide the top bar's update badge and bell run past the edge and the whole page scrolls sideways (seen while checking this;
+  not caused by it, not fixed).

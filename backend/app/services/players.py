@@ -127,6 +127,41 @@ def get_player(db: Session, player_id: int) -> Player:
     return player
 
 
+def create_player(
+    db: Session,
+    *,
+    display_name: str,
+    shirt_number: str | None = None,
+    position: str | None = None,
+    club_name: str | None = None,
+    card_style: str = "classic",
+) -> Player:
+    """Spec 1670: a player typed in by hand becomes the primary player.
+
+    Names are shown re-cased (owner decision 005), so the same name in another
+    case is the same player and is refused rather than made twice.
+    """
+    name = " ".join(display_name.split())
+    if not name:
+        raise InvalidName("a player needs a name")
+    clash = db.scalars(
+        select(Player).where(func.upper(Player.display_name) == name.upper()).order_by(Player.id)
+    ).first()
+    if clash is not None:
+        raise NameTaken(clash.display_name)
+    player = Player(
+        display_name=name,
+        shirt_number=(shirt_number or "").strip() or None,
+        position=(position or "").strip() or None,
+        club_name=(club_name or "").strip() or None,
+        card_style=card_style,
+    )
+    db.add(player)
+    db.flush()
+    set_primary_player(db, player.id)
+    return player
+
+
 def update_player(
     db: Session,
     player_id: int,
