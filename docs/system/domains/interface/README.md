@@ -944,3 +944,19 @@ tags under a few hundred codes, so work per tag is what counts.
 - The Veo hooks sit in `VeoHub`, so a hub with Hudl shown never asks for the Veo list.
 - At 1024 px wide the top bar's update badge and bell run past the edge and the whole page scrolls sideways (seen while checking this;
   not caused by it, not fixed).
+
+## My Player's own numbers from analysed matches (spec 1680, 25 December 2026)
+
+- The app never names a player. A number in an analysed match is My Player's only when somebody typed My Player's name for it in that
+  match's Player Stats (or the match's owner shows that name, spec 1640). `sameName` matches the whole name, any case or spacing: a first
+  name alone is not a match, because two players can share one. The naming box offers the name as My Player writes it for that reason.
+- `NamedInMatches` reads every analysed match's names first (small requests) and works out the players only for matches that carry the
+  name. That work is the match page's own query (`libraryPlayersQuery`, same cache key), run one match at a time: each takes seconds of the
+  page's thread, and seven at once would freeze it.
+- Twelve numbers do not fit a table on a phone or on a 1024 px pane. Each match is a card whose cells take their label from `data-label`
+  (CSS `after:`), with table roles kept for a screen reader; twelve across only from 1280 px.
+- To look at hosted pages on real analysed matches without signing in: a read-only stand-in serving `runtime/published/*.json`, the part
+  runs' files, `/players` (newest `squad_tracks.json` run for the match) and the cached Veo list from `data/.veo-account/library.json`,
+  with a throwaway Vite config inside `frontend/` that defines `VITE_FM_HOSTED` and proxies `/_portal` and `/helper` to it. The local
+  helper on 8766 refuses a page that is not on 5173 or 8765, so read its cache file, do not dress the request up.
+

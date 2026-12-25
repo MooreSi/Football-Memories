@@ -10,6 +10,7 @@ import { hudlPerMatch, hudlPlayerMatches } from "../lib/hudlPlayer";
 import { watchedHudlMoments } from "../lib/hudlWatched";
 import { MomentsPerMatch } from "../components/player/Charts";
 import { MemoriesTimeline } from "../components/player/MemoriesTimeline";
+import { NamedInMatches } from "../components/player/NamedInMatches";
 import { PlayerCard } from "../components/player/PlayerCard";
 import { ProfilePanel } from "../components/player/ProfilePanel";
 import { StatTile } from "../components/library/StatTile";
@@ -135,6 +136,8 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
             )}
           </div>
 
+          {/* Spec 1680: the player's own numbers where a match's Player Stats carries their name. */}
+          <NamedInMatches name={p.display_name} hint={!!veo} />
           {veo ? <VeoTeamMatches team={veo} name={p.display_name} /> : <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />}
           <TopMoments playerId={p.id} name={p.display_name} library={remote.data} club={club} />
           <SeasonStory series={p.per_match} library={remote.data} name={p.display_name} position={p.position} club={club} />

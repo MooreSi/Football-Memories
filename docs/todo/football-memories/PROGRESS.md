@@ -1,3 +1,16 @@
+## Spec 1680: My Player from the names you give (25 December 2026)
+
+| Step | State |
+|---|---|
+| One player's counts by the name on a number (`lib/namedPlayer.ts`) | Done, tests first |
+| Hub panel, a match at a time, and the how-to with only Veo | Done, tests first |
+| Naming box offers My Player's name | Done, tests first |
+| Looked at in a browser | Done locally: hosted build, read-only stand-in for the gateway, two real analysed matches, made-up player; 375, 1024 and 1440 px |
+| Release | RELEASE_STATE |
+
+Checks, 25 Dec: frontend 380 files, 2632 passed, typecheck and build clean; no backend file changed, and the backend suite ran clean on SQLite and Postgres with ruff and mypy clean.
+Not checked signed in on a hosted library. Each named match takes 3 to 7 seconds to work out the first time the hub opens (two took 10 s).
+
 ## Spec 1670: My Player by hand, for a library with only Veo (25 December 2026)
 
 | Step | State |

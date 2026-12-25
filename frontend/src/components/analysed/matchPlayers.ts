@@ -112,7 +112,8 @@ async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlaye
 const query = (match: TrialMatch | undefined, from: "lab" | "shared") => ({ queryKey: ["match-players", from, match?.id], queryFn: () => matchPlayers(match!, from === "lab" ? LAB_FILES : SHARED_FILES), enabled: !!match, retry: false, staleTime: 5 * 60_000 });
 export const useMatchPlayers = (match: TrialMatch) => useQuery(query(match, "lab"));
 /** The same for a library page: for whoever can see the match. */
-export const useLibraryPlayers = (match: TrialMatch | undefined) => useQuery(query(match?.record.match.provider === "hudl" ? undefined : match, "shared"));
+export const libraryPlayersQuery = (match: TrialMatch | undefined) => query(match?.record.match.provider === "hudl" ? undefined : match, "shared");
+export const useLibraryPlayers = (match: TrialMatch | undefined) => useQuery(libraryPlayersQuery(match));
 
 /** "3 · shirt 6": the app's number for a player, the name you gave him if you did, and the shirt it read. */
 export function numberAndShirt(found: Pick<MatchPlayers, "tags" | "run">, player: string, names: Record<string, string> = {}): string {

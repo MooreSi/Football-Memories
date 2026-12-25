@@ -1,3 +1,14 @@
+## 25 Dec: My Player picks up the player you name in an analysed match (spec 1680)
+
+Owner, asked whether to build the link left out of spec 1670: "Build it". The hub has a panel of the player's own numbers from every
+analysed match where a numbered player carries their name (typed in the match's Player Stats, or shown by the match's owner): totals, then
+a card a match with minutes, goals, shots, passes and the rest, linked to the match. The counts are Player Stats' own, added up
+(`lib/namedPlayer.ts`, `NamedInMatches.tsx`). The whole name must match, whatever its case or spacing; the naming box now offers My Player's
+name and says what it does. With only Veo and nobody named, the hub says how. Frontend only.
+Spec [1680](todo/football-memories/1680-my-player-from-the-names-you-give.md). Looked at locally as a Veo-only library on two real analysed
+matches (Stratford Town, Studley) with a made-up player: the hub's numbers equal the Player Stats rows, two numbers given one name add up.
+Release state: see PROGRESS.
+
 ## 25 Dec: My Player by hand, for a library with only Veo (spec 1670)
 
 Owner: "on an account with just a veo login under My Player allow the user to enter the details manually [...] including picture etc. like

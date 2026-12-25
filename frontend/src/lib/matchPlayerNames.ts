@@ -41,8 +41,10 @@ async function load({ id, record }: Named): Promise<MatchNames> {
   const now = behind ? await shared(record.id, mine.names).catch(() => theirs) : theirs;
   return { ...mine, seen_by: now?.seen_by ?? [], from: null };
 }
-export const useMatchNames = (match: Named | undefined) =>
-  useQuery({ enabled: !!match, queryKey: ["match-player-names", match?.id], queryFn: () => load(match!), retry: false, staleTime: 60_000 });
+/** One match's names as a query, so a page reading several matches shares what the match page keeps. */
+export const matchNamesQuery = (match: Named | undefined) =>
+  ({ enabled: !!match, queryKey: ["match-player-names", match?.id], queryFn: () => load(match!), retry: false, staleTime: 60_000 });
+export const useMatchNames = (match: Named | undefined) => useQuery(matchNamesQuery(match));
 export function useSaveMatchNames({ id, record }: Named) {
   const qc = useQueryClient();
   return useMutation({
