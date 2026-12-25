@@ -2,7 +2,8 @@
 
 Owner: "change the stats icon on the top bar from the swords to a stats icon", then "Release both". Import's removal was asked for on 18 December
 and had sat uncommitted since. The Library's "+ Import a match" still opens `/import`. `AppShell.tsx` only.
-The empty Stats page still shows the swords. **State:** pushed to main; the release is recorded here once it is live.
+The empty Stats page still shows the swords. **Live 25 Dec:** app 000c972 on admin (moved by the automatic round), families update themselves;
+8765 not rebuilt. The bar was looked at locally before release; on admin the live files were checked, not the signed-in page.
 
 ## 25 Dec: pages froze when changing page on a large library
 
