@@ -4,7 +4,8 @@ Owner: "the app keeps on timing out when changing pages". The server was answeri
 (298,092 tags), and pages re-read every tag's name and worked out every player in every match, per panel and per render. Same data, before and
 after, longest freeze: player page 6.7 s to 1.0 s (12.5 s to 1.3 s in all), Opponents 3.6 s to under 0.1 s, Player Lab 2.2 s to 0.5 s,
 Reels 1.6 s to 0.5 s. Page only; the numbers shown are unchanged. Rules for new code: [interface](system/domains/interface/README.md), last section.
-**State:** on main; release to admin in progress (see the next commit).
+**Live 25 Dec:** app 0a1bf84 on admin (`_move`), families update themselves; no gateway change, 8765 not rebuilt. The live files were measured
+against a copy of the library in Chrome; not looked at signed in, nor in Safari. A tab left open from before needs one reload.
 
 ## 25 Dec: Lambro sees the names too (spec 1640)
 
