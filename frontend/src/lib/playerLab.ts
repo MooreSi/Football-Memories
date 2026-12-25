@@ -35,7 +35,7 @@ export function labRows(matches: HudlMatch[], name: string, position: string | n
     const keeper=goals.keepers.find(k=>k.name&&sameCode(k.name,name));
     const assigned=goals.goals.filter(g=>g.side==="ours"&&g.scorer&&sameCode(g.scorer,name));
     if (!manual && !mine.length && !keeper && !assigned.length) return [];
-    const player=playerStats(match,club,goals).find(p=>sameCode(p.name,name));
+    const player=playerStats(match,club,goals,name).find(p=>sameCode(p.name,name));
     const stats:Record<string,LabCell>=Object.fromEntries(LAB_METRICS.map(m=>[m.key,missing()]));
     for(const m of PLAYER_METRICS) {
       const clips=player?.events[m.key];

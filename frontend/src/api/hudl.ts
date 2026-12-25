@@ -16,10 +16,27 @@ export type HudlProgress = {label:string; step:number; steps:number; done:number
 export type HudlStatus = {state:string; message:string; busy:boolean; syncing?:boolean; tag_age_group?:string|null; progress?:HudlProgress|null; catalogue_checked_at?:number|null; configured:boolean; secret_store?:string; platform?:"mac"|"windows"; match_id?:string; filename?:string; download_url?:string; download_kind?:"match"|"moments"|"reel"; stream_url?:string; failed_kind?:"reel"|"batch"|null};
 export async function hudlRequest<T>(path:string,body?:unknown):Promise<T> {
  const response=await helperFetch(HUDL+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(path==='/account/action'?scopedHudlAction(body):body)});
- const data=localiseHelperUrls(await response.json().catch(()=>({detail:'Hudl helper unavailable. Start it on the Mac (run the installer), then try again.'})),HUDL); if(!response.ok)throw Object.assign(new Error(data.detail||'Hudl helper unavailable'),{status:response.status});return data;
+ return hudlAnswer<T>(response,()=>response.json());
+}
+async function hudlAnswer<T>(response:Response,read:()=>Promise<unknown>):Promise<T> {
+ const data=localiseHelperUrls(await read().catch(()=>({detail:'Hudl helper unavailable. Start it on the Mac (run the installer), then try again.'})),HUDL) as T&{detail?:string}; if(!response.ok)throw Object.assign(new Error(data.detail||'Hudl helper unavailable'),{status:response.status});return data;
+}
+/** Under this a library unpacks at once, sooner than a digest would come back. */
+const DIGEST_FROM=1_000_000;
+let lastLibrary:{digest:string; library:HudlMatch[]}|null=null;
+/** The library is read every 15 seconds and can be 47 MB. Its digest is worked out off the page's
+ *  own thread, and one that has not changed is not unpacked again (25 December 2026). Browsers
+ *  give no digest on a plain http address, such as a phone on the home network: unpacked there. */
+export async function readLibrary():Promise<HudlMatch[]> {
+ const response=await helperFetch(HUDL+'/library',{}),body=await response.arrayBuffer();
+ const digest=response.ok&&body.byteLength>=DIGEST_FROM&&globalThis.crypto?.subtle?new Uint8Array(await crypto.subtle.digest('SHA-256',body)).join():null;
+ if(digest&&lastLibrary?.digest===digest)return lastLibrary.library;
+ const library=displayLibrary(await hudlAnswer<HudlMatch[]>(response,async()=>JSON.parse(new TextDecoder().decode(body))));
+ lastLibrary=digest?{digest,library}:null;
+ return library;
 }
 export function useHudlStatus(){return useQuery<HudlStatus>({enabled:useHelperEnabled('hudl'),queryKey:['hudl-account'],queryFn:()=>hudlRequest('/account'),retry:false,refetchInterval:q=>q.state.data?.busy?1500:10000});}
-export function useHudlLibrary(){return useQuery<HudlMatch[]>({enabled:useHelperEnabled('hudl'),queryKey:['hudl-library'],queryFn:async()=>displayLibrary(await hudlRequest<HudlMatch[]>('/library')),retry:false,refetchInterval:15000,refetchOnWindowFocus:'always',refetchOnReconnect:'always'});}
+export function useHudlLibrary(){return useQuery<HudlMatch[]>({enabled:useHelperEnabled('hudl'),queryKey:['hudl-library'],queryFn:readLibrary,retry:false,refetchInterval:15000,refetchOnWindowFocus:'always',refetchOnReconnect:'always'});}
 
 /** Actual Hudl library memberships take precedence over legacy title-derived ages. */
 export function hudlAgeGroups(match: HudlMatch): string[] {

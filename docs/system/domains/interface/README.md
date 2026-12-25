@@ -917,3 +917,17 @@ moment would read "FT".
 
 `CommentaryKeySettings` in Settings > Advanced, hosted admin only. It knows only `available` and `saved`; the key is never sent back to
 the page. A gateway without the route or the file leaves the section out.
+
+## Large libraries freeze the page, not the server (25 December 2026)
+
+"The app times out when I change page" with every request answering 200 is the page's own thread being busy. In the web container's log it
+shows as a gap: even the 1.5 s account polls stop, then everything arrives at once or the page is reloaded. The admin library holds 298,092
+tags under a few hundred codes, so work per tag is what counts.
+
+- `plainKey` and `looksLikePlayer` read each code once and remember it. Do not normalise a tag's text any other way inside a loop.
+- `footballRecordData` keeps each match's reading for a player and club, until the match, the saved answers or the spellings
+  (`codesVersion`) change. `playerStats` takes `only` for one player; use it for anything over the whole library.
+- `readLibrary` compares a digest and does not unpack a library that has not changed. Under 1 MB it unpacks at once: a digest there made
+  the Library show its fallback match first. On plain http (a phone on the home network) there is no digest, so it always unpacks.
+- To check: serve a build against a read-only copy of a real library and record `longtask` entries. Test fixtures are far too small to show it.
+- Not changed: the library is still downloaded whole (about 5 MB compressed) every 15 seconds by each open tab.

@@ -53,8 +53,9 @@ function labelled(m: HudlMoment, key: string, label: string): HudlMoment[] {
     : { ...m, id: `${m.id}#${i + 1}`, category: `${label} · individual action (${i + 1} of ${n})` });
 }
 
-/** Goals reuse scorer corrections/guesses; other metrics count team events during named tags. */
-export function playerStats(match: GoalsSource, club: string | null, goals: MatchGoals): PlayerStat[] {
+/** Goals reuse scorer corrections/guesses; other metrics count team events during named tags.
+ *  `only` leaves the other players out, for pages about one player over a whole library. */
+export function playerStats(match: GoalsSource, club: string | null, goals: MatchGoals, only?: string): PlayerStat[] {
   if (match.source === "veo") return [];
   const moments = match.moments ?? [];
   const place = codeSides(moments, club);
@@ -70,7 +71,8 @@ export function playerStats(match: GoalsSource, club: string | null, goals: Matc
     metric.key === "goals" ? "scorer" : moments.some(m => names.has(codeKey(m.category)) && m.actions?.includes(metric.key))
       ? "actions" : events[metric.key].length ? "overlap" : "none",
   ])) as PlayerStat["sources"];
-  return [...names].map(([key, name]) => {
+  const wanted = only === undefined ? undefined : codeKey(only);
+  return [...names].filter(([key]) => wanted === undefined || key === wanted).map(([key, name]) => {
     const spells = goals.spells.filter(s => codeKey(s.name) === key);
     const untimedKeeper = goals.keepers.some(k => k.name && codeKey(k.name) === key) && !spells.length;
     const inGoal = (at: number) => spells.some(s => at >= s.from_s && (s.to_s === null || at < s.to_s));

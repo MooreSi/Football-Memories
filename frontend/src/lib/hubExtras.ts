@@ -46,11 +46,13 @@ export function rankHudlMoments(library: HudlMatch[] | undefined, name: string, 
   const ranked: RankedMoment[] = [];
   for (const match of library ?? []) {
     const all = match.moments ?? [];
+    const own = all.filter((m) => sameCode(m.category, name));
+    if (!own.length) continue; // a match the player is not tagged in
     const others = all.filter((m) => !sameCode(m.category, name));
     const place = codeSides(all, club);
     const date = fixtureDate(match.title);
     const iso = date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : "";
-    for (const mine of all.filter((m) => sameCode(m.category, name))) {
+    for (const mine of own) {
       let best: [number, string] = [0, ""];
       for (const other of others) if (overlaps(mine, other)) { const w = weigh(place(other.category)); if (w[0] > best[0]) best = w; }
       if (best[0] === 0) continue;

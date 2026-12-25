@@ -1,4 +1,4 @@
-import { sameCode } from "./codes";
+import { codesVersion, sameCode } from "./codes";
 import { type GoalsEntries, type GoalsSource, type MatchGoals, type Keeper, matchGoals } from "./goals";
 import { PLAYER_METRICS, playerStats, type PlayerMetric, type PlayerStat } from "./playerStats";
 
@@ -10,13 +10,26 @@ export const goalkeeperPosition = (position: string | null) => /^(GK|G\.?K\.?|go
 
 export const selectedKeeper = (position: string | null, data: FootballRecordData[]) => position?.trim() ? goalkeeperPosition(position) : data.some(d => d.keeper);
 
+// Kept per match object, which stays the same until its tags change (lib/hudlPlayer, React Query),
+// so the panels of a page, its renders and the next visit share one reading of each match.
+type Kept = { row: FootballRecordData; entry: GoalsEntries[string] | undefined; prepared: MatchGoals | undefined; codes: number };
+const kept = new WeakMap<object, Map<string, Kept>>();
+
+function recordOf(match: GoalsSource & { id: string }, name: string, club: string | null, entry: GoalsEntries[string] | undefined, prepared: MatchGoals | undefined): FootballRecordData {
+  let rows = kept.get(match);
+  if (!rows) kept.set(match, rows = new Map());
+  const key = JSON.stringify([name, club]), old = rows.get(key);
+  if (old && old.entry === entry && old.prepared === prepared && old.codes === codesVersion()) return old.row;
+  const goals = prepared ?? matchGoals(match, club, entry);
+  const row = { id: match.id, goals, keeper: goals.keepers.find(k => k.name && sameCode(k.name, name)),
+    player: playerStats(match, club, goals, name).find(p => sameCode(p.name, name)) };
+  rows.set(key, { row, entry, prepared, codes: codesVersion() });
+  return row;
+}
+
 /** Prepare attribution once so season panels can share it across roles. */
 export function footballRecordData(matches: (GoalsSource & { id: string })[], name: string, club: string | null, entries: GoalsEntries, prepared?: Record<string, MatchGoals>): FootballRecordData[] {
-  return [...new Map(matches.map(m => [m.id, m])).values()].map(match => {
-    const goals = prepared?.[match.id] ?? matchGoals(match, club, entries[match.id]);
-    return { id: match.id, goals, keeper: goals.keepers.find(k => k.name && sameCode(k.name, name)),
-      player: playerStats(match, club, goals).find(p => sameCode(p.name, name)) };
-  });
+  return [...new Map(matches.map(m => [m.id, m])).values()].map(match => recordOf(match, name, club, entries[match.id], prepared?.[match.id]));
 }
 
 export function summarizeFootballRecords(data: FootballRecordData[], name: string, keeper: boolean, allOutfield = false): { keeper: boolean; cards: FootballRecord[] } {

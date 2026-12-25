@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Clapperboard, Film, Heart, Play } from "lucide-react";
+import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import type { HudlMatch } from "../../api/hudl";
@@ -20,11 +21,12 @@ export function TopMoments({ playerId, name, library, club = null }: { playerId:
   const navigate = useNavigate();
   const first = name.trim().split(/\s+/)[0] || name;
   const favourites = useQuery({ queryKey: ["player", playerId, "top-favourites"], queryFn: () => api.playerMoments(playerId, { favourites: true }) });
+  const ranked = useMemo(() => rankHudlMoments(library, name, 5, club), [library, name, club]);
   const cards: Card[] = [
     ...(favourites.data?.items ?? []).slice().sort((a, b) => b.match_date.localeCompare(a.match_date)).map((m) => ({
       key: `f-${m.event_id}`, reason: "Favourite", opponent: m.opponent, date: m.match_date, time_s: m.time_s,
       href: `/matches/${m.match_id}?moment=${m.event_id}`, thumbnail: m.thumbnail_url, event_id: m.event_id })),
-    ...rankHudlMoments(library, name, 5, club).map((m) => ({
+    ...ranked.map((m) => ({
       key: `h-${m.match_id}-${m.moment_id}`, reason: m.reason, opponent: m.opponent, date: m.date, time_s: m.time_s,
       href: m.href, thumbnail: m.thumbnail, hudl: { match_id: m.match_id, moment_id: m.moment_id } })),
   ].slice(0, 5);

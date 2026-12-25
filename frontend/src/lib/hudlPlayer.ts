@@ -50,6 +50,17 @@ const NON_PLAYER_LABEL = /^(?:period (?:start|end)|(?:analysts?|coach(?:es)?) (?
 
 /** A code of two or three plain words with no football vocabulary is taken to be a player. */
 export function looksLikePlayer(code: string): boolean {
+  let person = people.get(code);
+  if (person === undefined) {
+    person = readsAsPlayer(code);
+    if (people.size >= 20_000) people.clear();
+    people.set(code, person);
+  }
+  return person;
+}
+// Asked for every one of some 300,000 tags, about a few hundred codes: each is read once.
+const people = new Map<string, boolean>();
+function readsAsPlayer(code: string): boolean {
   const words = code.toLowerCase().split(/\s+/).filter(Boolean);
   return !NON_PLAYER_LABEL.test(words.join(" ")) && words.length >= 2 && words.length <= 3 && words.every((w) => /^[a-z'-]+$/.test(w) && !SITUATION.has(w));
 }
