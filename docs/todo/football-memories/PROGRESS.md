@@ -15,6 +15,16 @@
 | Missing ones written by themselves | Done, tests first |
 | Existing matches for every library | Running by itself, up to 25 a day (owner, 24 Dec: stay within 30) |
 
+## Spec 1630: Player Stats with goals, shots, names and graphics (25 December 2026)
+
+| Step | State |
+|---|---|
+| Wolverhampton shared with Lambro | Done, checked with his account id on the live server |
+| Shooters, goals, assists, chances, ball won, saves per player | Done, tests first, judged on film |
+| Distance and heat map | Done; top speed and sprints left out as unbelievable |
+| Name players, kept in the viewer's own library | Done, tests first |
+| Graphics beside references 04 to 07 | Done, looked at 1440 and 375 px on real matches |
+
 ## Specs 1600 and 1610: player numbers in the library, and numbers that stay put (24 December 2026)
 
 | Task | Status |

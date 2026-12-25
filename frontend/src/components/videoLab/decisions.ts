@@ -328,18 +328,23 @@ export type AnalyticsInputs = {
   shapes?: BoxShape[];
 };
 
-/** Pitch analytics tags from exactly what the live 2D pitch shows: the same placement, paths and
- * ball, with people standing along the touchlines left off (your labelled people always kept). */
-export function labAnalytics({ rows, camera, marks, size, ball, frame, timeline, params, source: given, shapes = [] }: AnalyticsInputs): AnalyticsTag[] {
-  if (!given && (!camera || !(marks.length || camera.panorama || camera.proposal))) return [];
+/** Who was where on the pitch and where the ball was, exactly as the live 2D pitch shows them: the same
+ * placement and paths, with people standing along the touchlines left off (your labelled people always kept). */
+export function labPlay({ rows, camera, marks, size, ball, frame, timeline, source: given }: AnalyticsInputs) {
+  if (!given && (!camera || !(marks.length || camera.panorama || camera.proposal))) return null;
   const drawn = size ?? ASSUMED_PITCH;
   const source = given ?? pitchSource(camera!, marks, drawn);
-  if (!source || !ball.length) return [];
+  if (!source || !ball.length) return null;
   const all = trackPaths(rows, source);
   const sideline = sidelineTracks(all, drawn, id => timeline.tracks.get(id)?.source === "you");
-  const paths = new Map([...all].filter(([id]) => !sideline.has(id)));
-  const teamAt = (track: number, time: number) => timeline.at(track, time) ?? timeline.tracks.get(track);
-  return analyticsTags({ paths, ball: ballPath(ball, source, frame.w, frame.h), size: drawn, teamAt, params, held: ballsHeld(rows, ball), box: marksBox(marks), ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) });
+  return { paths: new Map([...all].filter(([id]) => !sideline.has(id))), ball: ballPath(ball, source, frame.w, frame.h), size: drawn,
+    teamAt: (track: number, time: number) => timeline.at(track, time) ?? timeline.tracks.get(track) };
+}
+
+/** Pitch analytics tags from that play. */
+export function labAnalytics(inputs: AnalyticsInputs, play = labPlay(inputs)): AnalyticsTag[] {
+  const { rows, marks, ball, params, shapes = [] } = inputs;
+  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
 }
 
 export type RunFiles = {

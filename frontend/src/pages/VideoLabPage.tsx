@@ -53,7 +53,8 @@ import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNum
 import { mergeDense } from "../components/videoLab/playArea";
 import { buildMoments, filterMoments, type Filter } from "../components/videoLab/moments";
 import { publishedSeed, rememberKits, windowKits, type KitPrototype } from "../components/videoLab/kits";
-import { labPeople, ASSUMED_PITCH, automaticPitchSize, usableMarks, automaticBoundariesFor, labAnalytics, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
+import { withShooters } from "../components/videoLab/shooters";
+import { labPeople, ASSUMED_PITCH, automaticPitchSize, usableMarks, automaticBoundariesFor, labAnalytics, labPlay, labBall, labBallWho, labCamera, labKits, labOffPitch, labGoalOutline, labPanorama, labRows, markedGoals, labTimeline } from "../components/videoLab/decisions";
 import { BASE, useJobFile, useJobText, useLabBase, useReview, useSavedModels } from "../components/videoLab/useLabData";
 import { isBallFill } from "../components/videoLab/ballFill";
 import { MatchProfilePanel } from "../components/videoLab/MatchProfile";
@@ -386,10 +387,12 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   }, [seekRequest?.n, seekRequest?.t]);
   const readAnalytics = useMemo(() => {
     const frame = { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 };
-    const reader = wholePitch
-      ? (veoView ? labAnalytics({ rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline, shapes: boxShapes }) : [])
-      : labAnalytics({ rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline, shapes: boxShapes });
-    return matchMoments.data ? withoutReaderAttempts(withReaderPlay(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), reader)) : reader;
+    const inputs = wholePitch
+      ? (veoView ? { rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline, shapes: boxShapes } : null)
+      : { rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline, shapes: boxShapes };
+    const play = inputs && labPlay(inputs), reader = inputs ? labAnalytics(inputs, play) : [];
+    // Spec 1630: the model names no shooter, so the last of ours on the ball is.
+    return matchMoments.data ? withoutReaderAttempts(withReaderPlay(withShooters(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), play), reader)) : reader;
   }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView, boxShapes]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);

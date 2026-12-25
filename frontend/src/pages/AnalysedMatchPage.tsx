@@ -7,7 +7,8 @@ import { Info, SkipBack, SkipForward } from "lucide-react";
 import { analysedBase, recordKickOff, useTrialMatches, type TrialMatch } from "../api/analysedMatches";
 import { getAnalysed } from "../api/analysedFiles";
 import { SourceCompare } from "../components/analysed/AppAnalytics";
-import { LibraryPlayerStats } from "../components/analysed/LibraryPlayerStats";
+import { LibraryPlayerStats, PlayerStatsLoading } from "../components/analysed/LibraryPlayerStats";
+import { useMatchNames } from "../lib/matchPlayerNames";
 import { numberAndShirt, useLibraryPlayers } from "../components/analysed/matchPlayers";
 import { LabBaseContext } from "../components/videoLab/useLabData";
 import { matchKits } from "../components/analysed/libraryVersion";
@@ -71,7 +72,8 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const jobs = useQueries({ queries: segments.map(s => ({ queryKey: ["analysed-job", record.id, s.job_id], queryFn: () => getAnalysed<LabJob>(`${base}/jobs/${s.job_id}`), retry: false, staleTime: 60_000 })) });
   const samples = useQuery({ queryKey: ["analysed-samples", record.id], queryFn: () => getAnalysed<LabSample[]>(`${base}/samples`), retry: false, staleTime: 60_000 });
   // Spec 1600: our players' numbers, on the video, beside the moments and in Player Stats.
-  const players = useLibraryPlayers(trial).data;
+  const playersQuery = useLibraryPlayers(trial), players = playersQuery.data;
+  const names = useMatchNames(players ? trial.id : undefined).data?.names;
   const notes = useNotes(trial.id);
   const saveNote = useSaveNote();
   const goalEntries = useGoalEntries();
@@ -192,7 +194,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
       {kinds.map(([k, n]) => <button type="button" key={k} className={chip(picked.includes(k))} aria-pressed={picked.includes(k)} onClick={() => pick(k)}>{k} <span className="opacity-70">{n}</span></button>)}
     </div>
     <ul ref={list} aria-label="App analytics moments" className="grid max-h-[540px] grid-cols-1 gap-1.5 overflow-y-auto min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-      {shown.map(t => <MomentBug key={t.id} id={t.id} time={formatClock(t.time_s)} label={tagLabel(t)} active={active === t.id} onPlay={() => play(t)} detail={<span>{players?.by.has(t.id) ? numberAndShirt(players.tags, players.by.get(t.id)!) : "App analytics"}</span>}
+      {shown.map(t => <MomentBug key={t.id} id={t.id} time={formatClock(t.time_s)} label={tagLabel(t)} active={active === t.id} onPlay={() => play(t)} detail={<span>{players?.by.has(t.id) ? numberAndShirt(players, players.by.get(t.id)!, names) : "App analytics"}</span>}
         checkLabel={`Select ${tagLabel(t)} at ${formatClock(t.time_s)}`} checked={ticked.includes(t.id)} onCheck={on => setTicked(x => on ? [...x, t.id] : x.filter(i => i !== t.id))} />)}
     </ul>
   </section>;
@@ -244,7 +246,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
           {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} source={record.match.provider === "hudl" ? "Hudl" : "Veo"} />
             {veoNote && <p className="mt-2 text-xs text-fg-subtle">{veoNote}</p>}</div>}
         </div> : null}
-        players={players && <LibraryPlayerStats found={players} onSeek={seekMatch} />}
+        players={players ? <LibraryPlayerStats matchId={trial.id} found={players} onSeek={seekMatch} /> : playersQuery.isLoading ? <PlayerStatsLoading /> : undefined}
         commentary={analysedCommentary(trial)}
         goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} ours={team} theirs="Opponent" />} />
     </div>

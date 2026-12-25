@@ -38,7 +38,7 @@ afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 it("lists our players by number, with their minutes and counts, and plays a moment on the page", async () => {
   analysed();
   const panel = await stats(), row = await panel.findByRole("row", { name: /^3 · shirt 8/ });
-  expect(within(row).getAllByRole("cell").map(c => c.textContent)).toEqual(["3", "3", "0", "0", "0"]);
+  expect(within(row).getAllByRole("cell").map(c => c.textContent)).toEqual(["3", "0", "0", "0", "0", "0", "3", "0", "0", "0", "0", "0"]); // spec 1630: goals to chances made before, balls won and saves after
   expect(panel.getByRole("row", { name: /^2 · shirt 4/ })).toBeInTheDocument();
   await userEvent.click(within(row).getByRole("button", { name: "3 · shirt 8, passes: 3, show the moments" }));
   const video = document.querySelector("video")!;
@@ -55,7 +55,8 @@ it("draws the numbers on the match video, and takes them off with the graphics",
 });
 it("names the player beside a moment it is sure of", async () => {
   analysed();
-  expect(await screen.findAllByText("3 · shirt 8")).toHaveLength(3 + 1); // three passes, and their row in Player Stats
+  const moments = screen.findByRole("list", { name: "App analytics moments" });
+  expect(await within(await moments).findAllByText("3 · shirt 8")).toHaveLength(3); // three passes
 });
 it("has the same stats on the match's Veo page, playing that page's video", async () => {
   stubFetch(routes()); renderWithProviders(<VeoMatchFull id="veo-a" />);

@@ -1,3 +1,10 @@
+## 25 Dec: Player Stats with goals, shots, names and graphics (spec 1630)
+
+Owner: share Wolverhampton with Lambro; name players from Player Stats; add shots, on target, goals and other useful stats, broadcast quality.
+Wolverhampton is shared. Player Stats has a Name players button (names stay in each viewer's own library), goals to saves per player, metres a
+minute, heat map, shot map and pass network. Shots now carry the shooter. No top speed: the tracking is not good enough for one.
+Spec [1630](todo/football-memories/1630-player-stats-with-goals-names-and-graphics.md).
+
 ## 24 Dec: Lambro sees the player numbers and Player Stats too (spec 1620)
 
 Owner: "Make it available for Lambro to see in his library". The numbers now come with the shared match (gateway `/players` routes), not with

@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { analysedBase, type TrialMatch } from "../../api/analysedMatches";
+import { analysedBase, recordKickOff, type TrialMatch } from "../../api/analysedMatches";
 import { VIDEO_LAB_BASE } from "../../api/videoLabEndpoint";
-import { creditPlayers, type Credits } from "../../lib/playerCredits";
+import { type AppTag, windowAt } from "../../lib/appMatch";
+import { nameKey } from "../../lib/matchPlayerNames";
+import { creditPlayers, shotOf, type Credits, type Who } from "../../lib/playerCredits";
+import { attacksRight, forwards, matchMovement, type Movement, type MovementPart } from "../../lib/playerMovement";
 import { carry, isSquadTracks, KEEPER, NO_SQUAD, spells, squadTags, sureShare, tagIndex, type Carry, type SquadReview, type SquadTracks, type TagSeen } from "../videoLab/squadNumbers";
 import { numberPlayers } from "../videoLab/squadAuto";
 import { canTeach } from "../videoLab/squadTeach";
@@ -16,7 +19,13 @@ export const ENOUGH = 0.2;
 export type MatchPlayers = { credits: Credits; share: number; learns: boolean; /** The app's number for each player. */ tags: Map<string, number>;
   /** Seconds on the pitch, in the parts analysed. */ seconds: Map<string, number>;
   /** Who a whole-pitch track of a part is at a moment of it. */ tagAt: (job: string, track: number, t: number) => TagSeen | null;
-  /** The player each credited moment belongs to, by the moment's id. */ by: Map<string, string> };
+  /** The player each credited moment belongs to, by the moment's id. */ by: Map<string, string>;
+  /** Spec 1630: the match players run, which the app's own numbers (not the shirts) belong to. */ run: string;
+  /** How far, how fast and where, while followed. */ movement: Map<string, Movement>;
+  /** Our shots whose shooter is known, where he stood, on a pitch we attack to the right on. */ spots: ShotSpot[];
+  /** Passes from one known player to another. */ links: PassLink[] };
+export type ShotSpot = { tag: AppTag; player: string; at: [number, number]; result: "goal" | "target" | "off" };
+export type PassLink = { from: string; to: string; passes: AppTag[] };
 
 async function read(url: string): Promise<unknown> {
   const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
@@ -25,7 +34,7 @@ async function read(url: string): Promise<unknown> {
 }
 
 const lab = (path: string) => read(`${VIDEO_LAB_BASE}${path}`);
-type Found = { doc: SquadTracks; squad: SquadReview };
+type Found = { run: string; doc: SquadTracks; squad: SquadReview };
 /** Where a match's players are read from: their newest run, and each part's whole-pitch tracks. */
 type Files = { players: (match: TrialMatch) => Promise<Found | null>; pitch: (match: TrialMatch, job: string) => Promise<unknown> };
 
@@ -36,7 +45,7 @@ const LAB_FILES: Files = {
     const runs = (await lab("/jobs") as Run[]).filter(r => r.state === "complete" && r.artifacts?.includes("squad_tracks.json")).sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
     for (const r of runs) {
       const doc = await lab(`/jobs/${r.id}/files/squad_tracks.json`).catch(() => null);
-      if (isSquadTracks(doc) && doc.windows.some(w => parts.includes(w.job_id))) return { doc, squad: (await lab(`/jobs/${r.id}/review`) as { squad?: SquadReview }).squad ?? NO_SQUAD };
+      if (isSquadTracks(doc) && doc.windows.some(w => parts.includes(w.job_id))) return { run: r.id, doc, squad: (await lab(`/jobs/${r.id}/review`) as { squad?: SquadReview }).squad ?? NO_SQUAD };
     }
     return null;
   },
@@ -48,7 +57,7 @@ const SHARED_FILES: Files = {
     const base = `${analysedBase(match.record.id)}/players`, { run, squad } = await read(base) as { run: string | null; squad: SquadReview | null };
     if (!run) return null;
     const doc = await read(`${base}/squad_tracks.json`);
-    return isSquadTracks(doc) ? { doc, squad: squad ?? NO_SQUAD } : null;
+    return isSquadTracks(doc) ? { run, doc, squad: squad ?? NO_SQUAD } : null;
   },
   pitch: (match, job) => read(`${analysedBase(match.record.id)}/jobs/${job}/files/pitch_tracks.json`),
 };
@@ -67,19 +76,37 @@ function carried(doc: SquadTracks, squad: SquadReview): Promise<Carry> {
 async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlayers | null> {
   const found = await files.players(match);
   if (!found) return null;
-  const { doc, squad } = found, parts = match.record.windows.map(w => w.job_id);
+  const { run, doc, squad } = found, parts = match.record.windows.map(w => w.job_id);
   const c = await carried(doc, squad), tags = squadTags(c, squad), tagAt = tagIndex(c, tags), share = sureShare(c);
-  const people = new Map<string, PitchPerson[]>();
+  const people = new Map<string, PitchPerson[]>(), sizes = new Map<string, MovementPart["size"]>();
   if (share >= ENOUGH) await Promise.all(parts.map(async id => {
     const tracks = await files.pitch(match, id);
     if (!isPitchTracks(tracks)) throw new Error("pitch tracks unreadable");
-    people.set(id, steady(pitchPeople(tracks)));
+    people.set(id, steady(pitchPeople(tracks))); sizes.set(id, tracks.pitch ?? doc.pitch);
   }));
-  const credits = creditPlayers(match.analytics, (job, follow, t) => { const track = linkedNow(people.get(job) ?? [], t).get(follow); return track === undefined ? null : tagAt(job, track, t); });
+  const trackAt = (job: string, follow: number, t: number) => linkedNow(people.get(job) ?? [], t).get(follow);
+  const who: Who = (job, follow, t) => { const track = trackAt(job, follow, t); return track === undefined ? null : tagAt(job, track, t); };
+  const credits = creditPlayers(match.analytics, who), windows = match.record.windows, kickOff = recordKickOff(match.record) ?? 0;
+  const pitch: MovementPart[] = windows.flatMap(w => people.has(w.job_id) ? [{ job: w.job_id, people: people.get(w.job_id)!, size: sizes.get(w.job_id)!,
+    counts: (t: number) => w.offset_s + t >= kickOff && windowAt(windows, w.offset_s + t) === w }] : []);
+  const right = new Map(pitch.map(p => [p.job, attacksRight(p, tagAt)]));
+  const spots = credits.lines.flatMap(l => { const scored = new Set(l.goals.map(g => shotOf(g, l.shots)));
+    return l.shots.flatMap((tag): ShotSpot[] => {
+      const part = pitch.find(p => p.job === tag.job_id), way = right.get(tag.job_id), track = part && trackAt(tag.job_id, tag.track_id!, tag.run_time_s);
+      const samples = part?.people.find(p => p.id === track)?.samples, at = samples?.reduce((a, b) => Math.abs(b.t - tag.run_time_s) < Math.abs(a.t - tag.run_time_s) ? b : a);
+      return !part || !at || way == null ? [] : [{ tag, player: l.player, at: forwards(at.x, at.y, part, way), result: scored.has(tag) ? "goal" : l.onTarget.includes(tag) ? "target" : "off" }];
+    }); }).sort((a, b) => a.tag.time_s - b.tag.time_s);
+  const receiver = new Map(credits.lines.flatMap(l => l.received.map(t => [t.id, l.player] as const))), joined = new Map<string, PassLink>();
+  for (const l of credits.lines) for (const t of l.passes) {
+    const to = receiver.get(t.id);
+    if (!to) continue;
+    const link = joined.get(`${l.player}>${to}`) ?? { from: l.player, to, passes: [] };
+    link.passes.push(t); joined.set(`${l.player}>${to}`, link);
+  }
   const seconds = new Map([...spells(c)].map(([player, on]) => [player, on.reduce((all, [a, b]) => all + b - a, 0)]));
   // A pass is its passer's moment; who received it is in the stats.
-  const by = new Map(credits.lines.flatMap(l => [...l.passes, ...l.crosses, ...l.finalThird].map(t => [t.id, l.player] as const)));
-  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, by };
+  const by = new Map(credits.lines.flatMap(l => [...l.passes, ...l.crosses, ...l.finalThird, ...l.shots, ...l.goals, ...l.saves].map(t => [t.id, l.player] as const)));
+  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, by, run, movement: matchMovement(pitch, tagAt), spots, links: [...joined.values()] };
 }
 
 const query = (match: TrialMatch | undefined, from: "lab" | "shared") => ({ queryKey: ["match-players", from, match?.id], queryFn: () => matchPlayers(match!, from === "lab" ? LAB_FILES : SHARED_FILES), enabled: !!match, retry: false, staleTime: 5 * 60_000 });
@@ -87,8 +114,8 @@ export const useMatchPlayers = (match: TrialMatch) => useQuery(query(match, "lab
 /** The same for a library page: for whoever can see the match. */
 export const useLibraryPlayers = (match: TrialMatch | undefined) => useQuery(query(match?.record.match.provider === "hudl" ? undefined : match, "shared"));
 
-/** "3 · shirt 6": the app's number for a player, and the shirt it read. */
-export function numberAndShirt(tags: Map<string, number>, player: string): string {
-  const shirt = player === KEEPER ? "goalkeeper" : player.startsWith("x") ? "shirt not read" : `shirt ${player}`;
-  return `${tags.get(player) ?? "?"} · ${shirt}`;
+/** "3 · shirt 6": the app's number for a player, the name you gave him if you did, and the shirt it read. */
+export function numberAndShirt(found: Pick<MatchPlayers, "tags" | "run">, player: string, names: Record<string, string> = {}): string {
+  return [found.tags.get(player) ?? "?", names[nameKey(player, found.run)], shirtOf(player)].filter(Boolean).join(" · ");
 }
+export const shirtOf = (player: string): string => player === KEEPER ? "goalkeeper" : player.startsWith("x") ? "shirt not read" : `shirt ${player}`;

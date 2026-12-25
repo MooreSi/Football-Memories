@@ -15,6 +15,7 @@ from app.api.backup_routes import router as backup_router
 from app.api.body_limits import BodyLimitMiddleware
 from app.api.commentary_routes import router as commentary_router
 from app.api.logo_routes import router as logo_router
+from app.api.match_player_names_routes import router as match_player_names_router
 from app.api.moment_routes import router as moment_router
 from app.api.player_minutes_routes import router as player_minutes_router
 from app.api.player_routes import router as player_router
@@ -123,6 +124,7 @@ def create_app(
     app.include_router(logo_router)
     app.include_router(player_router)
     app.include_router(player_minutes_router)
+    app.include_router(match_player_names_router)
     app.include_router(moment_router)
     app.include_router(settings_router)
     app.include_router(backup_router)

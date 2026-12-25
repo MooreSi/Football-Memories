@@ -1889,6 +1889,9 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
   a player (spec 1610). If the player is not in the follow-cam picture, the odd link is usually right: leave it.
 - Telling players apart takes 2 to 16 s of computing: outside Video Lab it runs in a worker (`playersWorker.ts`, spec 1600).
 - Library pages read a match's players through the match share (`/analysed-matches/{id}/players`, spec 1620), not the Video Lab routes: whoever sees the match sees the numbers.
+- A shot belongs to the last of ours on the ball just before it (`shooters.ts`, spec 1630): right for 30 of 37 judged on film.
+- Do not show a top speed or count sprints from the pitch tracks: slips make under-11s run at 24 to 32 km/h, even over two seconds (spec 1630).
+- A preference key holds 80 characters and only Postgres enforces it: a longer one passes on SQLite and fails live.
 - Readings also count, lightly, in deciding which stretches are one player (spec 1570): in shade, two players in dark sleeves look
   alike and only the number parts them. Any heavier and one player's misreads split them in two.
 - A kit in two lights has shirts in between: the colour filter must reach the half-lit ones, and stop short of the other kit.

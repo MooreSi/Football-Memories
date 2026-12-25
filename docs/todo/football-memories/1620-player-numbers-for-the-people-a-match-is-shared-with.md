@@ -7,7 +7,7 @@ Owner, 24 December 2026, after spec 1600 put them in his own library: "Make it a
 Somebody an analysed match is shared with sees what the owner sees on that match's library pages: the numbers on the video, the
 player beside a moment, and Player Stats. It goes with the match, so it needs no Video Lab access, and unsharing the match closes it.
 
-Shared with Lambro today: Easington, Cropredy, Leamington, Birmingham, Stratford. Wolverhampton is the owner's alone and stays so.
+Shared with Lambro today: Easington, Cropredy, Leamington, Birmingham, Stratford. Wolverhampton was added on 25 December (spec 1630).
 
 ## How
 
