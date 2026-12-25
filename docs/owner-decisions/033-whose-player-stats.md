@@ -20,7 +20,8 @@ Our team named from the squad list; opponents shown by shirt number, never named
 shared beyond who can already see the match.
 
 Since 25 December 2026 (spec 1630) you can name a match's numbered players. A name stays in the library
-it was typed in: people you share the match with still see numbers only.
+it was typed in. The same day you chose to show yours to Lambro (spec 1640); anybody else you share a match
+with still sees numbers only.
 
 ## What changes if the answer differs
 Only which people the Player stats section names; the tracking underneath is the same.

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import type { AnalysedRecord } from "../../api/analysedMatches";
 import type { AppTag } from "../../lib/appMatch";
 import { creditPlayers } from "../../lib/playerCredits";
 import type { Movement } from "../../lib/playerMovement";
@@ -17,14 +18,22 @@ const credits = creditPlayers([pass, shot, goal, wide], (_, n) => ({ player: PLA
 const moved = (over: Partial<Movement> = {}): Movement => ({ seconds: 1200, distance_m: 2000, at: [0.4, 0.5], heat: Array.from({ length: 150 }, (_, i) => i === 40 ? 9 : 0), ...over });
 const found: MatchPlayers = { credits, share: 0.9, learns: false, tags: new Map([["4", 2], ["x1", 3]]), seconds: new Map([["4", 1500], ["x1", 900]]), tagAt: () => null, by: new Map(), run: RUN,
   movement: new Map([["4", moved()], ["x1", moved({ distance_m: 1000, at: [0.7, 0.3] })]]), spots: [{ tag: shot, player: "x1", at: [0.9, 0.5], result: "goal" }, { tag: wide, player: "4", at: [0.8, 0.2], result: "off" }], links: [{ from: "4", to: "x1", passes: [pass] }] };
-function show(names: Record<string, string> = {}, fail = false, match = found) {
+type Share = { mine?: boolean; shared?: Record<string, string>; seen_by?: string[]; down?: boolean };
+const ID = "e".repeat(32);
+function show(names: Record<string, string> = {}, fail = false, match = found, { mine = true, shared = {}, seen_by = [], down = false }: Share = {}) {
+  const passed: Record<string, string>[] = [], away = { down };
   const saved: { player: string; name: string }[] = [], kept = { ...names }, seek = vi.fn();
-  vi.stubGlobal("fetch", vi.fn(async (_: string, init?: RequestInit) => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/_portal/api/me") return Response.json({ csrf_token: "c" });
+    if (url === `/_portal/api/analysed-matches/${ID}/player-names`) {
+      if (init?.method === "PUT") { if (away.down) return new Response("{}", { status: 503 }); passed.push(JSON.parse(init.body as string).names); shared = passed[passed.length - 1]; }
+      return Response.json({ names: shared, ...(mine ? { seen_by } : {}) });
+    }
     if (init?.method === "PUT") { if (fail) return new Response("{}", { status: 500 }); const b = JSON.parse(init.body as string); saved.push({ player: b.player, name: b.name }); kept[b.player] = b.name; }
     return Response.json({ names: kept, used: ["Sam Example"] });
   }));
-  renderWithProviders(<LibraryPlayerStats matchId="m" found={match} onSeek={seek} />);
-  return { saved, seek };
+  renderWithProviders(<LibraryPlayerStats match={{ id: "m", record: { id: ID, mine, shared_by: mine ? undefined : "Pat Owner" } as AnalysedRecord }} found={match} onSeek={seek} />);
+  return { saved, seek, passed, away };
 }
 afterEach(() => vi.unstubAllGlobals());
 
@@ -87,4 +96,39 @@ it("does not name a top scorer when most of the goals have none", () => {
   const more = creditPlayers([pass, shot, goal, wide, tag("goal", 400, null), tag("goal", 500, null)], (_, n) => ({ player: PLAYERS[n], sure: true }));
   show({}, false, { ...found, credits: more });
   expect(screen.queryByText("Top scorer:")).toBeNull();
+});
+/* Spec 1640 (owner, 25 December 2026): "Show him the names". */
+const typeName = async () => { await userEvent.click(screen.getByRole("button", { name: "Name players" })); await userEvent.type(screen.getByLabelText("Name for 2, shirt 4"), "Sam Example"); await userEvent.click(screen.getByRole("button", { name: "Save names" })); };
+it("passes the owner's names on when they are saved, and says who sees them", async () => {
+  const { passed } = show({}, false, found, { seen_by: ["Lee Friend"] });
+  await userEvent.click(screen.getByRole("button", { name: "Name players" }));
+  expect(await screen.findByText(/Lee Friend can see them too/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await typeName();
+  await waitFor(() => expect(passed).toEqual([{ "4": "Sam Example" }]));
+});
+it("shows somebody the owner's names, with their own instead where they typed one, and passes nothing on", async () => {
+  const { passed } = show({ x1: "", [`x1@${RUN}`]: "Mine" }, false, found, { mine: false, shared: { "4": "Sam Example", [`x1@${RUN}`]: "Theirs" } });
+  expect(await screen.findByRole("row", { name: /^2 · Sam Example · shirt 4/ })).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /^3 · Mine/ })).toBeInTheDocument();
+  await typeName();
+  expect(passed).toEqual([]);
+});
+it("passes on names a failed save left behind, but never wipes them from an empty library", async () => {
+  const { passed } = show({ "4": "Sam Example" });
+  await waitFor(() => expect(passed).toEqual([{ "4": "Sam Example" }]));
+});
+it("leaves the shared names alone when this library has none", async () => {
+  const { passed } = show({}, false, found, { shared: { "4": "Sam Example" }, seen_by: ["Lee Friend"] });
+  await userEvent.click(screen.getByRole("button", { name: "Name players" }));
+  await screen.findByText(/Lee Friend can see them too/);
+  expect(passed).toEqual([]);
+});
+it("says when names were saved here but not passed on, and passes them on at the next save", async () => {
+  const { passed, away } = show({}, false, found, { down: true });
+  await typeName();
+  expect(await screen.findByRole("alert")).toHaveTextContent("could not be passed on");
+  away.down = false;
+  await userEvent.click(screen.getByRole("button", { name: "Save names" }));
+  await waitFor(() => expect(passed).toContainEqual({ "4": "Sam Example" }));
 });

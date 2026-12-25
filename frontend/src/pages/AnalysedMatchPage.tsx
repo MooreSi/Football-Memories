@@ -73,7 +73,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const samples = useQuery({ queryKey: ["analysed-samples", record.id], queryFn: () => getAnalysed<LabSample[]>(`${base}/samples`), retry: false, staleTime: 60_000 });
   // Spec 1600: our players' numbers, on the video, beside the moments and in Player Stats.
   const playersQuery = useLibraryPlayers(trial), players = playersQuery.data;
-  const names = useMatchNames(players ? trial.id : undefined).data?.names;
+  const names = useMatchNames(players ? trial : undefined).data?.names;
   const notes = useNotes(trial.id);
   const saveNote = useSaveNote();
   const goalEntries = useGoalEntries();
@@ -246,7 +246,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
           {trial.team_data && <div className="panel p-4"><SourceCompare app={trial.team_data} veo={{ stats: {}, events: veoEvents }} ours={team} theirs={opponent} source={record.match.provider === "hudl" ? "Hudl" : "Veo"} />
             {veoNote && <p className="mt-2 text-xs text-fg-subtle">{veoNote}</p>}</div>}
         </div> : null}
-        players={players ? <LibraryPlayerStats matchId={trial.id} found={players} onSeek={seekMatch} /> : playersQuery.isLoading ? <PlayerStatsLoading /> : undefined}
+        players={players ? <LibraryPlayerStats match={trial} found={players} onSeek={seekMatch} /> : playersQuery.isLoading ? <PlayerStatsLoading /> : undefined}
         commentary={analysedCommentary(trial)}
         goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} ours={team} theirs="Opponent" />} />
     </div>

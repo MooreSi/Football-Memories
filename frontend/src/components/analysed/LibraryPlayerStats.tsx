@@ -1,7 +1,7 @@
 import { Pencil, Play, Users } from "lucide-react";
 import { useState } from "react";
 import { formatClock } from "../../lib/format";
-import { nameKey, NO_NAMES, useMatchNames } from "../../lib/matchPlayerNames";
+import { nameKey, NO_NAMES, useMatchNames, type Named } from "../../lib/matchPlayerNames";
 import { CREDIT_KEYS, type CreditKey } from "../../lib/playerCredits";
 import { Card, Figure, Standouts, StatsHeader } from "../match/statsUi";
 import { CreditsTable } from "../player/CreditsTable";
@@ -20,8 +20,8 @@ const HEADLINES: [CreditKey, string][] = [["goals", "Goals"], ["shots", "Shots"]
 
 /** Specs 1600 and 1630: a library match's Player Stats from the app's own analysis, by number, with the names
  *  you gave them (references 04 to 07). Counts, not ratings. */
-export function LibraryPlayerStats({ matchId, found, onSeek }: { matchId: string; found: MatchPlayers; onSeek: (t: number) => void }) {
-  const { credits, share, seconds } = found, saved = useMatchNames(matchId).data ?? NO_NAMES;
+export function LibraryPlayerStats({ match, found, onSeek }: { match: Named; found: MatchPlayers; onSeek: (t: number) => void }) {
+  const { credits, share, seconds } = found, saved = useMatchNames(match).data ?? NO_NAMES;
   const [naming, setNaming] = useState(false), [picked, setPicked] = useState<string | null>(null);
   const players = playersOf(found), stats = statsOf(found), known = share >= ENOUGH && credits.lines.length > 0;
   const called = (p: string) => numberAndShirt(found, p, saved.names), nameOf = (p: string) => saved.names[nameKey(p, found.run)];
@@ -37,7 +37,7 @@ export function LibraryPlayerStats({ matchId, found, onSeek }: { matchId: string
       <span className="text-sm text-fg-muted">Sure who is who {Math.round(share * 100)}% of the time</span>
       {known && <Button aria-expanded={naming} onClick={() => setNaming(v => !v)}><Pencil size={15} aria-hidden /> Name players</Button>}</StatsHeader>
     {!known ? <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">The app could not tell our players apart well enough in this match to count for them.</p> : <>
-      {naming && <NamePlayers matchId={matchId} found={found} players={players} saved={saved} onDone={() => setNaming(false)} />}
+      {naming && <NamePlayers match={match} found={found} players={players} saved={saved} onDone={() => setNaming(false)} />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{HEADLINES.map(([key, name]) => <Figure key={key} name={name} value={credits[key].all} note={`Player known: ${credits[key].credited}`} />)}</div>
       <div role="group" aria-label="Choose a player" className="flex flex-wrap gap-2">{players.map(p => <button key={p} type="button" aria-pressed={p === chosen} onClick={() => setPicked(p)}
         className={`flex min-h-11 max-w-full items-center gap-2 rounded-xl border px-3 text-sm ${p === chosen ? "border-transparent bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white" : "border-line text-fg-muted hover:text-fg"}`}><span className="truncate">{called(p)}</span></button>)}</div>

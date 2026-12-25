@@ -1,3 +1,9 @@
+## 25 Dec: Lambro sees the names too (spec 1640)
+
+Owner: "Show him the names". Names the owner types in Player Stats go to the gateway, which shows them only to the accounts in
+`runtime/player_name_viewers.json` (Lambro). Sharing a match with somebody else does not show them names: ask the owner first.
+Spec [1640](todo/football-memories/1640-names-for-the-people-the-owner-chose.md).
+
 ## 25 Dec: Player Stats with goals, shots, names and graphics (spec 1630)
 
 Owner: share Wolverhampton with Lambro; name players from Player Stats; add shots, on target, goals and other useful stats, broadcast quality.

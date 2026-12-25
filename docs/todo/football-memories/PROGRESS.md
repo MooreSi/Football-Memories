@@ -15,6 +15,13 @@
 | Missing ones written by themselves | Done, tests first |
 | Existing matches for every library | Running by itself, up to 25 a day (owner, 24 Dec: stay within 30) |
 
+## Spec 1640: names for the people the owner chose (25 December 2026)
+
+| Step | State |
+|---|---|
+| Gateway keeps the owner's names and who may read them | Done, tests first |
+| App hands names over, shows them to those people, says who sees them | Done, tests first |
+
 ## Spec 1630: Player Stats with goals, shots, names and graphics (25 December 2026)
 
 | Step | State |

@@ -344,7 +344,7 @@ export function VeoMatchFull({ id }: { id: string }) {
           previous={earlier((library.data ?? []).filter(m => m.id !== id && clubOf(m) === team && teamSplit(m.team_data).length), match.title, m => m.title)
             .map(veoRows)} /> : null}
         goals={<GoalsPanel match={keptMatch} club={null} onSeek={seekTo} ours={team || "Us"} theirs="Opponent" />}
-        players={players && trial ? <LibraryPlayerStats matchId={trial.id} found={players} onSeek={seekTo} /> : playersQuery.isLoading ? <PlayerStatsLoading /> : undefined}
+        players={players && trial ? <LibraryPlayerStats match={trial} found={players} onSeek={seekTo} /> : playersQuery.isLoading ? <PlayerStatsLoading /> : undefined}
         commentary={veoCommentary(match, team, trial, goalEntries.data)}
         record={h2h && <div className="panel p-5"><HeadToHeadRecord record={h2h} current={match.id} linkTo={mid => matchLink({ id: mid, source: "veo" })} /></div>} />
     </div>
