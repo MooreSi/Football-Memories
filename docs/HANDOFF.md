@@ -3,6 +3,8 @@
 Owner: "Show him the names". Names the owner types in Player Stats go to the gateway, which shows them only to the accounts in
 `runtime/player_name_viewers.json` (Lambro). Sharing a match with somebody else does not show them names: ask the owner first.
 Spec [1640](todo/football-memories/1640-names-for-the-people-the-owner-chose.md).
+**Live 25 Dec:** gateway e164362 (override `images-names.yaml`), app 3197c86 on admin (`_move`), families update themselves. Checked on the live
+server: Lambro reads, cannot write, another account is refused. Not looked at signed in.
 
 ## 25 Dec: Player Stats with goals, shots, names and graphics (spec 1630)
 
