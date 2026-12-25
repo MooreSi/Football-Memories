@@ -1,3 +1,9 @@
+## 25 Dec: a chart icon on Stats, and Import off the top bar
+
+Owner: "change the stats icon on the top bar from the swords to a stats icon", then "Release both". Import's removal was asked for on 18 December
+and had sat uncommitted since. The Library's "+ Import a match" still opens `/import`. `AppShell.tsx` only.
+The empty Stats page still shows the swords. **State:** pushed to main; the release is recorded here once it is live.
+
 ## 25 Dec: pages froze when changing page on a large library
 
 Owner: "the app keeps on timing out when changing pages". The server was answering; the page itself was stuck. The admin library is 47 MB

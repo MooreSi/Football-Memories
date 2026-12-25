@@ -45,3 +45,28 @@ it("puts the Reel Studio in the main navigation", () => {
   const nav = screen.getByRole("navigation", { name: "Main" });
   expect(within(nav).getByRole("link", { name: /Reel Studio/ })).toHaveAttribute("href", "/clips/reel/new");
 });
+
+// Owner request 2026-12-18: Import left the top bar; the Library's "+ Import a match" still reaches it.
+it("leaves Import out of the main navigation", () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/"]}><AppShell /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  expect(within(nav).queryByRole("link", { name: /Import/ })).not.toBeInTheDocument();
+  expect(within(nav).getByRole("link", { name: /Settings/ })).toBeInTheDocument(); // negative control
+});
+
+// Owner request 2026-12-25: Stats carries a chart, not the crossed swords.
+it("shows a chart icon on Stats", () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/"]}><AppShell /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const link = within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /Stats/ });
+  expect(link.querySelector("svg")).toHaveClass("lucide-chart-column");
+});

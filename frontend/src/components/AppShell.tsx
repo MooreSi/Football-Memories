@@ -3,7 +3,7 @@ import { VideoLabLink } from "./VideoLabAccess";
 import { useHudlAutoCheck } from "./hudl/useHudlAutoCheck";
 import { useVeoAutoCheck } from "./veo/useVeoAutoCheck";
 import { useCommentaryKeeper } from "./match/useCommentaryKeeper";
-import { Clapperboard, FolderInput, HardDriveDownload, Library, Search, Settings, Swords, UserRound } from "lucide-react";
+import { ChartColumn, Clapperboard, HardDriveDownload, Library, Search, Settings, UserRound } from "lucide-react";
 import { Fragment, type FormEvent, useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { Brand } from "./BrandMark";
@@ -22,13 +22,13 @@ const ALL_NAV = [
   { to: "/", label: "Library", icon: Library, end: true },
   // Owner request 2026-11-27: Opponents moved from the Library heading to the top bar.
   // Owner request 2026-12-08: renamed Stats; the address stays /opponents.
-  { to: "/opponents", label: "Stats", icon: Swords, end: false },
+  { to: "/opponents", label: "Stats", icon: ChartColumn, end: false },
   { to: "/downloaded", label: "Downloaded", icon: HardDriveDownload, end: false, helper: true },
   // Spec 1360 (owner request 2026-12-17): the Reel Studio, one click from anywhere. A reel
   // needs the helper, so a hosted copy shows it once Hudl or Veo is connected.
   { to: "/clips/reel/new", label: "Reel Studio", icon: Clapperboard, end: true, helper: true },
   { to: "/player", label: "My Player", icon: UserRound, end: false },
-  { to: "/import", label: "Import", icon: FolderInput, end: false },
+  // Owner request 2026-12-18: Import left the top bar; the Library's "+ Import a match" reaches /import.
   { to: "/settings", label: "Settings", icon: Settings, end: false },
 ];
 // Downloaded lists what the helper saved: in a hosted copy, only once Hudl or Veo is connected.
