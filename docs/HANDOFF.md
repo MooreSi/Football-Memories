@@ -4,6 +4,8 @@ Owner: share Wolverhampton with Lambro; name players from Player Stats; add shot
 Wolverhampton is shared. Player Stats has a Name players button (names stay in each viewer's own library), goals to saves per player, metres a
 minute, heat map, shot map and pass network. Shots now carry the shooter. No top speed: the tracking is not good enough for one.
 Spec [1630](todo/football-memories/1630-player-stats-with-goals-names-and-graphics.md).
+**Live 25 Dec:** app cbb979c on admin (`_move`), families update themselves; shooters added to all 36 saved parts (148 of 165 shots). Not looked at
+signed in. An open Video Lab tab from before this build can save a part back without its shooters: reload it.
 
 ## 24 Dec: Lambro sees the player numbers and Player Stats too (spec 1620)
 
