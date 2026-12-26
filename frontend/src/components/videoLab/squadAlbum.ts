@@ -4,7 +4,8 @@ import type { SquadPiece } from "./squadNumbers";
 export type SquadAlbum = { dims: number; step: number; spread: number[]; data: string };
 export type SquadPics = { first: number; t: number[]; clear: string };
 
-export type Points = { dims: number; spread: number[]; at: Float32Array };
+/** `light` (spec 1700, `squadLight`): set where the light is taken out, how much one picture then scatters. */
+export type Points = { dims: number; spread: number[]; at: Float32Array; light?: number };
 const decoded = new WeakMap<SquadAlbum, Points>();
 export function pointsOf(album: SquadAlbum): Points {
   let held = decoded.get(album);

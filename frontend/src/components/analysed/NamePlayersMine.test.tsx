@@ -11,7 +11,7 @@ import type { MatchPlayers } from "./matchPlayers";
 /* Spec 1680: the naming box offers My Player's name and says what naming somebody that does. Synthetic names only. */
 const tag = (type: AppTag["type"], t: number, track: number | null, over: Partial<AppTag> = {}): AppTag => ({ id: `${type}-${t}`, type, team: "own", time_s: t, end_s: t, job_id: "a", run_time_s: t, evidence: "", track_id: track, ...over });
 const credits = creditPlayers([tag("pass", 95, 1, { to_track_id: 2 })], (_, n) => ({ player: n === 1 ? "4" : "9", sure: true }));
-const found: MatchPlayers = { credits, share: 0.9, learns: false, tags: new Map([["4", 2], ["9", 3]]), seconds: new Map(), tagAt: () => null, by: new Map(), run: "r".repeat(32), movement: new Map(), spots: [], links: [] };
+const found: MatchPlayers = { credits, share: 0.9, learns: false, tags: new Map([["4", 2], ["9", 3]]), seconds: new Map(), tagAt: () => null, oursAt: () => true, by: new Map(), run: "r".repeat(32), movement: new Map(), spots: [], links: [] };
 function show(primary: number | null, used: string[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url === "/api/preferences") return Response.json({ primary_player_id: primary });

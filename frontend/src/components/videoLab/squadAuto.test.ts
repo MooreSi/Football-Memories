@@ -114,5 +114,20 @@ describe("our players numbered with nobody asked", () => {
     const seventeen = [says(5, 602, "17")];
     expect(carry(numberPlayers(d, seventeen), review(seventeen)).players).toEqual(["4", "8", "17"]);
   });
+  it("makes no new player of one light the known players were read in (spec 1700)", () => {
+    // Shade mixes the two of them: their own numbers were read there, so nobody new is in it.
+    const shaded = (reads: Record<string, number>) => match([...two({ reads: { "8": 60 } }, { reads: { "4": 60 } }), { who: "annInShade", from_s: 600, to_s: 760, reads }]);
+    expect(who(shaded({ "8": 9, "4": 8 }))[4]).toBeNull();
+    // Negative control: with nobody's number read in all that time, it is somebody new.
+    expect(who(shaded({}))[4]).toBe("x1");
+  });
+  it("makes a player of a number read clearly on several stretches, though they look like a team-mate (spec 1700)", () => {
+    const seen = (n: string, stretches: number, votes: number) => match([...two({ reads: { "8": 30 } }, { reads: { "4": 30 } }), ...Array.from({ length: stretches }, (_, k): Seen => ({ who: "ann", from_s: 520 + k * 30, to_s: 545 + k * 30, reads: { [n]: votes } }))]);
+    expect(who(seen("17", 6, 2))).toEqual(["8", "4", "4", "8", "17", "17", "17", "17", "17", "17"]);
+    // Negative controls: one long misread stretch, and a number read far less than the others', are nobody.
+    expect(who(seen("17", 1, 12))).not.toContain("17");
+    const rare = match([...two({ reads: { "8": 90 } }, { reads: { "4": 90 } }), ...Array.from({ length: 5 }, (_, k): Seen => ({ who: "ann", from_s: 520 + k * 30, to_s: 545 + k * 30, reads: { "17": 1.6 } }))]);
+    expect(who(rare)).not.toContain("17");
+  });
   it("comes out the same every time", () => { expect(who(match(two()))).toEqual(who(match(two()))); });
 });

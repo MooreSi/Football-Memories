@@ -10,6 +10,13 @@ matches (Stratford Town, Studley) with a made-up player: the hub's numbers equal
 **Live 25 Dec:** app 3646df5 on admin (`_move`), families update themselves; no gateway or backend change, 8765 not rebuilt (it is not
 hosted, so it has no analysed matches and shows nothing new). On admin only the build, health and page files were checked, not the signed-in page.
 
+## 26 Dec: players keep their shirt numbers (spec 1700)
+
+Owner: Studley's players were badly told apart and changed number when they plainly had not. Shirts are now read on the match video too
+(worker `squad_close`); light no longer makes players (`squadLight`, `squadAuto`); a number stays on its track until another is seen
+(`squadKeep`), and on the video through jumps of the link, on one person at a time (`followNumbers`). All matches.
+Spec [1700](todo/football-memories/1700-players-keep-their-numbers.md). Release state: PROGRESS.md.
+
 ## 25 Dec: My Player by hand, for a library with only Veo (spec 1670)
 
 Owner: "on an account with just a veo login under My Player allow the user to enter the details manually [...] including picture etc. like

@@ -15,6 +15,7 @@
  * never read ("x1"). Nobody is named here (owner decision 033).
  */
 import type { SquadAlbum, SquadPics } from "./squadAlbum";
+import { keepNumbers } from "./squadKeep";
 import { lessons } from "./squadTeach";
 
 export type SquadPiece = {
@@ -61,7 +62,7 @@ export function isSquadTracks(v: unknown): v is SquadTracks {
 }
 
 // What each oddity costs, in units of one clear look at a shirt that says otherwise.
-const STAY = 0.15, SWAP = 1.4, START = 2, AGAINST = 1.5, MOST_LOOKS = 10, YOURS = 100, NOBODY = 3, OFF_PITCH = 4;
+const STAY = 0.15, SWAP = 1.4, START = 2, AGAINST = 1.5, MOST_LOOKS = 10, YOURS = 100, NOBODY = 3, NOBODY_LOOKS = 8, OFF_PITCH = 4;
 /** Readings that add up to this much make a player: fewer are one bad view of another number. */
 const KNOWN = 2.5;
 /** One picture's looks against a player, by how much likelier somebody else is; a player whose looks were never
@@ -70,7 +71,7 @@ const LOOK = 0.3, MOST_VIEWS = 60, MOST_APART = 4, STRANGER = -2, NO_ONE = -2, S
 const RUN_MS = 6, SLACK_M = 3, SHARED_S = 0.7, BEAM = 400;
 const BREAK_S = 15, NEAR_S = 10, BETWEEN_MEETINGS = 12;
 /** How long a tag goes on along its track with nothing new seen, and how near a piece's end counts as seen to it. */
-const KEEP_S = 15, EDGE_S = 6;
+export const KEEP_S = 15, EDGE_S = 6;
 /** With looks: what a second in two places costs, and half of the most a run nobody could make costs. */
 const OVERLAP = 0.8, LEAP = 2;
 /** Less than this in a spell is a slip, not somebody coming on. */
@@ -165,7 +166,7 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
       const best = Math.max(...Object.values(p.looks)), none = p.looks.none ?? NO_ONE, views = Math.min(MOST_VIEWS, p.views);
       for (let k = 0; k <= K; k++) costs[k] += LOOK * views * Math.min(MOST_APART, Math.max(0, best - (k < K ? p.looks[players[k]] ?? STRANGER : none)));
     }
-    costs[K] += NOBODY + Math.min(4, (p.to_s - p.from_s) / 30);
+    costs[K] += (d.looks ? NOBODY_LOOKS : NOBODY) + Math.min(4, (p.to_s - p.from_s) / 30);
     own.set(p.id, costs);
   }
   // The readings still to come on a track, so a player is not given away just before they are read.
@@ -222,12 +223,15 @@ export function carry(tracks: SquadTracks, review: SquadReview): Carry {
   const chosen = new Map<number, string | null>();
   for (let s = beam.sort((a, b) => a.cost - b.cost)[0]?.steps ?? null; s; s = s.parent) chosen.set(s.piece, s.player < K ? players[s.player] : null);
   for (const p of d.pieces) if (!chosen.has(p.id)) chosen.set(p.id, p.keeper || marked.get(p.id) === KEEPER ? KEEPER : null);
-  if (d.looks) keepOn(d, chosen, marked);
+  if (d.looks) {
+    keepOn(d, chosen, marked);
+    keepNumbers(d, chosen, marked, howSure(d, chosen, review.marks, linkOf), (p, k) => own.get(p.id)?.[players.indexOf(k)] ?? 0, players);
+  }
   return { doc: d, yours: new Set(marked.keys()), players: d.pieces.some(p => chosen.get(p.id) === KEEPER) ? [KEEPER, ...players] : players, of: howSure(d, chosen, review.marks, linkOf) };
 }
 
 /** Whether anything was seen on a piece itself of who it is. */
-const spoken = (p: SquadPiece) => (p.seen?.length ?? 0) > 0 || total(p.votes) >= 1.5;
+export const spoken = (p: SquadPiece) => (p.seen?.length ?? 0) > 0 || total(p.votes) >= 1.5;
 
 /** A scrap of track where players bunch up says nothing of its own: it goes on as the player seen on the track
  *  before it, or changes once, halfway, to the one seen after. Guessed one by one, tags flickered. */
@@ -423,6 +427,13 @@ export function squadTags(c: Carry, review: SquadReview): Map<string, number> {
   let tag = 2;
   for (const k of rest) { while (used.has(tag)) tag++; out.set(k, tag); used.add(tag); }
   return out;
+}
+
+/** Whether a window's pitch track is one of ours at a moment of it, numbered or not (spec 1700). */
+export function oursIndex(d: SquadTracks): (jobId: string, track: number, t: number) => boolean {
+  const spans = new Map<string, [number, number][]>();
+  for (const p of d.pieces) { const key = `${d.windows[p.w].job_id}:${p.track}`, held = spans.get(key), span: [number, number] = [p.from_s - 0.4, p.to_s + 0.4]; if (held) held.push(span); else spans.set(key, [span]); }
+  return (jobId, track, t) => (spans.get(`${jobId}:${track}`) ?? []).some(([a, b]) => a <= t && t <= b);
 }
 
 export type TagSeen = { player: string; tag: number; sure: boolean; how: How };

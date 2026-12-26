@@ -47,6 +47,7 @@ import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
 import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPanel";
 import { SquadNumbersPanel } from "../components/videoLab/SquadNumbersPanel";
 import { savedShow, useSquadNumbers, type PartStart, type Watch } from "../components/videoLab/useSquadNumbers";
+import { followNumbers } from "../components/videoLab/followNumbers";
 import type { TagSeen } from "../components/videoLab/squadNumbers";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
@@ -65,7 +66,7 @@ import { isBallChains } from "../components/videoLab/ballChains";
 import { DROP_FIXED, playedChains } from "../components/videoLab/ballFixed";
 import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../components/videoLab/ballWhole";
 import { steady } from "../components/videoLab/steady";
-import { isPitchTracks, isVeoGeometry, labAt, linkAt, linkedNow, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
+import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
 import { officialsView, type PitchSeen } from "../components/videoLab/officials";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
 import { boxesInView, markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
@@ -133,7 +134,7 @@ export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; o
    *  `graphics` off (owner, 22 Dec 2026) draws nothing on the picture: no players, ball or call graphic. */
   bare?: { src: string; shift: number; graphics: boolean;
     /** Spec 1600: who a whole-pitch track of this run is, for the numbers on our players. */
-    tagAt?: (job: string, track: number, t: number) => TagSeen | null };
+    tagAt?: (job: string, track: number, t: number) => TagSeen | null; oursAt?: (job: string, track: number, t: number) => boolean };
   /** Owner request 14 December 2026: only this run's 2D pitch, under another page's player (Veo's own
    *  match video), at run time `at`; `videoRef` is that player, in which this run's run time 0 is at
    *  `shift`, so the markers move with its frames. */
@@ -197,6 +198,8 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const people = useMemo(() => pitchTracks.data ? pitchPeople(pitchTracks.data) : [], [pitchTracks.data]);
   // Spec 1610: for the numbers and the whole-pitch markers only; teams and stats read `people` as tracked.
   const steadyPeople = useMemo(() => steady(people, assignments.data?.observations), [people, assignments.data]);
+  const { tagAt: libraryTag, oursAt: libraryOurs } = bare ?? {};
+  const numbersOnFilm = useMemo(() => libraryTag && libraryOurs ? followNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t)) : null, [steadyPeople, libraryTag, libraryOurs, job.id]);
   const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
   const [videoView, setVideoView] = useState<"follow" | "whole">("follow");
@@ -480,8 +483,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   if (pitchOnly) return veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))
     ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} shapes={boxShapes} />
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
-  const libraryNumbers = bare?.tagAt && bare.graphics && savedShow() !== "off" ? { shirts: savedShow() === "shirts", at: (now: number) => ({ asked: null,
-    tags: new Map([...linkedNow(steadyPeople, now)].flatMap(([follow, id]) => { const tag = bare.tagAt!(job.id, id, now); return tag ? [[follow, tag] as const] : []; })) }) } : undefined;
+  const libraryNumbers = numbersOnFilm && bare?.graphics && savedShow() !== "off" ? { shirts: savedShow() === "shirts", at: (now: number) => ({ asked: null, tags: numbersOnFilm(now) }) } : undefined;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
   </div> : null;

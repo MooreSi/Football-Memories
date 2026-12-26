@@ -1,4 +1,5 @@
-import { clearOf, mean, pointsOf, type Points } from "./squadAlbum";
+import { clearOf, mean, type Points } from "./squadAlbum";
+import { lightless } from "./squadLight";
 import type { SquadMark, SquadPiece, SquadTracks } from "./squadNumbers";
 import { NOBODY, teach } from "./squadTeach";
 
@@ -14,8 +15,9 @@ import { NOBODY, teach } from "./squadTeach";
  * Birmingham match, and 327 of 336 of Leamington's, was in a group of that player's own.
  */
 
-/** How far one player's stretches lie apart in a match, beside the scatter inside a stretch: light, distance. */
-const DRIFT = 2.5;
+/** How far one player's stretches lie apart in a match, beside the scatter inside a stretch: light, distance; and where
+ *  the light has been taken out (`squadLight`). */
+const DRIFT = 2.5, LEVEL = 1.5;
 /** Clear pictures a stretch needs to say who it is. */
 const LEAST = 8;
 /** Two tracks of one player may overlap this long, and by this share of the shorter. */
@@ -33,6 +35,12 @@ const SEEN_BLANK = 0.12, SEEN_APART = 0.08;
 /** Readings, and their share, that can make a second player of a group; and how seldom, for that, its stretches may
  *  change from one number to the other through the match: a substitute comes on once or twice, a misread comes and goes. */
 const SECOND = 15, SECOND_SHARE = 0.12, CHANGES = 0.3;
+/** A group without a number that known players' numbers were read on, READ times and at this share of how often theirs
+ *  are, is those players in one light. */
+const THEIRS = 0.1;
+/** A number no group got is a player's all the same when this many stretches say it clearly, by readings and their share,
+ *  with this many readings between them, and it is read in the match at least this share of a usual player's. */
+const CLEARLY = 5, CLEAR_READ = 1.5, CLEAR_AGREED = 0.75, CLEAR_READS = 8, USUAL = 0.15;
 /** Somebody this much of their time within EDGE_M of the edge of the pitch, or past it, does not play: a coach by
  *  the line. Ours by a line were there 0.76 to 1 of the time, and no player seen for five minutes over 0.34. */
 const EDGE_M = 2, EDGE = 0.6;
@@ -64,7 +72,7 @@ export function groupStretches(d: SquadTracks, points: Points): SquadPiece[][] {
   // Shirt readings too: how much likelier they are on one player than on any, for each number.
   const R = all.map(p => shirtChances(p.votes)), said = R.map(evidence);
   const alone = (i: number) => { let s = 0; for (let k = 0; k < D; k++) s += -0.5 * Math.log1p(B[k] * W[i]) + 0.5 * S[i * D + k] ** 2 / (W[i] + 1 / B[k]); return s; };
-  all.forEach((p, i) => { const m = mean(points, clearOf(p)); W[i] = 1 / (DRIFT + 1 / m.n); for (let k = 0; k < D; k++) S[i * D + k] = m.at[k] * W[i]; fit[i] = alone(i); sec[i] = to[i] - from[i]; });
+  all.forEach((p, i) => { const m = mean(points, clearOf(p)); W[i] = 1 / ((points.light ? LEVEL : DRIFT) + (points.light ?? 1) / m.n); for (let k = 0; k < D; k++) S[i * D + k] = m.at[k] * W[i]; fit[i] = alone(i); sec[i] = to[i] - from[i]; });
   for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) X[i * n + j] = X[j * n + i] = Math.max(0, Math.min(to[i], to[j]) - Math.max(from[i], from[j]));
   const gain = (i: number, j: number) => {
     if (X[i * n + j] > TWICE_S + TWICE * Math.min(sec[i], sec[j])) return -Infinity;
@@ -111,13 +119,13 @@ function substitutes(pieces: SquadPiece[], votes: Map<string, number>, at: (p: S
 
 /** Piece id to player for every stretch of a player found: "8", "x1" where no number was read, or NOBODY for
  *  somebody who is not one of our players. */
-export function autoPlayers(d: SquadTracks, marks: SquadMark[]): Map<number, string> {
+export function autoPlayers(d: SquadTracks, marks: SquadMark[], points = d.album && lightless(d)): Map<number, string> {
   const out = new Map<number, string>();
-  if (!d.album) return out;
+  if (!points) return out;
   const votesOf = (pieces: SquadPiece[]) => { const votes = new Map<string, number>(); for (const p of pieces) for (const [n, v] of Object.entries(p.votes)) votes.set(n, (votes.get(n) ?? 0) + v); return votes; };
   const spanOf = (pieces: SquadPiece[]) => pieces.map((p): [number, number] => [d.windows[p.w].offset_s + p.from_s, d.windows[p.w].offset_s + p.to_s]);
   const groupOf = (pieces: SquadPiece[]): Group => ({ pieces: pieces.map(p => p.id), seconds: pieces.reduce((n, p) => n + p.to_s - p.from_s, 0), pictures: pieces.reduce((n, p) => n + clearOf(p).length, 0), votes: votesOf(pieces), span: spanOf(pieces) });
-  const film = d.windows.reduce((n, w) => n + w.duration_s, 0), groups = groupStretches(d, pointsOf(d.album)).flatMap(g => substitutes(g, votesOf(g), p => d.windows[p.w].offset_s + p.from_s)).map(groupOf);
+  const film = d.windows.reduce((n, w) => n + w.duration_s, 0), groups = groupStretches(d, points).flatMap(g => substitutes(g, votesOf(g), p => d.windows[p.w].offset_s + p.from_s)).map(groupOf);
   const enough = Math.max(SEEN_S, SEEN * film), readOf = (g: Group) => [...g.votes.values()].reduce((n, v) => n + v, 0);
   const edge = ([x, y]: [number, number]) => Math.min(x, d.pitch.length_m - x, y, d.pitch.width_m - y) < EDGE_M ? 0.5 : 0;
   const byTheLine = (g: Group) => g.pieces.reduce((n, id) => { const p = d.pieces[id]; return n + (p.to_s - p.from_s) * (edge(p.a) + edge(p.b)); }, 0) >= EDGE * g.seconds;
@@ -142,11 +150,31 @@ export function autoPlayers(d: SquadTracks, marks: SquadMark[]): Map<number, str
       }
     }
   }
+  // In low light a player can look like a team-mate from start to end, and only their number tells: those stretches are
+  // taken out of the groups the pictures put them in.
+  const everything = votesOf(d.pieces.filter(p => !p.keeper)), got = new Set(player.values()), often = [...got].map(n => everything.get(n) ?? 0).sort((a, b) => a - b), usual = often[often.length >> 1] ?? Infinity, clearly = new Map<string, SquadPiece[]>();
+  for (const p of d.pieces) {
+    const [top] = Object.entries(p.votes).sort((a, b) => b[1] - a[1]);
+    if (!p.keeper && top && !got.has(top[0]) && top[1] >= CLEAR_READ && top[1] >= CLEAR_AGREED * Object.values(p.votes).reduce((n, v) => n + v, 0)) clearly.set(top[0], [...clearly.get(top[0]) ?? [], p]);
+  }
+  for (const [number, own] of clearly) {
+    if (own.length < CLEARLY || own.reduce((n, p) => n + p.votes[number], 0) < CLEAR_READS || (everything.get(number) ?? 0) < USUAL * usual) continue;
+    const ids = new Set(own.map(p => p.id));
+    for (const g of [...groups]) if (g.pieces.some(id => ids.has(id))) {
+      const rest = groupOf(g.pieces.filter(id => !ids.has(id)).map(id => d.pieces[id])), was = player.get(g);
+      groups.splice(groups.indexOf(g), 1); player.delete(g);
+      if (rest.pieces.length) { groups.push(rest); if (was) player.set(rest, was); if (shown.has(g)) shown.add(rest); }
+    }
+    const theirs = groupOf(own); groups.push(theirs); player.set(theirs, number);
+  }
   const known = [...player.keys()], reads = known.reduce((n, g) => n + readOf(g), 0), numbersShow = reads >= MATCH_READS && reads / known.reduce((n, g) => n + g.pictures, 1) * 100 >= SHOWN;
+  const numbers = new Set(player.values()), read = reads / known.reduce((n, g) => n + g.pictures, 1);
   const taken = new Set(marks.flatMap(m => m.player?.startsWith("x") ? [m.player] : []));
   let next = 1;
   for (const g of [...groups].sort((a, b) => Math.min(...a.span.map(s => s[0])) - Math.min(...b.span.map(s => s[0])) || a.pieces[0] - b.pieces[0])) {
     if (!player.has(g) && byTheLine(g)) { player.set(g, NOBODY); continue; }
+    const theirs = [...g.votes].reduce((n, [k, v]) => n + (numbers.has(k) ? v : 0), 0);
+    if (!player.has(g) && numbersShow && theirs >= READ && theirs >= THEIRS * read * g.pictures) continue;
     if (player.has(g) || g.seconds < (numbersShow ? Math.max(enough, (shown.has(g) ? SEEN_APART : SEEN_BLANK) * film) : enough)) continue;
     while (taken.has(`x${next}`)) next++;
     player.set(g, `x${next++}`);
@@ -163,13 +191,13 @@ export function autoPlayers(d: SquadTracks, marks: SquadMark[]): Map<number, str
 /** The tracks with everybody numbered: the players found here, then your answers and `teach` for the rest.
  *  A shirt number read on a stretch counts only when it is a player's: a misread makes nobody. */
 export function numberPlayers(d: SquadTracks, marks: SquadMark[]): SquadTracks {
-  const auto = autoPlayers(d, marks);
-  if (!auto.size) return teach(d, marks);
+  const points = d.album && lightless(d), auto = autoPlayers(d, marks, points);
+  if (!auto.size) return teach(d, marks, undefined, points);
   const players = new Set([...[...auto.values()].filter(k => k !== NOBODY), ...marks.flatMap(m => m.player ?? [])]);
   const pieces = d.pieces.map((p): SquadPiece => {
     if (p.keeper || !Object.keys(p.votes).length) return p;
     const own = auto.get(p.id), counts = (n: string) => players.has(n) && (own === undefined || own === n);
     return { ...p, said: p.reads.filter(r => players.has(String(r[1]))), votes: Object.fromEntries(Object.entries(p.votes).filter(([n]) => counts(n))), reads: p.reads.filter(r => counts(String(r[1]))) };
   });
-  return teach({ ...d, pieces }, marks, auto);
+  return teach({ ...d, pieces }, marks, auto, points);
 }

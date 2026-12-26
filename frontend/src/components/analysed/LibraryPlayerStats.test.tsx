@@ -16,7 +16,7 @@ const pass = tag("pass", 95, 1, { to_track_id: 2 }), shot = tag("shot", 99, 2), 
 const PLAYERS: Record<number, string> = { 1: "4", 2: "x1" };
 const credits = creditPlayers([pass, shot, goal, wide], (_, n) => ({ player: PLAYERS[n], sure: true }));
 const moved = (over: Partial<Movement> = {}): Movement => ({ seconds: 1200, distance_m: 2000, at: [0.4, 0.5], heat: Array.from({ length: 150 }, (_, i) => i === 40 ? 9 : 0), ...over });
-const found: MatchPlayers = { credits, share: 0.9, learns: false, tags: new Map([["4", 2], ["x1", 3]]), seconds: new Map([["4", 1500], ["x1", 900]]), tagAt: () => null, by: new Map(), run: RUN,
+const found: MatchPlayers = { credits, share: 0.9, learns: false, tags: new Map([["4", 2], ["x1", 3]]), seconds: new Map([["4", 1500], ["x1", 900]]), tagAt: () => null, oursAt: () => true, by: new Map(), run: RUN,
   movement: new Map([["4", moved()], ["x1", moved({ distance_m: 1000, at: [0.7, 0.3] })]]), spots: [{ tag: shot, player: "x1", at: [0.9, 0.5], result: "goal" }, { tag: wide, player: "4", at: [0.8, 0.2], result: "off" }], links: [{ from: "4", to: "x1", passes: [pass] }] };
 type Share = { mine?: boolean; shared?: Record<string, string>; seen_by?: string[]; down?: boolean };
 const ID = "e".repeat(32);

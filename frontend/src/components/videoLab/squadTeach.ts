@@ -1,4 +1,5 @@
 import { clearOf, mean, picturesOf, pointsOf, type Mean, type Points } from "./squadAlbum";
+import { lightless } from "./squadLight";
 import { cutPieces, KEEPER, type Carry, type Question, type SquadMark, type SquadPiece, type SquadTracks } from "./squadNumbers";
 
 /**
@@ -12,8 +13,9 @@ import { cutPieces, KEEPER, type Carry, type Question, type SquadMark, type Squa
  * the places. Everything is worked out again from the answers each time: nothing learnt is saved.
  */
 
-/** How far the same player's stretches lie apart: light and distance change more slowly than a stretch lasts. */
-const DRIFT = 0.3;
+/** How far the same player's stretches lie apart: light and distance change more slowly than a stretch lasts.
+ *  LEVEL is the same where the light has been taken out (`squadLight`). */
+const DRIFT = 0.3, LEVEL = 1;
 /** Pictures this near in time are judged together; how sure that must be to be shown. */
 const SPAN_S = 3, SURE = 0.6, EVERY_S = 1, LEAST = 3;
 /** Evidence for another player before the player on a stretch is taken to have changed; pictures are not separate witnesses. */
@@ -21,7 +23,7 @@ const CHANGE = 6, WEIGHT = 0.5;
 /** A stretch this surely one player, with this many clear pictures, teaches too. */
 const SHARPEN = 0.95, ENOUGH = 8, ROUNDS = 2;
 /** Log chance given to a player when the pictures look like nobody shown yet. */
-const UNKNOWN = -2, LOWEST = -9;
+export const UNKNOWN = -2, LOWEST = -9;
 /** A question teaches when its answer would settle at least this many seconds. */
 const TEACHES_S = 45;
 /** Only a stretch with this many clear pictures is asked about to teach, and only stretches this surely the same player count
@@ -34,7 +36,7 @@ const VOUCHES_S = 15;
 /** Somebody you said is not one of ours. */
 export const NOBODY = "none";
 
-const noise = (n: number) => DRIFT + 1 / Math.max(1, n);
+const noise = (points: Points, n: number) => (points.light ? LEVEL : DRIFT) + (points.light ?? 1) / Math.max(1, n);
 
 /** A place: where it is and how uncertain, per direction. */
 type Place = { at: Float64Array; doubt: Float64Array };
@@ -45,7 +47,7 @@ function placeOf(points: Points, seen: Mean[]): Place {
   const at = new Float64Array(points.dims), doubt = new Float64Array(points.dims);
   for (let d = 0; d < points.dims; d++) {
     let weight = 1 / Math.max(0.05, points.spread[d]), sum = 0;
-    for (const m of seen) { const w = 1 / noise(m.n); weight += w; sum += w * m.at[d]; }
+    for (const m of seen) { const w = 1 / noise(points, m.n); weight += w; sum += w * m.at[d]; }
     at[d] = sum / weight; doubt[d] = 1 / weight;
   }
   return { at, doubt };
@@ -54,7 +56,7 @@ const known = (points: Points, player: string, answers: Mean[], more: Mean[]): K
 
 /** Log chance of each player for these pictures together, the last for nobody shown yet. */
 function chances(points: Points, everybody: Known[], m: Mean, unmet = 1): number[] {
-  const off = noise(m.n), fit = (p: Place) => { let s = 0; for (let d = 0; d < points.dims; d++) { const v = p.doubt[d] + off; s -= 0.5 * ((m.at[d] - p.at[d]) ** 2 / v + Math.log(v)); } return s; };
+  const off = noise(points, m.n), fit = (p: Place) => { let s = 0; for (let d = 0; d < points.dims; d++) { const v = p.doubt[d] + off; s -= 0.5 * ((m.at[d] - p.at[d]) ** 2 / v + Math.log(v)); } return s; };
   const out = everybody.map(k => Math.max(...k.places.map(fit)));
   let other = 0; for (let d = 0; d < points.dims; d++) { const v = points.spread[d] + off; other -= 0.5 * (m.at[d] ** 2 / v + Math.log(v)); }
   out.push(other + Math.log(unmet));
@@ -83,9 +85,9 @@ export const canTeach = (d: SquadTracks) => !!d.album;
 
 /** The tracks with what your answers teach on them, as if shirt numbers had: `looks` and `seen` on each piece.
  *  `auto`: who the app itself takes stretches for (`squadAuto`, spec 1550), which teach where nothing else says. */
-export function teach(tracks: SquadTracks, marks: SquadMark[], auto?: Map<number, string>): SquadTracks {
-  if (!canTeach(tracks)) return tracks;
-  const points = pointsOf(tracks.album!), outfield = tracks.pieces.filter(p => !p.keeper && p.pics?.t.length);
+export function teach(tracks: SquadTracks, marks: SquadMark[], auto?: Map<number, string>, points = tracks.album && lightless(tracks)): SquadTracks {
+  if (!points) return tracks;
+  const outfield = tracks.pieces.filter(p => !p.keeper && p.pics?.t.length);
   // Your answers: each picture of an answered stretch belongs to the answer nearest in time.
   const shown = new Map<string, Mean[]>(), answered = new Set<number>();
   for (const p of outfield) {
@@ -155,7 +157,7 @@ export function teach(tracks: SquadTracks, marks: SquadMark[], auto?: Map<number
 
 /** Log odds that two stretches are one player, from their mean looks. */
 function alike(points: Points, a: Mean, b: Mean): number {
-  let s = 0; const na = noise(a.n), nb = noise(b.n);
+  let s = 0; const na = noise(points, a.n), nb = noise(points, b.n);
   for (let d = 0; d < points.dims; d++) {
     const B = points.spread[d], va = B + na, vb = B + nb, det = va * vb - B * B, x = a.at[d], y = b.at[d];
     s += -0.5 * ((vb * x * x - 2 * B * x * y + va * y * y) / det + Math.log(det)) + 0.5 * (x * x / va + Math.log(va) + y * y / vb + Math.log(vb));

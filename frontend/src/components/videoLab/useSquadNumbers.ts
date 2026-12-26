@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Review } from "./labTypes";
-import { carry, isSquadTracks, KEEPER, NO_SQUAD, questions, spells, squadTags, substitutions, sureShare, tagIndex, type SquadReview, type SquadTracks, type TagSeen } from "./squadNumbers";
+import { carry, isSquadTracks, KEEPER, NO_SQUAD, oursIndex, questions, spells, squadTags, substitutions, sureShare, tagIndex, type SquadReview, type SquadTracks, type TagSeen } from "./squadNumbers";
 import { numberPlayers } from "./squadAuto";
 import { canTeach } from "./squadTeach";
 import { useLabBase, useReview } from "./useLabData";
+import { followNumbers } from "./followNumbers";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
 type Run = { id: string; state: string; created_at?: string; artifacts?: string[] };
@@ -57,6 +58,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   const share = useMemo(() => carried ? sureShare(carried) : 0, [carried]);
   // The match players run is a copy of its first window.
   const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? doc.windows[0] : null, part = here?.job_id;
+  const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return followNumbers(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t)); }, [carried, tagAt, part, people]);
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 
   const [show, setShowState] = useState<Show>(savedShow), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);
@@ -99,9 +101,8 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
     tagOf: show === "off" ? null : (track: number, t: number): TagSeen | null => tagAt(here.job_id, track, t),
     /** The same on the follow-cam: tags by follow-cam person, through who is linked to whom at that moment. */
     tagsOnFollow: show === "off" ? null : (t: number) => {
-      const out = new Map<number, TagSeen>(); let askedHere: number | null = null;
-      for (const [follow, track] of linkedNow(people, t)) { const tag = tagAt(here.job_id, track, t); if (tag) out.set(follow, tag); if (track === asking?.track) askedHere = follow; }
-      return { tags: out, asked: askedHere };
+      const askedHere = asking ? [...linkedNow(people, t)].find(([, track]) => track === asking.track)?.[0] ?? null : null;
+      return { tags: onFilm?.(t) ?? new Map<number, TagSeen>(), asked: askedHere };
     },
     pick, pickOnFollow: (follow: number, t: number) => { const track = linkedNow(people, t).get(follow); if (track === undefined) setPicked(null); else pick(track, t); },
     startAnswering,

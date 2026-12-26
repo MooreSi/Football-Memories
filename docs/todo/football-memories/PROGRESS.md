@@ -1,3 +1,10 @@
+## Spec 1700: players keep their shirt numbers (26 December 2026)
+
+- [x] Shirts read on the match video too (worker), tests first
+- [x] Light, grouping, number keeping and the numbers on the video (app), tests first; measured on the seven published matches
+- [ ] Both released, the seven matches' players runs made again
+- [ ] Looked at on the Studley video, both libraries checked
+
 ## Spec 1680: My Player from the names you give (25 December 2026)
 
 | Step | State |

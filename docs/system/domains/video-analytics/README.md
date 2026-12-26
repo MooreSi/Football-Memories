@@ -1939,6 +1939,16 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
 - **Better shirt reading can make Player Stats worse.** It moved the shares of a kit's two shades, and the smaller one fell under the limit
   for a second shade. After any change to shirt colours, run the player numbers too and compare the credits before publishing.
 
+## Keeping a player's number (spec 1700, 26 December 2026)
+
+- Low sun sorts pictures by light, not by player. Stretches read as one number show which directions are light (`squadLight`).
+- More "players" than places on the pitch is the sign of it: a group with others' numbers read on it is them in one light.
+- The match video's link to a pitch track jumps to a neighbour 10 to 22 times a player-minute. Draw numbers through
+  `followNumbers`, never from the link of the moment.
+- Count numbers shown twice and numbers on the other side whenever a rule holds numbers longer: right and wrong alone looked
+  splendid while 73% of moments had one number on two people.
+- The close-up film gives 11 to 38% more readings than the whole-pitch video alone (`squad_close` in the worker).
+
 ## Who a pass or shot belongs to (spec 1690, 25 December 2026)
 
 - **A track can be theirs, then ours.** Never decide a track's team once: our stretches of it are kept (worker `squad_tracks._worn`).
