@@ -5,7 +5,7 @@
 - [x] One player in two lights is one; a track gone over to somebody unread is placed by looks (app), tests first
 - [x] Measured on all seven matches; position on the pitch tried and left out
 - [x] Released (app 850694c, worker d8279f5); Studley run again and looked at in a local copy
-- [ ] The other six matches' players run again; both libraries checked on the server
+- [x] The other six matches' players run again; both libraries checked on the server (not signed in)
 
 ## Spec 1700: players keep their shirt numbers (26 December 2026)
 
