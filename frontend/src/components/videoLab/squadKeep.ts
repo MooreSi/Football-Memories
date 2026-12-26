@@ -20,6 +20,14 @@ const TWICE = 0.5, GUESSED = 0.5, CLASH = 0.5, ROUNDS = 3;
 /** Looks more like somebody known not to be ours than like any player: a coach by the line, or your answer. */
 const stranger = (p: SquadPiece) => { const { none = UNKNOWN, ...players } = p.looks ?? {}; return none > UNKNOWN && none > Math.max(...Object.values(players)); };
 
+/** Pictures that show whether somebody looks like one of the players at all. */
+const VIEWS = 6;
+/** Looks more like nobody shown yet than like any player, over a whole track: often their goalkeeper, in a kit near ours. */
+function unlike(line: SquadPiece[], players: string[]): boolean {
+  const shown = line.filter(p => p.looks && p.views), views = shown.reduce((n, p) => n + p.views!, 0);
+  return views >= VIEWS && shown.reduce((n, p) => n + p.views! * Math.max(...players.map(k => p.looks![k] ?? UNKNOWN)), 0) <= UNKNOWN * views;
+}
+
 /** `chosen` is changed in place. `cost`: how badly a piece fits a player. */
 export function keepNumbers(d: SquadTracks, chosen: Map<number, string | null>, yours: Map<number, string | null>, held: Map<number, Carried>, cost: (p: SquadPiece, player: string) => number, players: string[]) {
   const from = (p: SquadPiece) => d.windows[p.w].offset_s + p.from_s, to = (p: SquadPiece) => d.windows[p.w].offset_s + p.to_s, secs = (line: SquadPiece[]) => line.reduce((n, p) => n + p.to_s - p.from_s, 0);
@@ -59,7 +67,7 @@ export function keepNumbers(d: SquadTracks, chosen: Map<number, string | null>, 
       let both = 0; for (const p of line) for (const [a, b, id] of on.get(k)!) if (!own.has(id)) both += Math.max(0, Math.min(b, to(p)) - Math.max(a, from(p))) * (guessed.has(id) ? GUESSED : 1);
       const c = line.reduce((n, p) => n + cost(p, k), 0) + TWICE * both; if (c < least) { least = c; best = k; clash = both; }
     }
-    if (clash > CLASH * secs(line)) best = null;
+    if (clash > CLASH * secs(line) || unlike(line, players)) best = null;
     for (const k of players) on.set(k, on.get(k)!.filter(x => !own.has(x[2])));
     for (const p of line) { chosen.set(p.id, best); if (best) on.get(best)!.push([from(p), to(p), p.id]); }
   }

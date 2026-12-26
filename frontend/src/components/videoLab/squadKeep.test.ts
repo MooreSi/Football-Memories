@@ -3,9 +3,9 @@ import { keepNumbers } from "./squadKeep";
 import { KEEPER, type Carried, type SquadPiece, type SquadTracks } from "./squadNumbers";
 
 /** Spec 1700. Pieces of track, each with who `carry` took it for, whether that is a sighting, and how badly it fits each player. */
-type Draft = { track: number; from: number; to: number; who: string | null; sure?: boolean; fit?: Record<string, number> };
+type Draft = { track: number; from: number; to: number; who: string | null; sure?: boolean; fit?: Record<string, number>; looks?: Record<string, number> };
 function kept(drafts: Draft[], players = ["4", "7", "9"], yours = new Map<number, string | null>()) {
-  const pieces = drafts.map((d, id) => ({ id, w: 0, track: d.track, from_s: d.from, to_s: d.to, a: [0, 0], b: [0, 0], keeper: d.who === KEEPER, votes: {}, reads: [] }) as unknown as SquadPiece);
+  const pieces = drafts.map((d, id) => ({ id, w: 0, track: d.track, from_s: d.from, to_s: d.to, a: [0, 0], b: [0, 0], keeper: d.who === KEEPER, votes: {}, reads: [], looks: d.looks, views: d.looks && 20 }) as unknown as SquadPiece);
   const tracks = { windows: [{ job_id: "a".repeat(32), offset_s: 100, duration_s: 600 }], pieces } as unknown as SquadTracks;
   const chosen = new Map(drafts.map((d, id) => [id, d.who])), held = new Map(drafts.map((d, id): [number, Carried] => [id, { player: d.who, sure: d.sure ? [[d.from, d.to, "read"]] : [] }]));
   keepNumbers(tracks, chosen, yours, held, (p, k) => drafts[p.id].fit?.[k] ?? 0, players);
@@ -30,6 +30,12 @@ describe("a number stays on its track until another is seen", () => {
     const other = (who: string, track: number): Draft => ({ track, from: 0, to: 40, who, sure: true });
     expect(kept([other("7", 1), { track: 2, from: 5, to: 35, who: "7", fit: { "4": 1, "9": 4 } }])).toEqual(["7", "4"]);
     expect(kept([other("7", 1), other("4", 3), other("9", 4), { track: 2, from: 5, to: 35, who: "7" }])[3]).toBeNull();
+  });
+  it("gives no number to somebody who looks like none of the players: their goalkeeper in a kit near ours", () => {
+    const seen = (like: number): Draft[] => [{ track: 1, from: 0, to: 40, who: "7", sure: true }, { track: 2, from: 5, to: 35, who: "4", looks: { "4": like, "7": -6, "9": -6 } }];
+    expect(kept(seen(-3))).toEqual(["7", null]);
+    // Negative control: somebody who looks a little like 4 is 4.
+    expect(kept(seen(-1))).toEqual(["7", "4"]);
   });
   it("leaves your answers and the goalkeeper alone", () => {
     expect(kept([{ track: 1, from: 0, to: 10, who: "7", sure: true }, { track: 1, from: 10.3, to: 20, who: "4" }, { track: 1, from: 20.3, to: 30, who: "7", sure: true }], undefined, new Map([[1, "4"]]))).toEqual(["7", "4", "7"]);
