@@ -1,10 +1,19 @@
+## Spec 1710: players told by the whole kit and close-up (26 December 2026)
+
+- [x] Whose player a track is, by hair to boots on the match video (worker), tests first
+- [x] Close-up pictures in the album players are told apart by (worker), tests first
+- [x] One player in two lights is one; a track gone over to somebody unread is placed by looks (app), tests first
+- [x] Measured on all seven matches; position on the pitch tried and left out
+- [x] Released (app 850694c, worker d8279f5); Studley run again and looked at in a local copy
+- [ ] The other six matches' players run again; both libraries checked on the server
+
 ## Spec 1700: players keep their shirt numbers (26 December 2026)
 
 - [x] Shirts read on the match video too (worker), tests first
 - [x] Light, grouping, number keeping and the numbers on the video (app), tests first; measured on the seven published matches
 - [x] Both released (app 5605660, worker 8d579cd), the seven matches' players runs made again (26 Dec, 04:54)
 - [x] Looked at on the Studley video in a local copy on live data; both libraries checked on the server, not signed in
-- [ ] Owner to say: shirt numbers instead of the app's own numbers (owner decision 040)
+- [x] Owner, 26 Dec: the app's own numbers stay (decision 040)
 
 ## Spec 1680: My Player from the names you give (25 December 2026)
 

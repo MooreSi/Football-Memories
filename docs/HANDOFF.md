@@ -10,14 +10,23 @@ matches (Stratford Town, Studley) with a made-up player: the hub's numbers equal
 **Live 25 Dec:** app 3646df5 on admin (`_move`), families update themselves; no gateway or backend change, 8765 not rebuilt (it is not
 hosted, so it has no analysed matches and shows nothing new). On admin only the build, health and page files were checked, not the signed-in page.
 
+## 26 Dec: players told by who they look like, not only by shirt (spec 1710)
+
+Owner: "you should also be using other player attributes hence having the option to tag an outfield player from 2 upwards as well". Whose
+player a track is now comes from the whole kit on the match video, and close-up looks tell players apart (worker `squad_sides`,
+`squad_close`); one player in two lights is no longer two, and a track gone over to somebody unread is placed by looks (`squadAuto`,
+`squadKeep`). Decision 040 answered: the app's own numbers stay. Spec
+[1710](todo/football-memories/1710-players-told-by-the-whole-kit-and-close-up.md).
+**Live 26 Dec:** app 850694c on admin and Lambro's, worker d8279f5 on both Macs (MacBook backup `src.8d579cd`). The seven matches' players are
+being run again one after another (`runtime/match-players-before-1710` holds the runs they replace); Studley done 16:49 and looked at.
+
 ## 26 Dec: players keep their shirt numbers (spec 1700)
 
 Owner: Studley's players were badly told apart and changed number when they plainly had not. Shirts are now read on the match video too
 (worker `squad_close`); light no longer makes players (`squadLight`, `squadAuto`); a number stays on its track until another is seen
 (`squadKeep`), and on the video through jumps of the link, on one person at a time (`followNumbers`). All matches.
 Spec [1700](todo/football-memories/1700-players-keep-their-numbers.md).
-**Live 26 Dec:** app 5605660 on admin and Lambro's, worker 8d579cd on both Macs, all seven matches' players run again. Waiting on the owner:
-decision 040, shirt numbers instead of the app's own.
+**Live 26 Dec:** app 5605660 on admin and Lambro's, worker 8d579cd on both Macs, all seven matches' players run again.
 
 ## 25 Dec: My Player by hand, for a library with only Veo (spec 1670)
 
