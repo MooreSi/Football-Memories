@@ -20,7 +20,8 @@ player a track is now comes from the whole kit on the match video, and close-up 
 **Live 26 Dec:** app 850694c on admin and Lambro's, worker d8279f5 on both Macs (MacBook backup `src.8d579cd`). All seven matches'
 players run again by 20:45 and served to the owner and Lambro (checked on the server, not signed in); only Studley was looked at, on a
 local copy. Passes made credited 912 of 1147 (886 of 1151 before), shots 127 of 193 (120). `runtime/match-players-before-1710` names the
-runs they replace; those and the ones from specs 1690 and 1700 (19 in all) are still on the mini, deleting them is the owner's call.
+runs they replace; those and the ones from specs 1690 and 1700 (19 in all) were
+deleted with the owner's yes, so the pointer folders lead nowhere; their answers are in `runtime/old-player-answers`.
 
 ## 26 Dec: players keep their shirt numbers (spec 1700)
 
