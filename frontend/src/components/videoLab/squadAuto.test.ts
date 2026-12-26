@@ -129,5 +129,13 @@ describe("our players numbered with nobody asked", () => {
     const rare = match([...two({ reads: { "8": 90 } }, { reads: { "4": 90 } }), ...Array.from({ length: 5 }, (_, k): Seen => ({ who: "ann", from_s: 520 + k * 30, to_s: 545 + k * 30, reads: { "17": 1.6 } }))]);
     expect(who(rare)).not.toContain("17");
   });
+  it("makes no extra player of a group that is never on with the player it was read as (spec 1710)", () => {
+    // Another light parts one player in two; the second half was read as them once, and as a team-mate who is on beside it.
+    const halves = (shade: Record<string, number>) => match([{ who: "ann", from_s: 0, to_s: 300, reads: { "8": 40 } }, { who: "bob", from_s: 0, to_s: 300, reads: { "4": 40 } }, { who: "annInShade", from_s: 400, to_s: 700, reads: shade }, { who: "bob", from_s: 400, to_s: 700, reads: { "4": 30 } }]);
+    expect(who(halves({ "8": 1.2, "4": 1.5 }))).toEqual(["8", "4", "8", "4"]);
+    // Negative controls: read only as somebody on beside them, or not at all, they are somebody new.
+    expect(who(halves({ "4": 1.5 }))).toEqual(["8", "4", "x1", "4"]);
+    expect(who(halves({}))).toEqual(["8", "4", "x1", "4"]);
+  });
   it("comes out the same every time", () => { expect(who(match(two()))).toEqual(who(match(two()))); });
 });

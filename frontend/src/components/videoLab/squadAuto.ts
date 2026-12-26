@@ -38,6 +38,9 @@ const SECOND = 15, SECOND_SHARE = 0.12, CHANGES = 0.3;
 /** A group without a number that known players' numbers were read on, READ times and at this share of how often theirs
  *  are, is those players in one light. */
 const THEIRS = 0.1;
+/** Read once as a player who is hardly ever on with them (this share of the time: tracks swap) is enough to be that
+ *  player, when somebody else would be made of it. */
+const GLIMPSED = 0.5, BESIDE = 0.2;
 /** A number no group got is a player's all the same when this many stretches say it clearly, by readings and their share,
  *  with this many readings between them, and it is read in the match at least this share of a usual player's. */
 const CLEARLY = 5, CLEAR_READ = 1.5, CLEAR_AGREED = 0.75, CLEAR_READS = 8, USUAL = 0.15;
@@ -176,6 +179,11 @@ export function autoPlayers(d: SquadTracks, marks: SquadMark[], points = d.album
     const theirs = [...g.votes].reduce((n, [k, v]) => n + (numbers.has(k) ? v : 0), 0);
     if (!player.has(g) && numbersShow && theirs >= READ && theirs >= THEIRS * read * g.pictures) continue;
     if (player.has(g) || g.seconds < (numbersShow ? Math.max(enough, (shown.has(g) ? SEEN_APART : SEEN_BLANK) * film) : enough)) continue;
+    if (numbersShow) { // Two lights part one player in two: whoever is never on with somebody read here is them, not somebody new.
+      const apart = (n: string) => { const own = [...player].filter(([, k]) => k === n).map(([h]) => h); return own.reduce((s, h) => s + overlap(h.span, g.span), 0) <= TWICE_S + BESIDE * Math.min(g.seconds, own.reduce((s, h) => s + h.seconds, 0)); };
+      const [first, second] = [...g.votes].filter(([n, v]) => v >= GLIMPSED && numbers.has(n) && apart(n)).sort((a, b) => b[1] - a[1]);
+      if (first && first[1] > (second?.[1] ?? 0)) { player.set(g, first[0]); continue; }
+    }
     while (taken.has(`x${next}`)) next++;
     player.set(g, `x${next++}`);
   }

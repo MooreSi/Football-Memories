@@ -8,6 +8,9 @@ import { KEEPER, KEEP_S, spoken, type Carried, type SquadPiece, type SquadTracks
  * else and back again, while the player plainly has not changed. So a guess never takes a number away: between two
  * sightings of one player the track is theirs, and between two players it changes once, where that fits best. A track
  * nobody was seen on goes to whoever it looks like among those who are not somewhere else at the time.
+ *
+ * App spec 1710: so does the part of a track where its own player is surely somewhere else. Following went over to
+ * somebody whose shirt was never read, and their build, hair and boots say who.
  */
 
 /** Seconds a piece is sure for to be a sighting; a longer gap than SAME_TRACK_S in a track may have changed player unseen. */
@@ -16,6 +19,8 @@ const SIGHTING_S = 1, SAME_TRACK_S = 1.5;
 const MOVED = 0.01;
 /** What a second beside the same player elsewhere costs, less when that one is a guess too; more of the time than CLASH, and it is nobody. */
 const TWICE = 0.5, GUESSED = 0.5, CLASH = 0.5, ROUNDS = 3;
+/** The share of a piece its player is seen for sure on another track, from which the piece is somebody else's. */
+const ELSEWHERE = 0.5;
 
 /** Looks more like somebody known not to be ours than like any player: a coach by the line, or your answer. */
 const stranger = (p: SquadPiece) => { const { none = UNKNOWN, ...players } = p.looks ?? {}; return none > UNKNOWN && none > Math.max(...Object.values(players)); };
@@ -54,6 +59,17 @@ export function keepNumbers(d: SquadTracks, chosen: Map<number, string | null>, 
       }
     }
   }
+  // Where a track's player is surely somewhere else, that part goes with the tracks nobody was seen on.
+  const placing = new Set(unseen.flat().map(p => p.id)), surely = new Map<string, [number, number, SquadPiece][]>(players.map(k => [k, []]));
+  const sureOf = (p: SquadPiece, player: string) => { const h = held.get(p.id)!; return h.player === player ? h.sure : []; };
+  for (const p of d.pieces) { const k = chosen.get(p.id); if (k && !p.keeper) for (const [a, b] of sureOf(p, k)) surely.get(k)?.push([d.windows[p.w].offset_s + a, d.windows[p.w].offset_s + b, p]); }
+  const elsewhere = (p: SquadPiece) => {
+    const k = chosen.get(p.id); if (!k || yours.has(p.id) || placing.has(p.id) || sureOf(p, k).reduce((n, [a, b]) => n + b - a, 0) >= SIGHTING_S) return false;
+    return (surely.get(k) ?? []).reduce((n, [a, b, q]) => n + (q.w === p.w && q.track === p.track ? 0 : Math.max(0, Math.min(b, to(p)) - Math.max(a, from(p)))), 0) > ELSEWHERE * (p.to_s - p.from_s);
+  };
+  const apart: SquadPiece[][] = [];
+  for (const line of tracks.values()) { let going = false; for (const p of line) { const gone = elsewhere(p); if (gone && going) apart.at(-1)!.push(p); else if (gone) apart.push([p]); going = gone; } }
+  unseen.push(...apart);
   const guessed = new Set(unseen.flat().map(p => p.id)), on = new Map<string, [number, number, number][]>(players.map(k => [k, []]));
   for (const line of unseen) { // One player for the whole of it first: the best of those `carry` saw on it.
     const best = [...new Set(line.flatMap(p => chosen.get(p.id) ?? []))].map(k => [k, line.reduce((n, p) => n + cost(p, k), 0)] as const).sort((a, b) => a[1] - b[1])[0];

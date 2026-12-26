@@ -1939,6 +1939,21 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
 - **Better shirt reading can make Player Stats worse.** It moved the shares of a kit's two shades, and the smaller one fell under the limit
   for a second shade. After any change to shirt colours, run the player numbers too and compare the credits before publishing.
 
+## Telling a player without their shirt (spec 1710, 26 December 2026)
+
+- **The app's own number, 2 upwards, never needs a readable shirt** (owner, 26 December; decision 040). Build, hair, sleeves, socks and
+  boots tell players apart; the pictures from the match video count as well as the whole-pitch ones.
+- **Whose player a track is comes from the whole kit on the match video**, hair to boots, learnt from the match itself (worker
+  `squad_sides`). One colour in the middle of a small chest reads yellow in shade as nothing, and coaches on the line as ours.
+- **Never throw a track out for what most of it is.** Half a minute of our 14, number plain to read, sat in a track that was
+  otherwise theirs. A stretch the match video shows as ours is kept.
+- **A player can be parted in two by light.** Before making somebody new, look for a player who is hardly ever on with them and whose
+  number was read on them once (`squadAuto`, GLIMPSED). At Studley both extra "players" were 7 and 17.
+- **A track whose player is surely somewhere else has gone over to somebody else**, though no shirt was read: place it by looks
+  (`squadKeep`, ELSEWHERE).
+- **Where somebody stands says little more.** Within one ten-minute part, position names the right player 42 to 55% of the time (chance 15
+  to 25%), over a whole match hardly at all. As a tie-break it changed nothing, so it is not used.
+
 ## Keeping a player's number (spec 1700, 26 December 2026)
 
 - Low sun sorts pictures by light, not by player. Stretches read as one number show which directions are light (`squadLight`).
@@ -1948,7 +1963,7 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
 - Count numbers shown twice and numbers on the other side whenever a rule holds numbers longer: right and wrong alone looked
   splendid while 73% of moments had one number on two people.
 - **The number on the video is not the shirt number.** It is the app's own: keeper 1, then 2 upwards in shirt order (`squadTags`), as the
-  owner asked in spec 1470. At Studley shirt 9 shows as 7, which reads as a mistake. Compare players, not badges, when judging. Decision 040.
+  owner asked in spec 1470. At Studley shirt 9 shows as 7, which reads as a mistake. Compare players, not badges, when judging. Decision 040: it stays so.
 - The close-up film gives 11 to 38% more readings than the whole-pitch video alone (`squad_close` in the worker).
 
 ## Who a pass or shot belongs to (spec 1690, 25 December 2026)

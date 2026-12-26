@@ -37,6 +37,13 @@ describe("a number stays on its track until another is seen", () => {
     // Negative control: somebody who looks a little like 4 is 4.
     expect(kept(seen(-1))).toEqual(["7", "4"]);
   });
+  it("gives the part of a track where its player is surely elsewhere to who it looks like, though no shirt was read", () => {
+    const line = (elsewhere: number): Draft[] => [{ track: 1, from: 0, to: 10, who: "7", sure: true }, { track: 1, from: 10.3, to: 40, who: "7", fit: { "4": 1, "9": 4 } }, { track: 2, from: elsewhere, to: elsewhere + 20, who: "7", sure: true }];
+    expect(kept(line(15))).toEqual(["7", "4", "7"]);
+    // Negative controls: seen elsewhere only later, the track stays theirs; so does an answer of yours.
+    expect(kept(line(45))).toEqual(["7", "7", "7"]);
+    expect(kept(line(15), undefined, new Map([[1, "7"]]))).toEqual(["7", "7", "7"]);
+  });
   it("leaves your answers and the goalkeeper alone", () => {
     expect(kept([{ track: 1, from: 0, to: 10, who: "7", sure: true }, { track: 1, from: 10.3, to: 20, who: "4" }, { track: 1, from: 20.3, to: 30, who: "7", sure: true }], undefined, new Map([[1, "4"]]))).toEqual(["7", "4", "7"]);
     expect(kept([{ track: 1, from: 0, to: 10, who: "7", sure: true }, { track: 2, from: 0, to: 20, who: KEEPER }])).toEqual(["7", KEEPER]);
