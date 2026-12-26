@@ -34,3 +34,5 @@ The sheets were not tuned on beforehand, but rule 3 was written after seeing the
 | All three | 71 of 76 | 29 of 29 |
 
 Three of the five left wrong are one Wolverhampton stretch (8 taken for 7).
+
+Live with spec 1700, whose document has the final Player Stats for the seven matches.

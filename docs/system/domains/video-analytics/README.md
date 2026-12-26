@@ -1947,6 +1947,8 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
   `followNumbers`, never from the link of the moment.
 - Count numbers shown twice and numbers on the other side whenever a rule holds numbers longer: right and wrong alone looked
   splendid while 73% of moments had one number on two people.
+- **The number on the video is not the shirt number.** It is the app's own: keeper 1, then 2 upwards in shirt order (`squadTags`), as the
+  owner asked in spec 1470. At Studley shirt 9 shows as 7, which reads as a mistake. Compare players, not badges, when judging. Decision 040.
 - The close-up film gives 11 to 38% more readings than the whole-pitch video alone (`squad_close` in the worker).
 
 ## Who a pass or shot belongs to (spec 1690, 25 December 2026)

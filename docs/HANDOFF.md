@@ -15,7 +15,9 @@ hosted, so it has no analysed matches and shows nothing new). On admin only the 
 Owner: Studley's players were badly told apart and changed number when they plainly had not. Shirts are now read on the match video too
 (worker `squad_close`); light no longer makes players (`squadLight`, `squadAuto`); a number stays on its track until another is seen
 (`squadKeep`), and on the video through jumps of the link, on one person at a time (`followNumbers`). All matches.
-Spec [1700](todo/football-memories/1700-players-keep-their-numbers.md). Release state: PROGRESS.md.
+Spec [1700](todo/football-memories/1700-players-keep-their-numbers.md).
+**Live 26 Dec:** app 5605660 on admin and Lambro's, worker 8d579cd on both Macs, all seven matches' players run again. Waiting on the owner:
+decision 040, shirt numbers instead of the app's own.
 
 ## 25 Dec: My Player by hand, for a library with only Veo (spec 1670)
 

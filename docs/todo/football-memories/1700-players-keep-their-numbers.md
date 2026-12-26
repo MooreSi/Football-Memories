@@ -69,6 +69,40 @@ Player Stats, moments matched to a player (before is spec 1690's code on its own
 | Birmingham | 108 of 136 / 110 of 135 | 20 / 22 of 28 |
 | Leamington | 176 of 192 / 179 of 193 | 29 / 30 of 39 |
 
+## Live (26 December 2026)
+
+App 5605660 on admin and Lambro's library, worker 8d579cd on both Macs, and the players of all seven matches worked out again
+(22 to 33 minutes each, finished 04:54). Both accounts are served the new run of every match; an account it is not shared with gets 404.
+
+On the match video, live runs, against shirts read off it with over 90% confidence:
+
+| Match | Right | Wrong | Changes a player-minute | Our shirts with a number |
+|---|---|---|---|---|
+| Studley | 75% | 4.1% | 0.66 | 67% |
+| Stratford | 81% | 1.0% | 0.23 | 60% |
+| Easington | 85% | 3.6% | 0.37 | 82% |
+| Cropredy | 83% | 0.9% | 0.21 | 95% |
+| Wolverhampton | 94% | 1.8% | 0.38 | 94% |
+| Birmingham | 92% | 2.4% | 0.32 | 92% |
+| Leamington | 92% | 1.1% | 0.40 | 96% |
+
+No number was on two people at once in any match. Player Stats, moments matched to a player, against what was live before
+specs 1690 and 1700:
+
+| Match | Passes before / now | Shots before / now |
+|---|---|---|
+| Studley | 22 of 65 / 27 of 64 | 5 / 4 of 29 |
+| Stratford | 48 / 61 of 114 | 7 / 6 of 22 |
+| Easington | 183 / 197 of 266 | 21 / 28 of 33 |
+| Cropredy | 157 / 173 of 209 | 15 / 13 of 20 |
+| Wolverhampton | 142 / 141 of 170 | 17 / 18 of 22 |
+| Birmingham | 105 / 107 of 135 | 19 / 21 of 28 |
+| Leamington | 175 / 180 of 193 | 28 / 30 of 39 |
+
+All seven: passes 832 to 886, shots 112 to 120. Three matches lost one or two shots.
+The Studley page was looked at for 20 s of play in a local copy on the live data: numbers steady, none twice. Not looked at signed in,
+and the other six were measured, not watched.
+
 ## Tried and not used
 
 - Holding a number for as long as the person is in the picture: more covered, but on two people at once in 73% of moments and

@@ -2,8 +2,9 @@
 
 - [x] Shirts read on the match video too (worker), tests first
 - [x] Light, grouping, number keeping and the numbers on the video (app), tests first; measured on the seven published matches
-- [ ] Both released, the seven matches' players runs made again
-- [ ] Looked at on the Studley video, both libraries checked
+- [x] Both released (app 5605660, worker 8d579cd), the seven matches' players runs made again (26 Dec, 04:54)
+- [x] Looked at on the Studley video in a local copy on live data; both libraries checked on the server, not signed in
+- [ ] Owner to say: shirt numbers instead of the app's own numbers (owner decision 040)
 
 ## Spec 1680: My Player from the names you give (25 December 2026)
 
