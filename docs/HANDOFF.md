@@ -12,6 +12,10 @@ a name (`lib/matchPlayerNames.ts`; gateway 476ffa7, `player-names` now adds to t
 - **`ReelCrest.test.tsx` is load-sensitive** (its crest mock call races the batch post): it failed in full runs with the Mac at load
   16 to 22 and passes alone. Not touched. Worth making it wait for the crest call; until then, a red ReelCrest under load is this.
 Spec [1760](todo/football-memories/1760-one-set-of-names-a-match.md).
+**Live 27 Dec:** gateway `sharednames-476ffa7` (override `~/fm-archive-gateway/images-sharednames.yaml`, no migration); app 25da145 on
+admin (`_move`), families update themselves (Lambro's library has auto-update on; until it updates, names he types stay in his library
+and are offered to the match the first time the new version opens it). No match had any name on the server, so nothing was carried
+over. **Not checked:** signed in on the live site as either account, and a real name typed there.
 
 ## 27 Dec: a number stays on the person in view; numbers on the 2D map (spec 1750)
 

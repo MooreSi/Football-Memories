@@ -98,6 +98,6 @@ Done 27 December 2026.
   shows over this library's older copy; a name only this library had is offered and added; a new name, and emptying a box, reach the
   match; the wording says everybody who can see the match sees and can change them. Stratford Town could not be used: another
   session was working its players out again.
-- Live: gateway `sharednames-476ffa7`. Read on the server: no match has any name yet (nothing to carry over); the route answers the
+- Live: app 25da145 on the admin library, gateway `sharednames-476ffa7`. Read on the server: no match has any name yet (nothing to carry over); the route answers the
   admin and Lambro and is closed to the other 8 accounts.
 - **Not checked:** signed in on the live site as either account, and a real name typed there.
