@@ -45,6 +45,10 @@ function renderStudio(club: string | null, { oldHelper = false } = {}) {
   );
 }
 
+/** The reel this test asked for has gone to the helper. Without the wait it went on being made into the next test, whose
+ *  requests it then landed among: that failed the corner crest tests whenever the machine was busy. */
+const made = () => vi.waitFor(() => expect(batchReel()).toBeTruthy());
+
 const recorded = (kind: string) => vi.mocked(recordCard).mock.calls.map((c) => c[0]).find((c) => c.kind === kind);
 
 it("puts the club crest on the opening and closing cards by default", async () => {
@@ -56,6 +60,7 @@ it("puts the club crest on the opening and closing cards by default", async () =
   await vi.waitFor(() => expect(recorded("closing")).toBeTruthy());
   expect(recorded("opening")).toMatchObject({ crest: "Aston Villa" });
   expect(recorded("closing")).toMatchObject({ crest: "Aston Villa" });
+  await made();
 });
 
 it("leaves the crest off a card when unticked", async () => {
@@ -67,6 +72,7 @@ it("leaves the crest off a card when unticked", async () => {
   await vi.waitFor(() => expect(recorded("closing")).toBeTruthy());
   expect(recorded("opening")?.crest).toBeUndefined();
   expect(recorded("closing")).toMatchObject({ crest: "Aston Villa" });
+  await made();
 });
 
 it("cannot show a crest when the club is not known", async () => {
