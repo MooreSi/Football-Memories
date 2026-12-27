@@ -2,7 +2,7 @@
 
 Owner, 27 December 2026, asked whether to save the switches per account instead of per browser (spec 1770 left it open): "Yes".
 
-**Status:** Built
+**Status:** Shipped
 **Sensitive:** no. A display choice. No login, session, Hudl or Veo request, or library file is touched.
 
 ## What is wrong today

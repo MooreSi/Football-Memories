@@ -3,7 +3,9 @@
 Owner, asked whether to save "Show Hudl matches" / "Show Veo matches" per account instead of per browser: "Yes". They are now in the
 library's own database (`GET/PUT /api/settings/hidden-connections`, no migration), read before the first draw. On hosted libraries the old browser
 value is not read, so everybody starts with both shown; on 8765 it stands until a switch is next used. A failed save says so.
-Spec [1790](todo/football-memories/1790-connection-switches-per-account.md). **State:** on main, going live on admin; families update themselves.
+Spec [1790](todo/football-memories/1790-connection-switches-per-account.md). **State:** live 27 Dec 16:47, build 23e6a5e, on admin and Lambro's; the
+other families follow in the same round. Looked at signed in on Lambro's library in the browser that still holds the old "Veo hidden": both
+switches on, Library and My Player show Veo. No switch was used on the live site, and 8765 was not rebuilt.
 
 ## 27 Dec: shirt numbers on the badge by default (decision 040, answered again)
 
