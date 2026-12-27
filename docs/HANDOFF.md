@@ -4,8 +4,7 @@ Owner: "this should always run low priority on the mac mini and full resources o
 daily computer". Rule: [97-compute-priority.md](system/rules/97-compute-priority.md). `nice` alone does not lower a job on macOS;
 batches on the mini start with `nice -n 20 /usr/sbin/taskpolicy -b`, and the live worker's LaunchAgent starts with
 `/usr/sbin/taskpolicy -c utility` (plist backup `~/Football Video Analytics/models/worker-before-low-priority.plist`).
-**State:** running batches lowered; plist changed. **TO FINISH:** the worker picks it up when reloaded, which waits for the running
-players job, because a restart fails a running job. Check: `ps -o pri` of the worker reads 20, not 58.
+**State:** done. The worker was reloaded at 18:58 UTC on 27 December between two jobs and reads `pri` 20; both Macs ready after it.
 
 ## 27 Dec: a carried name goes by looks too (spec 1830); analysed matches show by themselves (spec 1800)
 
@@ -17,7 +16,9 @@ D-066 (it sets aside the "nothing leaves its match" limit). Norton Lindsey's 6 i
 - **Racing Club Warwick's 14** has fuller hair in autumn and a crop in December: a haircut or another child, not known.
 - **After a players run made by an older worker,** make its cards by hand (`cli player-cards`, worker HANDOFF).
 Spec [1830](todo/football-memories/1830-carried-names-go-by-looks-too.md). Gateway 1ed3bb7 live (override
-`~/fm-archive-gateway/images-looks.yaml`). Worker dcd29d4 pushed.
+`~/fm-archive-gateway/images-looks.yaml`). App a8463d1 live on the admin library. All seven matches have cards.
+**TO FINISH:** worker dcd29d4 is pushed and staged (MacBook `~/Football-Video-Node/stage-dcd29d4`) but both Macs still run 10ce2cb; it goes in at the
+next gap between jobs. Until then a new match goes by shirt alone.
 
 Decision 043 answered "Yes": every library whose own Veo list has a match sees its analysed version, checked by the gateway every five
 minutes (`same_match.py`). One more family now sees 24 October v Wolverhampton. Spec
