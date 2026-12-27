@@ -9,7 +9,7 @@ Hudl, the goalkeeper or the app's own numbers). The gateway works it out on ever
 - **It can be wrong:** on the film Norton Lindsey's 6 is one child against Birmingham and another against Studley.
 - **`ReelCrest.test.tsx` is fixed** (its own commit): two tests ended before their reel did. A red ReelCrest is now a finding.
 Spec [1780](todo/football-memories/1780-names-carry-between-matches.md). **Live 27 Dec:** gateway `carried-118c832` (override
-`~/fm-archive-gateway/images-carried.yaml`, no migration).
+`~/fm-archive-gateway/images-carried.yaml`, no migration); app d53e27f on the admin library, families update themselves.
 **Not checked:** signed in on the live site, or with a real name.
 
 ## 27 Dec: the Hudl and Veo switches belong to the account (spec 1790)
