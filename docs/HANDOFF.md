@@ -17,8 +17,8 @@ D-066 (it sets aside the "nothing leaves its match" limit). Norton Lindsey's 6 i
 - **After a players run made by an older worker,** make its cards by hand (`cli player-cards`, worker HANDOFF).
 Spec [1830](todo/football-memories/1830-carried-names-go-by-looks-too.md). Gateway 1ed3bb7 live (override
 `~/fm-archive-gateway/images-looks.yaml`). App a8463d1 live on the admin library. All seven matches have cards.
-**TO FINISH:** worker dcd29d4 is pushed and staged (MacBook `~/Football-Video-Node/stage-dcd29d4`) but both Macs still run 10ce2cb; it goes in at the
-next gap between jobs. Until then a new match goes by shirt alone.
+**TO FINISH:** worker dcd29d4 is pushed but both Macs still run 10ce2cb. It goes live with spec 1820's worker commit, which sits on top of
+it, in one deploy by that session when the players queue ends. Then check that the next players run writes its `player-cards` file.
 
 Decision 043 answered "Yes": every library whose own Veo list has a match sees its analysed version, checked by the gateway every five
 minutes (`same_match.py`). One more family now sees 24 October v Wolverhampton. Spec
