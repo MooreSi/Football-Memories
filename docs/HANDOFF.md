@@ -1,3 +1,12 @@
+## 27 Dec: analysis on the mini always runs low, the MacBook flat out
+
+Owner: "this should always run low priority on the mac mini and full resources on the macbook as i need to use the mac mini as my
+daily computer". Rule: [97-compute-priority.md](system/rules/97-compute-priority.md). `nice` alone does not lower a job on macOS;
+batches on the mini start with `nice -n 20 /usr/sbin/taskpolicy -b`, and the live worker's LaunchAgent starts with
+`/usr/sbin/taskpolicy -c utility` (plist backup `~/Football Video Analytics/models/worker-before-low-priority.plist`).
+**State:** running batches lowered; plist changed. **TO FINISH:** the worker picks it up when reloaded, which waits for the running
+players job, because a restart fails a running job. Check: `ps -o pri` of the worker reads 20, not 58.
+
 ## 27 Dec: a name follows the shirt to the team's other matches (spec 1780)
 
 Owner: "carry over the names based on player identification for NL, Norton Lindsey, RCW, Racing Club Warwick and any other Veo game for

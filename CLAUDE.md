@@ -102,6 +102,7 @@ file and the code disagree, the code is the fact: fix the file and say so.
 | **Hudl's codings teach the moments model** | [docs/system/rules/85-hudl-teaches-moments.md](docs/system/rules/85-hudl-teaches-moments.md) |
 | **Analytics start at kick-off** | [docs/system/rules/90-kick-off.md](docs/system/rules/90-kick-off.md) |
 | **Folder layout on both Macs** | [docs/system/rules/95-folder-layout.md](docs/system/rules/95-folder-layout.md) |
+| **Low priority on the mini, full use of the MacBook** | [docs/system/rules/97-compute-priority.md](docs/system/rules/97-compute-priority.md) |
 
 Plain Markdown on purpose, so any tool or human reads the same rules.
 

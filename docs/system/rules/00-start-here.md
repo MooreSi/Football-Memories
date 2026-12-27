@@ -24,6 +24,7 @@ below. Current state: [../../HANDOFF.md](../../HANDOFF.md).
 | 8a | [85-hudl-teaches-moments.md](85-hudl-teaches-moments.md) | before training or scoring the moments model: Hudl's codings teach it, scored unseen first |
 | 9 | [90-kick-off.md](90-kick-off.md) | before any on-video graphic or analytics surface: nothing before kick-off |
 | 10 | [95-folder-layout.md](95-folder-layout.md) | before creating a worktree, scratch or research folder, or moving any folder on either Mac |
+| 11 | [97-compute-priority.md](97-compute-priority.md) | before starting any analysis, training or batch job: low priority on the mini, full use of the MacBook |
 
 ## The thirty-second version
 
