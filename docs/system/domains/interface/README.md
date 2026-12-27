@@ -974,3 +974,15 @@ tags under a few hundred codes, so work per tag is what counts.
   `Veo.sealed`; list the file names only. The helper's `/account` refuses a caller that is not the library's own page.
 - The player card's own numbers (`own` on `PlayerCard`) are passed only on the Veo hub. Each label stays on one line: a wrapped label
   stretches all three rows of the grid.
+
+## Player Tags (spec 1720, 27 December 2026)
+
+- `/player-tags` is the Video Lab's `Workspace` in `tagger` mode over a published match's share routes (`LabBaseContext` read-only),
+  for the admin as well: the page never touches `/_portal/api/video-analytics`. Access is `me.player_tags`, not one of `me.labs`.
+- The numbers come from `useSharedSquad` (the match's `players/squad` route, with its revision) and are handed to `useSquadNumbers` as
+  `match`. With `match` given the hook looks for no run and opens none; a part the numbers were not worked out from has no numbers.
+- A save invalidates `["match-players"]`, which is what the match page, Player Stats and My Player read.
+- A text input with a `list` has the role combobox, not textbox: tests find the name boxes by label.
+- To look at it without signing in: the stand-in described under "My Player's own numbers", plus `player_tags: true` in `/me`, the
+  part runs' `review`, and `players/squad` (GET, and PUT kept in memory with the revision check). A mark is
+  `{job_id, track, time_s, player}`; check the body the page sends against the gateway's `SquadAnswers` model.

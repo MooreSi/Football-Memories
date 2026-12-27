@@ -10,6 +10,8 @@ import { linkedNow, type PitchPerson } from "./veoPitch";
 
 type Run = { id: string; state: string; created_at?: string; artifacts?: string[] };
 type OwnReview = { review: Review | null; update: (change: (r: Review) => Review) => void; error: string };
+/** Spec 1720 (Player Tags): a library match's players and answers, read and saved through the match, not a run of the Lab's. */
+export type MatchNumbers = OwnReview & { run: string; doc: SquadTracks };
 export type Moment = { track: number; time_s: number };
 /** Where to open another part of the match: its own time, played or waiting, and whether to go on asking there. */
 export type PartStart = { t: number | null; play: boolean; answering: boolean };
@@ -40,11 +42,13 @@ function useSquadRun(job: Run, others: Run[], off: boolean) {
  * App spec 1470, revision 2: our players' numbers on the Lab's one player, whichever part of the match is
  * open. The answers are one set for the whole match, saved in the match players run's review.
  */
-export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPart }: {
-  job: Run; others: Run[]; own: OwnReview; off: boolean; people: PitchPerson[]; watch: Watch; onOpenPart: (job: string, start: PartStart) => void }) {
-  const found = useSquadRun(job, others, off), doc = found.data?.doc, run = found.data?.run;
+export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPart, match }: {
+  job: Run; others: Run[]; own: OwnReview; off: boolean; people: PitchPerson[]; watch: Watch; onOpenPart: (job: string, start: PartStart) => void;
+  /** Given (null while it loads): the numbers are the match's own, and no run is looked for or opened. */ match?: MatchNumbers | null }) {
+  const shared = match !== undefined, found = useSquadRun(job, others, off || shared);
+  const doc = shared ? off ? undefined : match?.doc : found.data?.doc, run = shared ? match?.run : found.data?.run;
   // The run's own page already holds its review: two copies of one review would save over each other.
-  const elsewhere = useReview(run && run !== job.id ? run : ""), { review, update, error } = run === job.id ? own : elsewhere;
+  const elsewhere = useReview(!shared && run && run !== job.id ? run : ""), { review, update, error } = match ?? (run === job.id ? own : elsewhere);
   // Saving returns the same answers as a new object: they are worked out again only when they differ.
   const held = review?.squad, answers = held ? JSON.stringify([held.marks.map(m => [m.job_id, m.track, m.time_s, m.player]), held.subs.map(s => [s.time_s, s.off, s.on]), held.tags.map(t => [t.player, t.tag])]) : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,7 +61,8 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   const on = useMemo(() => carried ? spells(carried) : new Map<string, [number, number][]>(), [carried]);
   const share = useMemo(() => carried ? sureShare(carried) : 0, [carried]);
   // The match players run is a copy of its first window.
-  const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? doc.windows[0] : null, part = here?.job_id;
+  // (A part the match's players were not worked out from has no numbers, rather than the first part's.)
+  const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? (shared ? null : doc.windows[0]) : null, part = here?.job_id;
   const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return followNumbers(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t)); }, [carried, tagAt, part, people]);
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 

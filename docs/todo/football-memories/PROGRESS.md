@@ -1,3 +1,13 @@
+## Spec 1720: Player Tags (27 December 2026)
+
+- [x] Gateway: the Player Tags switch (migration 0013) and the match's own save route for numbered players, tests first
+- [x] The page: library matches only, both views, numbered players, pitch map; no analysing, deleting or exporting
+- [x] For the person checking: players list with name boxes, slow motion and steps, goals and shots to check, link from Player Stats
+- [x] Switch in the admin console and in Settings > Advanced
+- [x] Looked at on two real matches through a stand-in; gateway live, switch on for the admin and Lambro
+- [ ] Decision 041: should names typed by somebody a match is shared with reach the owner and the others (default: no)
+- [ ] Not checked: signed in on the live site as the admin or Lambro
+
 ## Spec 1730: My Player by hand wherever only Veo is connected, own numbers on the card (27 December 2026)
 
 - [x] Found: Lambro's library ticked the Hudl permission box but saved only a Veo login, and the form was keyed on the box

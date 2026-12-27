@@ -5,7 +5,10 @@ import { Spinner } from "../ui/Spinner";
 import { CommentaryKeySettings } from "./CommentaryKeySettings";
 import { VideoNodeSettings } from "./VideoNodeSettings";
 
-type Account={id:string;display_name:string;email:string;self:boolean;player_lab:boolean;video_lab:boolean};
+/** `player_tags` (spec 1720) is absent from a gateway older than the switch. */
+type Account={id:string;display_name:string;email:string;self:boolean;player_lab:boolean;video_lab:boolean;player_tags?:boolean};
+type Feature="player_lab"|"video_lab"|"player_tags";
+const FEATURES:[Feature,string][]=[["player_lab","Player Lab"],["video_lab","Video Lab"],["player_tags","Player Tags"]];
 const BASE="/_admin/api/labs";
 const KEY=["lab-settings"];
 
@@ -26,7 +29,7 @@ export function AdvancedSettings(){
     if(!r.ok)throw new Error("Updates could not be started. Try again.");
     return r.json() as Promise<{updated:number;unchanged:number;failed:number}>;
   }});
-  const save=useMutation({mutationFn:async({id,feature,enabled}:{id:string;feature:"player_lab"|"video_lab";enabled:boolean})=>{
+  const save=useMutation({mutationFn:async({id,feature,enabled}:{id:string;feature:Feature;enabled:boolean})=>{
     // Obtain the current CSRF token for every write; never persist it.
     const me=await admin.refetch();
     if(!me.data?.admin||!me.data.csrf)throw new Error("Please sign in again.");
@@ -39,17 +42,17 @@ export function AdvancedSettings(){
   if(admin.isPending)return <Spinner label="Checking admin access"/>;
   if(!admin.data?.admin)return <p className="text-sm text-fg-muted">Advanced settings are only available to the signed-in admin.</p>;
   return <section className="panel max-w-3xl space-y-5 p-5" aria-label="Advanced settings">
-    <div><h2 className="text-lg font-semibold">Advanced</h2><p className="mt-2 text-sm text-fg-muted">Choose whether your account uses Player Lab and Video Lab. App updates are shared independently of these switches. Other users' lab access is under their Manage panel in the <a className="underline" href="/_portal/admin">Admin console</a>.</p></div>
+    <div><h2 className="text-lg font-semibold">Advanced</h2><p className="mt-2 text-sm text-fg-muted">Choose whether your account uses Player Lab, Video Lab and Player Tags (correcting the player numbers of matches in the library). App updates are shared independently of these switches. Other users' access to them is under their Manage panel in the <a className="underline" href="/_portal/admin">Admin console</a>.</p></div>
     {users.isPending?<Spinner label="Loading lab access"/>:users.isError?<p role="alert">{users.error.message}</p>:
       // Owner request 2026-11-26: other users are managed in the gateway admin console.
       (users.data??[]).filter(user=>user.self).map(user=><fieldset key={user.id} className="min-w-0 space-y-3 rounded-xl border border-line p-4" disabled={save.isPending}>
         <legend className="max-w-full break-words px-1 text-sm font-semibold">{user.self?"Your admin account":user.display_name}</legend>
         <p className="break-all text-xs text-fg-muted">{user.email}</p>
-        <div className="flex flex-wrap gap-x-8 gap-y-3">{(["player_lab","video_lab"] as const).map(feature=><label key={feature} className="flex items-center gap-3 text-sm">
-          <input type="checkbox" className="h-4 w-4 accent-[var(--color-accent)]" checked={user[feature]}
-            aria-label={`${feature==="player_lab"?"Player Lab":"Video Lab"} for ${user.email}`}
+        <div className="flex flex-wrap gap-x-8 gap-y-3">{FEATURES.filter(([feature])=>user[feature]!==undefined).map(([feature,label])=><label key={feature} className="flex items-center gap-3 text-sm">
+          <input type="checkbox" className="h-4 w-4 accent-[var(--color-accent)]" checked={user[feature]===true}
+            aria-label={`${label} for ${user.email}`}
             onChange={event=>save.mutate({id:user.id,feature,enabled:event.target.checked})}/>
-          {feature==="player_lab"?"Player Lab":"Video Lab"}
+          {label}
         </label>)}</div>
       </fieldset>)}
     {save.isPending&&<p role="status" className="text-sm text-fg-muted">Saving lab access…</p>}

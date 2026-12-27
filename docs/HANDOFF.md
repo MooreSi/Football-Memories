@@ -1,3 +1,24 @@
+## 27 Dec: Player Tags, so the people a match is shared with can put the numbers right (spec 1720)
+
+Owner: "add a button next to My Player called Player Tags which is available to the admin and Lambro ... a cut down version of the video
+lab ... to allow users of the app to make corrections themselves to avoid reliance on just the admin". The page (`/player-tags`,
+`pages/PlayerTagsPage.tsx`, `components/playerTags/`) lists only the library's analysed matches, plays a part on the follow-cam or the
+whole pitch with the numbers on, and has the Video Lab's Numbered players panel and pitch map. Nothing can be analysed, queued, deleted
+or exported there. Added for somebody checking: a list of our players with a name box each, slow motion and five-second steps, and the
+match's goals and shots with who Player Stats gives each to and a Watch button. Player Stats has a "Correct the numbers" link to it.
+- **Who has it:** a new switch, Player Tags, separate from the two labs (gateway `lab_access.player_tags`; `/me` reports `player_tags`).
+  On for the admin and for Lambro; the admin console's Labs row and Settings > Advanced switch it for anybody else.
+- **Where a change goes:** one set of answers a match, in the labels of its match players run, through
+  `PUT /_portal/api/analysed-matches/{id}/players/squad` (gateway 8c16328). It is the same place the Video Lab writes, so the match page,
+  Player Stats and My Player follow for everybody who can see the match, in every part, without anything being run again. Two people
+  saving at once: the second is refused and told to reload. Each save is a revision on the server with who made it.
+- **Names** typed by somebody who is not the match's owner stay in their own library, as before. Passing them to the owner is
+  [decision 041](owner-decisions/041-names-typed-by-people-a-match-is-shared-with.md), open.
+- Hudl matches are listed but have no numbered players (no whole-pitch view); the page says so.
+- The Workspace in `VideoLabPage.tsx` has a `tagger` mode for this; `useSquadNumbers` takes the match's numbers from outside (`match`).
+Spec [1720](todo/football-memories/1720-player-tags.md). Looked at locally on Stratford Town and Studley through a read-only stand-in.
+**Not checked:** the page signed in on the live site, and a real save there.
+
 ## 27 Dec: Add your player wherever only Veo is connected; own numbers on the card (spec 1730)
 
 Owner, with a picture of Lambro's My Player page still showing the Hudl tag picker: "it should appear on anyones page who just has veo

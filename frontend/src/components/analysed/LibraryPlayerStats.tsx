@@ -1,11 +1,13 @@
-import { Pencil, Play, Users } from "lucide-react";
+import { Pencil, Play, Tags, Users } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { formatClock } from "../../lib/format";
 import { nameKey, NO_NAMES, useMatchNames, type Named } from "../../lib/matchPlayerNames";
 import { CREDIT_KEYS, type CreditKey } from "../../lib/playerCredits";
 import { Card, Figure, Standouts, StatsHeader } from "../match/statsUi";
 import { CreditsTable } from "../player/CreditsTable";
 import { Button } from "../ui/Button";
+import { useLabIdentity } from "../PlayerLabAccess";
 import { ENOUGH, numberAndShirt, type MatchPlayers } from "./matchPlayers";
 import { Leaders } from "./playerStats/Leaders";
 import { NamePlayers } from "./playerStats/NamePlayers";
@@ -23,6 +25,8 @@ const HEADLINES: [CreditKey, string][] = [["goals", "Goals"], ["shots", "Shots"]
 export function LibraryPlayerStats({ match, found, onSeek }: { match: Named; found: MatchPlayers; onSeek: (t: number) => void }) {
   const { credits, share, seconds } = found, saved = useMatchNames(match).data ?? NO_NAMES;
   const [naming, setNaming] = useState(false), [picked, setPicked] = useState<string | null>(null);
+  // Spec 1720: an account with the Player Tags switch puts a wrong number right there.
+  const tagger = !!useLabIdentity("player_tags").data;
   const players = playersOf(found), stats = statsOf(found), known = share >= ENOUGH && credits.lines.length > 0;
   const called = (p: string) => numberAndShirt(found, p, saved.names), nameOf = (p: string) => saved.names[nameKey(p, found.run)];
   const busiest = [...credits.lines].sort((a, b) => b.goals.length - a.goals.length || b.shots.length - a.shots.length || b.passes.length - a.passes.length)[0]?.player;
@@ -35,6 +39,7 @@ export function LibraryPlayerStats({ match, found, onSeek }: { match: Named; fou
   return <section aria-label="Player Stats" className="panel min-w-0 space-y-6 p-4 sm:p-5">
     <StatsHeader icon={<Users size={18} className="text-accent" aria-hidden />} title="Player Stats" sub="Our players, by their number on the video">
       <span className="text-sm text-fg-muted">Sure who is who {Math.round(share * 100)}% of the time</span>
+      {tagger && <Link to={`/player-tags?match=${match.record.id}`} title="Open this match in Player Tags to put a wrong number right" className="inline-flex items-center gap-2 rounded-lg border border-line bg-ink-700/70 px-3.5 py-2 text-sm text-fg hover:bg-ink-700"><Tags size={15} aria-hidden /> Correct the numbers</Link>}
       {known && <Button aria-expanded={naming} onClick={() => setNaming(v => !v)}><Pencil size={15} aria-hidden /> Name players</Button>}</StatsHeader>
     {!known ? <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">The app could not tell our players apart well enough in this match to count for them.</p> : <>
       {naming && <NamePlayers match={match} found={found} players={players} saved={saved} onDone={() => setNaming(false)} />}

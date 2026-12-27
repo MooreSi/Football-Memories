@@ -10,9 +10,12 @@ const small = "px-2 py-1 text-xs";
  * App spec 1470, revision 2: under the Lab's player, what the app is unsure of about our players' numbers.
  * The tags themselves are on the player (NumberTag); there is no second film.
  */
-export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: SquadPanel; playing: boolean; followCam: boolean; onWholePitch: () => void }) {
+export function SquadNumbersPanel({ n, playing, followCam, onWholePitch, tagger }: { n: SquadPanel; playing: boolean; followCam: boolean; onWholePitch: () => void;
+  /** Spec 1720 (Player Tags): somebody correcting a library match, who cannot rebuild anything; `named` is the name they gave a player. */
+  tagger?: { named?: (player: string) => string | undefined } }) {
   const { asking, tags, doc, here, squad, spells } = n;
-  const name = (player: string) => player === KEEPER ? "1 (goalkeeper)" : `${tags.get(player) ?? "new"} (${player.startsWith("x") ? "shirt not read" : `shirt ${player}`})`;
+  const called = (player: string) => { const given = tagger?.named?.(player); return given ? ` ${given}` : ""; };
+  const name = (player: string) => player === KEEPER ? `1${called(player)} (goalkeeper)` : `${tags.get(player) ?? "new"}${called(player)} (${player.startsWith("x") ? "shirt not read" : `shirt ${player}`})`;
   const start = doc.windows[0].offset_s, end = Math.max(...doc.windows.map(w => w.offset_s + w.duration_s)), span = Math.max(1, end - start);
   const added = `x${1 + Math.max(0, ...n.players.filter(p => p.startsWith("x")).map(p => Number(p.slice(1))))}`;
   const [typed, setTyped] = useState(""), number = /^[1-9][0-9]?$/.test(typed) ? typed : null, teaching = n.mine.filter(q => q.teaches).length;
@@ -31,7 +34,7 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: 
     {n.copy && <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"><span className="min-w-0 flex-1 basis-60">This run is a copy of the match's first part. Numbers are shared with every part, but other labels saved here stay on the copy.</span>
       <Button className={small} onClick={n.openFirst}>Open the first part</Button></p>}
     {n.learns ? <p className="text-sm text-fg-muted">The app tells our outfield players apart by how they look and numbers them from 2, the goalkeeper 1. Where it can read a shirt it shows that number too. Nothing needs answering, and names can wait. If a number is wrong, click the player on the video.</p>
-      : !doc.windows.some(w => w.read !== false) && <p className="text-sm text-warn">Shirt numbers could not be read on this match when its match players were built. Build match players again and the app will number our players by itself. You can still say who somebody is by clicking them.</p>}
+      : !doc.windows.some(w => w.read !== false) && <p className="text-sm text-warn">Shirt numbers could not be read on this match when its match players were built. {tagger ? "The admin can build them again, and the app will then number our players by itself." : "Build match players again and the app will number our players by itself."} You can still say who somebody is by clicking them.</p>}
 
     {asking && <div role="group" aria-label="Who is this?" className="tile space-y-2 border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -76,6 +79,6 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch }: { n: 
       </tbody></table>
       <p className="mt-2 text-xs text-fg-muted">A gap can be a substitution or the app losing them. Select a bar to watch from there.</p>
     </details>
-    <p className="text-xs text-fg-muted">Click one of ours on the video to say who they are. Player Lab counts passes by these numbers, only where the app is sure.</p>
+    <p className="text-xs text-fg-muted">Click one of ours on the video to say who they are. {tagger ? "The match page and Player Stats count by these numbers, for everybody who can see the match, only where the app is sure." : "Player Lab counts passes by these numbers, only where the app is sure."}</p>
   </section>;
 }

@@ -7,12 +7,13 @@ import { HOSTED } from "../api/hostedFlag";
 import { Spinner } from "./ui/Spinner";
 const PlayerLabPage=lazy(()=>import("../pages/PlayerLabPage"));
 const PlayerLabNextPage=lazy(()=>import("../pages/PlayerLabNextPage"));
-export type LabFeature="player_lab"|"player_lab_next"|"video_lab";
+/** `player_tags` (spec 1720) is its own switch, not a lab: the gateway reports it beside `labs`, and a lab grant does not open it. */
+export type LabFeature="player_lab"|"player_lab_next"|"video_lab"|"player_tags";
 export function allowedLabIdentity(me:unknown,hosted:boolean,feature:LabFeature="player_lab"):string|null {
   if(!hosted||!me||typeof me!=="object")return null;
-  const m=me as {role?:unknown;stage?:unknown;email?:unknown;labs?:Record<string,unknown>};
+  const m=me as {role?:unknown;stage?:unknown;email?:unknown;labs?:Record<string,unknown>;player_tags?:unknown};
   // Owner request 2026-12-04: the new layout preview is the admin's alone; a lab grant does not open it.
-  const allowed=feature==="player_lab_next" ? m.role==="admin" : m.labs ? m.labs[feature]===true : m.role==="admin";
+  const allowed=feature==="player_tags" ? m.player_tags===true : feature==="player_lab_next" ? m.role==="admin" : m.labs ? m.labs[feature]===true : m.role==="admin";
   return allowed&&m.stage==="full"&&typeof m.email==="string"&&m.email.length>0?m.email.toLowerCase():null;
 }
 /** The signed-in account when it may use this lab, else null. */

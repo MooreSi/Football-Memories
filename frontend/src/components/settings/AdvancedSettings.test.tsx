@@ -56,3 +56,27 @@ it("updates all libraries with CSRF and reports protected or failed libraries",a
  expect(await screen.findByRole("status")).toHaveTextContent("Updated: 2. Unchanged or protected: 1. Failed: 1.");
  expect(posts).toEqual([{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":"test-csrf"}}]);
 });
+// Spec 1720: the admin's own Player Tags switch sits with the two labs and is saved on its own.
+it("saves the admin's own Player Tags switch without touching the labs",async()=>{
+ const person={id:"admin-1",display_name:"Admin",email:"admin@example.test",self:true,player_lab:true,video_lab:true,player_tags:true};
+ const writes:unknown[]=[];
+ vi.stubGlobal("fetch",vi.fn(async(url:RequestInfo|URL,init?:RequestInit)=>{
+  if(String(url).endsWith("/me"))return Response.json({role:"admin",stage:"full",csrf_token:"test-csrf"});
+  if(init?.method==="PATCH"){writes.push(JSON.parse(String(init.body)));person.player_tags=false;return Response.json({player_lab:true,video_lab:true,player_tags:false});}
+  return Response.json([person]);
+ }));
+ renderWithProviders(<AdvancedSettings/>);
+ const tags=await screen.findByRole("checkbox",{name:"Player Tags for admin@example.test"});
+ expect(tags).toBeChecked();
+ await userEvent.click(tags);
+ await waitFor(()=>expect(tags).not.toBeChecked());
+ expect(screen.getByRole("checkbox",{name:"Video Lab for admin@example.test"})).toBeChecked();
+ expect(writes).toEqual([{player_tags:false}]);
+});
+it("shows no Player Tags switch against a gateway that does not know it",async()=>{
+ vi.stubGlobal("fetch",vi.fn(async(url:RequestInfo|URL)=>String(url).endsWith("/me")?Response.json({role:"admin",stage:"full",csrf_token:"test-csrf"})
+  :Response.json([{id:"admin-1",display_name:"Admin",email:"admin@example.test",self:true,player_lab:true,video_lab:true}])));
+ renderWithProviders(<AdvancedSettings/>);
+ expect(await screen.findByRole("checkbox",{name:"Video Lab for admin@example.test"})).toBeChecked();
+ expect(screen.queryByRole("checkbox",{name:/Player Tags/})).toBeNull();
+});

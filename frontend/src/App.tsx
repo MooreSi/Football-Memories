@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { PlayerLabNextRoute, PlayerLabRoute } from "./components/PlayerLabAccess";
 import { LabelFramesRoute, VideoLabRoute } from "./components/VideoLabAccess";
+import { PlayerTagsRoute } from "./components/playerTags/PlayerTagsAccess";
 import { AppShell } from "./components/AppShell";
 import { EmptyState } from "./components/ui/EmptyState";
 import { ClipExplorerPage } from "./pages/ClipExplorerPage";
@@ -64,6 +65,7 @@ export function App() {
         <Route path="clips/reels" element={<ReelsPage />} />
         <Route path="clips/reels/:id" element={<ReelBuilderPage />} />
         <Route path="player" element={<PlayerPage />} />
+        <Route path="player-tags" element={<PlayerTagsRoute />} />
         <Route path="player-lab" element={<PlayerLabRoute />} />
         <Route path="player-lab/next" element={<PlayerLabNextRoute />} />
         <Route path="video-lab" element={<VideoLabRoute />} />

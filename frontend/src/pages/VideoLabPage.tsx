@@ -46,7 +46,8 @@ import { PitchMap } from "../components/videoLab/PitchMap";
 import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
 import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPanel";
 import { SquadNumbersPanel } from "../components/videoLab/SquadNumbersPanel";
-import { savedShow, useSquadNumbers, type PartStart, type Watch } from "../components/videoLab/useSquadNumbers";
+import { savedShow, useSquadNumbers, type MatchNumbers, type PartStart, type SquadPanel, type Watch } from "../components/videoLab/useSquadNumbers";
+import { TagPlayback } from "../components/playerTags/TagPlayback";
 import { followNumbers } from "../components/videoLab/followNumbers";
 import type { TagSeen } from "../components/videoLab/squadNumbers";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
@@ -146,11 +147,16 @@ export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; o
  *  version up to date, with the kits its own labels taught. */
 export type Published = { ownKitIndex: 0 | 1 | null; taught?: KitPrototype[] };
 export type LabJob = Job;
+/** App spec 1720 (Player Tags): the workspace cut down to the video, the numbered players and the 2D pitch, for somebody
+ *  putting a library match's players right (given with `viewer`, so nothing else is edited or queued). The numbers are
+ *  the match's own (`squad`, null while they load or when it has none), `side` is the page's column beside the video,
+ *  and `named` the name the person gave a player. */
+export type Tagger = { squad: MatchNumbers | null; side: (panel: SquadPanel | null) => ReactNode; named?: (player: string) => string | undefined };
 
 /** sample: the run's row in the sample catalogue (undefined while it loads, null when it has none). */
 /** background (spec 1290): load the run hidden, only to bring a published part's library version up
  *  to date; nothing is drawn and no keys are taken. onLibraryState hears the library version's state. */
-export function Workspace({ job, others, sample, onQueued, viewer, published, background = false, onLibraryState, onSettings, start, onStarted, onOpenPart }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer; published?: Published;
+export function Workspace({ job, others, sample, onQueued, viewer, published, background = false, onLibraryState, onSettings, start, onStarted, onOpenPart, tagger }: { job: Job; others: Job[]; sample: Sample | null | undefined; onQueued: (id: string) => void; viewer?: Viewer; published?: Published; tagger?: Tagger;
   background?: boolean; onLibraryState?: (state: LibrarySaveState) => void;
   /** Spec 1290: a published part's match-wide settings (pitch size, names, whole-pitch outline) as they stand. */
   onSettings?: (part: string, settings: MatchSettings) => void;
@@ -329,7 +335,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     if (video.current) { video.current.pause(); video.current.currentTime = t; setAt(t); }
   }, [at]);
   // Spec 1470: our players' numbers, on this player whichever part of the match is open.
-  const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: viewOnly || background || !wholePitch, people: steadyPeople, watch, onOpenPart: onOpenPart ?? onQueued });
+  const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: (viewOnly && !tagger) || background || !wholePitch, people: steadyPeople, watch, onOpenPart: onOpenPart ?? onQueued, ...(tagger ? { match: tagger.squad } : {}) });
   useEffect(() => {
     if (!start) return;
     if (start.t !== null) watch(start.t, { play: start.play, whole: true });
@@ -436,7 +442,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
       if (e.key === " ") { e.preventDefault(); if (video.current?.paused) void video.current.play()?.catch(() => undefined); else video.current?.pause(); }
       else if (e.key === "n") step(1);
       else if (e.key === "p") step(-1);
-      else if (current && current.source !== "veo" && current.source !== "analytics" && current.source !== "hudl" && ["1", "2", "r"].includes(e.key)) update(r => decide(r, current, e.key === "1" ? "own" : e.key === "2" ? "opponent" : "reject"));
+      else if (!tagger && current && current.source !== "veo" && current.source !== "analytics" && current.source !== "hudl" && ["1", "2", "r"].includes(e.key)) update(r => decide(r, current, e.key === "1" ? "own" : e.key === "2" ? "opponent" : "reject"));
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -488,7 +494,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
   </div> : null;
   return <>
-    <div className={`grid min-w-0 items-start gap-4 ${viewOnly ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)_330px]"}`}>
+    <div className={`grid min-w-0 items-start gap-4 ${tagger ? "xl:grid-cols-[minmax(0,1fr)_360px]" : viewOnly ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)_330px]"}`}>
       {viewer ? viewer.rail : <MomentRail moments={moments} visible={visible} filter={filter} setFilter={setFilter} cursor={cursor} onPlay={playAt} hudl={hudl} />}
       <section ref={results} className="min-w-0 scroll-mt-32 space-y-3" aria-label="Analysis results">
         {published && !viewOnly && <p role="status" aria-label="Library version" className={`text-xs ${libraryState === "error" ? "text-warn" : "text-fg-muted"}`}>
@@ -496,14 +502,16 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {has("panorama_view.mp4") && clip && geometry.data && <div role="group" aria-label="Video view" className="flex flex-wrap items-center gap-1">
           {([["follow", "Follow-cam"], ["whole", "Whole pitch"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={videoView === v} onClick={() => { boxEdit.cancel(); switchView(v); }}
             className={`min-h-9 rounded-md border px-3 text-sm ${videoView === v ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:text-fg"}`}>{label}</button>)}
-          <span className="text-xs text-fg-muted">{videoView === "whole" ? "Veo's fixed whole-pitch camera, the same moment. Click a marker to select that player." : "Veo's follow-cam: label and review here."}</span></div>}
-        {runView(job) === "follow-cam only" && <p className="text-xs text-fg-muted"><span className="font-semibold text-fg">Follow-cam only.</span> This window was analysed without Veo's whole pitch. To see it here, analyse the window again with Whole pitch (Veo panorama) ticked.</p>}
+          <span className="text-xs text-fg-muted">{videoView === "whole" ? "Veo's fixed whole-pitch camera, the same moment. Click a marker to select that player." : tagger ? "Veo's follow-cam. Click one of ours to say who they are." : "Veo's follow-cam: label and review here."}</span></div>}
+        {tagger && !wholePitch && <p role="status" className="panel p-3 text-sm text-fg-muted">{job.sample_id?.startsWith("veo-") ? "This part was analysed without Veo's whole pitch, so its players are not numbered and there is nothing to tag here. The admin can analyse it again with the whole pitch."
+          : "Hudl footage has no whole-pitch view, so the app has not numbered this match's players and there is nothing to tag here. The video and the pitch map still play."}</p>}
+        {!tagger && runView(job) === "follow-cam only" && <p className="text-xs text-fg-muted"><span className="font-semibold text-fg">Follow-cam only.</span> This window was analysed without Veo's whole pitch. To see it here, analyse the window again with Whole pitch (Veo panorama) ticked.</p>}
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
           ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={[...(viewLines ?? geometry.data.view.pitch_lines), ...viewBoxes]} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={steadyPeople} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} numbers={squad.tagOf && squad.panel ? { tagOf: squad.tagOf, shirts: squad.panel.show === "shirts", asked: squad.panel.asking?.track ?? null, zoom: squad.panel.zoom !== null, onPick: (id, t) => { video.current?.pause(); squad.pick(id, t); } } : undefined} /></div>
           : clip
           ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={squad.tagsOnFollow && squad.panel ? { at: squad.tagsOnFollow, shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} shapes={boxShapes} boxEdit={boxEdit.open ? boxEdit : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
-        {squad.panel && <SquadNumbersPanel n={squad.panel} playing={playing} followCam={videoView === "follow"} onWholePitch={() => switchView("whole")} />}
+        {squad.panel && <SquadNumbersPanel n={squad.panel} playing={playing} followCam={videoView === "follow"} onWholePitch={() => switchView("whole")} tagger={tagger && { named: tagger.named }} />}
         {squad.failed && <p role="alert" className="panel p-3 text-sm text-warn">The numbered players could not be loaded.</p>}
         {!viewOnly && <PitchLinesPanel lines={lines} shaped={SIDES.filter(side => boxShapes.some(s => s.quads[side]))} />}
         {!viewOnly && review && videoView === "follow" && clip && <BoxEditPanel edit={boxEdit} />}
@@ -529,16 +537,17 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
           {ball.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showBall} onChange={e => setShowBall(e.target.checked)} />Show ball</label>}
           {!viewOnly && ball.length > 0 && has("sample.mp4") && <Button aria-pressed={missed} onClick={() => setMissed(open => !open)} title="Cut frames at moments the lab found no ball, to draw the ball on them for the detector">Mark missed balls</Button>}
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm" title="Include spectators and people on other pitches"><input type="checkbox" checked={everyone} onChange={e => setEveryone(e.target.checked)} />Show everyone</label>}
-          {has("sample.mp4") && <AnalysedExport src={`${base}/jobs/${job.id}/files/sample.mp4`} title={job.match_title ?? "Video Lab"} frameAt={withoutOutline} callAt={callAt} whole={videoView === "whole"} />}
+          {tagger && <TagPlayback video={video} view={videoView} onTime={setAt} />}
+          {!tagger && has("sample.mp4") && <AnalysedExport src={`${base}/jobs/${job.id}/files/sample.mp4`} title={job.match_title ?? "Video Lab"} frameAt={withoutOutline} callAt={callAt} whole={videoView === "whole"} />}
           {!viewOnly && canEditLines && <Button onClick={lines.start} title="Drag the touchlines, goal lines and halfway line onto the painted lines on the paused frame">Edit pitch on video</Button>}
           {!viewOnly && canAdjustBoxes && <Button onClick={boxEdit.start} title="Fit each penalty box to its painted lines or cones on the paused frame, a corner at a time">Adjust penalty boxes</Button>}
         </div>
         {!viewOnly && missed && <MissedBallPanel jobId={job.id} ball={ball} onClose={() => setMissed(false)} />}
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
-        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} shapes={boxShapes} onSize={size => update(r => ({ ...r, pitch_size: size }))} />}
-        {summary && <RanPlacement summary={summary} />}
-        {summary && <MatchProfilePanel summary={summary} />}
-        {!tools && <p className="panel p-3 text-sm text-fg-muted">This run uses Veo's own pitch calibration.</p>}
+        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} shapes={boxShapes} onSize={tagger ? undefined : size => update(r => ({ ...r, pitch_size: size }))} />}
+        {!tagger && summary && <RanPlacement summary={summary} />}
+        {!tagger && summary && <MatchProfilePanel summary={summary} />}
+        {!tagger && !tools && <p className="panel p-3 text-sm text-fg-muted">This run uses Veo's own pitch calibration.</p>}
         {!viewOnly && summary && <PreAnalysisCheck veo={summary.veo_calibration} summary={summary} atlas={atlasData} accepted={outlineAccepted} play={play} groups={appearance.data?.groups.length ?? 0} trackLabels={review?.track_labels ?? []} groupLabels={review?.group_labels ?? []} rememberedKits={remembered} />}
         {!viewOnly && veoData && summary?.source_sha256 && review && <VeoPitchReview key={job.id} jobId={job.id} sourceHash={summary.source_sha256} data={veoData} ground={veoGround} goals={veoGoals} video={`${BASE}/jobs/${job.id}/files/panorama_view.mp4`} at={at} review={review.pitch_panorama} onAccept={value=>update(r=>({...r,pitch_panorama:value}))} onQueued={onQueued}/>}
         {!viewOnly && !wholePitch && summary?.source_sha256 && review && <PanoramaPanel key={job.id} jobId={job.id} sourceHash={summary.source_sha256} data={pitchData} review={review.pitch_panorama} unavailable={summary.camera_tracking?.panorama?.status==="unavailable"?summary.camera_tracking.panorama.reason??"no reason recorded":undefined} atlasUnavailable={summary.camera_tracking?.atlas?.status==="unavailable"?summary.camera_tracking.atlas.reason??"no reason recorded":undefined} onAccept={value=>update(r=>({...r,pitch_panorama:value}))} onQueued={onQueued} fromGoals={outlineFromGoals}/>}
@@ -565,14 +574,15 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {!viewOnly && appearance.data && !appearance.data.tracks.some(t=>t.views?.length) && summary?.source_sha256 && <PrepareGrouping upgrade jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {!viewOnly && appearance.data && appearance.data.tracks.some(t=>t.views?.length) && !has("identities.json") && summary?.source_sha256 && <PrepareGrouping people jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
         {!viewOnly && appearance.data && has("identities.json") && !has("ball_chains.json") && summary?.source_sha256 && <PrepareGrouping ball jobId={job.id} sourceHash={summary.source_sha256} onQueued={onQueued} />}
-        <TeamSummary moments={moments} hudl={!!hudl} />
-        {summary && <details className="panel p-4"><summary className="cursor-pointer font-semibold">What these results mean</summary>
+        {!tagger && <TeamSummary moments={moments} hudl={!!hudl} />}
+        {!tagger && summary && <details className="panel p-4"><summary className="cursor-pointer font-semibold">What these results mean</summary>
           <p className="mt-2 text-sm leading-relaxed text-fg-muted">No confirmed football events are produced automatically. Model suggestions and estimated teams wait for your approval. Tracked people are short stretches, not named players, and may include referees and spectators. Ball proximity does not establish possession.</p>
           <dl className="mt-3 grid grid-cols-4 gap-3 text-sm">{[["Sampled frames", summary.sampled_frames], ["Person detections", summary.person_detections], ["Ball detections", summary.ball_detections], ["Short tracklets", summary.unique_tracklets]].map(([label, value]) => <div key={label}><dt className="text-xs text-fg-muted">{label}</dt><dd className="font-semibold">{Number(value).toLocaleString()}</dd></div>)}</dl>
           <p className="mt-2 text-sm">Ball observed in {(summary.ball_observation_coverage * 100).toFixed(1)}% of sampled frames.</p></details>}
         {!viewOnly && <details className="panel p-4"><summary className="cursor-pointer font-semibold">Download results</summary><div className="mt-3 flex flex-wrap gap-2">
           {artifacts.map(name => <a key={name} className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm hover:border-accent" href={`${BASE}/jobs/${job.id}/files/${name}`} download><Download size={14} aria-hidden />{name === "annotated.mp4" ? "Download raw detections (annotated.mp4)" : `Download ${name}`}</a>)}</div></details>}
       </section>
+      {tagger && <aside className="min-w-0 space-y-3" aria-label="Players and moments to check">{tagger.side(squad.panel)}</aside>}
       {!viewOnly && <Inspector jobId={job.id} review={review} update={update} state={state} error={error} moment={current} track={track} teams={teams} teamAt={timeline.at} appearance={appearance.data} at={at} numbers={numbers} />}
     </div>
   </>;
