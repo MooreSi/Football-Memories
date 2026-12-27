@@ -31,6 +31,11 @@ hard to push Hudl, anything about the account) goes in
 those; an agent can't. Choose a safe provisional default, proceed, and record
 the open decision.
 
+**The mini is the owner's daily computer: heavy work goes to the MacBook.** Test suites, builds, research
+scripts, training and film cutting run there at full priority with `scripts/mac/on-macbook.sh`. What
+can only run on the mini starts with `nice -n 20 /usr/sbin/taskpolicy -b`, however short it is. Rule:
+[97-compute-priority.md](docs/system/rules/97-compute-priority.md).
+
 ---
 
 ## The five rules that matter most
@@ -55,11 +60,12 @@ the open decision.
 ```bash
 cd backend && uv run pytest && uv run ruff check app tests && uv run mypy app
 cd backend && TEST_DATABASE_URL=postgresql+psycopg://memories:memories@127.0.0.1:55432/memories_test uv run pytest
-cd frontend && npm test && npm run typecheck && npm run build
+cd frontend && ../scripts/mac/on-macbook.sh --sync . -- /bin/zsh -c 'npm test && npm run typecheck && npm run build'
 scripts/hosted/reel-smoke-in-image.sh   # when reel/transition/card/crest code changed
 ```
 
-Everything must pass. **A failing check is not noise.**
+Everything must pass. **A failing check is not noise.** The backend and Docker checks need the mini: put
+`nice -n 20 /usr/sbin/taskpolicy -b` before each `uv run` or script.
 
 Use `uv run` (backend/.venv, Python 3.12), never bare `python`: bare `python3`
 on this Mac is 3.13 without the project's packages, and its failures read like

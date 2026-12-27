@@ -34,6 +34,16 @@ part, so the low-priority mini leaves most to the MacBook. Spec [1820](todo/foot
 delete now:** `research/ident-1720`, which I made for the tracker trial and the shirt-reader work (spec 1810) now keeps its training
 files in, and the one link `~/Football Video Analytics/runtime/jobs/46b549f2.../result/sample.mp4` that points into it.
 
+## 27 Dec, late: tests, builds and scripts go to the MacBook too
+
+Owner: "why are you putting more resource onto the mac mini ... the mac mini should always run at low priority and the macbook at high".
+The worker was low already. The load came from working sessions: two full frontend suites at once and research scripts, at an app's
+priority, load 46, while the MacBook sat at 1.6.
+- **`scripts/mac/on-macbook.sh`** runs a command there from the same folder. Full frontend suite 71 s, typecheck and build pass there.
+- Rule [97](system/rules/97-compute-priority.md), CLAUDE.md and `/verify` now send that work there first; the rest starts low.
+- On the MacBook: a link `~/Football-Analytics-Share` to the store, the matches' JSON, and `~/Football-Memories-Workspace/on-macbook`.
+**State:** done. Running jobs were lowered and four working sessions told. Nothing yet stops a session that ignores the rule.
+
 ## 27 Dec: analysis on the mini always runs low, the MacBook flat out
 
 Owner: "this should always run low priority on the mac mini and full resources on the macbook as i need to use the mac mini as my

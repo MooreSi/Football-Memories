@@ -23,6 +23,7 @@ name these exact paths; moving one needs a restart window and the references cha
 | `~/Football-Analytics-Share` | mount point of the MacBook share (gateway bind mount) |
 
 **MacBook: live:** `~/Football-Video-Node` (the node), `~/Football-Analytics-Store` (the SMB share).
+`~/Football-Analytics-Share` there is a link to that store, so scripts written for the mini find it (rule 97).
 
 **Everything else, both Macs: `~/Football-Memories-Workspace/`** (no spaces in the name, so
 unquoted shell paths work):

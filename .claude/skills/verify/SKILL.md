@@ -15,7 +15,7 @@ cd backend && uv run ruff check app tests && uv run ruff format --check app test
 cd backend && FM_DATABASE_URL=postgresql+psycopg://memories:memories@127.0.0.1:55432/memories uv run alembic check
 
 # frontend
-cd frontend && npm test && npm run typecheck && npm run build
+cd frontend && ../scripts/mac/on-macbook.sh --sync . -- /bin/zsh -c 'npm test && npm run typecheck && npm run build'
 
 # when reel assembly, transitions, title cards or the crest overlay changed: build reels
 # with every style on the hosted image's own ffmpeg (the Mac's ffmpeg accepts more)
@@ -31,7 +31,9 @@ is not running, say so in the report; do not quietly skip the Postgres run.
 **When a gate is added, add its command here and to CLAUDE.md in the same
 commit.** A gate that is not listed here does not get run.
 
-Use `uv run` from `backend/`, never bare `python`.
+Use `uv run` from `backend/`, never bare `python`. On the mini start each backend or Docker check with
+`nice -n 20 /usr/sbin/taskpolicy -b` (rule 97); the frontend checks run on the MacBook. If it is
+unreachable, run them here the same low way.
 
 ## What must be true before you commit
 
