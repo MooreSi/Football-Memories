@@ -16,6 +16,14 @@ import type { PitchPerson } from "./veoPitch";
  * (`Film`) count for that person directly, and somebody whose own shirt was read keeps the number for as long as they are
  * in view. Against shirts read by eye on two parts of that match: right from 92% and 90% of moments to 99.5% and 97%,
  * no number from 7% and 9% to under 1% and 3%.
+ *
+ * Spec 1810: with a reader that is right 98 times in 100, what was left was this rule. A long-lived person read as 16
+ * many times late on took the number, for all the time both were in view, from the one being read as 16 right then; and
+ * a link to another player's track still gave a person that player's number where their own shirt was read later. So two
+ * people who claim a number are judged on the readings around that moment, then on whose is nearest, and a person whose
+ * own readings agree is that player for as long as they are in view, whatever a link says. Right from 93.8% to 97.3% of
+ * moments at Studley, no number from 4.8% to 2.4%, wrong from 1.4% to 0.3%; on a part of Racing Club Warwick v Stratford
+ * read by eye afterwards, right from 94.6% to 98.0% with nothing wrong. With the reader of before, no worse (91.9 to 92.5).
  */
 
 
@@ -32,8 +40,13 @@ const HOLD_S = 4;
 /** A second digit is lost more often than seen where there is none: 7 and 17 read on one person are 17 when this share says so. */
 const TEENS = 0.25;
 const THEIRS = "";
-/** Shirts read on a person before their own shirt is gone by. Where two people claim a number, the one read as it more often has it. */
+/** Shirts read on a person before their own shirt is gone by. */
 const READS = 2;
+/** Where two people claim a number, the one read as it more often within this many seconds either side has it; then the
+ *  one whose reading of it is nearest; then the one read as it more often in all. */
+const AROUND_S = 10;
+/** A person's own readings say who they are, and a link nothing, when there are this many and this share of them agree. */
+const AGREED = 3, AGREE = 0.9;
 
 /** What the match video itself says of the people in it (spec 1750). */
 export type Film = {
@@ -53,6 +66,7 @@ export function followNumbers(people: PitchPerson[], tagAt: (track: number, t: n
     const tag = tagAt(p.id, s.t), row = { t: s.t, tag, other: !tag && !ours(p.id, s.t) }, line = rows.get(s.follow);
     if (line) line.push(row); else rows.set(s.follow, [row]);
   }
+  const readAt = new Map<number, Map<string, number[]>>();
   for (const [person, reads] of film?.reads ?? []) {
     const line = rows.get(person) ?? rows.set(person, []).get(person)!, counts = new Map<string, number>();
     for (const [, player] of reads) counts.set(player, (counts.get(player) ?? 0) + 1);
@@ -60,21 +74,26 @@ export function followNumbers(people: PitchPerson[], tagAt: (track: number, t: n
     for (const [t, player] of reads) {
       const as = teen(player), at = line.find(r => Math.abs(r.t - t) < 0.2);
       if (at) at.read = as; else line.push({ t, tag: null, other: false, read: as });
+      const mine = readAt.get(person) ?? readAt.set(person, new Map()).get(person)!; (mine.get(as) ?? mine.set(as, []).get(as)!).push(t);
     }
   }
   // Somebody whose own shirt was read is one of ours whatever the link says.
   const mine = (person: number) => film && readOnFilm(film, person);
-  const shown = [...rows].map(([person, line]) => [person, settled(line.sort((a, b) => a.t - b.t), mine(person) ? film : undefined)] as const).filter(([, line]) => line.some(s => s.tag));
+  const agreed = (person: number) => { const counts = [...readAt.get(person)?.values() ?? []].map(times => times.length), all = counts.reduce((a, b) => a + b, 0); return all >= AGREED && Math.max(...counts) >= AGREE * all; };
+  const shown = [...rows].map(([person, line]) => [person, settled(line.sort((a, b) => a.t - b.t), mine(person) ? film : undefined, agreed(person))] as const).filter(([, line]) => line.some(s => s.tag));
+  /** How a person's own readings of a number stand at a moment: how many around it, and how far off the nearest is. */
+  const readThen = (person: number, player: string, t: number) => { let around = 0, off = Infinity; for (const at of readAt.get(person)?.get(player) ?? []) { const gap = Math.abs(at - t); if (gap <= AROUND_S) around++; if (gap < off) off = gap; } return { around, off }; };
   return t => {
-    const best = new Map<string, { person: number; tag: TagSeen; far: number; read: number }>();
+    const best = new Map<string, { person: number; tag: TagSeen; far: number; read: number; around: number; off: number }>();
     for (const [person, line] of shown) {
       if (t < line[0].t - NOW_S || t > line[line.length - 1].t + NOW_S) continue;
       let lo = 0, hi = line.length; while (lo < hi) { const m = (lo + hi) >> 1; if (line[m].t <= t) lo = m + 1; else hi = m; }
       const before = line[lo - 1], after = line[lo], near = !before ? after : !after || t - before.t <= after.t - t ? before : after, gap = Math.abs(near.t - t);
       if (!near.tag || gap > HOLD_S || (gap > NOW_S && before?.tag?.player !== after?.tag?.player)) continue;
       const far = near.far + gap + (near.tag.sure ? 0 : 1), was = best.get(near.tag.player);
-      const read = near.read;
-      if (!was || read > was.read || (read === was.read && far < was.far)) best.set(near.tag.player, { person, tag: near.tag, far, read });
+      const read = near.read, { around, off } = readThen(person, near.tag.player, t);
+      const wins = !was || (around !== was.around ? around > was.around : off !== was.off ? off < was.off : read > was.read || (read === was.read && far < was.far));
+      if (wins) best.set(near.tag.player, { person, tag: near.tag, far, read, around, off });
     }
     return new Map([...best.values()].map(b => [b.person, b.tag]));
   };
@@ -82,9 +101,10 @@ export function followNumbers(people: PitchPerson[], tagAt: (track: number, t: n
 
 /** One person's samples with the path of players that fits them best when each change costs SWITCH. `mine`: their own
  *  shirt was read on the match video, so a link to somebody else's track says nothing, the number holds while they are in
- *  view, and it is as sure before the first reading and after the last as between them: it is one person. */
-function settled(line: Row[], mine?: Film): Shown[] {
-  const of = (r: Row) => r.tag ? r.tag.player : r.other && !mine ? THEIRS : null, names = [...new Set(line.flatMap(r => [of(r) ?? [], r.read ?? []].flat()))];
+ *  view, and it is as sure before the first reading and after the last as between them: it is one person. `agreed`: their
+ *  readings agree, so no link has a say in who they are. */
+function settled(line: Row[], mine?: Film, agreed = false): Shown[] {
+  const of = (r: Row) => mine && agreed ? null : r.tag ? r.tag.player : r.other && !mine ? THEIRS : null, names = [...new Set(line.flatMap(r => [of(r) ?? [], r.read ?? []].flat()))];
   if (!names.length) return line.map(r => ({ t: r.t, tag: null, far: 0, read: 0 }));
   let cost = names.map(() => 0); const came: number[][] = [];
   for (const r of line) {

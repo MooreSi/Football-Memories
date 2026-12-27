@@ -1,3 +1,13 @@
+## Spec 1810: the shirt reader taught from the match video (27 December 2026)
+
+- [x] Measured the reader on people read by eye: one read in ten wrong, 17 read as 7, 16 as 6
+- [x] Taught from four parts of the Studley match; a fifth read by eye and kept out as the test
+- [x] Worker 5172b2e live on both Macs; Studley's players run again and scored
+- [x] App: who a number goes to when two people claim it, and no link vote where a person's readings agree; tests first
+- [x] The rule checked on a part of RCW v Stratford read by eye afterwards
+- [ ] The other six matches' players run again (queued, running)
+- [ ] Numbers shown on coaches and the referee at RCW v Stratford: found, not looked into
+
 ## Spec 1850: Veo in Reel Studio and Stats, Player Tags as one game (27 December 2026)
 
 - [x] Player reel and app-analysed matches for Veo; teams and crests from the match name, both editable

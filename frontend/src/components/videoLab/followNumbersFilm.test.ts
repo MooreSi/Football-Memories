@@ -47,6 +47,26 @@ describe("numbers on the match video, from the shirts read on its own people", (
     const at = shown([person(50, 0, run(30, 1)), person(51, 0, run(30, 2))], { 1: [[4, "7"], [5, "7"]], 2: [[1, "7"], [2, "7"], [3, "7"], [7, "7"], [8, "7"], [9, "7"]] });
     expect([...at(5)].map(([who, t]) => [who, t.player])).toEqual([[2, "7"]]);
   });
+  it("gives a number to the person being read as it then, not to one read as it more often a minute away", () => {
+    // Spec 1810. Person 1 is in view for a minute and was read as 7 eight times near the end of it; person 2 was read as 7
+    // three times around second 5, with nobody else being read as 7 within fifty seconds.
+    const late: [number, string][] = [50, 51, 52, 53, 54, 55, 56, 57].map(t => [t, "7"]);
+    const at = shown([person(50, 0, run(180, 1)), person(51, 0, run(60, 2))], { 1: late, 2: [[4, "7"], [5, "7"], [6, "7"]] });
+    expect([...at(5)].map(([who, t]) => [who, t.player])).toEqual([[2, "7"]]);
+    // Negative control: where person 1 is the one being read, person 1 has it.
+    expect([...at(54)].map(([who, t]) => [who, t.player])).toEqual([[1, "7"]]);
+  });
+  it("goes by a person's own shirt for as long as they are in view, whatever a link says, when their readings agree", () => {
+    // Spec 1810. Linked to the track that is 7 for twelve seconds, then read as 4 four times: one person, one shirt.
+    const linked = [person(7, 0, run(36, 1)), person(50, 36, run(54, 1))];
+    const at = shown(linked, { 1: [[20, "4"], [21, "4"], [22, "4"], [23, "4"]] });
+    for (const t of [1, 6, 11, 15, 22, 29]) expect(at(t).get(1)?.player).toBe("4");
+    // Negative control: readings that do not agree leave the link its say.
+    const mixed = shown(linked, { 1: [[20, "4"], [21, "17"], [22, "4"]] });
+    expect(mixed(3).get(1)?.player).toBe("7");
+    // Negative control: so do two readings, however alike.
+    expect(shown(linked, { 1: [[20, "4"], [21, "4"]] })(3).get(1)?.player).toBe("7");
+  });
   it("takes 7 and 17 read on one person for 17: a second digit is lost more often than seen where there is none", () => {
     const at = shown([person(50, 0, run(30, 1))], { 1: [[1, "7"], [2, "17"], [3, "7"], [4, "17"], [5, "7"]] });
     for (const t of [1, 3, 5, 9]) expect(at(t).get(1)?.player).toBe("17");

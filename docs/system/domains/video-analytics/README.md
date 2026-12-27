@@ -1961,6 +1961,21 @@ a player whose shirt was never read reads ?). The app's own numbers (keeper 1, t
 panel, and what a match falls back to when no shirt of ours was read in it (`shownAs`), since all its badges would read ? otherwise.
 The saved choice moved to a new key when the default changed: a stored "tags" under the old key was the old default, not a choice.
 
+## Teaching the shirt reader from the match video (spec 1810, 27 December 2026)
+
+- Read people by eye, not pictures: give each follow track near the camera the shirt on its back, then teach every picture of
+  that person as "this number or no number". A front or a side is then never taught as a number, and a 17 read as 7 has nowhere
+  to go but 17 or nothing. Add the pictures the reader already reads as the person's own number, taught as that number, or it
+  learns to say nothing: alone, "number or nothing" reads a third as often.
+- The spec 1650 way (take on pictures the reader agrees with itself about) cannot fix a confusion: it found 17 pictures of shirt 17.
+- A shirt with nobody in the taught parts drifts towards its look-alike once the look-alike is taught (7 towards 17). Teach both.
+- Keep one part read by eye and out of everything until the end. The parts used to choose a recipe are no longer a test.
+- **When the reader gets better, measure the app's rule again.** A rule that "moved nothing" with one reading in ten wrong (who
+  has a number when two people claim it) was worth three points once the readings were clean. Check a changed rule on the old
+  run too: a rule that only works with clean readings will hurt every match the reader was not taught on.
+- A follow track can be two minutes long and two people: never let readings from one end of it claim a number at the other end.
+- At RCW v Stratford the reader reads numbers on adults in dark tops and the kit check lets them through. Open.
+
 ## A number belongs to the person in the picture (spec 1750, 27 December 2026)
 
 - The people of the match video are tracked well: one of ours near the camera is one person for 22 seconds at the median, and 98.7%
