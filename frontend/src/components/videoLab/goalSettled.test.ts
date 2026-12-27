@@ -12,7 +12,8 @@ const settle = (tags: AnalyticsTag[], events: { type: string; side?: string; tim
   at(settledGoals(tags, matchRestarts(events), matchSetPieces(events)));
 
 /* Norton Lindsey v Studley, 20 Dec 2026, match seconds. The app called a Studley goal at 41:58: the shot was
- * saved and the next restart was a goal kick. Studley did score at 42:53, and NL kicked off at 43:51. */
+ * saved and the next restart was a goal kick. The goal at 42:53 with a kick-off at 43:51 stands here for a goal of
+ * the club's with its kick-off; on the day it was no goal (owner, 27 Dec 2026: see addMissedGoals below). */
 const VEO = [
   { type: "GOAL", side: "own", time_s: 2484.1 }, { type: "KICK OFF", side: "opponent", time_s: 2506.8 }, { type: "OUT OF PLAY", side: "own", time_s: 2534 },
   { type: "GOAL KICK", side: "opponent", time_s: 2546.8 }, { type: "GOAL", side: "opponent", time_s: 2572.9 }, { type: "KICK OFF", side: "own", time_s: 2631.4 },
@@ -64,6 +65,21 @@ describe("addMissedGoals: the club's goal the app did not see", () => {
   });
   it("is not added when another restart follows it", () => {
     expect(add([], [{ type: "GOAL", side: "own", time_s: 100 }, { type: "GOAL KICK", side: "opponent", time_s: 130 }])).toEqual([]);
+  });
+  /* Owner, 27 December 2026, on the same match at 42:53 (20:38 on the match clock): "this is just one of the players
+   * kicking the ball into the goal after it had already gone out of play". An earlier session had written that goal
+   * into the match record by hand; Veo logged a kick-off 58 s later, and the app had read a Norton Lindsey goal kick
+   * between the two. The next restart after a goal is the kick-off, or it was no goal. */
+  it("is not added when the app read another restart before the kick-off", () => {
+    expect(add([tag("goal", "own", 2484.3), tag("goal_kick", "own", 2617.3), tag("kick_off", "own", 2631)]))
+      .toEqual(["goal@2484.3:own", "goal_kick@2617.3:own", "kick_off@2631:own"]);
+  });
+  it("is not added when the club tagged another restart before the kick-off", () => {
+    expect(add([], [{ type: "GOAL", side: "own", time_s: 100 }, { type: "GOAL KICK", side: "opponent", time_s: 130 }, { type: "KICK OFF", side: "opponent", time_s: 150 }])).toEqual([]);
+  });
+  it("is still added when the other restart is the one before the goal tagged late, the kick-off read early, or play after it", () => {
+    expect(add([tag("goal", "own", 2484.3), tag("corner", "opponent", 2574.5), tag("free_kick", "own", 2629.5), tag("throw", "own", 2642.2)]))
+      .toEqual(["goal@2484.3:own", "goal@2572.9:opponent", "corner@2574.5:opponent", "free_kick@2629.5:own", "throw@2642.2:own"]);
   });
   it("adds nothing where the app has every goal, or the club tagged nothing", () => {
     const tags = [tag("goal", "own", 2484.3), tag("goal", "opponent", 2573.5)];

@@ -13,6 +13,19 @@ boxes ticked and only a Veo login, on real analysed matches with a made-up playe
 **Live 27 Dec:** app 947d8ba on admin (`_move`); families, Lambro's among them, take it in their own update round. No gateway or backend
 change; 8765 not rebuilt (not hosted). On admin only the build, health and page files were checked, not the signed-in page.
 
+## 27 Dec: the kick-off is the very next restart (spec 1740)
+
+Owner: the goal shown at 20:38 of Norton Lindsey v Studley (42:53 on the film) "is just one of the players kicking the ball into the
+goal after it had already gone out of play". The app's model had called no goal there: spec 1650 wrote one into the match record by hand
+from stills, and spec 1660's rule kept it because Veo logged a kick-off 58 s later, though the app had read a goal kick between the two.
+A goal only the club's tags have is now added only when the kick-off is the very next restart, by the club's tags and the app's own
+reading (`goalSettled.ts`, rule 90). **Never add a goal to a record by hand.** Spec
+[1740](todo/football-memories/1740-the-next-restart-is-the-kick-off.md).
+**The record was corrected on the live server 27 Dec 14:42**: 5-0 again, as Veo has it, for the owner and Lambro; copy of the old one in the
+workspace, `research/goals-1730/record-before.json`. Everything written below about this match being 5-1 is superseded.
+Open: [decision 042](owner-decisions/042-app-goal-with-a-restart-before-its-kick-off.md), the same strictness for goals the app calls itself
+(a test keeps the older rule on purpose). Veo's kick-off at 43:51 is still listed; it looks like a free kick on the film.
+
 ## 25 Dec: My Player picks up the player you name in an analysed match (spec 1680)
 
 Owner, asked whether to build the link left out of spec 1670: "Build it". The hub has a panel of the player's own numbers from every

@@ -6,6 +6,14 @@
 - [x] Looked at in a browser both ways round (only a Veo login; a Hudl login as well)
 - [x] Released (app 947d8ba on admin, 27 Dec); families update themselves
 
+## Spec 1740: the kick-off is the very next restart (27 December 2026)
+
+- [x] Found: the 42:53 Studley goal was written into the record by hand (spec 1650), and the rule did not look between goal and kick-off
+- [x] A goal only the club has needs the kick-off as the very next restart (`goalSettled.ts`), tests first
+- [x] Measured on the seven published matches: every score equals its record, Studley 5-0
+- [x] The match record corrected on the live server (5-0, both libraries); copy of the old one kept
+- [ ] Decision 042: the same for goals the app calls itself (needs a test changed, so the owner's yes)
+
 ## Spec 1710: players told by the whole kit and close-up (26 December 2026)
 
 - [x] Whose player a track is, by hair to boots on the match video (worker), tests first

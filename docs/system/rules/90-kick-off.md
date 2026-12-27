@@ -79,6 +79,29 @@ so the part alone could not tell).
 - Measured on the seven published matches: every real goal was followed by its kick-off within 67 s or by
   the end of the half, and the one false goal by a goal kick. The app's score then equals each match's.
 
+## The kick-off is the very next restart (owner, 27 December 2026)
+
+"A goal is determined by both a ball going into the goal and then the next moment will be a kick-off this is the
+absolute identification of a real goal and not just someone kicking the ball into the goal". Seen on Norton Lindsey v
+Studley at 42:53 (20:38 on the match clock): the ball had gone out, a player kicked it into the goal, Norton Lindsey
+took a goal kick 44 s later, and Veo logged a kick-off 14 s after that.
+
+- That goal was not the app's call. An earlier session wrote it into the match record by hand from stills, and the
+  rule above let it stand because a kick-off followed within 75 s. **Never add a goal to a record by hand**: stills do
+  not show whether the ball was in play. The record is back to Veo's 5-0.
+- **A goal only the club's tags have** (the app's own reading saw none) is added only when the kick-off is the very next
+  restart: no goal kick, corner, throw-in, free kick or penalty between the two, by the club's tags or by the app's own
+  reading (`kickOffNext` in `goalSettled.ts`). A restart up to 3 s after the goal is the one before it tagged late, and
+  one up to 4 s before the kick-off is the kick-off itself read early.
+- Measured on the seven published matches: none of the 47 real goals has any restart read between it and its kick-off,
+  by Veo or by the app's model; the 42:53 one has the app's goal kick (96% sure). The app's goals equal each match's
+  score, from the saved library versions and from the model's raw output.
+- **Not changed, the owner's to decide** ([decision 042](../../owner-decisions/042-app-goal-with-a-restart-before-its-kick-off.md)):
+  a goal the app called itself still stands when a kick-off follows within 75 s, whatever was read between. A test says
+  so on purpose, to protect a real goal from one misread restart.
+- **The ball already out of play** could not be made a rule: neither Veo nor the app tagged the ball going out before
+  this goal, so there was nothing to read it from.
+
 ## Before a throw-in (owner, 14 December 2026)
 
 Same rule as after a goal: from the ball going out to the throw-in the app calls nothing but the
