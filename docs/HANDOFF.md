@@ -1,3 +1,12 @@
+## 27 Dec: Stats fills from Veo in a Veo-only library, even with Veo hidden in the browser (spec 1770)
+
+Owner, with a picture of an empty Stats page: "on a veo account it should populate this for all users". It was Lambro's library, already on
+the build with spec 1730. Settings > Show Veo matches was off in that browser; the switch is kept by the browser (`fm.connections.hidden`),
+so it follows every account signed in there, and Stats fell back to Hudl, which Lambro does not have. Stats now asks
+`useVeoOnly({ evenHidden: true })`. A library with a Hudl login or Hudl matches keeps its Hudl Stats page. Frontend only.
+**Not changed:** the season report, My Player, the player hub and the Library still obey the switch.
+Spec [1770](todo/football-memories/1770-stats-from-veo-even-hidden.md). **State:** on main, going live on admin; families update themselves.
+
 ## 27 Dec: one set of player names a match, for everybody who can see it (spec 1760, decision 041 answered)
 
 Owner, asked whether a name Lambro types should show for the owner too: "Yes, and also anyone else who has the same Veo match. Same
