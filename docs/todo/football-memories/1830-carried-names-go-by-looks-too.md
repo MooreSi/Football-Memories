@@ -35,7 +35,7 @@ About 1,500 close-ups of surely read shirts from all seven matches. Every figure
   sees them all. Height was not measured.
 - 95 in 112 is not enough to name somebody by looks alone, so looks never move a name to another shirt. They are a check on the shirt.
 - The lowest pair thought to be one child scored -2.1. Norton Lindsey's 6, known by eye to be two children, scored -4.7.
-- Racing Club Warwick's 14 has fuller hair in October and November and a crop in two December matches. It may be a haircut or another child; the film does
+- Racing Club Warwick's 14 has fuller hair in October and November and a crop in December (Easington, Stratford). It may be a haircut or another child; the film does
   not settle it. This corrects spec 1780, which said Racing Club Warwick's numbers looked to be on the same child each time.
 
 ## What changes
@@ -69,4 +69,12 @@ Naming somebody by looks alone; following a child who changes shirt; Hudl matche
 
 ## Verification
 
-(filled in when done)
+- Gateway: 9 test cases red with the comparison and the deletion switched off, green with them; whole suite, ruff and mypy clean.
+- App: 8 of 9 new cases red first; 2793 of 2793, typecheck and build clean.
+- Worker: the tests were written after the module, so six guards were taken out one at a time instead, each seen to fail. The whole suite
+  was run on the MacBook: a first run failed 19 files there because `ffmpeg` was not on the path; all 19 passed with it.
+- Real matches, all seven, through the live rule: every shirt in common compared across the team's pairs. Held back: Norton Lindsey's 6,
+  and Racing Club Warwick's 14 between Stratford (19 December) and both Wolverhampton (24 October) and Cropredy (30 November). Nothing else.
+- Looked at on Norton Lindsey v Studley with made-up names, at desktop and 375 px, over the gateway's own code: 4, 5 and 16 carried, 6
+  asked about, "Somebody else" remembered.
+- Not checked: signed in on the live site, or with a real name.
