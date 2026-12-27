@@ -3,7 +3,7 @@
 - [x] Balls won, crosses nobody met, chances made and assists as analytics on Veo matches; tests first
 - [x] Players above the moments on both pages of an analysed match, following later names and numbers; looked at on Studley, 1440 and 390 px
 - [x] Own shirt read makes a player sure; measured on seven matches
-- [ ] Library versions of the seven matches worked out again; live
+- [x] Library versions of the seven matches worked out again (782 balls won, 46 crosses more, none lost); live on admin (afd307f)
 - [ ] Looks as well as shirts in the credits, once spec 1860 is live
 
 ## Spec 1810: the shirt reader taught from the match video (27 December 2026)

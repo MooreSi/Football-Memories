@@ -5,7 +5,7 @@
 - **Players:** an own shirt read twice makes them sure. Studley by eye: right and sure 77.4% to 84.3% of the time in view.
 - **Library versions** of the seven published matches come from `research/credits-1850` (workspace), each old one kept beside it as
   `library_analytics.before-1870.json`. To go back, copy that over `library_analytics.json`.
-Spec [1870](todo/football-memories/1870-assists-balls-won-and-players-in-the-sidebar.md). **State:** pushed; the deploy and the library versions follow in the next commit.
+Spec [1870](todo/football-memories/1870-assists-balls-won-and-players-in-the-sidebar.md). **State:** live on the admin library 27 December (afd307f); families update themselves. All 42 parts' library versions written, no old moment lost. Not looked at signed in; 8765 not rebuilt. **Next:** credit by looks once spec 1860 is live.
 
 ## 27 Dec: the shirt reader taught from the match video, and who a number goes to (spec 1810)
 
