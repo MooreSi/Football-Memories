@@ -4,7 +4,8 @@
 - [x] Worker: a card for each read shirt after a players run, and for finished runs; tests first for the gateway and app parts
 - [x] Gateway: a name held back from somebody who looks different; live
 - [x] App: says how a name was matched, and asks about one held back; looked at on Norton Lindsey v Studley with made-up names
-- [ ] Worker live on both Macs
+- [x] Worker live on both Macs (cacf060, 27 December 20:38 UTC)
+- [ ] A players run on it seen to write its own card file
 
 ## Spec 1800: an analysed match in every library that has the same Veo match (27 December 2026)
 
