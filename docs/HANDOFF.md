@@ -1,3 +1,24 @@
+## 27 Dec: a match's players are read on both Macs at once (spec 1820)
+
+Owner, three times on 27 December: "are you splitting the workload between the macbook and the mac mini, if not ensure you're doing so
+to speed up all the work". "Build match players" always ran on the mini alone, three to four hours for a queue of seven. With Split
+chosen, one players run now shares its two passes over the film with the MacBook, part by part; whichever Mac is free takes the next
+part, so the low-priority mini leaves most to the MacBook. Spec [1820](todo/football-memories/1820-players-read-on-both-macs.md)
+(written as 1770, which another change took). Notes: [two-mac-performance.md](system/domains/video-analytics/two-mac-performance.md).
+- **Live:** worker cacf060 on both Macs since 20:38 UTC, 27 December (it also carries dcd29d4, the look cards). Code digest
+  a8921ea1f2c8, `player_cards.npz` and `shirt_net.npz` equal on both, worker `pri` 20, both Macs ready. MacBook backup
+  `~/Football-Video-Node/src.10ce2cb`. No app or gateway change.
+- **Same result whoever read a part:** Norton Lindsey v Studley is byte for byte the same from the old code, the new code on the mini
+  alone and the new code shared. Under load: 4,332 s alone, 2,013 s shared.
+- **The MacBook never fails a players run:** unreachable, other code, no answer in 30 minutes or pictures that differ, and the mini
+  reads that part (worker-error.log: "The other Mac could not read a part").
+- **The two Macs decoded the whole-pitch video differently** (ffmpeg 9.0.2 against 9.1, hardware frames to BGR). Fixed in `_frames`
+  with `format=yuv420p` and checked on every shared part. Anything else that reads `panorama_view.mp4` on both Macs needs the same.
+- **Research on the MacBook keeps to two jobs while a players queue runs:** a shared run puts one task there at a time.
+**TO FINISH:** the first real shared run (the shirt-reader session re-runs all seven matches, Studley first) is being watched for its
+time; the figure goes in the spec. Scratch to delete after that: `research/split-1770` on both Macs (6.5 GB on the MacBook) and the
+worktree `worktrees/worker/fm-worker-1770`.
+
 ## 27 Dec: analysis on the mini always runs low, the MacBook flat out
 
 Owner: "this should always run low priority on the mac mini and full resources on the macbook as i need to use the mac mini as my

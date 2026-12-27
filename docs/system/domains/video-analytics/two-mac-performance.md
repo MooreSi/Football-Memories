@@ -325,3 +325,33 @@ Built (worker branch `codex/fast-render-shared-detection`, not deployed): one ra
 encode, and Split shares detection (MacBook 60% of samples). Stage 355 s -> 102 s -> 66 s.
 The two Neural Engines do not return identical boxes for the same frame (IoU median 0.979,
 score diff 0.002); a shared run differs slightly from a mini-only one (tracklets 549 vs 550-555).
+
+## A match's players read on both Macs at once (27 December 2026, spec 1820)
+
+Until now "Build match players" (worker mode `match-identities`) always ran on the mini, whatever Settings said. Timed on Norton
+Lindsey v Studley (six parts) on an idle MacBook, 1,792 s: the kit pass over each part's match video 450 s (25%), reading each part
+1,313 s (73%, of which the player-matching network 884 s and the shirt reader 39 s), everything else 15 s. So 98% of a run is two
+passes over the film, part by part, that do not need one another.
+
+With Split, the worker now shares those two passes with the MacBook inside one run: the mini takes parts from the first, the MacBook
+from the last, each the next when it is free. Whichever Mac is quicker that day takes more, so the mini on low priority (rule 97)
+leaves most to the MacBook unasked. Nothing changes in the gateway or in the worker doing one job at a time.
+
+- **Same result whoever read a part.** Studley gives the same `squad_tracks.json` and `match_identities.json`, byte for byte, from
+  the old code on the mini, the new code on the mini alone and the new code shared.
+- **Times, both under load (27 December, the live queue and two training jobs beside them):** mini alone at batch priority 4,332 s;
+  shared 2,013 s, the MacBook reading four of the six parts and half the kit pass. Not a clean benchmark: the two ran partly at once.
+- **The two Macs did not decode the whole-pitch video alike.** With `-hwaccel auto`, ffmpeg 9.0.2 (MacBook) and 9.1 (mini) turn the
+  same hardware-decoded frames of the 4096-wide `panorama_view.mp4` into different BGR; the YUV is identical, and the 1920-wide
+  `sample.mp4` is not affected. That alone made the MacBook's players differ (2,725 stretches against 2,721). `format=yuv420p` before
+  the conversion gives the mini's old bytes on both. Anything cut from the whole-pitch view on one Mac and compared on the other
+  needs it. The worker checks it at run time: an answer carries a digest of the first pictures decoded, the mini decodes the same
+  ones, and a part read from other pictures is read again on the mini.
+- **The networks do agree.** The player-matching network (PyTorch, MPS) gives the same bytes on both Macs for the same pictures. A
+  batch's make-up moves a few vectors at about 1e-5, so each part's pictures go through as that part's own batches.
+- **The MacBook never fails a players run:** unreachable, other code, no answer in 30 minutes or a wrong answer, and the mini reads
+  that part and sends no more in that run.
+- **Research on the MacBook keeps to two jobs while a players queue runs:** each shared run puts one task there at a time, and four
+  jobs filled its swap (15.4 of 16 GB) on 27 December.
+- A scratch check needs each part's `library_analytics.json` beside its result (the kits come from it): without it the run
+  completes with no `squad_tracks.json` and no error.
