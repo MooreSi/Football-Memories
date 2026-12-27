@@ -17,3 +17,8 @@ names and numbers at once (spec 1760), and can change them.
 
 **If yes:** the gateway would need to know which accounts have which Veo matches (today only each family's own library knows), and the
 owner should say whether that covers every family or only chosen ones, since it shows analysed footage and children's names more widely.
+
+## Answered 27 December 2026
+
+Owner, asked "Should every library that has the same Veo match see the analysed match automatically, without you sharing it with each
+account?": **"Yes"**. So every library, not only chosen ones. Done in spec 1800.

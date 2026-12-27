@@ -54,7 +54,7 @@ export function whoSees(saved: MatchNames, mine: boolean): { short: string; note
   if (!saved.shared) return { short: "Only in your library", note: "Names are for this match and are only in your library." };
   const people = saved.seen_by.join(" and ");
   if (people) return { short: `Also shown to ${people}`, note: `Names are for this match. ${people} can see them too, and can change them.` };
-  return mine ? { short: "Shown to whoever you share the match with", note: "Names are for this match. Anybody you share the match with sees them and can change them." }
+  return mine ? { short: "Shown to everybody who has this match", note: "Names are for this match. Anybody you share it with, or who has the same Veo match in their library, sees them and can change them." }
     : { short: "Shown to everybody who can see this match", note: "Names are for this match. Everybody who can see the match sees them and can change them." };
 }
 /** One match's names as a query, so a page reading several matches shares what the match page keeps. */

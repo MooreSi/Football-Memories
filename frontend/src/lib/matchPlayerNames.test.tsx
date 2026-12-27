@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AnalysedRecord } from "../api/analysedMatches";
-import { useMatchNames, useSaveMatchNames } from "./matchPlayerNames";
+import { NO_NAMES, useMatchNames, useSaveMatchNames, whoSees } from "./matchPlayerNames";
 
 /* Spec 1760 (owner decision 041, 27 December 2026): "any user who shares the same match should share the same metadata".
  * One set of names a match, kept by the gateway, for everybody who can see the match. Synthetic names only. */
@@ -132,4 +132,11 @@ it("hands back where the old name still stands, and sends the old name when told
   expect(got).toEqual([{ ...still[0], now: "Sam Example" }]);
   await act(async () => { await hook.result.current.save.mutateAsync([{ player: "4", name: "Sam Example", was: "Sam Exmaple" }]); });
   expect(sent).toEqual([{ names: { "4": "Sam Example" }, remove: [] }, { names: { "4": "Sam Example" }, remove: [], was: { "4": "Sam Exmaple" } }]);
+});
+
+// Spec 1800 (owner decision 043): a library with the same Veo match sees the analysed match without being given it.
+it("tells the owner that libraries with the same Veo match see the names, before anybody has it", () => {
+  const { note, short } = whoSees({ ...NO_NAMES, shared: true }, true);
+  expect(note).toMatch(/has the same Veo match/);
+  expect(short).toBe("Shown to everybody who has this match");
 });
