@@ -4,7 +4,7 @@
 - [x] One rule, `useVeoOnly`, for My Player, the hub, Stats and Opponents, tests first
 - [x] Six own numbers on the Veo hub's player card, tests first
 - [x] Looked at in a browser both ways round (only a Veo login; a Hudl login as well)
-- [ ] Released
+- [x] Released (app 947d8ba on admin, 27 Dec); families update themselves
 
 ## Spec 1710: players told by the whole kit and close-up (26 December 2026)
 
