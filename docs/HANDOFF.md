@@ -5,6 +5,9 @@ daily computer". Rule: [97-compute-priority.md](system/rules/97-compute-priority
 batches on the mini start with `nice -n 20 /usr/sbin/taskpolicy -b`, and the live worker's LaunchAgent starts with
 `/usr/sbin/taskpolicy -c utility` (plist backup `~/Football Video Analytics/models/worker-before-low-priority.plist`).
 **State:** done. The worker was reloaded at 18:58 UTC on 27 December between two jobs and reads `pri` 20; both Macs ready after it.
+**Do not `launchctl bootstrap` from inside the Claude app:** macOS ties the agent to the app, and force-quitting the app then stops it. At
+19:54 UTC that ended the worker (reloaded that way at 18:58), failed players job 5bfe333d (13 December v Birmingham Rangers) and removed
+`com.simon.timemachine-5am`, which is loaded again. Use `launchctl kickstart -k` unless the plist changed. **TO FINISH:** queue 5bfe333d again.
 
 ## 27 Dec: a carried name goes by looks too (spec 1830); analysed matches show by themselves (spec 1800)
 
