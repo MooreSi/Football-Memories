@@ -57,7 +57,7 @@ connection panel to such a library. The player card on a Veo hub now carries six
 the team's two (`useNamedNumbers`, shared with the panel of spec 1680). A card of Hudl tag counts is unchanged. Frontend only.
 Spec [1730](todo/football-memories/1730-veo-only-by-login-and-own-numbers-on-the-card.md). Looked at locally as a hosted library with both
 boxes ticked and only a Veo login, on real analysed matches with a made-up player; and again with a Hudl login saved, which is as it was.
-**Live 27 Dec:** app 947d8ba on admin (`_move`); families, Lambro's among them, take it in their own update round. No gateway or backend
+**Live 27 Dec:** app 947d8ba on admin (`_move`); families, Lambro's among them, took it in their own update round the same afternoon (all ten libraries on 38c7e35, healthy, checked 27 Dec). No gateway or backend
 change; 8765 not rebuilt (not hosted). On admin only the build, health and page files were checked, not the signed-in page.
 
 ## 27 Dec: the kick-off is the very next restart (spec 1740)
