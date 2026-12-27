@@ -8,7 +8,7 @@ boxes split between the teams, own numbers drawn as a match graphic and split by
   the club filmed most **this season**, saying so. A saved team Veo never filmed shows none, never another club's matches.
 - Team numbers are the newest season's, with a season picker. Also new: form, goals a game, clean sheets, biggest win, averages a match.
 - A match's score is the corrected one, else Veo's, else the app's count. A hub with Hudl keeps its four boxes (they count the player's tags).
-Spec [1840](todo/football-memories/1840-more-than-one-team-on-my-player.md). **State:** on main; see the spec's Verification for what is live.
+Spec [1840](todo/football-memories/1840-more-than-one-team-on-my-player.md). **State:** live on the admin library 27 December (2b257bf, migration run); families update themselves. Not looked at signed in; 8765 not rebuilt.
 
 ## 27 Dec: a match's players are read on both Macs at once (spec 1820)
 

@@ -44,4 +44,5 @@ many clubs, and Redditch United has 50 matches (2024/25 and 2025/26, 35 of them 
 27 December 2026. Backend suite green on SQLite and Postgres, ruff and mypy clean, alembic no drift. Frontend 2820 tests: one failed in the
 full run (`LabelFramesPage`, a page this does not touch) and passed on its own, here and on the code before this change; typecheck and build clean.
 Looked at in a browser on a read-only stand-in with the real Veo list and two real analysed matches (Studley, Stratford Town) and a made-up
-player: teams found without being saved, two and four teams, the edit form, 1440, 1000 and 375 px. Not looked at signed in on a hosted library.
+player: teams found without being saved, two and four teams, the edit form, 1440, 1000 and 375 px. Live on the admin library the same day (2b257bf);
+not looked at signed in on a hosted library.
