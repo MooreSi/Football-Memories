@@ -7,13 +7,28 @@ import { Button } from "../../ui/Button";
 /** Under a name nobody typed in this match: the match it comes from. */
 export function CarriedFrom({ saved, player }: { saved: MatchNames; /** What the name is kept under. */ player: string }) {
   const from = saved.carried[player];
-  return from === undefined ? null : <span className="mt-1 block text-[11px] text-warn">Carried over from {from ? titleAndDate(from) : "another match"}</span>;
+  return from === undefined ? null : <span className="mt-1 block text-[11px] text-warn">Carried over from {from ? titleAndDate(from) : "another match"}{saved.alike.includes(player) && ". Same shirt, and looks the same"}</span>;
 }
 
 /** How names carry, for the foot of both panels. */
 export const carryNote = (saved: MatchNames) => saved.shared
-  ? "A shirt\u2019s name also shows on this team\u2019s other matches of the season until somebody names that shirt there. Shirts do change hands, so check a carried name and type over it if it is wrong."
+  ? "A shirt\u2019s name also shows on this team\u2019s other matches of the season until somebody names that shirt there. The app first compares the two players\u2019 hair and overall look, and asks when they differ. It can be wrong, so check a carried name and type over it if it is."
   : "";
+
+/** Spec 1830: a name held back because this player looks different from the one who had it; taken or turned down at a click. */
+export function Doubted({ match, saved, player }: { match: Named; saved: MatchNames; player: string }) {
+  const save = useSaveMatchNames(match), doubt = saved.doubted[player];
+  if (!doubt) return null;
+  const answer = (name: string) => save.mutate([{ player, name }]);
+  return <div role="group" aria-label={`Is shirt ${player} ${doubt.name}?`} className="rounded-xl border border-warn/40 bg-warn/5 p-3 text-xs">
+    <p>Shirt {player} was {doubt.name} in {doubt.from ? titleAndDate(doubt.from) : "another match"}, but this player looks different.</p>
+    {save.isError && <p role="alert" className="mt-2 text-danger">{save.error.message}</p>}
+    <div className="mt-2 flex flex-wrap gap-2">
+      <Button type="button" className="px-2 py-1 text-xs" disabled={save.isPending} onClick={() => answer(doubt.name)}>It is {doubt.name}</Button>
+      <Button type="button" variant="ghost" className="px-2 py-1 text-xs" disabled={save.isPending} onClick={() => answer("")}>Somebody else</Button>
+    </div>
+  </div>;
+}
 
 /** After a name was corrected: the matches where the shirt still has the old one, and the same change for them at a click. */
 export function OtherMatches({ match, still, onAnswered }: { match: Named; still: Elsewhere; onAnswered: () => void }) {

@@ -7,6 +7,22 @@ batches on the mini start with `nice -n 20 /usr/sbin/taskpolicy -b`, and the liv
 **State:** running batches lowered; plist changed. **TO FINISH:** the worker picks it up when reloaded, which waits for the running
 players job, because a restart fails a running job. Check: `ps -o pri` of the worker reads 20, not 58.
 
+## 27 Dec: a carried name goes by looks too (spec 1830); analysed matches show by themselves (spec 1800)
+
+Owner: a player should be known by "their shirt number, boots, skin colour, hair style/colour, physical attributes". Inside a match that
+was already so. Between matches it was the shirt only: now the worker keeps what each read shirt's player looks like
+(`runtime/player-cards`), the gateway compares, and a name is held back from somebody who looks different; both name panels then ask.
+Hair colour, haircut and whole appearance decide it; skin, boots and build measured one by one added nothing between matches.
+D-066 (it sets aside the "nothing leaves its match" limit). Norton Lindsey's 6 is the one held back between their two matches.
+- **Racing Club Warwick's 14** has fuller hair in autumn and a crop in December: a haircut or another child, not known.
+- **After a players run made by an older worker,** make its cards by hand (`cli player-cards`, worker HANDOFF).
+Spec [1830](todo/football-memories/1830-carried-names-go-by-looks-too.md). Gateway 1ed3bb7 live (override
+`~/fm-archive-gateway/images-looks.yaml`). Worker dcd29d4 pushed.
+
+Decision 043 answered "Yes": every library whose own Veo list has a match sees its analysed version, checked by the gateway every five
+minutes (`same_match.py`). One more family now sees 24 October v Wolverhampton. Spec
+[1800](todo/football-memories/1800-analysed-match-in-every-library-that-has-it.md).
+
 ## 27 Dec: a name follows the shirt to the team's other matches (spec 1780)
 
 Owner: "carry over the names based on player identification for NL, Norton Lindsey, RCW, Racing Club Warwick and any other Veo game for
@@ -60,7 +76,7 @@ a name (`lib/matchPlayerNames.ts`; gateway 476ffa7, `player-names` now adds to t
 - The library still keeps its own copy and shows it when the gateway cannot be reached. Names only a library has are offered to the
   match when it is next opened there: added where nobody named that number, never over another's, never bringing back one taken away.
 - **Tests that held the older rule were rewritten on the owner's answer**; the list is in the spec's Verification.
-- **Open, [decision 043](owner-decisions/043-analysed-match-for-every-library-with-the-same-veo-match.md):** a library that has the same
+- **Answered since (spec 1800), [decision 043](owner-decisions/043-analysed-match-for-every-library-with-the-same-veo-match.md):** a library that has the same
   Veo match but was not given the analysed match still sees no numbers or names. Showing it to them is a sharing step, left to the owner.
 - **`ReelCrest.test.tsx` is load-sensitive** (its crest mock call races the batch post): it failed in full runs with the Mac at load
   16 to 22 and passes alone. Not touched. Worth making it wait for the crest call; until then, a red ReelCrest under load is this.

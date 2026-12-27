@@ -3,7 +3,7 @@ import { nameKey, NO_NAMES, useMatchNames, useSaveMatchNames, whoSees, type Else
 import { sameName } from "../../lib/namedPlayer";
 import { usePrimaryPlayerName } from "../../lib/usePrimaryPlayerName";
 import { shirtOf } from "../analysed/matchPlayers";
-import { CarriedFrom, carryNote, OtherMatches } from "../analysed/playerStats/CarriedNames";
+import { CarriedFrom, carryNote, Doubted, OtherMatches } from "../analysed/playerStats/CarriedNames";
 import { Button } from "../ui/Button";
 import type { SquadPanel } from "../videoLab/useSquadNumbers";
 
@@ -36,6 +36,7 @@ export function TagRoster({ match, panel, run }: { match: Named; panel: SquadPan
             onChange={e => setTyped(t => ({ ...t, [player]: e.target.value }))} onBlur={() => keep(player)} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
             className="mt-1 block w-full rounded-lg border border-line bg-ink-900 px-2 py-1.5 text-sm text-fg placeholder:text-fg-subtle" /><CarriedFrom saved={saved} player={nameKey(player, run)} /></span>
         <Button className="shrink-0 px-2 py-1 text-xs" disabled={!on.length} aria-label={`Watch ${tag}, ${shirtOf(player)}`} onClick={() => panel.watchMatch(on[0][0])}>Watch</Button></div>
+        <Doubted match={match} saved={saved} player={nameKey(player, run)} />
         {asked && <OtherMatches match={match} still={asked} onAnswered={() => setStill(s => s.filter(x => x !== asked))} />}
       </li>; })}</ul>
     {save.isPending && <p role="status" className="text-xs text-fg-muted">Saving the name…</p>}

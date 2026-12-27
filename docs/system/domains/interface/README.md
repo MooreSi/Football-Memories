@@ -1006,3 +1006,7 @@ tags under a few hundred codes, so work per tag is what counts.
   are carried and from what title ("" when this account cannot open that match). Anything that must be sure of a name checks `carried`.
 - A library's own name for a carried shirt is still offered, because nobody typed one in the match.
 - `useSaveMatchNames` answers with the matches where a corrected name's old one still stands; saving again with `was` changes those too.
+
+Spec 1830, the same day: the gateway compares what the two players look like. `alike` on a match's names lists the carried ones that also look
+the same; `doubted` holds names not filled in because this player looks different, and both name panels ask. A name is never moved to
+another shirt by looks. The page never gets the looks themselves.

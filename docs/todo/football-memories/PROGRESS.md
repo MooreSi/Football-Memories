@@ -1,9 +1,21 @@
+## Spec 1830: a carried name goes by looks too (27 December 2026)
+
+- [x] Measured every cue the owner named, on matches the rule was not taught on
+- [x] Worker: a card for each read shirt after a players run, and for finished runs; tests first for the gateway and app parts
+- [x] Gateway: a name held back from somebody who looks different; live
+- [x] App: says how a name was matched, and asks about one held back; looked at on Norton Lindsey v Studley with made-up names
+- [ ] Worker live on both Macs
+
+## Spec 1800: an analysed match in every library that has the same Veo match (27 December 2026)
+
+- [x] Decision 043 answered; the gateway asks each library itself; live; one more family sees one match
+
 ## Spec 1780: a name follows the shirt to the team's other matches (27 December 2026)
 
 - [x] Measured on the film what identifies a player between matches: the shirt number within a team, not always
 - [x] Gateway: carried names, taken off for good, corrected everywhere the old name stands, tests first; live
 - [x] App: both name panels and My Player say what was carried over; a correction offers the other matches
-- [ ] Decision 043 is still open: an analysed match for every library with the same Veo match
+- [x] Decision 043 answered yes: spec 1800
 
 ## Spec 1760: one set of names a match (27 December 2026)
 
@@ -11,7 +23,7 @@
 - [x] Gateway: `player-names` adds to one set, from anybody who can see the match; offers never overwrite or bring a name back
 - [x] App: the match's set shows everywhere; a save goes to the library and the match; older local names are offered
 - [x] Looked at on a real match through the stand-in; gateway live
-- [ ] Decision 043: an analysed match for every library with the same Veo match (default: no)
+- [x] Decision 043 answered yes: spec 1800
 - [x] `ReelCrest.test.tsx` failed under heavy load: two tests ended before their reel did, and now wait for it
 
 ## Spec 1720: Player Tags (27 December 2026)

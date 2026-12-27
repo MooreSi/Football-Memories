@@ -4,10 +4,14 @@ import { analysedBase, type TrialMatch } from "../api/analysedMatches";
 /* Spec 1630: names you give a match's numbered players; nothing guesses one.
  * Spec 1760 (owner decision 041): one set of names a match, kept by the gateway for everybody who can see the match; any of them
  * can add, change or take one away. This library keeps a copy, which shows when the gateway cannot be reached.
- * Spec 1780: a shirt nobody named here shows the name typed for it in the team's other matches; `carried` says which. */
+ * Spec 1780: a shirt nobody named here shows the name typed for it in the team's other matches; `carried` says which.
+ * Spec 1830: the gateway also compares what the players look like, and holds a name back from somebody who looks different. */
 export type MatchNames = { names: Record<string, string>; used: string[]; /** Who else sees the names, told to the match's owner. */ seen_by: string[]; /** The names are the match's own set, not only this library's copy. */ shared: boolean;
-  /** Names nobody typed in this match, by the title of the match each comes from; "" for one this account cannot open. */ carried: Record<string, string> };
-export const NO_NAMES: MatchNames = { names: {}, used: [], seen_by: [], shared: false, carried: {} };
+  /** Names nobody typed in this match, by the title of the match each comes from; "" for one this account cannot open. */ carried: Record<string, string>;
+  /** Carried names whose player looks the same too. */ alike: string[];
+  /** Names held back: the shirt had this name in the match `from`, but its player here looks different. */ doubted: Record<string, Doubt> };
+export type Doubt = { name: string; from: string };
+export const NO_NAMES: MatchNames = { names: {}, used: [], seen_by: [], shared: false, carried: {}, alike: [], doubted: {} };
 export type Named = Pick<TrialMatch, "id" | "record">;
 
 /** What a name is kept under: a shirt lasts, but the app's own number for an unread shirt is that run's alone. */
@@ -23,9 +27,11 @@ async function local(matchId: string, entry?: { player: string; name: string }):
 }
 /** A corrected name's old one, and the team's other matches where that shirt still has it. `now`: the correction, "" for taken off. */
 export type Elsewhere = { player: string; was: string; now: string; matches: string[] };
-type Shared = Pick<MatchNames, "names" | "seen_by" | "carried"> & { elsewhere: Omit<Elsewhere, "now">[] };
+type Shared = Pick<MatchNames, "names" | "seen_by" | "carried" | "alike" | "doubted"> & { elsewhere: Omit<Elsewhere, "now">[] };
 type Change = { names: Record<string, string>; remove?: string[]; /** Only where the match has no name and none was taken away. */ offer?: true;
   /** Make the same change in the team's other matches, wherever the shirt was given this old name. */ was?: Record<string, string> };
+const doubts = (v: unknown): Record<string, Doubt> => Object.fromEntries(Object.entries(v && typeof v === "object" ? v as Record<string, Partial<Doubt> | null> : {})
+  .flatMap(([k, d]) => typeof d?.name === "string" && typeof d.from === "string" ? [[k, { name: d.name, from: d.from }]] : []));
 async function shared(recordId: string, change?: Change): Promise<Shared> {
   const headers: Record<string, string> = {};
   if (change) {
@@ -37,17 +43,17 @@ async function shared(recordId: string, change?: Change): Promise<Shared> {
   if (!response.ok) throw new Error(`${response.status}`);
   const data = await response.json() as Partial<Shared> | null;
   return { names: words(data?.names) ? data.names : {}, seen_by: Array.isArray(data?.seen_by) ? data.seen_by.filter(n => typeof n === "string") : [],
-    carried: words(data?.carried) ? data.carried : {}, elsewhere: Array.isArray(data?.elsewhere) ? data.elsewhere : [] };
+    carried: words(data?.carried) ? data.carried : {}, alike: Array.isArray(data?.alike) ? data.alike : [], doubted: doubts(data?.doubted), elsewhere: Array.isArray(data?.elsewhere) ? data.elsewhere : [] };
 }
 
 async function load({ id, record }: Named): Promise<MatchNames> {
   const [mine, theirs] = await Promise.all([local(id), shared(record.id).catch(() => null)]);
-  if (!theirs) return { ...mine, seen_by: [], shared: false, carried: {} };
+  if (!theirs) return { ...NO_NAMES, ...mine };
   // A name typed here is offered over one carried from another match; the gateway takes it unless somebody typed or removed one.
   // Names only this library has (typed before names were shared, or a save that was never passed on) are offered to the match.
   const left = Object.fromEntries(Object.entries(mine.names).filter(([k, v]) => v && (!(k in theirs.names) || (k in theirs.carried && theirs.names[k] !== v))));
   const now = Object.keys(left).length ? await shared(record.id, { names: left, offer: true }).catch(() => theirs) : theirs;
-  return { names: now.names, used: mine.used, seen_by: now.seen_by, shared: true, carried: now.carried };
+  return { names: now.names, used: mine.used, seen_by: now.seen_by, shared: true, carried: now.carried, alike: now.alike, doubted: now.doubted };
 }
 /** Who sees the names typed here, in a few words and as a sentence. `mine`: this account owns the match. */
 export function whoSees(saved: MatchNames, mine: boolean): { short: string; note: string } {

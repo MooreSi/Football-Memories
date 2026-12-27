@@ -4,6 +4,16 @@ Decisions made while building, newest first. Owner-only questions live in
 [owner-decisions/](owner-decisions/README.md). Format: ID, date, decision,
 why, consequence.
 
+## D-066 (2026-12-27) What a player looks like is kept between a team's matches, to check who a name belongs to
+
+Owner: a player should be identified by "their shirt number, boots, skin colour, hair style/colour, physical attributes ... ensure this
+is implemented". Spec 1830.
+- This sets aside, on the owner's word, the limit in specs 1490 and 1500 that nothing learnt about looks leaves its match, and D-054's
+  "no biometric embeddings" as far as the 32 appearance numbers go. The brief's "no facial recognition" stands: no face is measured.
+- Kept as little as does the job: hair colour, haircut and those 32 numbers for each surely read shirt, on the Mac only, never served or
+  logged, deleted with the run. No pictures. Skin, boots and build measured separately did not help between matches, so are not kept.
+- It checks a shirt, it does not name anybody: looks alone are right about 85 times in 100, which is too few.
+
 ## D-065 (2026-12-03) Line marks ride the frame-to-frame motion, and a placed line belongs to its moment
 
 Owner request: "I should be able to move the pitch boundaries and half way line on the actual
