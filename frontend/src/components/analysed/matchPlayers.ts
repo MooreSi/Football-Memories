@@ -12,8 +12,9 @@ import { canTeach } from "../videoLab/squadTeach";
 import { steady } from "../videoLab/steady";
 import { isPitchTracks, pitchPeople, type PitchPerson } from "../videoLab/veoPitch";
 import { filmOf } from "../videoLab/filmReads";
-import { followNumbers, readOnFilm, type Film } from "../videoLab/followNumbers";
-import { whoFollowed, whoOnFilm } from "./whoFollowed";
+import { handedOver, numbersInPicture, strikerAt, wornAt } from "../videoLab/filmPeople";
+import { readOnFilm, type Film } from "../videoLab/followNumbers";
+import { readAsStruck, whoByPerson, whoFollowed, whoOnFilm } from "./whoFollowed";
 
 /* Specs 1540 and 1600: a match's numbered players and what each did, for Player Lab and the library. */
 
@@ -94,9 +95,17 @@ async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlaye
   // Spec 1750: somebody whose own shirt was read on the match video is that player, whatever track the link is on.
   const oursAt = oursIndex(c.doc), films = new Map<string, Film | undefined>(), shown = new Map<string, (t: number) => Map<number, TagSeen>>();
   const filmAt = (job: string) => { if (!films.has(job)) films.set(job, filmOf(doc, job, tags)); return films.get(job); };
-  const onFilm = (job: string) => { let at = shown.get(job); if (!at) { at = followNumbers(people.get(job) ?? [], (track, t) => tagAt(job, track, t), (track, t) => oursAt(job, track, t), filmAt(job)); shown.set(job, at); } return at; };
+  const onFilm = (job: string) => { let at = shown.get(job); if (!at) { at = numbersInPicture(people.get(job) ?? [], (track, t) => tagAt(job, track, t), (track, t) => oursAt(job, track, t), filmAt(job)); shown.set(job, at); } return at; };
   const followed = (job: string, follow: number, t: number) => {
     const linked = whoFollowed(people.get(job) ?? [], follow, t, (track, at) => tagAt(job, track, at)), film = filmAt(job);
+    if (film?.who) {
+      const person = strikerAt(film.who, follow, t), at = person ? Math.min(Math.max(t, person.from), person.to) : t;
+      const either = handedOver(film.who, follow, t);
+      if (either) return linked && { track: linked.track, who: linked.who && either.includes(linked.who.player) ? linked.who : null };
+      const struck = person && person.number >= 0 ? readAsStruck(film, follow, t) : null;
+      if (struck) return { track: linked?.track ?? null, who: struck };
+      return whoByPerson(linked, follow, onFilm(job)(at), person, other => wornAt(film, other, at));
+    }
     return film ? whoOnFilm(linked, follow, onFilm(job)(t), person => readOnFilm(film, person)) : linked;
   };
   const who: Who = (job, follow, t) => followed(job, follow, t)?.who ?? null;

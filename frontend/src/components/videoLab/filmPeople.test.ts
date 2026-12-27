@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { filmPeople, handedOver, numbersInPicture, ringsWith, sideOf, stretchAt, strikerAt, wornAt, type Side } from "./filmPeople";
+import { filmOf } from "./filmReads";
+import { KEEPER, type SquadTracks, type TagSeen } from "./squadNumbers";
+import type { PitchPerson } from "./veoPitch";
+
+/** App spec 1860. Rows: [follow, from, to, person, number, read]. */
+const FIELDS = ["follow", "from", "to", "person", "number", "read"], TAGS = new Map([["5", 5], ["9", 9]]);
+const film = (rows?: number[][], reads: number[][] = []) => {
+  const doc = { windows: [{ job_id: "a" }], film: [{ w: 0, fields: ["track", "follow", "t", "number"], reads, ...(rows ? { people: { fields: FIELDS, rows } } : {}) }] } as unknown as SquadTracks;
+  return filmOf(doc, "a", TAGS)!;
+};
+/** One whole-pitch track the link puts the picture's people on: [follow, from, to]. */
+const linked = (id: number, spans: [number, number, number][]): PitchPerson => ({ id, samples: spans.flatMap(([follow, from, to]) => Array.from({ length: Math.round((to - from) * 3) }, (_, i) => ({ t: from + i / 3, x: 0, y: 0, follow }))) }) as unknown as PitchPerson;
+const tagOf = (player: string): TagSeen => ({ player, tag: 0, sure: true, how: "read" });
+const always = (player: string) => () => tagOf(player), ours = () => true;
+const reads = (follow: number, number: number, ...times: number[]) => times.map(t => [7, follow, t, number]);
+const who = (at: Map<number, TagSeen>, follow: number) => at.get(follow)?.player ?? null;
+
+describe("numbers on the match video by person", () => {
+  it("gives our number to our player only, where the tracker's number goes over from theirs", () => {
+    // Norton Lindsey v Studley, part 1: Studley's 8 to 15 seconds, then our 5.
+    const at = numbersInPicture([linked(1, [[1, 0, 30]])], always("5"), ours, film([[1, 0, 15, 40, -1, 0], [1, 15, 30, 41, 5, 1]], reads(1, 5, 16, 18, 20, 22)));
+    expect(who(at(3), 1)).toBeNull();
+    expect(who(at(14), 1)).toBeNull();
+    expect(who(at(17), 1)).toBe("5");
+  });
+
+  it("numbers a player from the first moment they are in view, by a shirt read later", () => {
+    const at = numbersInPicture([], () => null, ours, film([[1, 0, 6, 40, 9, 1], [2, 40, 50, 40, 9, 1]], reads(2, 9, 41, 43, 45)));
+    expect(who(at(1), 1)).toBe("9");
+    expect(who(at(44), 2)).toBe("9");
+  });
+
+  it("names somebody by their looks, and says it is not sure", () => {
+    const at = numbersInPicture([], () => null, ours, film([[1, 0, 6, 40, 9, 0]]));
+    expect(at(1).get(1)).toMatchObject({ player: "9", sure: false, how: "look" });
+  });
+
+  it("puts no number on somebody by the fence, though the link says one of ours", () => {
+    const at = numbersInPicture([linked(1, [[454, 60, 70]])], always("5"), ours, film([[454, 60, 70, 40, -1, 0]]));
+    expect(at(65).size).toBe(0);
+  });
+
+  it("never has one number on two people", () => {
+    const at = numbersInPicture([], () => null, ours, film([[1, 0, 6, 40, 9, 1], [2, 0, 6, 41, 9, 0]], reads(1, 9, 1, 2, 3)));
+    expect([...at(2)].map(([f, tag]) => [f, tag.player])).toEqual([[1, "9"]]);
+  });
+
+  it("goes by the ring for a number no shirt says, and by the shirt where one was read", () => {
+    const rows = [[1, 0, 6, 40, 9, 0], [2, 0, 6, 41, 5, 1], [3, 0, 6, 42, 0, 0]];
+    const at = numbersInPicture([linked(1, [[3, 0, 6]])], always("5"), ours, film(rows, reads(2, 5, 1, 2, 3)));
+    const shown = (side: Side) => [...at(2, () => side)].map(([f]) => f).sort();
+    expect(shown("theirs")).toEqual([2]);
+    expect(shown(null)).toEqual([1, 2]);
+    expect(shown("ours")).toEqual([1, 2]);
+  });
+
+  it("lets an unnamed player in our kit have the number of the track they are linked to, a coach not", () => {
+    const at = numbersInPicture([linked(1, [[3, 0, 6]])], always("5"), ours, film([[3, 0, 6, 42, 0, 0]]));
+    expect(who(at(2, () => "ours"), 3)).toBe("5");
+    expect(who(at(2, () => null), 3)).toBeNull();
+  });
+
+  it("keeps the keeper's tag, which no shirt or look gives", () => {
+    const at = numbersInPicture([linked(1, [[3, 0, 6]])], always(KEEPER), ours, film([[3, 0, 6, 42, -1, 0]]));
+    expect(who(at(2, () => null), 3)).toBe(KEEPER);
+  });
+
+  it("is as before for a run that does not say who the people are", () => {
+    const at = numbersInPicture([linked(1, [[3, 0, 6]])], always("5"), ours, film());
+    expect(who(at(2, () => "theirs"), 3)).toBe("5");
+    expect(filmPeople({ w: 0, fields: [], reads: [] })).toBeUndefined();
+  });
+});
+
+describe("who somebody is at a moment", () => {
+  it("is the nearest stretch of them, within as long as is asked", () => {
+    const who = film([[1, 0, 15, 40, -1, 0], [1, 15, 30, 41, 5, 1]]).who!;
+    // A ball of ours, struck as the tracker went over to the defender closing him down.
+    const slid = film([[1, 0, 10, 40, 5, 1], [1, 10, 20, 41, -1, 0], [1, 20, 30, 42, 0, 0]]).who!;
+    expect([strikerAt(slid, 1, 9)?.number, strikerAt(slid, 1, 11.5)?.number, strikerAt(slid, 1, 15)?.number, strikerAt(slid, 1, 25)?.number]).toEqual([5, 5, -1, 0]);
+    expect([stretchAt(who, 1, 30.3)?.number, stretchAt(who, 1, 30.7), stretchAt(who, 1, 30.7, 1)?.number, stretchAt(who, 1, 14)?.number]).toEqual([5, null, 5, -1]);
+  });
+});
+
+describe("a tracker's number going from one of ours to another", () => {
+  it("is known for a second either side of the change, and only between two of ours", () => {
+    // RCW v Leamington, 30:58: 7 scored with 16 beside him, and the tracker's number went on to 16 as he struck it.
+    const who = film([[1, 0, 10, 40, 7, 1], [1, 10, 20, 41, 16, 1], [1, 20, 30, 42, -1, 0]]).who!;
+    expect([handedOver(who, 1, 9.4), handedOver(who, 1, 10.6), handedOver(who, 1, 12), handedOver(who, 1, 20)]).toEqual([["7", "16"], ["7", "16"], null, null]);
+  });
+});
+
+describe("whose ring it is", () => {
+  it("is ours where our shirt was read on them, for that person only", () => {
+    const f = film([[1, 0, 15, 40, -1, 0], [1, 15, 30, 41, 5, 1], [2, 0, 9, 42, 9, 0]]);
+    expect([wornAt(f, 1, 5), wornAt(f, 1, 20), wornAt(f, 2, 5), wornAt(f, 8, 5), wornAt(film(), 1, 5)]).toEqual([false, true, false, false, false]);
+  });
+
+  it("turns the ring to our colour there, and leaves what you said and everybody else alone", () => {
+    const f = film([[1, 0, 15, 40, -1, 0], [1, 15, 30, 41, 5, 1]]), theirs = { team: "opponent", role: "player", source: "kit", confidence: 0.7 } as const;
+    expect(ringsWith(() => theirs, f)(1, 5)).toEqual(theirs);
+    expect(ringsWith(() => theirs, f)(1, 20)).toMatchObject({ team: "own", role: "player" });
+    expect(ringsWith(() => ({ ...theirs, source: "you" }), f)(1, 20)?.team).toBe("opponent");
+    expect(ringsWith(() => theirs, film())(1, 20)).toEqual(theirs);
+  });
+
+  it("is nobody's for a coach, and the other side's for a referee, who wears neither number", () => {
+    expect([sideOf(undefined), sideOf({ team: "own", role: "player" }), sideOf({ team: "opponent", role: "player" }), sideOf({ team: null, role: "referee" }), sideOf({ team: null, role: "other" })]).toEqual([null, "ours", "theirs", "theirs", null]);
+  });
+});

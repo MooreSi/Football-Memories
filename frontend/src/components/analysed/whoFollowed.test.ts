@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { TagSeen } from "../videoLab/squadNumbers";
+import type { Film } from "../videoLab/followNumbers";
+import { KEEPER, type TagSeen } from "../videoLab/squadNumbers";
 import type { PitchPerson } from "../videoLab/veoPitch";
-import { whoFollowed } from "./whoFollowed";
+import { whoFollowed, readAsStruck, whoByPerson } from "./whoFollowed";
 
 /** Follow-cam people a pitch track is linked to, three times a second. */
 const person = (id: number, links: (number | null)[]): PitchPerson => ({ id, samples: links.map((follow, i) => ({ t: i / 3, x: 10, y: 10, vx: 0, vy: 0, follow, lab: null })) });
@@ -29,5 +30,36 @@ describe("whoFollowed (spec 1690)", () => {
   });
   it("knows nobody for a follow-cam person linked to no track", () => {
     expect(whoFollowed(blink, 7, 0.7, known([[1, 0, 9, seen("8", true)]]))).toBeNull();
+  });
+});
+
+describe("who did it, by the person in the picture (spec 1860)", () => {
+  const five: TagSeen = { player: "5", tag: 5, sure: true, how: "read" }, nine: TagSeen = { ...five, player: "9", tag: 9 };
+  const person = (number: number, read = false) => ({ from: 0, to: 9, person: 1, number, read });
+  const link = { track: 7, who: five }, none = new Map<number, TagSeen>(), nobody = () => false;
+  it("is nobody of ours for somebody who is not, whatever track they are linked to", () => {
+    expect(whoByPerson(link, 1, none, person(-1), nobody)).toEqual({ track: 7, who: null });
+    const keeper = { track: 7, who: { ...five, player: KEEPER } };
+    expect(whoByPerson(keeper, 1, none, person(-1), nobody)).toEqual(keeper);
+  });
+  it("is the player whose shirt was read on them, not the link's", () => {
+    expect(whoByPerson(link, 1, new Map([[1, nine]]), person(9, true), () => true)).toEqual({ track: 7, who: nine });
+  });
+  it("is nobody's where looks and link say two players, and the link's where they agree", () => {
+    expect(whoByPerson(link, 1, none, person(9), nobody)?.who).toBeNull();
+    expect(whoByPerson(link, 1, none, person(5), nobody)).toEqual(link);
+  });
+  it("is whoever's shirt was read on them as the ball was struck, though they are more often another", () => {
+    // RCW v Easington: 8 was read as he scored, then the tracker's number went on to 7 in the huddle.
+    const film: Film = { reads: new Map([[1, [[205.2, "8"], [206.2, "8"], [214.2, "7"], [214.6, "7"]]], [2, [[205, "8"], [205.4, "7"]]], [4, [[205, "6"]]]]), tagOf: player => ({ ...five, player }) };
+    expect(readAsStruck(film, 1, 205.3)?.player).toBe("8");
+    expect(readAsStruck(film, 1, 210)).toBeNull();
+    expect(readAsStruck(film, 2, 205.3)).toBeNull();
+    expect(readAsStruck(film, 3, 205.3)).toBeNull();
+    expect(readAsStruck(film, 4, 205.3)).toBeNull(); // one reading alone may be a 16 that lost a digit
+  });
+  it("is as before where nothing is known of the person", () => {
+    expect(whoByPerson(link, 1, none, null, nobody)).toEqual(link);
+    expect(whoByPerson(link, 1, none, person(0), nobody)).toEqual(link);
   });
 });

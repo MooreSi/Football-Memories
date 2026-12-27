@@ -1965,6 +1965,20 @@ a player whose shirt was never read reads ?). The app's own numbers (keeper 1, t
 panel, and what a match falls back to when no shirt of ours was read in it (`shownAs`), since all its badges would read ? otherwise.
 The saved choice moved to a new key when the default changed: a stored "tags" under the old key was the old default, not a choice.
 
+## The tracker's number is not a person (spec 1860, 27 December 2026)
+
+- Where two players cross, the tracker's number (`follow`) goes over from one to the other, ours and theirs alike, and it is lost and
+  given again many times a minute. Never spread anything read on it over all of it. `squad_tracks.json` `film[].people` says who each
+  stretch is: `follow, from, to, person, number, read` (number 0: ours, nobody knows who; -1: not one of our outfield players).
+- `identities.json` cuts and joins well but not perfectly: two of ours can be one person there. Shirts read on a piece beat its person,
+  and after a spell of somebody of theirs the same number may come back on another of ours.
+- **The ring is wrong more often than a read shirt.** Of our numbers under an orange ring at Studley, 9 in 10 with a read shirt were ours,
+  side on with their blue sleeves showing. By looks alone it was about 3 in 4, so those give way to the ring.
+- Shirt colour is evidence against somebody only: keepers and coaches wear our shade. Teach "not ours" from everybody in view who
+  is linked to none of our tracks, or referees and coaches come out as ours.
+- A shot is timed between looks, just as the defender arrives: `strikerAt` looks a second round it, and two for a read shirt of ours.
+- Changing only the worker's naming needs no players run: `cli film-people` on the finished runs, under a minute a match.
+
 ## Teaching the shirt reader from the match video (spec 1810, 27 December 2026)
 
 - Read people by eye, not pictures: give each follow track near the camera the shirt on its back, then teach every picture of

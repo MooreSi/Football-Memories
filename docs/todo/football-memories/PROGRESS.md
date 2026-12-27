@@ -1,3 +1,10 @@
+## Spec 1860: numbers on the match video by person (27 December 2026)
+
+- [x] Why the 5 was on Studley's player and the 7 on a spectator, found on the film
+- [x] Worker: who each stretch is, ours or not, and which of ours; finished runs refreshed without a new run; tests first
+- [x] App: numbers, rings and credits by person; tests first; measured on six matches and by eye
+- [ ] Live on both Macs, every match refreshed, the admin library moved
+
 ## Spec 1870: assists, chances, crosses, balls won; players in the sidebar; more moments with a player (27 December 2026)
 
 - [x] Balls won, crosses nobody met, chances made and assists as analytics on Veo matches; tests first

@@ -7,7 +7,7 @@ import { canTeach } from "./squadTeach";
 import { type Kept, useKept } from "../playerTags/kept";
 import { useLabBase, useReview } from "./useLabData";
 import { filmOf } from "./filmReads";
-import { followNumbers } from "./followNumbers";
+import { numbersInPicture, type Side } from "./filmPeople";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
 type Run = { id: string; state: string; created_at?: string; artifacts?: string[] };
@@ -80,7 +80,8 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   // The match players run is a copy of its first window.
   // (A part the match's players were not worked out from has no numbers, rather than the first part's.)
   const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? (shared ? null : doc.windows[0]) : null, part = here?.job_id;
-  const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return followNumbers(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t), doc ? filmOf(doc, part, tags) : undefined); }, [carried, tagAt, part, people, doc, tags]);
+  const film = useMemo(() => doc && part ? filmOf(doc, part, tags) : undefined, [doc, part, tags]);
+  const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return numbersInPicture(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t), film); }, [carried, tagAt, part, people, film]);
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 
   const [chosen, setShowState] = useState<Show>(savedShow), show = shownAs(chosen, tags.keys()), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);
@@ -110,7 +111,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done, carried, doc, part, skipped]);
 
-  if (!doc || !carried || !tagAt || !here || !review) return { failed: found.isError, panel: null, tagOf: null, tagsOnFollow: null, pick: () => undefined, pickOnFollow: () => undefined, startAnswering };
+  if (!doc || !carried || !tagAt || !here || !review) return { failed: found.isError, panel: null, tagOf: null, tagsOnFollow: null, film: undefined, pick: () => undefined, pickOnFollow: () => undefined, startAnswering };
   const asking = picked ? { ...picked, match_s: here.offset_s + picked.time_s, seconds: null, teaches: undefined, player: tagAt(here.job_id, picked.track, picked.time_s)?.player ?? null, options: carried.players.filter(p => p !== KEEPER) } : next ? { ...next } : null;
   const save = (change: (s: SquadReview) => SquadReview) => update(r => {
     const before = r.squad ?? NO_SQUAD;
@@ -132,9 +133,10 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
     /** The tag of a whole-pitch track of the open part, unless the numbers are off. */
     tagOf: show === "off" ? null : (track: number, t: number): TagSeen | null => tagAt(here.job_id, track, t),
     /** The same on the follow-cam: tags by follow-cam person, through who is linked to whom at that moment. */
-    tagsOnFollow: show === "off" ? null : (t: number) => {
+    film,
+    tagsOnFollow: show === "off" ? null : (t: number, side?: (follow: number) => Side) => {
       const askedHere = asking ? [...linkedNow(people, t)].find(([, track]) => track === asking.track)?.[0] ?? null : null;
-      return { tags: onFilm?.(t) ?? new Map<number, TagSeen>(), asked: askedHere };
+      return { tags: onFilm?.(t, side) ?? new Map<number, TagSeen>(), asked: askedHere };
     },
     pick, pickOnFollow: (follow: number, t: number) => { const track = linkedNow(people, t).get(follow); if (track === undefined) setPicked(null); else pick(track, t); },
     startAnswering,

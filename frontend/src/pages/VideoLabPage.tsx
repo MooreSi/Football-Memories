@@ -50,7 +50,8 @@ import { savedShow, shownAs, useSquadNumbers, type MatchNumbers, type PartStart,
 import type { AnalyticsTag } from "../components/videoLab/analyticsTags";
 import { type Kept, useKept } from "../components/playerTags/kept";
 import { TagPlayback } from "../components/playerTags/TagPlayback";
-import { followNumbers, type Film as FilmReads } from "../components/videoLab/followNumbers";
+import { numbersInPicture, ringsWith, sideOf } from "../components/videoLab/filmPeople";
+import type { Film as FilmReads } from "../components/videoLab/followNumbers";
 import { mapNumbers } from "../components/videoLab/mapNumbers";
 import type { TagSeen } from "../components/videoLab/squadNumbers";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
@@ -219,7 +220,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // Spec 1610: for the numbers and the whole-pitch markers only; teams and stats read `people` as tracked.
   const steadyPeople = useMemo(() => steady(people, assignments.data?.observations), [people, assignments.data]);
   const { tagAt: libraryTag, oursAt: libraryOurs, filmAt: libraryFilm, tags: libraryTags } = bare ?? viewer?.pitch?.players ?? {};
-  const numbersOnFilm = useMemo(() => libraryTag && libraryOurs ? followNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t), libraryFilm?.(job.id)) : null, [steadyPeople, libraryTag, libraryOurs, libraryFilm, job.id]);
+  const numbersInFilm = useMemo(() => libraryTag && libraryOurs ? numbersInPicture(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t), libraryFilm?.(job.id)) : null, [steadyPeople, libraryTag, libraryOurs, libraryFilm, job.id]);
   const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
   const [videoView, setVideoView] = useKept<"follow" | "whole">(kept, "view", "follow");
@@ -351,9 +352,13 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // Spec 1470: our players' numbers, on this player whichever part of the match is open.
   const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: (viewOnly && !tagger) || background || !wholePitch, people: steadyPeople, watch, onOpenPart: onOpenPart ?? onQueued, ...(tagger ? { match: tagger.squad, kept } : {}) });
   // Spec 1750: the players' numbers on the 2D map, the ones the video shows (a library page's, else the Lab's own).
+  // Spec 1860: a ring is ours under everybody a shirt of ours was read on, and no other number goes on somebody in the other kit.
+  const ringAt = useMemo(() => ringsWith(timeline.at, libraryTag ? libraryFilm?.(job.id) : squad.film), [timeline, libraryTag, libraryFilm, squad.film, job.id]);
+  const ringSide = useCallback((t: number) => (follow: number) => sideOf(ringAt(follow, t) ?? teams.get(follow)), [ringAt, teams]);
+  const numbersOnFilm = useMemo(() => numbersInFilm && ((t: number) => numbersInFilm(t, ringSide(t))), [numbersInFilm, ringSide]);
   const libraryShow = shownAs(savedShow(), libraryTags?.keys()), labShow = squad.panel?.show, tagOnPitch = squad.tagOf, tagsOnFollow = squad.tagsOnFollow;
   const libraryMap = useMemo(() => libraryTag && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: mapNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), numbersOnFilm) } : undefined, [libraryTag, libraryShow, steadyPeople, numbersOnFilm, job.id]);
-  const labMap = useMemo(() => tagOnPitch && labShow ? { shirts: labShow === "shirts", at: mapNumbers(steadyPeople, tagOnPitch, tagsOnFollow && (t => tagsOnFollow(t).tags)) } : undefined, [tagOnPitch, tagsOnFollow, labShow, steadyPeople]);
+  const labMap = useMemo(() => tagOnPitch && labShow ? { shirts: labShow === "shirts", at: mapNumbers(steadyPeople, tagOnPitch, tagsOnFollow && (t => tagsOnFollow(t, ringSide(t)).tags)) } : undefined, [tagOnPitch, tagsOnFollow, labShow, steadyPeople, ringSide]);
   useEffect(() => {
     if (!start) return;
     if (start.t !== null) watch(start.t, { play: start.play, whole: !start.sameView });
@@ -483,7 +488,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const canAdjustBoxes = !!(boxEdit.offered && review && videoView === "follow" && clip && !boxEdit.open);
   // The analysed video export paints the same frame as the player, with its current toggles.
   const overlayIndex = useMemo(() => indexObservations(mergeDense(assignments.data?.observations ?? [], peopleDense)), [assignments.data, peopleDense]);
-  const frameAt = (time: number) => overlayAt({ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080, index: overlayIndex, teams, teamAt: timeline.at, selected: null,
+  const frameAt = (time: number) => overlayAt({ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080, index: overlayIndex, teams, teamAt: ringAt, selected: null,
     showBoxes: boxes && !!assignments.data, everyone, ball, showBall, camera, marks, boundaries, automaticBoundaries, size: pitchSize, shapes: boxShapes }, time);
   // Spec 1070: the call pills, the strap and the graphic, as the player asks for them.
   const callAt = (time: number) => callSceneAt(live, { index: overlayIndex, ball, w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }, time);
@@ -510,7 +515,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
   const libraryNumbers = numbersOnFilm && bare?.graphics && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: (now: number) => ({ asked: null, tags: numbersOnFilm(now) }) } : undefined;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
-    <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
+    <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={ringAt} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
   </div> : null;
   return <>
     <div className={`grid min-w-0 items-start gap-4 ${tagger ? "xl:grid-cols-[minmax(0,1fr)_360px]" : viewOnly ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)_330px]"}`}>
@@ -528,7 +533,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
           ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo controls={!tagger} src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={[...(viewLines ?? geometry.data.view.pitch_lines), ...viewBoxes]} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={steadyPeople} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} numbers={squad.tagOf && squad.panel ? { tagOf: squad.tagOf, shirts: squad.panel.show === "shirts", asked: squad.panel.asking?.track ?? null, zoom: squad.panel.zoom !== null, onPick: (id, t) => { video.current?.pause(); squad.pick(id, t); } } : undefined} /></div>
           : clip
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo controls={!tagger} src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={squad.tagsOnFollow && squad.panel ? { at: squad.tagsOnFollow, shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} shapes={boxShapes} boxEdit={boxEdit.open ? boxEdit : null} live={live} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo controls={!tagger} src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={ringAt} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={tagsOnFollow && squad.panel ? { at: t => tagsOnFollow(t, ringSide(t)), shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} shapes={boxShapes} boxEdit={boxEdit.open ? boxEdit : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
         {tagger?.bar(at, playing, () => { if (video.current?.paused) void video.current.play()?.catch(() => undefined); else video.current?.pause(); })}
         {squad.panel && <SquadNumbersPanel n={squad.panel} playing={playing} followCam={videoView === "follow"} onWholePitch={() => switchView("whole")} tagger={tagger && { named: tagger.named }} />}

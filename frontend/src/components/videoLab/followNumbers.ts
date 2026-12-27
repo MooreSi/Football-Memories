@@ -1,3 +1,4 @@
+import type { FilmPeople } from "./filmPeople";
 import type { TagSeen } from "./squadNumbers";
 import type { PitchPerson } from "./veoPitch";
 
@@ -58,6 +59,8 @@ export type Film = {
   reads: Map<number, [number, string][]>;
   /** The tag a player carries, for a number read where the whole-pitch track has none. */
   tagOf: (player: string) => TagSeen | null;
+  /** Spec 1860: who each stretch of the tracker's numbers is, where the players run says so. */
+  who?: FilmPeople;
 };
 
 /** Whether enough shirts were read on a person of the match video to go by them. */

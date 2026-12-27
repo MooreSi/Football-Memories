@@ -1,3 +1,16 @@
+## 27 Dec: numbers on the match video go by the person, never on somebody who is not ours (spec 1860)
+
+Owner, on Norton Lindsey v Studley: our 5 on a Studley player with an orange ring, two of ours with no number, a 7 on a spectator.
+- **Cause:** the tracker's number goes over from one person to another, and what was read on it was spread over all of it. Nothing asked
+  whether the person was one of our players.
+- **Worker (`squad_people.py`):** `film[].people` in `squad_tracks.json`: who each stretch is, ours or not, which of ours.
+- **App (`filmPeople.ts`):** numbers, rings, passes, shots and goals go by it. A run without it is as before.
+- **Refresh a finished run** (under a minute, no film read, originals kept as `*.before-people`): `cli film-people`, see the worker's handoff.
+- **State:** pushed. Live state is in the note at the end of this section once done. TO FINISH if there is none: deploy the worker to both
+  Macs with no job running, `film-people` on every run in `runtime/match-players/`, move the admin library.
+Spec [1860](todo/football-memories/1860-numbers-by-person-on-the-match-video.md). Scratch (pictures of children, never commit): workspace
+`research/teams-1860`.
+
 ## 27 Dec: assists, chances, crosses and balls won on Veo matches; players in the match sidebar (spec 1870)
 
 - **New analytics:** balls won, crosses nobody met, chances made, assists; every entry into a third or the box has its carrier.

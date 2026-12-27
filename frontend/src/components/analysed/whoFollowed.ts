@@ -1,4 +1,6 @@
-import type { TagSeen } from "../videoLab/squadNumbers";
+import type { Stretch } from "../videoLab/filmPeople";
+import type { Film } from "../videoLab/followNumbers";
+import { KEEPER, type TagSeen } from "../videoLab/squadNumbers";
 import { linkedNear, linkedNow, type PitchPerson } from "../videoLab/veoPitch";
 
 export type Followed = { /** The whole-pitch track they are on; null when linked to none (spec 1750). */ track: number | null; who: TagSeen | null };
@@ -19,4 +21,21 @@ export function whoOnFilm(linked: Followed | null, follow: number, shown: Map<nu
   if (tag && own(follow)) return { track: linked?.track ?? null, who: tag };
   if (linked?.who) for (const [person, other] of shown) if (person !== follow && other.player === linked.who.player && own(person)) return { track: linked.track, who: null };
   return linked;
+}
+
+/** Spec 1860: the same, where the players run says who the person is (`filmPeople.ts`). Nobody who is not ours did
+ *  anything for us, whatever track they are linked to; and where their looks say one player and the link another, it is nobody's. */
+export function whoByPerson(linked: Followed | null, follow: number, shown: Map<number, TagSeen>, person: Stretch | null, own: (person: number) => boolean): Followed | null {
+  if (!person || linked?.who?.player === KEEPER) return whoOnFilm(linked, follow, shown, own);
+  if (person.read && person.number > 0) return { track: linked?.track ?? null, who: shown.get(follow) ?? null };
+  if (person.number < 0 || (person.number > 0 && linked?.who && linked.who.player !== String(person.number))) return linked && { track: linked.track, who: null };
+  return whoOnFilm(linked, follow, shown, own);
+}
+
+/** Within this long of the ball being struck, in seconds. */
+const STRUCK_S = 1;
+/** The player whose shirt was read on somebody just then, where two readings or more all say the same one. */
+export function readAsStruck(film: Film, follow: number, t: number): TagSeen | null {
+  const near = (film.reads.get(follow) ?? []).filter(([at]) => Math.abs(at - t) <= STRUCK_S).map(([, player]) => player);
+  return near.length > 1 && near.every(p => p === near[0]) ? film.tagOf(near[0]) : null;
 }
