@@ -24,6 +24,8 @@
 - [x] The match record corrected on the live server (5-0, both libraries); copy of the old one kept
 - [x] Released: app ae1fa0a on admin, families update themselves
 - [x] Decision 042, owner "Yes": the same for goals the app calls itself, the one test changed; seven matches replayed, no goal changes
+- [x] Released again: app 38c7e35 on admin. Frontend 398 files, 2741 passed, typecheck and build clean in a clean copy of main; the backend
+      was not run again (no backend file differs from the tree that passed earlier the same day)
 
 Checks, 27 Dec, in a clean copy of main: frontend 390 files, 2688 passed, typecheck and build clean; backend 1232 passed on SQLite and on Postgres,
 ruff and mypy clean, no migration drift. One frontend test failed once in the first of four runs, with the Mac's load at 54, and was not
