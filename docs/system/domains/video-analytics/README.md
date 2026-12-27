@@ -1954,6 +1954,28 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
 - **Where somebody stands says little more.** Within one ten-minute part, position names the right player 42 to 55% of the time (chance 15
   to 25%), over a whole match hardly at all. As a tie-break it changed nothing, so it is not used.
 
+## A number belongs to the person in the picture (spec 1750, 27 December 2026)
+
+- The people of the match video are tracked well: one of ours near the camera is one person for 22 seconds at the median, and 98.7%
+  of sure shirt readings on a person agree. The link from that person to a whole-pitch track is what wanders, for seconds at a time
+  and onto tracks that are not ours. Anything decided through the link of the moment inherits that.
+- So `squad_tracks.json` carries `film`: every shirt in our colours read surely on the match video, by the person there (`follow`),
+  whatever they were linked to. `followNumbers` counts those for the person directly; two readings make a person ours, and the number
+  then holds for as long as they are in view. `whoOnFilm` credits passes and shots the same way. A run without `film` behaves as before.
+- Where two people claim a number, the one whose own shirt was read has it. Before this a person who had the number through a wrong
+  link kept it from the player it had been read on forty times.
+- Judge numbers over each person's whole time in view, against shirts read by eye, and count "right but drawn as not sure"
+  separately: the owner sees a dashed badge on an obvious player as a mistake. A yardstick made only of moments between two readings
+  flatters any rule that uses the readings (it said 99.6% where the whole-life figure was 93%).
+- Tracking every second frame instead of three a second lengthens tracks (22 s to 35 s with ByteTrack) but was not what lost the
+  numbers; it costs about 70 minutes a match. PARSeq untrained is useless on our torso pictures (25 of 351).
+- The reader mixes 6 with 16 and 7 with 17 in both directions at Studley, so "a second digit is lost more often than invented" is
+  only half true here. Turning that rule off or on moved two labelled parts by under three points either way.
+- The 2D map (`mapNumbers`) shows, for a track linked to a person in the picture, the number the video shows on that person, and
+  the track's own number for everybody else, one marker a player. It follows the Tags / Shirt numbers / Off switch like the video.
+- Scratch work, pictures of children, never commit: `~/Football-Memories-Workspace/research/ident-1720` (`truth/*.labels.json` are
+  the by-eye labels of parts 1 and 4; `sim/real.sh <players run> <name>` scores the app's own code on them).
+
 ## Keeping a player's number (spec 1700, 26 December 2026)
 
 - Low sun sorts pictures by light, not by player. Stretches read as one number show which directions are light (`squadLight`).

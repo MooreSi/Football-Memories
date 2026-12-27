@@ -323,7 +323,7 @@ export function VeoMatchFull({ id }: { id: string }) {
         : <div className="panel grid aspect-video place-items-center"><div className="space-y-3 p-4 text-center">
             <p className="text-sm">{own && status.data?.message ? status.data.message : "Preparing the Veo video…"}</p>
             {!busy && <Button onClick={() => action.mutate({ name: "watch" })}><Play size={14} /> Watch match</Button>}</div></div>}</div>
-      {trial && stream && pitch2d && <AppPitch trial={trial} now={now} videoRef={video} />}
+      {trial && stream && pitch2d && <AppPitch trial={trial} now={now} videoRef={video} players={players} />}
       {current && <div role="status" aria-label="Tagged playback" className="panel flex flex-wrap items-center gap-3 p-3 text-sm">
         <ListVideo size={16} className="text-accent" aria-hidden />
         <span className="mr-auto">Playing tagged moment {queue!.index + 1} of {queue!.list.length} · <span className="text-pin">{formatClock(current.time_s)}</span> {current.category}</span>

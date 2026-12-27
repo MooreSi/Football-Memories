@@ -6,7 +6,9 @@ import { PITCH_PRESETS, trackMovement, type PitchSize } from "./metres";
 import { ballPath, pitchSource, playersAt, pointAt, sidelineTracks, trackPaths, trailOf, type PitchPoint, type PitchSource } from "./livePitch";
 import { pathMovement } from "./veoPitch";
 import type { BallPoint } from "./ball";
+import { tagText } from "./NumberTag";
 import type { ShirtNumber } from "./shirtNumbers";
+import type { TagSeen } from "./squadNumbers";
 import type { Camera, PitchKeyframe } from "./pitch";
 import type { AnalyticsTag } from "./analyticsTags";
 import type { HudlRun } from "./hudlTags";
@@ -45,6 +47,9 @@ type Props = {
   everyone?: boolean;
   /** Shirt numbers: yours, else the automatic reading. */
   numbers?: Map<number, ShirtNumber>;
+  /** Spec 1750: our numbered players by whole-pitch track at a moment, as on the video (`shirts`: the shirt's number
+   *  rather than the app's own). They come before `numbers`. */
+  players?: { at: (now: number) => Map<number, TagSeen>; shirts: boolean };
   /** Pitch analytics tags read off this pitch (analyticsTags.ts), summarised under it. */
   analytics?: AnalyticsTag[];
   /** A run made from a Hudl match: Hudl's own tags for the same minutes, compared in the summary. */
@@ -88,21 +93,21 @@ export function Markings({ l, w, line, size, quads }: { l: number; w: number; li
   </g>;
 }
 
-function Marker({ x, y, r, info, selected, shirt, faint = false }: { x: number; y: number; r: number; info?: Assignment; selected: boolean; shirt?: ShirtNumber; faint?: boolean }) {
+function Marker({ x, y, r, info, selected, shirt, tag, faint = false }: { x: number; y: number; r: number; info?: Assignment; selected: boolean; shirt?: ShirtNumber; /** The player's number and whether it is sure. */ tag?: { text: string; sure: boolean }; faint?: boolean }) {
   const colour = colourFor(info), ring = selected ? "white" : "#0b1220", sw = r * (selected ? 0.3 : 0.18);
-  const label = shirt ? String(shirt.number) : info?.role === "goalkeeper" ? "GK" : info?.role === "referee" ? "R" : "";
+  const label = tag ? tag.text : shirt ? String(shirt.number) : info?.role === "goalkeeper" ? "GK" : info?.role === "referee" ? "R" : "";
   const shape = info?.role === "referee"
     ? <polygon points={`${x},${y - r * 1.15} ${x + r * 1.15},${y} ${x},${y + r * 1.15} ${x - r * 1.15},${y}`} fill={colour} stroke={ring} strokeWidth={sw} />
     : info?.team === "opponent"
       ? <polygon points={`${x},${y - r * 1.25} ${x + r * 1.15},${y + r * 0.8} ${x - r * 1.15},${y + r * 0.8}`} fill={colour} stroke={ring} strokeWidth={sw} strokeLinejoin="round" />
       : <circle cx={x} cy={y} r={info?.team ? r : r * 0.7} fill={colour} fillOpacity={info?.team ? 1 : 0.75} stroke={ring} strokeWidth={sw} />;
   return <g opacity={faint ? 0.55 : 1}>{selected && <circle cx={x} cy={y} r={r * 1.9} fill="white" fillOpacity={0.18} />}{shape}
-    {label && <text x={x} y={y + (info?.team === "opponent" ? r * 0.25 : 0)} fontSize={r * (label.length > 1 ? 0.8 : 0.95)} fontWeight={700} textAnchor="middle" dominantBaseline="central" fill="#0b1220" fillOpacity={shirt?.source === "read" ? 0.78 : 1} pointerEvents="none">{label}</text>}</g>;
+    {label && <text x={x} y={y + (info?.team === "opponent" ? r * 0.25 : 0)} fontSize={r * (label.length > 1 ? 0.8 : 0.95)} fontWeight={700} textAnchor="middle" dominantBaseline="central" fill="#0b1220" fillOpacity={(tag ? !tag.sure : shirt?.source === "read") ? 0.78 : 1} pointerEvents="none">{label}</text>}</g>;
 }
 
 /** Spec 610 + live 2D pitch: everyone's position moving with the video, team heat maps and the
  * selected person's running. Builds from the automatic outline as soon as a match is analysed. */
-export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, teams, selected, onSize, teamAt, onSelect, videoRef, shift = 0, ball, frame, everyone = false, numbers, analytics, hudl, veo, shapes = [] }: Props) {
+export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, teams, selected, onSize, teamAt, onSelect, videoRef, shift = 0, ball, frame, everyone = false, numbers, players, analytics, hudl, veo, shapes = [] }: Props) {
   const [view, setView] = useState<View>("live");
   const [custom, setCustom] = useState(false);
   const now = useFrameTime(videoRef ?? NO_REF, at, shift);
@@ -133,8 +138,11 @@ export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, 
   }, [paths, teams, view, drawn, veo]);
   const moved = useMemo(() => veo ? (selectedPitch !== null && veo.paths.get(selectedPitch) ? pathMovement(veo.paths.get(selectedPitch)!) : undefined)
     : sized && camera && source?.exact && selected !== null ? trackMovement(rows.filter(r => r.track_id === selected), camera, marks, sized).get(selected) : undefined, [veo, selectedPitch, rows, camera, marks, sized, source, selected]);
+  const tags = useMemo(() => view === "live" ? players?.at(now) : undefined, [players, now, view]);
   const l = drawn.length_m, w = drawn.width_m, line = Math.max(l, w) / 250, r = Math.max(l, w) / 60;
-  const live = view === "live" ? playersAt(paths, now).filter(p => p.x > -2 && p.y > -2 && p.x < l + 2 && p.y < w + 2)
+  // A numbered player is on the map even where a short track by the touchline looks like somebody watching (spec 1750).
+  const numbered = tags && sideline.size ? new Map([...tags.keys()].flatMap(id => sideline.has(id) && id !== keep && allPaths.has(id) ? [[id, allPaths.get(id)!] as const] : [])) : null;
+  const live = view === "live" ? [...playersAt(paths, now), ...(numbered ? playersAt(numbered, now) : [])].filter(p => p.x > -2 && p.y > -2 && p.x < l + 2 && p.y < w + 2)
     .map(p => { const v = veo?.infoAt(p.track_id, now); return { ...p, info: v ? v.info : teamAt?.(p.track_id, now) ?? teams.get(p.track_id), basis: v?.basis ?? null }; })
     .filter(p => p.info?.role !== "other")
     .sort((a, b) => Number(a.track_id === keep) - Number(b.track_id === keep)) : [];
@@ -173,10 +181,11 @@ export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, 
         {live.map(({ track_id, x, y, info, basis }) => {
           const person = veo ? veo.followOf(track_id, now) : track_id;
           const shirt = info?.role === "referee" || person === null ? undefined : numbers?.get(person);
+          const seen = info?.role === "referee" ? undefined : tags?.get(track_id), tag = seen && { text: tagText(seen, players!.shirts), sure: seen.sure };
           const pick = () => { if (person !== null) onSelect?.(person); };
-          return <g key={track_id} role="button" tabIndex={0} aria-label={`${who(info)}${basis ? BASIS[basis] : ""}${shirt ? ` number ${shirt.number}${shirt.source === "read" ? " (read automatically)" : ""}` : ""} ${where(x, y)}`} className="cursor-pointer outline-none"
+          return <g key={track_id} role="button" tabIndex={0} aria-label={`${who(info)}${basis ? BASIS[basis] : ""}${tag ? ` number ${tag.text}${tag.sure ? "" : " (not sure)"}` : shirt ? ` number ${shirt.number}${shirt.source === "read" ? " (read automatically)" : ""}` : ""} ${where(x, y)}`} className="cursor-pointer outline-none"
           onClick={pick} onKeyDown={e => { if (e.key === "Enter") pick(); }}>
-          <Marker x={x} y={w - y} r={r} info={info} selected={track_id === keep} shirt={shirt} faint={basis === "kit" || basis === "earlier"} />
+          <Marker x={x} y={w - y} r={r} info={info} selected={track_id === keep} shirt={shirt} tag={tag} faint={basis === "kit" || basis === "earlier"} />
         </g>; })}
         {ballNow && <g aria-label="Ball"><circle cx={ballNow.x} cy={w - ballNow.y} r={r * 0.55} fill="white" stroke="#0b1220" strokeWidth={r * 0.15} /></g>}
       </svg>

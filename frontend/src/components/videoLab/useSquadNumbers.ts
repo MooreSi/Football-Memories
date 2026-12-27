@@ -5,6 +5,7 @@ import { carry, isSquadTracks, KEEPER, NO_SQUAD, oursIndex, questions, spells, s
 import { numberPlayers } from "./squadAuto";
 import { canTeach } from "./squadTeach";
 import { useLabBase, useReview } from "./useLabData";
+import { filmOf } from "./filmReads";
 import { followNumbers } from "./followNumbers";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
@@ -63,7 +64,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   // The match players run is a copy of its first window.
   // (A part the match's players were not worked out from has no numbers, rather than the first part's.)
   const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? (shared ? null : doc.windows[0]) : null, part = here?.job_id;
-  const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return followNumbers(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t)); }, [carried, tagAt, part, people]);
+  const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return followNumbers(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t), doc ? filmOf(doc, part, tags) : undefined); }, [carried, tagAt, part, people, doc, tags]);
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 
   const [show, setShowState] = useState<Show>(savedShow), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);

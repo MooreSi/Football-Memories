@@ -10,7 +10,9 @@ import { numberPlayers } from "../videoLab/squadAuto";
 import { canTeach } from "../videoLab/squadTeach";
 import { steady } from "../videoLab/steady";
 import { isPitchTracks, pitchPeople, type PitchPerson } from "../videoLab/veoPitch";
-import { whoFollowed } from "./whoFollowed";
+import { filmOf } from "../videoLab/filmReads";
+import { followNumbers, readOnFilm, type Film } from "../videoLab/followNumbers";
+import { whoFollowed, whoOnFilm } from "./whoFollowed";
 
 /* Specs 1540 and 1600: a match's numbered players and what each did, for Player Lab and the library. */
 
@@ -21,6 +23,7 @@ export type MatchPlayers = { credits: Credits; share: number; learns: boolean; /
   /** Seconds on the pitch, in the parts analysed. */ seconds: Map<string, number>;
   /** Who a whole-pitch track of a part is at a moment of it. */ tagAt: (job: string, track: number, t: number) => TagSeen | null;
   /** Whether it is one of ours then, numbered or not. */ oursAt: (job: string, track: number, t: number) => boolean;
+  /** Spec 1750: our shirts read on the people of a part's match video; none for a part not read that way. */ filmAt?: (job: string) => Film | undefined;
   /** The player each credited moment belongs to, by the moment's id. */ by: Map<string, string>;
   /** Spec 1630: the match players run, which the app's own numbers (not the shirts) belong to. */ run: string;
   /** How far, how fast and where, while followed. */ movement: Map<string, Movement>;
@@ -86,7 +89,14 @@ async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlaye
     if (!isPitchTracks(tracks)) throw new Error("pitch tracks unreadable");
     people.set(id, steady(pitchPeople(tracks))); sizes.set(id, tracks.pitch ?? doc.pitch);
   }));
-  const followed = (job: string, follow: number, t: number) => whoFollowed(people.get(job) ?? [], follow, t, (track, at) => tagAt(job, track, at));
+  // Spec 1750: somebody whose own shirt was read on the match video is that player, whatever track the link is on.
+  const oursAt = oursIndex(c.doc), films = new Map<string, Film | undefined>(), shown = new Map<string, (t: number) => Map<number, TagSeen>>();
+  const filmAt = (job: string) => { if (!films.has(job)) films.set(job, filmOf(doc, job, tags)); return films.get(job); };
+  const onFilm = (job: string) => { let at = shown.get(job); if (!at) { at = followNumbers(people.get(job) ?? [], (track, t) => tagAt(job, track, t), (track, t) => oursAt(job, track, t), filmAt(job)); shown.set(job, at); } return at; };
+  const followed = (job: string, follow: number, t: number) => {
+    const linked = whoFollowed(people.get(job) ?? [], follow, t, (track, at) => tagAt(job, track, at)), film = filmAt(job);
+    return film ? whoOnFilm(linked, follow, onFilm(job)(t), person => readOnFilm(film, person)) : linked;
+  };
   const who: Who = (job, follow, t) => followed(job, follow, t)?.who ?? null;
   const credits = creditPlayers(match.analytics, who), windows = match.record.windows, kickOff = recordKickOff(match.record) ?? 0;
   const pitch: MovementPart[] = windows.flatMap(w => people.has(w.job_id) ? [{ job: w.job_id, people: people.get(w.job_id)!, size: sizes.get(w.job_id)!,
@@ -108,7 +118,7 @@ async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlaye
   const seconds = new Map([...spells(c)].map(([player, on]) => [player, on.reduce((all, [a, b]) => all + b - a, 0)]));
   // A pass is its passer's moment; who received it is in the stats.
   const by = new Map(credits.lines.flatMap(l => [...l.passes, ...l.crosses, ...l.finalThird, ...l.shots, ...l.goals, ...l.saves].map(t => [t.id, l.player] as const)));
-  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, oursAt: oursIndex(c.doc), by, run, movement: matchMovement(pitch, tagAt), spots, links: [...joined.values()] };
+  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, oursAt, filmAt, by, run, movement: matchMovement(pitch, tagAt), spots, links: [...joined.values()] };
 }
 
 const query = (match: TrialMatch | undefined, from: "lab" | "shared") => ({ queryKey: ["match-players", from, match?.id], queryFn: () => matchPlayers(match!, from === "lab" ? LAB_FILES : SHARED_FILES), enabled: !!match, retry: false, staleTime: 5 * 60_000 });

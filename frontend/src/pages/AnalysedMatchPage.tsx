@@ -233,10 +233,10 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
             <LabBaseContext.Provider value={{ base, readOnly: true }}>
               <Workspace job={job} others={others} sample={sample} onQueued={() => undefined} published={published}
                 viewer={{ rail: null, seek: null, onTime: onRunTime, kickOff: kickOff === null ? null : kickOff - part.offset_s,
-                  bare: { src: `${base}/media/match.mp4`, shift, graphics, tagAt: players?.tagAt, oursAt: players?.oursAt } }} />
+                  bare: { src: `${base}/media/match.mp4`, shift, graphics, tagAt: players?.tagAt, oursAt: players?.oursAt, filmAt: players?.filmAt } }} />
             </LabBaseContext.Provider>
           </MatchDrawing>}</div>
-      {pitch2d && timeline && <AppPitch trial={trial} now={matchNow} videoRef={videoRef} playing={segment ? { job_id: segment.job_id, shift } : null} />}
+      {pitch2d && timeline && <AppPitch trial={trial} now={matchNow} videoRef={videoRef} playing={segment ? { job_id: segment.job_id, shift } : null} players={players} />}
       <MatchSections match={trial} club={team} rows={rows} flow={app.flow}
         ours={team} theirs="Opponent" now={matchNow} onSeek={seekMatch}
         moments={tags.length ? momentsPanel : null}

@@ -48,7 +48,8 @@ import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPane
 import { SquadNumbersPanel } from "../components/videoLab/SquadNumbersPanel";
 import { savedShow, useSquadNumbers, type MatchNumbers, type PartStart, type SquadPanel, type Watch } from "../components/videoLab/useSquadNumbers";
 import { TagPlayback } from "../components/playerTags/TagPlayback";
-import { followNumbers } from "../components/videoLab/followNumbers";
+import { followNumbers, type Film as FilmReads } from "../components/videoLab/followNumbers";
+import { mapNumbers } from "../components/videoLab/mapNumbers";
 import type { TagSeen } from "../components/videoLab/squadNumbers";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
@@ -135,11 +136,15 @@ export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; o
    *  `graphics` off (owner, 22 Dec 2026) draws nothing on the picture: no players, ball or call graphic. */
   bare?: { src: string; shift: number; graphics: boolean;
     /** Spec 1600: who a whole-pitch track of this run is, for the numbers on our players. */
-    tagAt?: (job: string, track: number, t: number) => TagSeen | null; oursAt?: (job: string, track: number, t: number) => boolean };
+    tagAt?: (job: string, track: number, t: number) => TagSeen | null; oursAt?: (job: string, track: number, t: number) => boolean;
+    /** Spec 1750: our shirts read on the people of this run's match video. */
+    filmAt?: (job: string) => FilmReads | undefined };
   /** Owner request 14 December 2026: only this run's 2D pitch, under another page's player (Veo's own
    *  match video), at run time `at`; `videoRef` is that player, in which this run's run time 0 is at
    *  `shift`, so the markers move with its frames. */
-  pitch?: { at: number; videoRef: RefObject<HTMLVideoElement | null>; shift: number } };
+  pitch?: { at: number; videoRef: RefObject<HTMLVideoElement | null>; shift: number;
+    /** Spec 1750: the match's numbered players, for their numbers on the map. */
+    players?: { tagAt: (job: string, track: number, t: number) => TagSeen | null; oursAt: (job: string, track: number, t: number) => boolean; filmAt?: (job: string) => FilmReads | undefined } } };
 /** App spec 1280 (revision 2): this run is a window of a published whole match. Its kits are the
  *  window's own two kits with ours as the record says (checked against Veo's sides), not kits
  *  remembered from other matches, then the kits the match's other windows taught (`taught`: the
@@ -204,8 +209,8 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const people = useMemo(() => pitchTracks.data ? pitchPeople(pitchTracks.data) : [], [pitchTracks.data]);
   // Spec 1610: for the numbers and the whole-pitch markers only; teams and stats read `people` as tracked.
   const steadyPeople = useMemo(() => steady(people, assignments.data?.observations), [people, assignments.data]);
-  const { tagAt: libraryTag, oursAt: libraryOurs } = bare ?? {};
-  const numbersOnFilm = useMemo(() => libraryTag && libraryOurs ? followNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t)) : null, [steadyPeople, libraryTag, libraryOurs, job.id]);
+  const { tagAt: libraryTag, oursAt: libraryOurs, filmAt: libraryFilm } = bare ?? viewer?.pitch?.players ?? {};
+  const numbersOnFilm = useMemo(() => libraryTag && libraryOurs ? followNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t), libraryFilm?.(job.id)) : null, [steadyPeople, libraryTag, libraryOurs, libraryFilm, job.id]);
   const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
   const [videoView, setVideoView] = useState<"follow" | "whole">("follow");
@@ -336,6 +341,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   }, [at]);
   // Spec 1470: our players' numbers, on this player whichever part of the match is open.
   const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: (viewOnly && !tagger) || background || !wholePitch, people: steadyPeople, watch, onOpenPart: onOpenPart ?? onQueued, ...(tagger ? { match: tagger.squad } : {}) });
+  // Spec 1750: the players' numbers on the 2D map, the ones the video shows (a library page's, else the Lab's own).
+  const libraryShow = savedShow(), labShow = squad.panel?.show, tagOnPitch = squad.tagOf, tagsOnFollow = squad.tagsOnFollow;
+  const libraryMap = useMemo(() => libraryTag && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: mapNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), numbersOnFilm) } : undefined, [libraryTag, libraryShow, steadyPeople, numbersOnFilm, job.id]);
+  const labMap = useMemo(() => tagOnPitch && labShow ? { shirts: labShow === "shirts", at: mapNumbers(steadyPeople, tagOnPitch, tagsOnFollow && (t => tagsOnFollow(t).tags)) } : undefined, [tagOnPitch, tagsOnFollow, labShow, steadyPeople]);
   useEffect(() => {
     if (!start) return;
     if (start.t !== null) watch(start.t, { play: start.play, whole: true });
@@ -487,7 +496,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   }, [!!review, review?.pitch_size, review?.match_names, review?.pitch_panorama, wholeView, published ? 1 : 0, viewOnly, background, job.id]);
   if (background) return null;
   if (pitchOnly) return veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))
-    ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} shapes={boxShapes} />
+    ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} players={libraryMap ?? labMap} shapes={boxShapes} />
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
   const libraryNumbers = numbersOnFilm && bare?.graphics && savedShow() !== "off" ? { shirts: savedShow() === "shirts", at: (now: number) => ({ asked: null, tags: numbersOnFilm(now) }) } : undefined;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
@@ -544,7 +553,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
         </div>
         {!viewOnly && missed && <MissedBallPanel jobId={job.id} ball={ball} onClose={() => setMissed(false)} />}
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
-        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} analytics={analytics} hudl={hudl} shapes={boxShapes} onSize={tagger ? undefined : size => update(r => ({ ...r, pitch_size: size }))} />}
+        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} players={labMap} analytics={analytics} hudl={hudl} shapes={boxShapes} onSize={tagger ? undefined : size => update(r => ({ ...r, pitch_size: size }))} />}
         {!tagger && summary && <RanPlacement summary={summary} />}
         {!tagger && summary && <MatchProfilePanel summary={summary} />}
         {!tagger && !tools && <p className="panel p-3 text-sm text-fg-muted">This run uses Veo's own pitch calibration.</p>}

@@ -30,11 +30,13 @@ export function closeUp(view: VeoGeometry["view"], { x, y }: { x: number; y: num
 
 /** The goalkeeper's and an added player's shirt was never read, so there is none to show. */
 const shirtOf = (player: string) => player === "gk" ? "GK" : player.startsWith("x") ? "?" : player;
+/** What a player's tag reads: the app's own number, or the shirt's where you chose shirt numbers. */
+export const tagText = (tag: TagSeen, shirts: boolean): string => shirts ? shirtOf(tag.player) : String(tag.tag);
 
 /** App spec 1470: a player's number on the video. A dashed ring is one the app is only carrying. */
 export function NumberTag({ tag, shirts, x, head, foot, r }: { tag: TagSeen; shirts: boolean; x: number; head: number; foot: number; r: number }) {
   const { y, stem } = tagPlace(head, foot, r);
-  const text = shirts ? shirtOf(tag.player) : tag.tag;
+  const text = tagText(tag, shirts);
   return <g role="img" aria-label={`Number ${text}, ${tag.sure ? "sure" : "not sure"}`}>
     {stem && <line x1={x} x2={x} y1={stem[0]} y2={stem[1]} stroke={tag.sure ? "var(--color-accent)" : "var(--color-pin)"} strokeWidth={r * 0.14} />}
     <circle cx={x} cy={y} r={r} fill={tag.sure ? "var(--color-accent)" : "var(--color-ink-950)"} fillOpacity={tag.sure ? 1 : 0.75} stroke={tag.sure ? "var(--color-ink-950)" : "var(--color-pin)"} strokeWidth={r * 0.16} strokeDasharray={tag.sure ? undefined : `${r * 0.4} ${r * 0.25}`} />

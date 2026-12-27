@@ -1,3 +1,24 @@
+## 27 Dec: a number stays on the person in view; numbers on the 2D map (spec 1750)
+
+Owner, about Norton Lindsey v Studley: "you keep on losing the player numbers even when they remain in shot clearly ... shirt number 5,
+changes to 4, 6, 3, 12 etc. all while still being in view clearly", and "add shirt numbers to the 2d map as well".
+- **Cause:** the number on a person of the match video was looked up through the whole-pitch track they are linked to at that moment.
+  The link wanders onto neighbours and onto tracks that are not ours for seconds at a time; the person does not change. Shirts read on
+  him while linked to such a track were thrown away. The tracker was not at fault (one person for 22 s at the median, 98.7% of readings
+  on a person agree). Also: the badge is the app's own number, so shirt 5 reads 3 (decision 040), which the owner counted as wrong.
+- **Worker 10ce2cb** (live on both Macs, MacBook backup `src.d8279f5`): `squad_tracks.json` carries `film`, every shirt in our colours
+  read surely on the match video by the person there, linked or not.
+- **App:** `followNumbers` counts those for the person directly and holds the number while they are in view; `whoOnFilm` credits passes
+  and shots the same way; `mapNumbers` + `PitchMap` put our players' numbers on the 2D map (library page, Veo page, Video Lab, Player
+  Tags), following the Tags / Shirt numbers / Off switch. A players run without `film` shows what it showed before.
+- **Measured** against shirts read by eye on parts 1 and 4 (part 4 held out), over each person's whole time in view: right 85% to 93%
+  and 85% to 90%, no number 9% to 3% and 10% to 4%, wrong 5% to 5% and 5% to 6%. Left wrong: the reader's 6 for 16 and 7 for 17.
+- **Reviewed and not taken:** tracking at 15 a second (longer tracks, not the fault, 70 minutes a match), PARSeq untrained (useless on
+  our pictures), the non-commercial jersey pipelines. Details in the spec.
+- **Not done:** a stronger shirt reader; the owner's "12" was not found (no such number in this match).
+Spec [1750](todo/football-memories/1750-numbers-stay-on-the-person-in-view.md). Scratch work, pictures of children, never commit:
+`~/Football-Memories-Workspace/research/ident-1720`. **State:** app committed and pushed, not yet on admin; Studley's players being worked out again on the new worker (run a8ee1e75), the other six matches still to run.
+
 ## 27 Dec: Player Tags, so the people a match is shared with can put the numbers right (spec 1720)
 
 Owner: "add a button next to My Player called Player Tags which is available to the admin and Lambro ... a cut down version of the video

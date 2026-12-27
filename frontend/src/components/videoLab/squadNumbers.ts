@@ -38,6 +38,9 @@ export type SquadTracks = {
   looks?: string[];
   /** Spec 1500: what tells our players apart, for your answers to teach (`squadTeach.ts`). */
   album?: SquadAlbum;
+  /** Spec 1750: our shirts read on the people of each part's match video, whatever pitch track they were linked to
+   *  (`w`: the window; a row by `fields`: follow, t, number, p). */
+  film?: { w: number; fields: string[]; reads: number[][] }[];
 };
 /** Your answer: who this track is at this moment of its window (`null`: not one of ours). */
 export type SquadMark = { job_id: string; track: number; time_s: number; player: string | null };

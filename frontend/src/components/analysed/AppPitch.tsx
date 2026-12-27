@@ -8,6 +8,7 @@ import { LabBaseContext } from "../videoLab/useLabData";
 import type { KitPrototype } from "../videoLab/kits";
 import type { LabSample } from "../videoLab/useHudlRun";
 import { matchKits } from "./libraryVersion";
+import type { MatchPlayers } from "./matchPlayers";
 import { Workspace, type LabJob } from "../../pages/VideoLabPage";
 
 /* Owner request 14 December 2026: on a Veo match the app analysed, the 2D button shows the match on
@@ -16,8 +17,10 @@ import { Workspace, type LabJob } from "../../pages/VideoLabPage";
 
 /** now: match time. The video is Veo's own (run time 0 at the part's offset) unless `playing` says
  *  which part the video shows and where its run time 0 is (the analysed match's joined video). */
-export function AppPitch({ trial, now, videoRef, playing }: { trial: TrialMatch; now: number; videoRef: RefObject<HTMLVideoElement | null>;
-  playing?: { job_id: string; shift: number } | null }) {
+export function AppPitch({ trial, now, videoRef, playing, players }: { trial: TrialMatch; now: number; videoRef: RefObject<HTMLVideoElement | null>;
+  playing?: { job_id: string; shift: number } | null;
+  /** Spec 1750: the match's numbered players, for their numbers on the markers. */
+  players?: Pick<MatchPlayers, "tagAt" | "oursAt" | "filmAt"> | null }) {
   const record = trial.record, base = analysedBase(record.id);
   const part = playing !== undefined ? (playing ? trial.windows.find(w => w.window.job_id === playing.job_id)?.window ?? null : null) : windowAt(trial.windows.map(w => w.window), now);
   // Every part's run (shared with the analysed match page): the Lab reads kits from related runs.
@@ -41,7 +44,7 @@ export function AppPitch({ trial, now, videoRef, playing }: { trial: TrialMatch;
       : <LabBaseContext.Provider value={{ base, readOnly: true }}>
         <Workspace key={part.job_id} job={job.data} others={others} sample={sample} onQueued={() => undefined} published={published}
           viewer={{ rail: null, seek: null, kickOff: kickOff === null ? null : kickOff - part.offset_s,
-            pitch: { at: Math.max(0, now - part.offset_s), videoRef, shift: playing ? playing.shift : part.offset_s } }} />
+            pitch: { at: Math.max(0, now - part.offset_s), videoRef, shift: playing ? playing.shift : part.offset_s, players: players ?? undefined } }} />
       </LabBaseContext.Provider>}
   </section>;
 }
