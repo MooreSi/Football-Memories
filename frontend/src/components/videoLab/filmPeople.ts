@@ -62,9 +62,9 @@ export function handedOver(who: FilmPeople, follow: number, t: number): [string,
 /** One key for a person of ours through every stretch, another for a stretch that is not ours; the tracker's own number, apart, where nothing is known. */
 const keyOf = (s: Stretch | null, follow: number) => s ? s.person * 2 + (s.number < 0 ? 1 : 0) : -1 - follow;
 
-/** Whose kit the ring under somebody says it is; null where it cannot tell, or for a referee. */
-export type Side = "ours" | "theirs" | null;
-export const sideOf = (info: { team: string | null; role: string | null } | undefined): Side => info?.role === "referee" ? "theirs" : info?.team === "own" ? "ours" : info?.team === "opponent" ? "theirs" : null;
+/** Whose kit the ring under somebody says it is; "off" for somebody who is not on the pitch, null where it cannot tell. */
+export type Side = "ours" | "theirs" | "off" | null;
+export const sideOf = (info: { team: string | null; role: string | null } | undefined, off = false): Side => off ? "off" : info?.role === "referee" ? "theirs" : info?.team === "own" ? "ours" : info?.team === "opponent" ? "theirs" : null;
 export type NumbersInPicture = (t: number, side?: (follow: number) => Side) => Map<number, TagSeen>;
 
 /** Whether a shirt of ours was read on whoever this is then. It says so better than the colour of the ring: at Norton
@@ -79,7 +79,8 @@ export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined): TeamT
 
 /** Followed as `followNumbers` does, person by person. `side`: the ring under somebody. Only a shirt read on them puts
  *  our number on somebody in the other kit, and somebody neither shirt nor looks name has the number of the track they
- *  are linked to only in our kit: a coach on the touchline had our 7. */
+ *  are linked to only in our kit: a coach on the touchline had our 7. Off the pitch looks count for nothing either:
+ *  children in yellow bibs on the next pitch were our 9, 5 and 4. */
 export function numbersInPicture(people: PitchPerson[], tagAt: (track: number, t: number) => TagSeen | null, ours: (track: number, t: number) => boolean, film?: Film): NumbersInPicture {
   const who = film?.who;
   if (!film || !who) return followNumbers(people, tagAt, ours, film);

@@ -46,6 +46,10 @@ What is left under the other side's ring is goalkeepers, whose tag goes by where
 eye at Studley, 40 had a number and 4 do now. Against shirts read by eye there: right 10,873 to 12,354 moments, wrong 46 to 31.
 Not measured: Birmingham, whose run had no shirts read on the match video.
 
+**Seen only on the live page:** the counts above are of people with a ring, so they missed children in yellow bibs on the next pitch, who
+had our 9, 5 and 4 by looks with no ring at all. Tracks the page already knows are off the pitch (`labOffPitch`) now have a number only when
+their shirt was read. Moments: Studley 388 to 13, Easington 1,161 to 69, Wolverhampton 952 to 56, Leamington 493 to 30; ours lost none.
+
 ## Goals, checked on the film
 
 - A tracker's number can go from one of ours to another just as the ball is struck (Leamington 30:58: 7 scored, 16 stood beside him). A
@@ -54,5 +58,6 @@ Not measured: Birmingham, whose run had no shirts read on the match video.
 
 ## Rules for the next change
 
+- Count people with no ring too, and look at the first seconds of the real page: a measure of ringed people cannot see a spectator.
 - Test on the pictures, not only the counts: `research/teams-1860` has the sheets, the by-eye answers and the scripts (never commit).
 - Do not name more people by lowering the 95%: who is left blank is mostly side on or far off, and a wrong number is worse.

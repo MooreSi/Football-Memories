@@ -354,7 +354,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // Spec 1750: the players' numbers on the 2D map, the ones the video shows (a library page's, else the Lab's own).
   // Spec 1860: a ring is ours under everybody a shirt of ours was read on, and no other number goes on somebody in the other kit.
   const ringAt = useMemo(() => ringsWith(timeline.at, libraryTag ? libraryFilm?.(job.id) : squad.film), [timeline, libraryTag, libraryFilm, squad.film, job.id]);
-  const ringSide = useCallback((t: number) => (follow: number) => sideOf(ringAt(follow, t) ?? teams.get(follow)), [ringAt, teams]);
+  const ringSide = useCallback((t: number) => (follow: number) => sideOf(ringAt(follow, t) ?? teams.get(follow), offPitch.has(follow)), [ringAt, teams, offPitch]);
   const numbersOnFilm = useMemo(() => numbersInFilm && ((t: number) => numbersInFilm(t, ringSide(t))), [numbersInFilm, ringSide]);
   const libraryShow = shownAs(savedShow(), libraryTags?.keys()), labShow = squad.panel?.show, tagOnPitch = squad.tagOf, tagsOnFollow = squad.tagsOnFollow;
   const libraryMap = useMemo(() => libraryTag && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: mapNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), numbersOnFilm) } : undefined, [libraryTag, libraryShow, steadyPeople, numbersOnFilm, job.id]);

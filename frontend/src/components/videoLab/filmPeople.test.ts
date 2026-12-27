@@ -42,6 +42,14 @@ describe("numbers on the match video by person", () => {
     expect(at(65).size).toBe(0);
   });
 
+  it("gives nobody off the pitch a number by their looks, so the player it belongs to can have it", () => {
+    // Norton Lindsey v Studley at kick-off: a child in a yellow bib by the fence looked like our 9. A corner taker's shirt was read.
+    const at = numbersInPicture([], () => null, ours, film([[23, 0, 6, 40, 9, 0], [1, 0, 6, 41, 9, 0], [2, 0, 6, 42, 5, 1]], reads(2, 5, 1, 2, 3)));
+    const side = (follow: number): Side => follow === 1 ? "ours" : sideOf(undefined, true);
+    expect([...at(2, side)].map(([f, tag]) => [f, tag.player]).sort()).toEqual([[1, "9"], [2, "5"]]);
+    expect(sideOf({ team: "own", role: "player" }, true)).toBe("off");
+  });
+
   it("never has one number on two people", () => {
     const at = numbersInPicture([], () => null, ours, film([[1, 0, 6, 40, 9, 1], [2, 0, 6, 41, 9, 0]], reads(1, 9, 1, 2, 3)));
     expect([...at(2)].map(([f, tag]) => [f, tag.player])).toEqual([[1, "9"]]);
