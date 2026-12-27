@@ -14,7 +14,7 @@ import type { PitchPerson } from "./veoPitch";
  * Spec 1750: the link still wanders to tracks that are not ours for seconds at a time (at Studley one player in view for
  * 28 seconds was linked to seven tracks), and the number went with it. So the shirts read on the person in the picture
  * (`Film`) count for that person directly, and somebody whose own shirt was read keeps the number for as long as they are
- * in view. Against shirts read by eye on two parts of that match: right from 92% and 90% of moments to 99.6% and 95%,
+ * in view. Against shirts read by eye on two parts of that match: right from 92% and 90% of moments to 99.5% and 97%,
  * no number from 7% and 9% to under 1% and 3%.
  */
 
