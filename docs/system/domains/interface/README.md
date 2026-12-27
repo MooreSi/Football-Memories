@@ -997,4 +997,12 @@ tags under a few hundred codes, so work per tag is what counts.
   `offer: true`, which the gateway takes only where nobody named that number and nobody took a name from it.
 - The gateway's PUT adds to the set; it does not replace it. A test stand-in that replaces will make every reload offer names again.
 - Hook tests need `waitFor` after `refetch()`: the result is not redrawn when the promise settles.
-- `ReelCrest.test.tsx` fails under heavy machine load (its crest mock call races the batch post) and passes alone.
+- A test that starts a reel must wait for its batch post before it ends, or the reel goes on into the next test and its requests land
+  there (`ReelCrest.test.tsx` failed that way whenever the machine was busy; fixed in spec 1780).
+
+## Names carried between matches (spec 1780, 27 December 2026)
+
+- The gateway decides what carries; the app only shows it. `MatchNames.names` holds typed and carried names alike; `carried` says which
+  are carried and from what title ("" when this account cannot open that match). Anything that must be sure of a name checks `carried`.
+- A library's own name for a carried shirt is still offered, because nobody typed one in the match.
+- `useSaveMatchNames` answers with the matches where a corrected name's old one still stands; saving again with `was` changes those too.

@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTrialMatches, type TrialMatch } from "../../api/analysedMatches";
 import { fixtureDate } from "../../lib/hudlFixture";
-import { matchNamesQuery } from "../../lib/matchPlayerNames";
+import { matchNamesQuery, nameKey } from "../../lib/matchPlayerNames";
 import { ownLine, ownTotals, sameName, type OwnLine } from "../../lib/namedPlayer";
 import type { CreditKey } from "../../lib/playerCredits";
 import { ENOUGH, libraryPlayersQuery } from "../analysed/matchPlayers";
@@ -15,7 +15,7 @@ const when = (m: TrialMatch) => fixtureDate(m.title)?.getTime() ?? Date.parse(m.
 
 /** `matches`: the analysed matches that could carry the name, newest first. `rows`: those where a numbered player
  *  does, with their own counts. `working`: matches still being worked out. `ready`: the names are in. */
-export type NamedNumbers = { matches: TrialMatch[]; rows: { match: TrialMatch; line: OwnLine }[]; working: number; ready: boolean; totals: Record<CreditKey, number> };
+export type NamedNumbers = { matches: TrialMatch[]; rows: { match: TrialMatch; line: OwnLine; /** Spec 1780: the name was typed in this other match, not here. */ carried?: string }[]; working: number; ready: boolean; totals: Record<CreditKey, number> };
 
 /** Spec 1680: the player's own numbers from the matches the app analysed, wherever a numbered player was given
  *  this name in the match's Player Stats. The counts are that tab's own. Read by the hub's panel and, since spec
@@ -25,10 +25,11 @@ export function useNamedNumbers(name: string): NamedNumbers {
   // A Hudl match the app analysed has no numbered players.
   const matches = useMemo(() => (trials ?? []).filter(t => t.record.match.provider !== "hudl").sort((a, b) => when(b) - when(a)), [trials]);
   const named = useQueries({ queries: matches.map(m => matchNamesQuery(m)) });
-  const mine = matches.flatMap((match, i) => { const names = named[i]?.data?.names;
-    return names && Object.values(names).some(n => sameName(n, name)) ? [{ match, names }] : []; });
+  const mine = matches.flatMap((match, i) => { const { names, carried = {} } = named[i]?.data ?? {};
+    return names && Object.values(names).some(n => sameName(n, name)) ? [{ match, names, carried }] : []; });
   const players = useQueries({ queries: mine.map(({ match }) => { const q = libraryPlayersQuery(match); return { ...q, queryFn: () => inTurn(q.queryFn) }; }) });
-  const rows = mine.flatMap(({ match, names }, i) => { const found = players[i]?.data, line = found && found.share >= ENOUGH ? ownLine(found, names, name) : null;
-    return line ? [{ match, line }] : []; });
+  const rows = mine.flatMap(({ match, names, carried }, i) => { const found = players[i]?.data, line = found && found.share >= ENOUGH ? ownLine(found, names, name) : null;
+    const from = line?.players.map(p => carried[nameKey(p, found!.run)]);
+    return line ? [{ match, line, carried: from?.every(f => f !== undefined) ? from[0] : undefined }] : []; });
   return { matches, rows, working: players.filter(q => q.isPending).length, ready: !named.some(q => q.isPending), totals: ownTotals(rows.map(r => r.line)) };
 }

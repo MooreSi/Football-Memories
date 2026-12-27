@@ -73,6 +73,12 @@ export function ukDate(date: Date): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
+/** A match's title as a phrase: "261213 NL vs Hill Town" is "NL vs Hill Town, 13 December 2026". */
+export function titleAndDate(title: string): string {
+  const date = fixtureDate(title);
+  return date ? `${title.trim().replace(/^\S+\s*/, "")}, ${ukDate(date)}` : title.trim();
+}
+
 /** Long date with an ordinal day, e.g. "15th November 2026" (owner request 2026-11-15). */
 export function ordinalDate(date: Date): string {
   const d = date.getDate();

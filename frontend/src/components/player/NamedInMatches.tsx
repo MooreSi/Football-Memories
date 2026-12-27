@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { trialLink, type TrialMatch } from "../../api/analysedMatches";
-import { fixtureDate, fixtureParts, ukDate } from "../../lib/hudlFixture";
+import { fixtureDate, fixtureParts, titleAndDate, ukDate } from "../../lib/hudlFixture";
 import { OWN_KEYS, type OwnLine } from "../../lib/namedPlayer";
 import { Figure } from "../match/statsUi";
 import { CREDIT_LABEL } from "./CreditsTable";
@@ -33,7 +33,7 @@ export function NamedInMatches({ name, hint = false }: { name: string; hint?: bo
     {rows.length > 0 && <div role="table" aria-label="Own numbers, match by match">
       <div role="rowgroup" className="sr-only"><div role="row"><span role="columnheader">Match</span><span role="columnheader">{MINUTES}</span>
         {OWN_KEYS.map(k => <span key={k} role="columnheader">{CREDIT_LABEL[k]}</span>)}</div></div>
-      <div role="rowgroup" className="space-y-2">{rows.map(({ match, line }) => <Row key={match.id} match={match} line={line} />)}</div>
+      <div role="rowgroup" className="space-y-2">{rows.map(({ match, line, carried }) => <Row key={match.id} match={match} line={line} carried={carried} />)}</div>
     </div>}
     {working > 0 && <p role="status" className="text-sm text-fg-muted">Working out who did what in {working === 1 ? "1 match" : `${working} matches`}…</p>}
     <p className="max-w-3xl text-xs text-fg-subtle">Counted from the video by the app, unconfirmed, for the player given the name {name} in each match&rsquo;s Player Stats. A moment counts only when the app is sure
@@ -42,10 +42,11 @@ export function NamedInMatches({ name, hint = false }: { name: string; hint?: bo
 }
 
 const CELL = "min-w-0 text-lg font-semibold tabular-nums after:block after:text-[11px] after:leading-tight after:font-normal after:text-fg-subtle after:content-[attr(data-label)]";
-function Row({ match, line }: { match: TrialMatch; line: OwnLine }) {
+function Row({ match, line, carried }: { match: TrialMatch; line: OwnLine; carried?: string }) {
   return <div role="row" className="rounded-xl border border-line bg-ink-850 p-3 sm:p-4">
     <div role="rowheader" className="mb-3 flex flex-wrap items-baseline gap-x-2"><Link to={trialLink(match.record.id)} className="font-semibold hover:text-accent hover:underline">{versus(match)}</Link>
-      {dated(match) && <span className="text-xs text-fg-subtle">{dated(match)}</span>}</div>
+      {dated(match) && <span className="text-xs text-fg-subtle">{dated(match)}</span>}
+      {carried !== undefined && <span className="text-xs text-warn">Name carried over from {carried ? titleAndDate(carried) : "another match"}</span>}</div>
     <div role="presentation" className="grid grid-cols-3 gap-x-3 gap-y-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-12">
       <div role="cell" data-label={MINUTES} className={CELL}>{Math.round(line.seconds / 60)}</div>
       {OWN_KEYS.map(k => <div key={k} role="cell" data-label={CREDIT_LABEL[k]} className={`${CELL} ${line.counts[k] ? "" : "text-fg-subtle"}`}>{line.counts[k]}</div>)}

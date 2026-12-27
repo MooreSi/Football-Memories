@@ -18,11 +18,13 @@ const piece = (id: number, track: number, shirt: number, x: number) => ({ id, w:
 const squad = { version: 1, pitch: { length_m: 60, width_m: 40 }, outfield: 2, links: [], windows: [{ job_id: JOB, offset_s: 600, duration_s: 200, read: true }], pieces: [piece(0, 2, 8, 20), piece(1, 3, 4, 40)] };
 const tracks = { version: 1, sample_fps: 3, fields: FIELDS, tracks: [person(2, 20, 12), person(3, 40, 13)] };
 const hudl = { ...record, id: "b".repeat(32), title: "261115 RJ vs Hill Town", match: { ...record.match, provider: "hudl" } };
+let carriedOver: unknown;
 type Shown = { names?: Record<string, string>; records?: unknown[]; hint?: boolean };
 function show({ names = { "8": "sam  example" }, records = [record], hint = false }: Shown = {}) {
   const calls = stubFetch({
     "/_portal/api/analysed-matches": records, [`${BASE}/jobs/${JOB}/library-analytics`]: version, [`${BASE}/media/timeline.json`]: { segments: [{ job_id: JOB, match_from: 600, match_to: 800, run_from: 0, video_from: 0 }] },
     [`${BASE}/jobs/${JOB}/files/pitch_tracks.json`]: tracks, [`${BASE}/players`]: { run: RUN, squad: null }, [`${BASE}/players/squad_tracks.json`]: squad,
+    ...(carriedOver ? { [`${BASE}/player-names`]: carriedOver } : {}),
     "/api/match-player-names": { names, used: Object.values(names) } });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><MemoryRouter><NamedInMatches name="Sam Example" hint={hint} /></MemoryRouter></QueryClientProvider>);
@@ -73,4 +75,13 @@ it("leaves out Hudl matches the app analysed, whose players are not numbered", a
   await idle();
   expect(screen.queryByRole("region")).toBeNull();
   expect(calls.filter(c => c.includes("match-player-names"))).toEqual([]);
+});
+
+// Spec 1780: a name carried over from another match can be on the wrong child, so the count says so.
+it("says when the name on a match was carried over from another one", async () => {
+  carriedOver = { names: { "8": "Sam Example" }, carried: { "8": "261101 RJ vs Hill Town" } };
+  try { show({ names: {} });
+    const row = await screen.findByRole("row", { name: /Northgate CB/ });
+    expect(row).toHaveTextContent("Name carried over from RJ vs Hill Town, 1 November 2026");
+  } finally { carriedOver = undefined; }
 });

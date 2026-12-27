@@ -1,3 +1,10 @@
+## Spec 1780: a name follows the shirt to the team's other matches (27 December 2026)
+
+- [x] Measured on the film what identifies a player between matches: the shirt number within a team, not always
+- [x] Gateway: carried names, taken off for good, corrected everywhere the old name stands, tests first; live
+- [x] App: both name panels and My Player say what was carried over; a correction offers the other matches
+- [ ] Decision 043 is still open: an analysed match for every library with the same Veo match
+
 ## Spec 1760: one set of names a match (27 December 2026)
 
 - [x] Decision 041 answered by the owner: names are shared by everybody who can see the match
@@ -5,7 +12,7 @@
 - [x] App: the match's set shows everywhere; a save goes to the library and the match; older local names are offered
 - [x] Looked at on a real match through the stand-in; gateway live
 - [ ] Decision 043: an analysed match for every library with the same Veo match (default: no)
-- [ ] `ReelCrest.test.tsx` fails under heavy load (not from this work); make it wait for the crest call
+- [x] `ReelCrest.test.tsx` failed under heavy load: two tests ended before their reel did, and now wait for it
 
 ## Spec 1720: Player Tags (27 December 2026)
 

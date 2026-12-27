@@ -100,3 +100,36 @@ it("tells the owner who else sees the names", async () => {
   const { hook } = serve({ mine: true });
   expect((await loaded(hook)).seen_by).toEqual(["Lee Friend"]);
 });
+
+/* Spec 1780: a shirt nobody named here shows the name typed for it in the team's other matches. */
+const answers = (sent: Body[], ...replies: unknown[]) => vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+  if (url === "/_portal/api/me") return Response.json({ csrf_token: "synthetic-csrf" });
+  if (url === SHARED) { if (init?.method === "PUT") sent.push(JSON.parse(init.body as string) as Body); return Response.json(replies.length > 1 ? replies.shift() : replies[0]); }
+  return Response.json(init?.method === "PUT" ? {} : { names: { "4": "Mine", "7": "Old Copy" }, used: [] });
+}));
+const open = () => {
+  const client = new QueryClient(), wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const opened = { id: "m", record: { id: RECORD, mine: false } as AnalysedRecord };
+  return renderHook(() => ({ names: useMatchNames(opened), save: useSaveMatchNames(opened) }), { wrapper });
+};
+
+it("says which names are carried over, and still offers the match a name typed here for that shirt", async () => {
+  const sent: Body[] = [];
+  answers(sent, { names: { "4": "Sam Example", "7": "Kit Sample", "9": "Jo Test" }, carried: { "4": "261213 NL vs Hill Town", "9": "" } }, { names: { "4": "Mine", "7": "Kit Sample", "9": "Jo Test" }, carried: { "9": "" } });
+  const data = await loaded(open() as ReturnType<typeof serve>["hook"]);
+  // 7 was typed in the match, so this library's older copy is not offered over it.
+  expect(sent).toEqual([{ names: { "4": "Mine" }, offer: true }]);
+  expect(data.names["4"]).toBe("Mine");
+  expect(data.carried).toEqual({ "9": "" });
+});
+
+it("hands back where the old name still stands, and sends the old name when told to change it there", async () => {
+  const sent: Body[] = [], still = [{ player: "4", was: "Sam Exmaple", matches: ["261213 NL vs Hill Town"] }];
+  answers(sent, { names: { "4": "Sam Example", "7": "Kit Sample" }, elsewhere: still });
+  const hook = open(); await loaded(hook as ReturnType<typeof serve>["hook"]);
+  let got: unknown;
+  await act(async () => { got = await hook.result.current.save.mutateAsync([{ player: "4", name: "Sam Example" }]); });
+  expect(got).toEqual([{ ...still[0], now: "Sam Example" }]);
+  await act(async () => { await hook.result.current.save.mutateAsync([{ player: "4", name: "Sam Example", was: "Sam Exmaple" }]); });
+  expect(sent).toEqual([{ names: { "4": "Sam Example" }, remove: [] }, { names: { "4": "Sam Example" }, remove: [], was: { "4": "Sam Exmaple" } }]);
+});

@@ -1,3 +1,17 @@
+## 27 Dec: a name follows the shirt to the team's other matches (spec 1780)
+
+Owner: "carry over the names based on player identification for NL, Norton Lindsey, RCW, Racing Club Warwick and any other Veo game for
+all users to avoid having to type them in again but also enable the user to correct a wrong name". A shirt nobody named in a match now
+shows the name typed for it in the same team's match nearest in date (same owner, club in full or initials, age group, season; never
+Hudl, the goalkeeper or the app's own numbers). The gateway works it out on every read (`carried_names.py`, 118c832); nothing is copied.
+- Both name panels say where a carried name came from. Typing over it or emptying it settles this match, then asks whether to do the
+  same in the matches that still have the old name. My Player counts carried names and says so on the match.
+- **It can be wrong:** on the film Norton Lindsey's 6 is one child against Birmingham and another against Studley.
+- **`ReelCrest.test.tsx` is fixed** (its own commit): two tests ended before their reel did. A red ReelCrest is now a finding.
+Spec [1780](todo/football-memories/1780-names-carry-between-matches.md). **Live 27 Dec:** gateway `carried-118c832` (override
+`~/fm-archive-gateway/images-carried.yaml`, no migration).
+**Not checked:** signed in on the live site, or with a real name.
+
 ## 27 Dec: the Hudl and Veo switches belong to the account (spec 1790)
 
 Owner, asked whether to save "Show Hudl matches" / "Show Veo matches" per account instead of per browser: "Yes". They are now in the

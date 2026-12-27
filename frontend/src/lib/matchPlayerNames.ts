@@ -3,9 +3,11 @@ import { analysedBase, type TrialMatch } from "../api/analysedMatches";
 
 /* Spec 1630: names you give a match's numbered players; nothing guesses one.
  * Spec 1760 (owner decision 041): one set of names a match, kept by the gateway for everybody who can see the match; any of them
- * can add, change or take one away. This library keeps a copy, which shows when the gateway cannot be reached. */
-export type MatchNames = { names: Record<string, string>; used: string[]; /** Who else sees the names, told to the match's owner. */ seen_by: string[]; /** The names are the match's own set, not only this library's copy. */ shared: boolean };
-export const NO_NAMES: MatchNames = { names: {}, used: [], seen_by: [], shared: false };
+ * can add, change or take one away. This library keeps a copy, which shows when the gateway cannot be reached.
+ * Spec 1780: a shirt nobody named here shows the name typed for it in the team's other matches; `carried` says which. */
+export type MatchNames = { names: Record<string, string>; used: string[]; /** Who else sees the names, told to the match's owner. */ seen_by: string[]; /** The names are the match's own set, not only this library's copy. */ shared: boolean;
+  /** Names nobody typed in this match, by the title of the match each comes from; "" for one this account cannot open. */ carried: Record<string, string> };
+export const NO_NAMES: MatchNames = { names: {}, used: [], seen_by: [], shared: false, carried: {} };
 export type Named = Pick<TrialMatch, "id" | "record">;
 
 /** What a name is kept under: a shirt lasts, but the app's own number for an unread shirt is that run's alone. */
@@ -19,8 +21,11 @@ async function local(matchId: string, entry?: { player: string; name: string }):
   const data = await response.json() as Partial<MatchNames> | null;
   return { names: words(data?.names) ? data.names : {}, used: Array.isArray(data?.used) ? data.used.filter(n => typeof n === "string") : [] };
 }
-type Shared = Pick<MatchNames, "names" | "seen_by">;
-type Change = { names: Record<string, string>; remove?: string[]; /** Only where the match has no name and none was taken away. */ offer?: true };
+/** A corrected name's old one, and the team's other matches where that shirt still has it. `now`: the correction, "" for taken off. */
+export type Elsewhere = { player: string; was: string; now: string; matches: string[] };
+type Shared = Pick<MatchNames, "names" | "seen_by" | "carried"> & { elsewhere: Omit<Elsewhere, "now">[] };
+type Change = { names: Record<string, string>; remove?: string[]; /** Only where the match has no name and none was taken away. */ offer?: true;
+  /** Make the same change in the team's other matches, wherever the shirt was given this old name. */ was?: Record<string, string> };
 async function shared(recordId: string, change?: Change): Promise<Shared> {
   const headers: Record<string, string> = {};
   if (change) {
@@ -31,16 +36,18 @@ async function shared(recordId: string, change?: Change): Promise<Shared> {
   const response = await fetch(`${analysedBase(recordId)}/player-names`, { credentials: "same-origin", cache: "no-store", headers, ...(change ? { method: "PUT", body: JSON.stringify(change) } : {}) });
   if (!response.ok) throw new Error(`${response.status}`);
   const data = await response.json() as Partial<Shared> | null;
-  return { names: words(data?.names) ? data.names : {}, seen_by: Array.isArray(data?.seen_by) ? data.seen_by.filter(n => typeof n === "string") : [] };
+  return { names: words(data?.names) ? data.names : {}, seen_by: Array.isArray(data?.seen_by) ? data.seen_by.filter(n => typeof n === "string") : [],
+    carried: words(data?.carried) ? data.carried : {}, elsewhere: Array.isArray(data?.elsewhere) ? data.elsewhere : [] };
 }
 
 async function load({ id, record }: Named): Promise<MatchNames> {
   const [mine, theirs] = await Promise.all([local(id), shared(record.id).catch(() => null)]);
-  if (!theirs) return { ...mine, seen_by: [], shared: false };
+  if (!theirs) return { ...mine, seen_by: [], shared: false, carried: {} };
+  // A name typed here is offered over one carried from another match; the gateway takes it unless somebody typed or removed one.
   // Names only this library has (typed before names were shared, or a save that was never passed on) are offered to the match.
-  const left = Object.fromEntries(Object.entries(mine.names).filter(([k, v]) => v && !(k in theirs.names)));
+  const left = Object.fromEntries(Object.entries(mine.names).filter(([k, v]) => v && (!(k in theirs.names) || (k in theirs.carried && theirs.names[k] !== v))));
   const now = Object.keys(left).length ? await shared(record.id, { names: left, offer: true }).catch(() => theirs) : theirs;
-  return { names: now.names, used: mine.used, seen_by: now.seen_by, shared: true };
+  return { names: now.names, used: mine.used, seen_by: now.seen_by, shared: true, carried: now.carried };
 }
 /** Who sees the names typed here, in a few words and as a sentence. `mine`: this account owns the match. */
 export function whoSees(saved: MatchNames, mine: boolean): { short: string; note: string } {
@@ -57,11 +64,14 @@ export const useMatchNames = (match: Named | undefined) => useQuery(matchNamesQu
 export function useSaveMatchNames({ id, record }: Named) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (entries: { player: string; name: string }[]) => {
-      for (const e of entries) await local(id, e);
-      if (!entries.length) return;
-      const change = { names: Object.fromEntries(entries.filter(e => e.name).map(e => [e.player, e.name])), remove: entries.filter(e => !e.name).map(e => e.player) };
-      await shared(record.id, change).catch(() => { throw new Error("The names are saved in your library, but could not be passed on to the people who see this match. Save again to retry."); });
+    /** Answers where the names just corrected still stand in the team's other matches. */
+    mutationFn: async (entries: { player: string; name: string; /** The old name, to change it in those matches too. */ was?: string }[]): Promise<Elsewhere[]> => {
+      for (const { player, name } of entries) await local(id, { player, name });
+      if (!entries.length) return [];
+      const old = Object.fromEntries(entries.flatMap(e => e.was ? [[e.player, e.was]] : []));
+      const change = { names: Object.fromEntries(entries.filter(e => e.name).map(e => [e.player, e.name])), remove: entries.filter(e => !e.name).map(e => e.player), ...(Object.keys(old).length ? { was: old } : {}) };
+      const { elsewhere } = await shared(record.id, change).catch(() => { throw new Error("The names are saved in your library, but could not be passed on to the people who see this match. Save again to retry."); });
+      return elsewhere.map(e => ({ ...e, now: change.names[e.player] ?? "" }));
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["match-player-names"] }),
   });
