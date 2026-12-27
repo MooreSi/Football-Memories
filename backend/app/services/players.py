@@ -127,6 +127,21 @@ def get_player(db: Session, player_id: int) -> Player:
     return player
 
 
+def clubs_of(player: Player) -> list[str]:
+    """Spec 1840: the player's teams, "Plays for" first."""
+    return [c for c in [player.club_name, *(player.more_clubs or [])] if c]
+
+
+def _set_clubs(player: Player, clubs: list[str]) -> None:
+    kept: list[str] = []
+    for club in clubs:
+        name = " ".join(club.split())
+        if name and name.upper() not in {k.upper() for k in kept}:
+            kept.append(name)
+    player.club_name = kept[0] if kept else None
+    player.more_clubs = kept[1:] or None
+
+
 def create_player(
     db: Session,
     *,
@@ -134,6 +149,7 @@ def create_player(
     shirt_number: str | None = None,
     position: str | None = None,
     club_name: str | None = None,
+    clubs: list[str] | None = None,
     card_style: str = "classic",
 ) -> Player:
     """Spec 1670: a player typed in by hand becomes the primary player.
@@ -153,9 +169,9 @@ def create_player(
         display_name=name,
         shirt_number=(shirt_number or "").strip() or None,
         position=(position or "").strip() or None,
-        club_name=(club_name or "").strip() or None,
         card_style=card_style,
     )
+    _set_clubs(player, clubs if clubs is not None else [club_name or ""])
     db.add(player)
     db.flush()
     set_primary_player(db, player.id)
@@ -171,6 +187,7 @@ def update_player(
     position: str | None,
     fields: set[str],
     club_name: str | None = None,
+    clubs: list[str] | None = None,
     card_style: str | None = None,
 ) -> Player:
     player = get_player(db, player_id)
@@ -188,8 +205,11 @@ def update_player(
         player.shirt_number = (shirt_number or "").strip() or None
     if "position" in fields:
         player.position = (position or "").strip() or None
-    if "club_name" in fields:
-        player.club_name = (club_name or "").strip() or None
+    if "clubs" in fields and clubs is not None:
+        _set_clubs(player, clubs)
+    elif "club_name" in fields:
+        # A page from before spec 1840 sends "Plays for" alone: the other teams stay.
+        _set_clubs(player, [club_name or "", *(player.more_clubs or [])])
     if "card_style" in fields and card_style:
         player.card_style = card_style
     db.commit()

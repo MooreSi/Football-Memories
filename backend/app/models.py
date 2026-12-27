@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     Column,
@@ -70,6 +71,8 @@ class Player(Base):
     photo_relpath: Mapped[str | None] = mapped_column(Text)
     # Owner request 2026-11-10 (spec 190): the club shown on the player card, and its style.
     club_name: Mapped[str | None] = mapped_column(String(200))
+    # Spec 1840: the teams after the first, in order; null when there is one or none.
+    more_clubs: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
     card_style: Mapped[str] = mapped_column(String(20), default="classic", server_default="classic")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 

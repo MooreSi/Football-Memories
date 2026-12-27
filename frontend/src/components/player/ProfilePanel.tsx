@@ -3,7 +3,9 @@ import { Camera, Pencil, Shield, Shirt, Trash2 } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { CardStyleId, PlayerProfile } from "../../api/types";
+import { clubsToSave, playerClubs } from "../../lib/playerClubs";
 import { CARD_STYLES } from "./PlayerCard";
+import { TeamsField } from "./TeamsField";
 import { Button } from "../ui/Button";
 import { PhotoCropper } from "./PhotoCropper";
 
@@ -15,21 +17,27 @@ function Chip({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Reference 03's "My teams / My numbers / My roles / My teammates" panels. */
-export function ProfilePanel({ player }: { player: PlayerProfile }) {
+const NONE: string[] = [];
+
+/** Reference 03's "My teams / My numbers / My roles / My teammates" panels. Spec 1840: `found` is the teams of the
+ *  matches the player is named in, for a player with none saved; `choices` the clubs to offer when editing. */
+export function ProfilePanel({ player, found = NONE, choices = NONE }: { player: PlayerProfile; found?: string[]; choices?: string[] }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     display_name: player.display_name, shirt_number: player.shirt_number ?? "", position: player.position ?? "",
-    club_name: player.club_name ?? "", card_style: (player.card_style ?? "classic") as CardStyleId,
+    card_style: (player.card_style ?? "classic") as CardStyleId,
   });
+  const saved = playerClubs(player), teams = saved.length ? saved : found;
+  const [typed, setTyped] = useState<string[] | null>(null);
   const save = useMutation({
-    mutationFn: () => api.updatePlayer(player.id, form),
+    mutationFn: () => api.updatePlayer(player.id, { ...form, ...clubsToSave(typed ?? teams) }),
     onSuccess: () => {
       setEditing(false);
       void qc.invalidateQueries();
     },
   });
+  const keep = useMutation({ mutationFn: () => api.updatePlayer(player.id, clubsToSave(found)), onSuccess: () => void qc.invalidateQueries() });
   const photoInput = useRef<HTMLInputElement>(null);
   const [cropping, setCropping] = useState<File>();
   const upload = useMutation({
@@ -122,12 +130,8 @@ export function ProfilePanel({ player }: { player: PlayerProfile }) {
               <span className="text-fg-muted">Position</span>
               <input className="field" maxLength={40} placeholder="e.g. Goalkeeper" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} />
             </label>
-            <label className="space-y-1 text-sm sm:col-span-3">
-              <span className="text-fg-muted">Plays for</span>
-              <input className="field" aria-label="Plays for" maxLength={200} placeholder="e.g. Aston Villa" value={form.club_name}
-                onChange={(e) => setForm({ ...form, club_name: e.target.value })} />
-              <span className="block text-xs text-fg-subtle">The club's crest is found automatically and shown on the player card.</span>
-            </label>
+            <TeamsField value={typed ?? teams} onChange={setTyped} choices={choices} placeholder="e.g. Aston Villa"
+              note="Each club's crest is found automatically and shown on the player card." />
             <fieldset className="space-y-2 text-sm sm:col-span-3">
               <legend className="mb-2 text-fg-muted">Card style</legend>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
@@ -144,20 +148,31 @@ export function ProfilePanel({ player }: { player: PlayerProfile }) {
             {save.isError && <p role="alert" className="text-sm text-danger sm:col-span-3">{(save.error as Error).message}</p>}
             <div className="flex gap-2 sm:col-span-3">
               <Button type="submit" variant="primary" disabled={save.isPending}>Save</Button>
-              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button type="button" variant="ghost" onClick={() => { setTyped(null); setEditing(false); }}>Cancel</Button>
             </div>
           </form>
         ) : (
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <h3 className="mb-2 text-sm font-medium text-fg-muted">Plays for</h3>
-              {player.club_name ? (
-                <Chip>
-                  <img src={`/api/team-logo?name=${encodeURIComponent(player.club_name)}`} alt="" className="size-5 object-contain"
-                    onError={(e) => { e.currentTarget.style.display = "none"; }} />
-                  {player.club_name}
-                </Chip>
+              {teams.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {teams.map((club) => (
+                    <Chip key={club}>
+                      <img src={`/api/team-logo?name=${encodeURIComponent(club)}`} alt="" className="size-5 object-contain"
+                        onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                      {club}
+                    </Chip>
+                  ))}
+                </div>
               ) : <span className="text-sm text-fg-subtle">Not set. Edit to add the club.</span>}
+              {saved.length === 0 && found.length > 0 && (
+                <div className="mt-2 space-y-2">
+                  <p className="text-xs text-fg-subtle">Found from the matches {player.display_name.trim().split(/\s+/)[0]} is named in. Not saved yet.</p>
+                  <Button type="button" onClick={() => keep.mutate()} disabled={keep.isPending}>{found.length === 1 ? "Keep this team" : "Keep these teams"}</Button>
+                  {keep.isError && <p role="alert" className="text-sm text-danger">{(keep.error as Error).message}</p>}
+                </div>
+              )}
             </div>
             <div>
               <h3 className="mb-2 text-sm font-medium text-fg-muted">Shirt number</h3>

@@ -1,3 +1,15 @@
+## 27 Dec: more than one team on My Player, own numbers as a match graphic (spec 1840)
+
+Owner, with a picture of four team boxes reading 50, 6-1-8, 42 and 62: a player should have more than one team, each crest on the card, the
+boxes split between the teams, own numbers drawn as a match graphic and split by team with the score, "why is redditch united listed".
+**Why Redditch:** the player had no team saved, and the hub took the club filmed most on the whole Veo account over every season.
+- `players.more_clubs` (migration c1840ab0001) and `clubs` in the API, up to four; `club_name` stays the first and the rest of the app reads it.
+- With none saved a Veo hub takes the teams of the analysed matches the player is named in and offers to keep them; else the Veo team; else
+  the club filmed most **this season**, saying so. A saved team Veo never filmed shows none, never another club's matches.
+- Team numbers are the newest season's, with a season picker. Also new: form, goals a game, clean sheets, biggest win, averages a match.
+- A match's score is the corrected one, else Veo's, else the app's count. A hub with Hudl keeps its four boxes (they count the player's tags).
+Spec [1840](todo/football-memories/1840-more-than-one-team-on-my-player.md). **State:** on main; see the spec's Verification for what is live.
+
 ## 27 Dec: a match's players are read on both Macs at once (spec 1820)
 
 Owner, three times on 27 December: "are you splitting the workload between the macbook and the mac mini, if not ensure you're doing so

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Camera, Trash2 } from "lucide-react";
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import type { CardStyleId, PlayerProfile } from "../../api/types";
@@ -10,8 +10,10 @@ import { storageRemove } from "../../lib/safeStorage";
 import { useVeoTeam } from "../../lib/useHomeTeams";
 import { veoClubChoices } from "../../lib/veoPlayer";
 import { Button } from "../ui/Button";
+import { clubsToSave } from "../../lib/playerClubs";
 import { PhotoCropper } from "./PhotoCropper";
 import { CARD_STYLES, PlayerCard } from "./PlayerCard";
+import { TeamsField } from "./TeamsField";
 
 const NO_TOTALS = { matches: 0, moments: 0, unwatched: 0, favourites: 0 };
 
@@ -27,8 +29,8 @@ export function AddPlayerForm({ another = false }: { another?: boolean }) {
   const clubs = useMemo(() => veoClubChoices(veoShown ? veo.data : undefined, veoTeam), [veoShown, veo.data, veoTeam]);
   const [form, setForm] = useState({ display_name: "", shirt_number: "", position: "", card_style: "classic" as CardStyleId });
   // Untouched, "Plays for" follows the Veo team setting once it has loaded.
-  const [typedClub, setTypedClub] = useState<string | null>(null);
-  const club = typedClub ?? veoTeam ?? "";
+  const [typed, setTyped] = useState<string[] | null>(null);
+  const teams = typed ?? [veoTeam ?? ""], { club_name, clubs: chosen } = clubsToSave(teams);
   const [photo, setPhoto] = useState<File>();
   const [cropping, setCropping] = useState<File>();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -36,12 +38,11 @@ export function AddPlayerForm({ another = false }: { another?: boolean }) {
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   // Kept once made, so a photo that fails is retried without making the player twice.
   const [made, setMade] = useState<PlayerProfile>();
-  const listId = useId();
   const name = form.display_name.trim();
 
   const save = useMutation({
     mutationFn: async () => {
-      const details = { display_name: name, shirt_number: form.shirt_number.trim(), position: form.position.trim(), club_name: club.trim(), card_style: form.card_style };
+      const details = { display_name: name, shirt_number: form.shirt_number.trim(), position: form.position.trim(), club_name, ...(chosen.length > 1 || made ? { clubs: chosen } : {}), card_style: form.card_style };
       const player = made ? await api.updatePlayer(made.id, details) : await api.createPlayer(details);
       setMade(player);
       storageRemove("fm.hudl.player");
@@ -56,7 +57,7 @@ export function AddPlayerForm({ another = false }: { another?: boolean }) {
 
   const draft: PlayerProfile = {
     id: 0, display_name: name || "Your player", shirt_number: form.shirt_number.trim() || null, position: form.position.trim() || null,
-    club_name: club.trim() || null, card_style: form.card_style, photo_url: preview, is_primary: true, totals: NO_TOTALS, categories: [], teams: [],
+    club_name: club_name || null, clubs: chosen, card_style: form.card_style, photo_url: preview, is_primary: true, totals: NO_TOTALS, categories: [], teams: [],
     per_match: [], teammates: [], first_match_date: null, latest_match_date: null,
   };
 
@@ -105,14 +106,8 @@ export function AddPlayerForm({ another = false }: { another?: boolean }) {
             <span className="text-fg-muted">Position</span>
             <input className="field" maxLength={40} placeholder="e.g. Goalkeeper" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} />
           </label>
-          <label className="space-y-1 text-sm sm:col-span-3">
-            <span className="text-fg-muted">Plays for</span>
-            <input className="field" aria-label="Plays for" maxLength={200} list={listId} placeholder="e.g. Riverside Juniors" value={club} onChange={(e) => setTypedClub(e.target.value)} />
-            <datalist id={listId}>{clubs.map((c) => <option key={c} value={c} />)}</datalist>
-            <span className="block text-xs text-fg-subtle">
-              The club&rsquo;s crest is found automatically.{veoShown && " The hub shows this club's matches from Veo."}
-            </span>
-          </label>
+          <TeamsField value={teams} onChange={setTyped} choices={clubs} placeholder="e.g. Riverside Juniors"
+            note={`Each club\u2019s crest is found automatically.${veoShown ? " The hub shows these clubs\u2019 matches from Veo." : ""}`} />
           <fieldset className="space-y-2 text-sm sm:col-span-3">
             <legend className="mb-2 text-fg-muted">Card style</legend>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">

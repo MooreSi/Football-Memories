@@ -954,11 +954,24 @@ tags under a few hundred codes, so work per tag is what counts.
   name. That work is the match page's own query (`libraryPlayersQuery`, same cache key), run one match at a time: each takes seconds of the
   page's thread, and seven at once would freeze it.
 - Twelve numbers do not fit a table on a phone or on a 1024 px pane. Each match is a card whose cells take their label from `data-label`
-  (CSS `after:`), with table roles kept for a screen reader; twelve across only from 1280 px.
+  (CSS `before:`), with table roles kept for a screen reader; since spec 1840 the counts are bars in three groups.
 - To look at hosted pages on real analysed matches without signing in: a read-only stand-in serving `runtime/published/*.json`, the part
   runs' files, `/players` (newest `squad_tracks.json` run for the match) and the cached Veo list from `data/.veo-account/library.json`,
   with a throwaway Vite config inside `frontend/` that defines `VITE_FM_HOSTED` and proxies `/_portal` and `/helper` to it. The local
   helper on 8766 refuses a page that is not on 5173 or 8765, so read its cache file, do not dress the request up.
+
+## A player's teams (spec 1840, 27 December 2026)
+
+- One Veo account can film twenty clubs over five seasons, so "the club filmed most" says nothing about the player. `VeoHub` uses the saved
+  teams (`playerClubs`), then the teams of analysed matches that carry the player's name, then the Veo team, and only then a guess, which
+  is taken from the newest season and labelled. `veoTeamsOf` never puts another club in place of a chosen one Veo has not filmed.
+- An analysed match's team comes from its title (`teamOfMatch`); Veo's own team field is sometimes wrong.
+- `finalScore` is the corrected score (under the analysed page's id or the Veo match's), else Veo's in the published record, else the app's
+  count. `data/.veo-account/library.json` is the list as Veo sent it: a missed half-time (spec 1330) is put right only when the helper
+  serves it, so a stand-in that reads the file shows 13 December v Birmingham Rangers as 2-3. It was 5-0.
+- A cell in `OwnMatchRow` holds its number alone; the label is CSS from `data-label` and the bar has no text. Bars of a group share one
+  scale over all the player's matches.
+- Club boxes when editing draw no live crest: every keystroke would be a crest lookup.
 
 ## Veo only is decided by the saved logins (spec 1730, 27 December 2026)
 

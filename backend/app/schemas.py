@@ -119,6 +119,8 @@ class StatsOut(BaseModel):
 
 
 CardStyle = Literal["classic", "gold", "silver", "bronze", "emerald", "midnight", "sunset"]
+# Spec 1840: "Plays for" first, then the player's other teams.
+Clubs = Annotated[list[Annotated[str, Field(max_length=200)]], Field(max_length=4)]
 
 
 class PlayerListItem(BaseModel):
@@ -138,6 +140,7 @@ class PlayerCreate(BaseModel):
     shirt_number: str | None = Field(default=None, max_length=10)
     position: str | None = Field(default=None, max_length=40)
     club_name: str | None = Field(default=None, max_length=200)
+    clubs: Clubs | None = None
     card_style: CardStyle = "classic"
 
 
@@ -146,6 +149,7 @@ class PlayerPatch(BaseModel):
     shirt_number: str | None = Field(default=None, max_length=10)
     position: str | None = Field(default=None, max_length=40)
     club_name: str | None = Field(default=None, max_length=200)
+    clubs: Clubs | None = None
     card_style: CardStyle | None = None
 
 
@@ -182,6 +186,7 @@ class PlayerProfileOut(BaseModel):
     shirt_number: str | None
     position: str | None
     club_name: str | None = None
+    clubs: list[str] = []
     card_style: CardStyle = "classic"
     photo_url: str | None
     is_primary: bool

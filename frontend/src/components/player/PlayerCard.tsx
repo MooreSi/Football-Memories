@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { CardStyleId, PlayerProfile } from "../../api/types";
 import { abbreviate } from "../../lib/player";
 import type { CreditKey } from "../../lib/playerCredits";
+import { playerClubs } from "../../lib/playerClubs";
+import { initials } from "../TeamBadge";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 /** Spec 190: card finishes. Each is a crisp gradient edge, a solid-toned face and a
@@ -29,6 +31,24 @@ function Crest({ club }: { club: string }) {
   );
 }
 
+// By how many there are, so all of them stay beside the photo and clear of the name under it.
+const CREST_SIZE: Record<number, string> = { 2: "size-12", 3: "size-9" };
+/** Spec 1840: every team's crest, down the left of the photo. A team with no crest shows its initials, so a
+ *  player's second team is never just missing. */
+function Crests({ clubs }: { clubs: string[] }) {
+  return (
+    <div className="absolute -top-2 -left-7 z-20 flex flex-col items-center gap-1">
+      {clubs.map((c) => <StackedCrest key={c} club={c} size={CREST_SIZE[clubs.length] ?? "size-7"} />)}
+    </div>
+  );
+}
+function StackedCrest({ club, size }: { club: string; size: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed
+    ? <span role="img" aria-label={`${club} crest`} className={`card-number grid place-items-center rounded-full border-2 text-[10px] font-bold ${size}`}>{initials(club)}</span>
+    : <img src={`/api/team-logo?name=${encodeURIComponent(club)}`} alt={`${club} crest`} onError={() => setFailed(true)} className={`card-crest rounded-full bg-white object-contain p-1 ${size}`} />;
+}
+
 /** Spec 1730: the player's own numbers from the matches the app analysed, where a numbered player carries their name. */
 export type CardOwn = { matches: number; counts: Record<CreditKey, number> };
 const OWN_NAME: Partial<Record<CreditKey, string>> = { goals: "Goals", shots: "Shots", assists: "Assists", passes: "Passes", chances: "Chances", won: "Ball won", saves: "Saves" };
@@ -36,8 +56,8 @@ const OWN_NAME: Partial<Record<CreditKey, string>> = { goals: "Goals", shots: "S
 const ownSix = (counts: CardOwn["counts"]): CreditKey[] => ["goals", "shots", "assists", "passes", "chances", counts.saves > 0 ? "saves" : "won"];
 
 /** Reference 03's shield card: headline Moments and Games, then the most frequent tag counts. */
-export function PlayerCard({ player, moments, games, caption = "Tag counts, not ratings", own }: { player: PlayerProfile; moments?: number; games?: number;
-  /** What the numbers are, under them (spec 1670: a Veo library's are the team's). */ caption?: string; own?: CardOwn }) {
+export function PlayerCard({ player, moments, games, caption = "Tag counts, not ratings", own, clubs = playerClubs(player) }: { player: PlayerProfile; moments?: number; games?: number;
+  /** What the numbers are, under them (spec 1670: a Veo library's are the team's). */ caption?: string; own?: CardOwn; clubs?: string[] }) {
   const style = player.card_style ?? "classic";
   const totalMoments = moments ?? player.totals.moments;
   const totalGames = games ?? player.totals.matches;
@@ -58,7 +78,7 @@ export function PlayerCard({ player, moments, games, caption = "Tag counts, not 
     >
       <div className="player-shield-inner relative px-6 pt-8 pb-16 text-center [clip-path:polygon(0_6%,12%_0,88%_0,100%_6%,100%_80%,50%_100%,0_80%)]">
         <div className="relative mx-auto mb-4 w-fit">
-          {player.club_name && <Crest key={player.club_name} club={player.club_name} />}
+          {clubs.length > 1 ? <Crests clubs={clubs} /> : clubs[0] && <Crest key={clubs[0]} club={clubs[0]} />}
           <PlayerAvatar name={player.display_name} photoUrl={player.photo_url} size={player.photo_url ? "xl" : "lg"} square={Boolean(player.photo_url)} />
           {player.shirt_number && (
             <span className="card-number absolute -right-2 -bottom-2 grid size-9 place-items-center rounded-full border-2 text-sm font-bold">

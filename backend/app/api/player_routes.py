@@ -77,6 +77,7 @@ def _profile_out(db: Session, player_id: int) -> PlayerProfileOut:
         shirt_number=p.player.shirt_number,
         position=p.player.position,
         club_name=p.player.club_name,
+        clubs=players.clubs_of(p.player),
         card_style=p.player.card_style or "classic",
         is_primary=p.is_primary,
         photo_url=photos.photo_url(p.player),
@@ -187,6 +188,7 @@ def create_player(body: PlayerCreate, db: Db) -> PlayerProfileOut:
             shirt_number=body.shirt_number,
             position=body.position,
             club_name=body.club_name,
+            clubs=body.clubs,
             card_style=body.card_style,
         )
     except players.NameTaken as exc:
@@ -216,6 +218,7 @@ def patch_player(player_id: int, body: PlayerPatch, db: Db) -> PlayerProfileOut:
             shirt_number=body.shirt_number,
             position=body.position,
             club_name=body.club_name,
+            clubs=body.clubs,
             card_style=body.card_style,
             fields=set(body.model_fields_set),
         )

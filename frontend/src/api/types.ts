@@ -124,6 +124,8 @@ export interface PlayerProfile {
   photo_url: string | null;
   /** Spec 190: the club shown on the player card, and the card's style. */
   club_name?: string | null;
+  /** Spec 1840: every team, "Plays for" first. */
+  clubs?: string[];
   card_style?: CardStyleId;
   is_primary: boolean;
   totals: { matches: number; moments: number; unwatched: number; favourites: number };

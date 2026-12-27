@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Eye, Goal, Heart, ListOrdered, Shield, Sparkles, Star, Trophy, UserRound } from "lucide-react";
-import { useMemo } from "react";
+import { CalendarClock, Eye, Heart, Sparkles, Star, Trophy, UserRound } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { PlayerProfile } from "../api/types";
@@ -12,7 +12,10 @@ import { MomentsPerMatch } from "../components/player/Charts";
 import { MemoriesTimeline } from "../components/player/MemoriesTimeline";
 import { NamedInMatches } from "../components/player/NamedInMatches";
 import { PlayerCard } from "../components/player/PlayerCard";
-import { useNamedNumbers } from "../components/player/useNamedNumbers";
+import { TeamTiles } from "../components/player/TeamTiles";
+import { useNamedMatches, useNamedNumbers } from "../components/player/useNamedNumbers";
+import { teamOfMatch } from "../lib/ownByTeam";
+import { MOST_CLUBS, playerClubs } from "../lib/playerClubs";
 import { ProfilePanel } from "../components/player/ProfilePanel";
 import { StatTile } from "../components/library/StatTile";
 import { Button } from "../components/ui/Button";
@@ -29,7 +32,7 @@ import { useVeoOnly } from "../lib/useVeoOnly";
 import { useScoreCorrections } from "../lib/matchScore";
 import { useHomeClub } from "../lib/useHomeClub";
 import { useVeoTeam } from "../lib/useHomeTeams";
-import { type VeoTeam, veoTeamOf } from "../lib/veoPlayer";
+import { distinctClubs, inSeason, seasonsOf, seriesOf, type VeoTeam, veoClubChoices, veoTeamOf, veoTeamsOf } from "../lib/veoPlayer";
 
 /** Layout follows reference 03: card left, teams/numbers/teammates beside it (dates column and moments feed removed as duplicates, 2026-11-11),
  *  per-match bars below (the tag radar moved to the Library as the Match Profile, 2026-11-11) */
@@ -56,12 +59,38 @@ function VeoHub({ p }: { p: PlayerProfile }) {
   const library = useVeoLibrary();
   const veoTeam = useVeoTeam();
   const corrections = useScoreCorrections();
-  const team = useMemo(() => veoTeamOf(library.data, p.club_name, veoTeam, corrections.data), [library.data, p.club_name, veoTeam, corrections.data]);
-  if (library.isPending && library.fetchStatus !== "idle") return <Spinner label="Loading player" />;
-  return <Hub p={p} veo={team} />;
+  const saved = playerClubs(p), named = useNamedMatches(p.display_name);
+  // Spec 1840: with no team saved, the teams of the analysed matches the player is named in are theirs.
+  const found = saved.length ? [] : distinctClubs(named.mine.map(({ match }) => teamOfMatch(match, []))).slice(0, MOST_CLUBS);
+  const mine = (saved.length ? saved : found).join("\n");
+  const all = useMemo(() => (mine ? veoTeamsOf(library.data, mine.split("\n"), veoTeam, corrections.data) : [veoTeamOf(library.data, null, veoTeam, corrections.data)]), [library.data, mine, veoTeam, corrections.data]);
+  const choices = useMemo(() => veoClubChoices(library.data, veoTeam), [library.data, veoTeam]);
+  // The newest season until another is picked: an account keeps every year it filmed.
+  const seasons = seasonsOf(all), [picked, setPicked] = useState<string>(), season = picked ?? seasons[0] ?? ALL;
+  const teams = useMemo(() => all.map((t) => inSeason(t, season === ALL ? null : season)), [all, season]);
+  if ((library.isPending && library.fetchStatus !== "idle") || (!saved.length && named.asking)) return <Spinner label="Loading player" />;
+  const guessed = !mine && !veoTeam && !!all[0].club;
+  return <Hub p={p} veo={{ teams, found, choices, guessed, season, seasons, pick: setPicked }} />;
 }
 
-function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
+const ALL = "All seasons";
+/** What the hub of a library with only Veo is drawn from. `found`: teams not saved, from the matches the player is
+ *  named in. `guessed`: nothing says which team, so it is the one filmed most this season. */
+type VeoSide = { teams: VeoTeam[]; found: string[]; choices: string[]; guessed: boolean; season: string; seasons: string[]; pick: (season: string) => void };
+
+function SeasonPicker({ season, seasons, pick }: Pick<VeoSide, "season" | "seasons" | "pick">) {
+  return (
+    <div role="group" aria-label="Season" className="flex flex-wrap items-center gap-2">
+      <span aria-hidden className="text-sm text-fg-muted">Team numbers for</span>
+      {[...seasons, ALL].map((s) => (
+        <button key={s} type="button" aria-pressed={s === season} onClick={() => pick(s)}
+          className={`min-h-9 rounded-lg border px-3 text-sm ${s === season ? "border-accent bg-accent/10 font-semibold text-fg" : "border-line text-fg-muted hover:text-fg"}`}>{s}</button>
+      ))}
+    </div>
+  );
+}
+
+function Hub({ p, veo }: { p: PlayerProfile; veo: VeoSide | null }) {
   const id = p.id;
   const hudlLibrary = useHudlLibrary();
   // With Hudl hidden its matches are not this page's to count.
@@ -76,10 +105,13 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
   const hudl = hudlPlayerMatches(remote.data, p.display_name, p.club_name);
   const hudlMoments = hudl.flatMap((m) => m.moments);
   const watched = watchedHudlMoments();
-  const perMatch = [...p.per_match, ...hudlPerMatch(hudl, p.display_name), ...(veo?.series ?? [])]
+  const team = { played: 0, moments: 0 };
+  for (const t of veo?.teams ?? []) { team.played += t.played; team.moments += t.moments; }
+  const perMatch = [...p.per_match, ...hudlPerMatch(hudl, p.display_name), ...(veo ? seriesOf(veo.teams) : [])]
     .filter((m) => m.match_date)
     .sort((a, b) => a.match_date.localeCompare(b.match_date));
-  const club = p.club_name || veo?.club || home;
+  const club = p.club_name || veo?.teams[0].club || home;
+  const clubs = veo?.found.length ? veo.found : playerClubs(p), firstName = p.display_name.trim().split(/\s+/)[0];
   // Spec 1730: the panel's own numbers (spec 1680) also go on the card of a library with only Veo.
   const named = useNamedNumbers(p.display_name);
   const own = veo && named.rows.length > 0 ? { matches: named.rows.length, counts: named.totals } : undefined;
@@ -96,7 +128,7 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
           <p className="mb-1 text-xs font-semibold tracking-[0.2em] text-accent uppercase">Player hub</p>
           <h1 className="text-3xl font-semibold tracking-tight">{p.display_name}</h1>
           <p className="mt-1 text-sm text-fg-muted">
-            {since ? `Archived since ${new Date(`${since}T00:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" })}` : "No matches yet"}
+            {since ? `${veo ? "Matches since" : "Archived since"} ${new Date(`${since}T00:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" })}` : "No matches yet"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -118,20 +150,21 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
 
       <div className="profile-workspace">
         <div className="profile-details min-w-0 space-y-6">
+          {veo?.guessed && (
+            <p className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm">
+              No team is saved for {firstName}, so this shows {veo.teams[0].club}, the club filmed most this season on this Veo account. Press Edit under Teams to choose the right one, or more than one.
+            </p>
+          )}
+          {veo && veo.seasons.length > 1 && <SeasonPicker {...veo} />}
           <div className="profile-top">
             {veo
-              ? <PlayerCard player={p} moments={p.totals.moments + veo.moments} games={p.totals.matches + veo.played} caption="Team totals from Veo" own={own} />
+              ? <PlayerCard player={p} clubs={clubs} moments={p.totals.moments + team.moments} games={p.totals.matches + team.played}
+                caption={`Team totals from Veo${veo.seasons.length > 1 ? `, ${veo.season}` : ""}`} own={own} />
               : <PlayerCard player={p} moments={p.totals.moments + hudlMoments.length} games={p.totals.matches + hudl.length} />}
-            <ProfilePanel key={`${p.id}-${p.display_name}-${p.shirt_number}-${p.position}-${p.club_name}-${p.card_style}`} player={p} />
+            <ProfilePanel key={`${p.id}-${p.display_name}-${p.shirt_number}-${p.position}-${playerClubs(p).join()}-${p.card_style}`} player={p} found={veo?.found} choices={veo?.choices} />
             {/* Owner request 2026-11-13: the four counts stack beside Teams, as tall as the card. */}
             {veo ? (
-              <div className="profile-stats" aria-label="Team totals from Veo">
-                <StatTile compact label="Team matches" icon={Trophy} value={String(veo.played)} unit="on Veo" />
-                <StatTile compact label="Record" icon={ListOrdered} value={`${veo.won}-${veo.drawn}-${veo.lost}`} unit="won, drawn, lost"
-                  hint={veo.scored < veo.played ? `${veo.scored} of ${veo.played} have a score` : undefined} />
-                <StatTile compact label="Goals for" icon={Goal} value={String(veo.goalsFor)} unit="team goals" />
-                <StatTile compact label="Goals against" icon={Shield} value={String(veo.goalsAgainst)} unit="conceded" />
-              </div>
+              <TeamTiles teams={veo.teams} />
             ) : (
               <div className="profile-stats" aria-label="Player totals">
                 <StatTile compact label="Matches" icon={Trophy} value={String(p.totals.matches + hudl.length)} unit="tagged in" />
@@ -143,8 +176,8 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
           </div>
 
           {/* Spec 1680: the player's own numbers where a match's Player Stats carries their name. */}
-          <NamedInMatches name={p.display_name} hint={!!veo} />
-          {veo ? <VeoTeamMatches team={veo} name={p.display_name} /> : <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />}
+          <NamedInMatches name={p.display_name} hint={!!veo} clubs={clubs} />
+          {veo ? veo.teams.map((t, i) => <VeoTeamMatches key={t.club ?? ""} team={t} name={p.display_name} of={veo.teams.length > 1 ? i : undefined} />) : <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />}
           <TopMoments playerId={p.id} name={p.display_name} library={remote.data} club={club} />
           <SeasonStory series={p.per_match} library={remote.data} name={p.display_name} position={p.position} club={club} />
           <MilestonesTimeline library={remote.data} name={p.display_name} position={p.position} club={club} importedGames={p.totals.matches} />
@@ -152,7 +185,7 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
 
           <section aria-label="Moments per match" className="panel min-w-0 p-5">
             <h2 className="mb-3 text-lg font-semibold">Recent matches</h2>
-            {veo && veo.series.length > 0 && <p className="-mt-2 mb-3 text-xs text-fg-subtle">Veo&rsquo;s moments in each match are the team&rsquo;s.</p>}
+            {veo && team.played > 0 && <p className="-mt-2 mb-3 text-xs text-fg-subtle">Veo&rsquo;s moments in each match are the team&rsquo;s.</p>}
             <MomentsPerMatch series={perMatch} />
           </section>
         </div>

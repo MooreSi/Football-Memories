@@ -1,3 +1,10 @@
+## Spec 1840: more than one team on My Player (27 December 2026)
+
+- [x] Why Redditch United showed: found on the real Veo list, the four numbers in the owner's picture are that club's
+- [x] Teams in the database and API; every crest on the card; four boxes split; season picker; form; tests first
+- [x] Own numbers by team as a match graphic with the final score
+- [x] Looked at on two real analysed matches with a made-up player, 1440, 1000 and 375 px wide
+
 ## Spec 1830: a carried name goes by looks too (27 December 2026)
 
 - [x] Measured every cue the owner named, on matches the rule was not taught on
