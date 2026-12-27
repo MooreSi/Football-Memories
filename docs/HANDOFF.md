@@ -17,7 +17,12 @@ match's goals and shots with who Player Stats gives each to and a Watch button. 
 - Hudl matches are listed but have no numbered players (no whole-pitch view); the page says so.
 - The Workspace in `VideoLabPage.tsx` has a `tagger` mode for this; `useSquadNumbers` takes the match's numbers from outside (`match`).
 Spec [1720](todo/football-memories/1720-player-tags.md). Looked at locally on Stratford Town and Studley through a read-only stand-in.
-**Not checked:** the page signed in on the live site, and a real save there.
+**Live 27 Dec:** gateway `tags-8c16328` (override `~/fm-archive-gateway/images-tags.yaml`, migration 0013 ran; a copy of the one table
+it touched is beside it), the switch on for the admin and Lambro and nobody else; app 88ebd05 on admin (`_move`), families update
+themselves (Lambro's library has auto-update on, so his button appears with its next round). 8765 not rebuilt: it is not hosted and
+shows nothing new. Going back to an older gateway image needs `alembic downgrade 0012` first.
+**Not checked:** the page signed in on the live site as the admin or as Lambro, and a real save there (it would change real numbers).
+On the server only the build, health, the served page files and what the route would answer Lambro for each match were read.
 
 ## 27 Dec: Add your player wherever only Veo is connected; own numbers on the card (spec 1730)
 

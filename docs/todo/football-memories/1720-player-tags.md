@@ -106,6 +106,7 @@ Done 27 December 2026.
   a goal's Watch opens its own part at the moment; phone width with no sideways scroll. The body the real page sent was then checked
   against the gateway's own model. The first try said "Not saved": that was a bug in the stand-in, not the app.
 - Live: gateway `tags-8c16328` (migration 0013 ran), the switch on for the admin and for Lambro (audit row written), nobody else.
+  App 88ebd05 on the admin library; Lambro's library updates itself (auto-update on).
   Read on the server: all seven published matches answer Lambro's account with a players run.
 - **Not checked:** the page signed in as the admin or as Lambro on the live site (an agent cannot sign in), a save on the live server
   (it would change real numbers), and a Hudl match in the browser (no analysed Hudl match is published; its note is covered by a test).
