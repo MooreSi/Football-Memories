@@ -57,7 +57,8 @@ export function veoExpiry(match: VeoMatch): string | null {
   if (veoExpired(match)) return "Video expired on Veo";
   return match.expiration_status === "expires-soon" ? "Video expires soon on Veo" : null;
 }
-export function useVeoStatus() {
-  return useQuery<VeoStatus>({enabled:useHelperEnabled('veo'), queryKey: ["veo-account"], queryFn: () => veoRequest("/account"), retry: false,
+export function useVeoStatus(on = true) {
+  const helper = useHelperEnabled('veo');
+  return useQuery<VeoStatus>({enabled: helper && on, queryKey: ["veo-account"], queryFn: () => veoRequest("/account"), retry: false,
     refetchInterval: (query) => (query.state.data?.busy ? 1500 : false) });
 }

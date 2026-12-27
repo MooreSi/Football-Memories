@@ -12,6 +12,7 @@ import { MomentsPerMatch } from "../components/player/Charts";
 import { MemoriesTimeline } from "../components/player/MemoriesTimeline";
 import { NamedInMatches } from "../components/player/NamedInMatches";
 import { PlayerCard } from "../components/player/PlayerCard";
+import { useNamedNumbers } from "../components/player/useNamedNumbers";
 import { ProfilePanel } from "../components/player/ProfilePanel";
 import { StatTile } from "../components/library/StatTile";
 import { Button } from "../components/ui/Button";
@@ -24,7 +25,7 @@ import { MilestonesTimeline } from "../components/player/MilestonesTimeline";
 import { OpponentMap } from "../components/player/OpponentMap";
 import { TopMoments } from "../components/player/TopMoments";
 import { VeoTeamMatches } from "../components/player/VeoTeamMatches";
-import { veoOnly } from "../lib/connections";
+import { useVeoOnly } from "../lib/useVeoOnly";
 import { useScoreCorrections } from "../lib/matchScore";
 import { useHomeClub } from "../lib/useHomeClub";
 import { useVeoTeam } from "../lib/useHomeTeams";
@@ -36,7 +37,9 @@ export function PlayerHubPage() {
   const id = Number(useParams().id);
   const profile = useQuery({ queryKey: ["player", id], queryFn: () => api.player(id), enabled: Number.isFinite(id) });
 
-  if (profile.isPending) return <Spinner label="Loading player" />;
+  const rule = useVeoOnly();
+
+  if (profile.isPending || rule.pending) return <Spinner label="Loading player" />;
   if (profile.isError) {
     return (
       <EmptyState icon={UserRound} title="Player not found">
@@ -45,7 +48,7 @@ export function PlayerHubPage() {
     );
   }
   // Spec 1670: with only Veo in the library the hub fills in from the club's Veo matches.
-  return veoOnly() ? <VeoHub p={profile.data} /> : <Hub p={profile.data} veo={null} />;
+  return rule.veoOnly ? <VeoHub p={profile.data} /> : <Hub p={profile.data} veo={null} />;
 }
 
 /** The club's Veo matches for a player typed in by hand; read only where the library has only Veo. */
@@ -77,6 +80,9 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
     .filter((m) => m.match_date)
     .sort((a, b) => a.match_date.localeCompare(b.match_date));
   const club = p.club_name || veo?.club || home;
+  // Spec 1730: the panel's own numbers (spec 1680) also go on the card of a library with only Veo.
+  const named = useNamedNumbers(p.display_name);
+  const own = veo && named.rows.length > 0 ? { matches: named.rows.length, counts: named.totals } : undefined;
   const href = (m: (typeof perMatch)[number]) => m.href ?? `/matches/${m.match_id}`;
   const first = perMatch[0];
   const latest = perMatch[perMatch.length - 1];
@@ -114,7 +120,7 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoTeam | null }) {
         <div className="profile-details min-w-0 space-y-6">
           <div className="profile-top">
             {veo
-              ? <PlayerCard player={p} moments={p.totals.moments + veo.moments} games={p.totals.matches + veo.played} caption="Team totals from Veo" />
+              ? <PlayerCard player={p} moments={p.totals.moments + veo.moments} games={p.totals.matches + veo.played} caption="Team totals from Veo" own={own} />
               : <PlayerCard player={p} moments={p.totals.moments + hudlMoments.length} games={p.totals.matches + hudl.length} />}
             <ProfilePanel key={`${p.id}-${p.display_name}-${p.shirt_number}-${p.position}-${p.club_name}-${p.card_style}`} player={p} />
             {/* Owner request 2026-11-13: the four counts stack beside Teams, as tall as the card. */}

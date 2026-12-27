@@ -960,3 +960,17 @@ tags under a few hundred codes, so work per tag is what counts.
   with a throwaway Vite config inside `frontend/` that defines `VITE_FM_HOSTED` and proxies `/_portal` and `/helper` to it. The local
   helper on 8766 refuses a page that is not on 5173 or 8765, so read its cache file, do not dress the request up.
 
+## Veo only is decided by the saved logins (spec 1730, 27 December 2026)
+
+- On a hosted library `connectionShown("hudl")` only says the Hudl permission box was ticked. A family can tick both boxes and sign in to
+  Veo alone (Lambro's library did). Pages that pick between their Hudl and Veo versions use `useVeoOnly` (`lib/useVeoOnly.ts`), which also
+  reads the helper's `configured` for both services and, only when Hudl has no login, whether the Hudl library is empty.
+- `useHudlStatus`, `useHudlLibrary` and `useVeoStatus` take `on`: a reader that passes false asks nothing. `useVeoOnly` asks only where both
+  are shown, and reads the Hudl library only where no Hudl login is saved, because a signed-in library's can be tens of megabytes.
+- The pages wait on `pending` with a spinner. A status query that is disabled or paused is not "pending": only `fetchStatus === "fetching"`
+  counts, or a library whose helper is switched off would wait for ever.
+- The Library page and anything that shows the Hudl connection panel still use `connectionShown`, or such a library could never sign in.
+- To see whether a hosted library has a login saved without reading it: the capture container's sealed store holds `Hudl.sealed` and
+  `Veo.sealed`; list the file names only. The helper's `/account` refuses a caller that is not the library's own page.
+- The player card's own numbers (`own` on `PlayerCard`) are passed only on the Veo hub. Each label stays on one line: a wrapped label
+  stretches all three rows of the grid.

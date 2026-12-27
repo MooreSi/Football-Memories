@@ -1,3 +1,11 @@
+## Spec 1730: My Player by hand wherever only Veo is connected, own numbers on the card (27 December 2026)
+
+- [x] Found: Lambro's library ticked the Hudl permission box but saved only a Veo login, and the form was keyed on the box
+- [x] One rule, `useVeoOnly`, for My Player, the hub, Stats and Opponents, tests first
+- [x] Six own numbers on the Veo hub's player card, tests first
+- [x] Looked at in a browser both ways round (only a Veo login; a Hudl login as well)
+- [ ] Released
+
 ## Spec 1710: players told by the whole kit and close-up (26 December 2026)
 
 - [x] Whose player a track is, by hair to boots on the match video (worker), tests first

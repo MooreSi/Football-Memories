@@ -35,8 +35,9 @@ export async function readLibrary():Promise<HudlMatch[]> {
  lastLibrary=digest?{digest,library}:null;
  return library;
 }
-export function useHudlStatus(){return useQuery<HudlStatus>({enabled:useHelperEnabled('hudl'),queryKey:['hudl-account'],queryFn:()=>hudlRequest('/account'),retry:false,refetchInterval:q=>q.state.data?.busy?1500:10000});}
-export function useHudlLibrary(){return useQuery<HudlMatch[]>({enabled:useHelperEnabled('hudl'),queryKey:['hudl-library'],queryFn:readLibrary,retry:false,refetchInterval:15000,refetchOnWindowFocus:'always',refetchOnReconnect:'always'});}
+/** `on`: false leaves the question unasked by this reader (spec 1730). */
+export function useHudlStatus(on=true){const helper=useHelperEnabled('hudl');return useQuery<HudlStatus>({enabled:helper&&on,queryKey:['hudl-account'],queryFn:()=>hudlRequest('/account'),retry:false,refetchInterval:q=>q.state.data?.busy?1500:10000});}
+export function useHudlLibrary(on=true){const helper=useHelperEnabled('hudl');return useQuery<HudlMatch[]>({enabled:helper&&on,queryKey:['hudl-library'],queryFn:readLibrary,retry:false,refetchInterval:15000,refetchOnWindowFocus:'always',refetchOnReconnect:'always'});}
 
 /** Actual Hudl library memberships take precedence over legacy title-derived ages. */
 export function hudlAgeGroups(match: HudlMatch): string[] {

@@ -1,3 +1,16 @@
+## 27 Dec: Add your player wherever only Veo is connected; own numbers on the card (spec 1730)
+
+Owner, with a picture of Lambro's My Player page still showing the Hudl tag picker: "it should appear on anyones page who just has veo
+connected and not hudl", and "put the own numbers on the player card too". Cause: spec 1670 keyed the form on Hudl not being *shown*, and
+on a hosted library "shown" means the permission box was ticked. Lambro ticked both boxes but saved only a Veo login. The rule is now
+`useVeoOnly` (`lib/useVeoOnly.ts`): Veo only when Hudl is hidden or not allowed (as before), or when Hudl is shown but no Hudl login is
+saved, the Hudl library is empty and a Veo login is saved. My Player, the player hub, Stats and Opponents read it and wait for the answer,
+so the Hudl version does not flash first; if the helper does not answer, the old rule decides. The Library page still shows the Hudl
+connection panel to such a library. The player card on a Veo hub now carries six of the player's own numbers from analysed matches under
+the team's two (`useNamedNumbers`, shared with the panel of spec 1680). A card of Hudl tag counts is unchanged. Frontend only.
+Spec [1730](todo/football-memories/1730-veo-only-by-login-and-own-numbers-on-the-card.md). Looked at locally as a hosted library with both
+boxes ticked and only a Veo login, on real analysed matches with a made-up player; and again with a Hudl login saved, which is as it was.
+
 ## 25 Dec: My Player picks up the player you name in an analysed match (spec 1680)
 
 Owner, asked whether to build the link left out of spec 1670: "Build it". The hub has a panel of the player's own numbers from every

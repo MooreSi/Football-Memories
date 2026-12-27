@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CardStyleId, PlayerProfile } from "../../api/types";
 import { abbreviate } from "../../lib/player";
+import type { CreditKey } from "../../lib/playerCredits";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 /** Spec 190: card finishes. Each is a crisp gradient edge, a solid-toned face and a
@@ -28,9 +29,15 @@ function Crest({ club }: { club: string }) {
   );
 }
 
+/** Spec 1730: the player's own numbers from the matches the app analysed, where a numbered player carries their name. */
+export type CardOwn = { matches: number; counts: Record<CreditKey, number> };
+const OWN_NAME: Partial<Record<CreditKey, string>> = { goals: "Goals", shots: "Shots", assists: "Assists", passes: "Passes", chances: "Chances", won: "Ball won", saves: "Saves" };
+/** Six fit the card: three in each column. A player with saves is a keeper, whose saves say more than ball won. */
+const ownSix = (counts: CardOwn["counts"]): CreditKey[] => ["goals", "shots", "assists", "passes", "chances", counts.saves > 0 ? "saves" : "won"];
+
 /** Reference 03's shield card: headline Moments and Games, then the most frequent tag counts. */
-export function PlayerCard({ player, moments, games, caption = "Tag counts, not ratings" }: { player: PlayerProfile; moments?: number; games?: number;
-  /** What the numbers are, under them (spec 1670: a Veo library's are the team's). */ caption?: string }) {
+export function PlayerCard({ player, moments, games, caption = "Tag counts, not ratings", own }: { player: PlayerProfile; moments?: number; games?: number;
+  /** What the numbers are, under them (spec 1670: a Veo library's are the team's). */ caption?: string; own?: CardOwn }) {
   const style = player.card_style ?? "classic";
   const totalMoments = moments ?? player.totals.moments;
   const totalGames = games ?? player.totals.matches;
@@ -81,6 +88,18 @@ export function PlayerCard({ player, moments, games, caption = "Tag counts, not 
           </div>
         )}
         <p className="card-muted mt-3 text-[10px] tracking-wider uppercase opacity-80">{caption}</p>
+        {own && <>
+          <div className="card-rule mx-auto my-3 h-px w-4/5" />
+          <ul aria-label="Own numbers" className="grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-4">
+            {ownSix(own.counts).map((key, i) => (
+              <li key={key} className={`flex items-baseline gap-1.5 py-px whitespace-nowrap ${i < 3 ? "card-divider justify-end border-r pr-4" : ""}`}>
+                <span className="text-xl font-bold tabular-nums">{own.counts[key]}</span>
+                <span className="card-muted text-[11px] font-semibold tracking-wide uppercase">{OWN_NAME[key]}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="card-muted mt-3 text-[10px] tracking-wider uppercase opacity-80">Own numbers from {own.matches} analysed {own.matches === 1 ? "match" : "matches"}</p>
+        </>}
       </div>
     </figure>
   );

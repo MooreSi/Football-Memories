@@ -9,7 +9,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
 
 import { TaggedPlayerPicker } from "../components/player/TaggedPlayerPicker";
-import { connectionShown } from "../lib/connections";
+import { useVeoOnly } from "../lib/useVeoOnly";
 import { storageGet, storageRemove } from "../lib/safeStorage";
 
 /** /player: opens the primary player's hub, or lets the owner choose one. */
@@ -26,13 +26,16 @@ export function PlayerPage({ choose = false }: { choose?: boolean }) {
     },
   });
 
-  if (prefs.isPending || players.isPending) return <Spinner />;
+  const rule = useVeoOnly();
+
+  if (prefs.isPending || players.isPending || rule.pending) return <Spinner />;
   const primary = prefs.data?.primary_player_id;
   const remotePlayer = storageGet("fm.hudl.player");
   if (remotePlayer && !choose) return <Navigate to={`/player/hudl/${encodeURIComponent(remotePlayer)}`} replace />;
   if (primary && !choose) return <Navigate to={`/player/${primary}`} replace />;
-  // Spec 1670: with no Hudl in the library no tag names a player, so the details are typed in.
-  const byHand = !connectionShown("hudl");
+  // Spec 1670: with no Hudl in the library no tag names a player, so the details are typed in. Spec 1730: that
+  // includes a library where Hudl is shown but nobody signed in to it and Veo is signed in.
+  const byHand = rule.noHudl;
   const none = !players.data || players.data.length === 0;
 
   return (

@@ -6,6 +6,7 @@ import { useHudlLibrary } from "../api/hudl";
 import { useVeoLibrary } from "../api/veo";
 import { isTrialId, useTrialMatches } from "../api/analysedMatches";
 import { connectionShown } from "../lib/connections";
+import { useVeoOnly } from "../lib/useVeoOnly";
 import { matchLink, veoAsHudl } from "../lib/veoAsHudl";
 import { useVeoTeam } from "../lib/useHomeTeams";
 import { veoClubNames, veoClubOf } from "../lib/veoClubs";
@@ -212,10 +213,16 @@ export async function savePng(svg: SVGSVGElement, name: string) {
 
 /** /report/match/:id and /report/season (the Library's age group and season). */
 export function ReportPage({ kind }: { kind: "match" | "season" }) {
-  const id = useParams().id;
   // Owner request 2026-11-15: with Hudl hidden and Veo shown, reports use the Veo
-  // matches (Veo's own score) and the Veo team name, as the Library does.
-  const veoOnly = !connectionShown("hudl") && connectionShown("veo");
+  // matches (Veo's own score) and the Veo team name, as the Library does. Spec 1730:
+  // also where Hudl is shown but only a Veo login is saved.
+  const rule = useVeoOnly();
+  if (rule.pending) return <Spinner />;
+  return <Report kind={kind} veoOnly={rule.veoOnly} />;
+}
+
+function Report({ kind, veoOnly }: { kind: "match" | "season"; veoOnly: boolean }) {
+  const id = useParams().id;
   const hudl = useHudlLibrary();
   const veoLibrary = useVeoLibrary();
   const library = veoOnly ? { ...veoLibrary, data: veoLibrary.data?.map(veoAsHudl) } : hudl;

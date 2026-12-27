@@ -8,7 +8,7 @@ import { fixtureHome } from "../lib/hudlFixture";
 import { type Territory, territory } from "../lib/territory";
 import type { TeamRow } from "../lib/veoTeamSplit";
 import { useVeoLibrary } from "../api/veo";
-import { connectionShown } from "../lib/connections";
+import { useVeoOnly } from "../lib/useVeoOnly";
 import { veoAsHudl } from "../lib/veoAsHudl";
 import { veoClubNames, veoClubOf } from "../lib/veoClubs";
 import { matchGoals, useGoalEntries } from "../lib/goals";
@@ -107,7 +107,10 @@ function Table({ records, options }: { records: H2H[]; options: RowOptions }) {
 
 export function OpponentsPage() {
   // Owner request 2026-11-15: with Hudl hidden and Veo shown, Opponents uses the Veo matches.
-  return !connectionShown("hudl") && connectionShown("veo") ? <VeoOpponents /> : <HudlOpponents />;
+  // Spec 1730: also where Hudl is shown but only a Veo login is saved.
+  const rule = useVeoOnly();
+  if (rule.pending) return <Spinner />;
+  return rule.veoOnly ? <VeoOpponents /> : <HudlOpponents />;
 }
 
 // Veo's own counts summed over the meetings that have them (goals are in the table).

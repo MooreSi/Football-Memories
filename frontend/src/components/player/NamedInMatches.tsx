@@ -1,19 +1,11 @@
-import { useQueries } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { trialLink, useTrialMatches, type TrialMatch } from "../../api/analysedMatches";
+import { trialLink, type TrialMatch } from "../../api/analysedMatches";
 import { fixtureDate, fixtureParts, ukDate } from "../../lib/hudlFixture";
-import { matchNamesQuery } from "../../lib/matchPlayerNames";
-import { OWN_KEYS, ownLine, ownTotals, sameName, type OwnLine } from "../../lib/namedPlayer";
-import { ENOUGH, libraryPlayersQuery } from "../analysed/matchPlayers";
+import { OWN_KEYS, type OwnLine } from "../../lib/namedPlayer";
 import { Figure } from "../match/statsUi";
 import { CREDIT_LABEL } from "./CreditsTable";
+import { useNamedNumbers } from "./useNamedNumbers";
 
-/** Working out a match's players takes a few seconds of this page's time, so the matches take turns. */
-let last: Promise<unknown> = Promise.resolve();
-const inTurn = <T,>(work: () => Promise<T>): Promise<T> => { const run = last.then(work, work); last = run.catch(() => undefined); return run; };
-
-const when = (m: TrialMatch) => fixtureDate(m.title)?.getTime() ?? Date.parse(m.record.created_at);
 const versus = (m: TrialMatch) => { const parts = fixtureParts(m.title, m.team); return parts ? `vs ${parts.opponent}` : m.title; };
 const dated = (m: TrialMatch) => { const date = fixtureDate(m.title); return date ? ukDate(date) : ""; };
 const HEADLINES = ["goals", "shots", "passes"] as const;
@@ -24,19 +16,9 @@ const MINUTES = "Minutes, about";
  *  given this name in the match's Player Stats. The counts are that tab's own. `hint`: with nobody named
  *  yet, say how (for a library whose player has nothing else of their own). */
 export function NamedInMatches({ name, hint = false }: { name: string; hint?: boolean }) {
-  const trials = useTrialMatches().data;
-  // Newest first. A Hudl match the app analysed has no numbered players.
-  const matches = useMemo(() => (trials ?? []).filter(t => t.record.match.provider !== "hudl").sort((a, b) => when(b) - when(a)), [trials]);
-  const named = useQueries({ queries: matches.map(m => matchNamesQuery(m)) });
-  const mine = matches.flatMap((match, i) => { const names = named[i]?.data?.names;
-    return names && Object.values(names).some(n => sameName(n, name)) ? [{ match, names }] : []; });
-  const players = useQueries({ queries: mine.map(({ match }) => { const q = libraryPlayersQuery(match); return { ...q, queryFn: () => inTurn(q.queryFn) }; }) });
-  const rows = mine.flatMap(({ match, names }, i) => { const found = players[i]?.data, line = found && found.share >= ENOUGH ? ownLine(found, names, name) : null;
-    return line ? [{ match, line }] : []; });
-  const working = players.filter(q => q.isPending).length, first = name.trim().split(/\s+/)[0] || name;
-  if (!matches.length || named.some(q => q.isPending)) return null;
+  const { matches, rows, working, ready, totals } = useNamedNumbers(name), first = name.trim().split(/\s+/)[0] || name;
+  if (!matches.length || !ready) return null;
   if (!rows.length && !working) return hint ? <HowTo matches={matches.slice(0, HINT_MATCHES)} name={name} first={first} /> : null;
-  const totals = ownTotals(rows.map(r => r.line));
   return <section aria-label="Own numbers from analysed matches" className="panel min-w-0 space-y-4 p-5">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-lg font-semibold">{first}&rsquo;s own numbers</h2>

@@ -65,3 +65,28 @@ it("keeps a hub with Hudl as it was when nobody carries the name", async () => {
   await new Promise(r => setTimeout(r, 300));
   expect(screen.queryByRole("region", { name: "Own numbers from analysed matches" })).toBeNull();
 });
+
+// Spec 1730: the same numbers on the player card of a library with only Veo.
+const ownOnCard = () => within(screen.getByRole("figure", { name: "Sam Example player card" })).queryByRole("list", { name: "Own numbers" });
+it("puts the player's own numbers on the card of a library with only Veo", async () => {
+  setHostedPermissions({ hudl: false, veo: true });
+  renderHub({ "8": "Sam Example" });
+  await screen.findByRole("row", { name: /Northgate CB/ });
+  const card = screen.getByRole("figure", { name: "Sam Example player card" });
+  expect(within(ownOnCard()!).getAllByRole("listitem").map(li => li.textContent)).toEqual(["0Goals", "0Shots", "0Assists", "3Passes", "0Chances", "0Ball won"]);
+  expect(card).toHaveTextContent("Own numbers from 1 analysed match");
+  expect(card).toHaveTextContent("Team totals from Veo");
+});
+it("leaves the card with the team's totals alone when nobody carries the name", async () => {
+  setHostedPermissions({ hudl: false, veo: true });
+  renderHub({ "8": "Alex Other" });
+  await screen.findByText(/Nothing is counted for Sam alone yet/);
+  expect(ownOnCard()).toBeNull();
+});
+it("leaves a card of Hudl tag counts as it was", async () => {
+  setHostedPermissions({ hudl: true, veo: true });
+  renderHub({ "8": "Sam Example" });
+  await screen.findByRole("row", { name: /Northgate CB/ });
+  expect(ownOnCard()).toBeNull();
+  expect(screen.getByRole("figure", { name: "Sam Example player card" })).toHaveTextContent("Tag counts, not ratings");
+});
