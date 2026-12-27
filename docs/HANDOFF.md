@@ -6,7 +6,7 @@ now reads the shirt's own number unless somebody chooses Tags from 1 or Off (lib
 default is not taken for a choice. A match with no shirt of ours read shows the app's own numbers and disables Shirt numbers with the
 reason. Player Stats and the naming box still write both numbers. Ten tests described the old default and were moved to the new
 rule in the same change (expectations 3 to 8 and the like), with a new test kept for the app's own numbers by choice.
-**State:** committed and pushed; release to admin and 8765 follows in the next note.
+**State:** live (app 8b88ad1): admin and the 8765 page; families update themselves.
 
 ## 27 Dec: Stats fills from Veo in a Veo-only library, even with Veo hidden in the browser (spec 1770)
 
