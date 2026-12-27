@@ -302,6 +302,16 @@ class ThemeIn(BaseModel):
     theme: ThemeName
 
 
+class HiddenConnectionsOut(BaseModel):
+    """Spec 1790: None until a switch has been used in this library."""
+
+    hidden: list[Literal["hudl", "veo"]] | None
+
+
+class HiddenConnectionsIn(BaseModel):
+    hidden: list[Literal["hudl", "veo"]]
+
+
 class HomeTeamsOut(BaseModel):
     hudl: str | None
     veo: str | None

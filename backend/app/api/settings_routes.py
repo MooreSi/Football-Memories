@@ -16,6 +16,8 @@ from app.schemas import (
     ArchiveSummaryOut,
     FolderHealthOut,
     GoalsIn,
+    HiddenConnectionsIn,
+    HiddenConnectionsOut,
     HomeTeamsOut,
     HomeTeamsPatch,
     MissingFileOut,
@@ -53,6 +55,16 @@ def get_theme(db: Db) -> ThemeOut:
 @router.put("/settings/theme", response_model=ThemeOut)
 def put_theme(body: ThemeIn, db: Db) -> ThemeOut:
     return ThemeOut(theme=app_settings.update_theme(db, body.theme))
+
+
+@router.get("/settings/hidden-connections", response_model=HiddenConnectionsOut)
+def get_hidden_connections(db: Db) -> dict[str, list[str] | None]:
+    return {"hidden": app_settings.hidden_connections(db)}
+
+
+@router.put("/settings/hidden-connections", response_model=HiddenConnectionsOut)
+def put_hidden_connections(body: HiddenConnectionsIn, db: Db) -> dict[str, list[str] | None]:
+    return {"hidden": app_settings.update_hidden_connections(db, body.hidden)}
 
 
 @router.get("/settings/home-teams", response_model=HomeTeamsOut)

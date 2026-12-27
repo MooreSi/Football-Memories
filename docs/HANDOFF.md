@@ -1,3 +1,10 @@
+## 27 Dec: the Hudl and Veo switches belong to the account (spec 1790)
+
+Owner, asked whether to save "Show Hudl matches" / "Show Veo matches" per account instead of per browser: "Yes". They are now in the
+library's own database (`GET/PUT /api/settings/hidden-connections`, no migration), read before the first draw. On hosted libraries the old browser
+value is not read, so everybody starts with both shown; on 8765 it stands until a switch is next used. A failed save says so.
+Spec [1790](todo/football-memories/1790-connection-switches-per-account.md). **State:** on main, going live on admin; families update themselves.
+
 ## 27 Dec: shirt numbers on the badge by default (decision 040, answered again)
 
 Owner: "read shirt numbers by default and default when playing in video lab and player tags". The badge on the video and the 2D map

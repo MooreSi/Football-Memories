@@ -12,8 +12,8 @@ const asking = (q: { isPending: boolean; fetchStatus: string }) => q.isPending &
  *  (owner, 27 December 2026: "anyone's page who just has veo connected and not hudl"): it also is where Hudl is
  *  shown but no Hudl login is saved, no Hudl match is in the library and a Veo login is saved; a hosted library
  *  can tick Hudl's permission box and never sign in. If the helper does not answer, the old rule decides.
- *  `evenHidden` (spec 1770, the Stats page): Veo hidden in this browser does not count against it. The switch is the
- *  browser's, so it follows every account signed in there, and left a library with only Veo an empty Hudl page. */
+ *  `evenHidden` (spec 1770, the Stats page): hiding Veo does not count against it. Its switch chooses what All matches
+ *  and Clips list, and it left the Stats of a library with only Veo an empty Hudl page. */
 export function useVeoOnly({ evenHidden = false }: { evenHidden?: boolean } = {}): VeoOnly {
   const hudlShown = connectionShown("hudl"), veoShown = connectionShown("veo");
   const hiddenVeo = evenHidden && !veoShown && connectionAllowed("veo"), hudlAllowed = connectionAllowed("hudl");

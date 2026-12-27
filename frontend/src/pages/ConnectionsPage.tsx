@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, PlugZap, X } from "lucide-react";
 import { api } from "../api/client";
@@ -9,7 +9,7 @@ import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Spinner } from "../components/ui/Spinner";
-import { HIDDEN_KEY, readHidden } from "../lib/connections";
+import { readHidden, saveHidden } from "../lib/connections";
 import { HomeTeamField } from "../components/settings/HomeTeamField";
 import { ClubCrestUpload } from "../components/settings/ClubCrestUpload";
 import { LanAddress } from "../components/settings/LanAddress";
@@ -41,9 +41,13 @@ export function ConnectionsPage({ embedded = false }: { embedded?: boolean }) {
   const [hudlState, setHudlState] = useState<string | null>(null);
   const [veoState, setVeoState] = useState<string | null>(null);
   const [hidden, setHidden] = useState<string[]>(readHidden);
-  useEffect(() => { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden)); } catch { /* a convenience only */ } }, [hidden]);
+  const [unsaved, setUnsaved] = useState(false);
   const shown = (id: string) => !hidden.includes(id);
-  const show = (id: string, on: boolean) => setHidden((h) => (on ? h.filter((x) => x !== id) : [...new Set([...h, id])]));
+  const show = (id: string, on: boolean) => {
+    const next = on ? hidden.filter((x) => x !== id) : [...new Set([...hidden, id])];
+    setHidden(next);
+    void saveHidden(next).then((ok) => setUnsaved(!ok));
+  };
   const q = useQuery({ queryKey: ["connectors"], queryFn: api.connectors });
   const perms = useHostedPermissions();
 
@@ -62,7 +66,8 @@ export function ConnectionsPage({ embedded = false }: { embedded?: boolean }) {
         <div className="flex flex-wrap gap-2" aria-label="Connections shown">
           <Toggle label="Show Hudl matches" on={shown("hudl")} onChange={(on) => show("hudl", on)} />
           <Toggle label="Show Veo matches" on={shown("veo")} onChange={(on) => show("veo", on)} />
-          <p className="basis-full text-xs text-fg-subtle">Chooses which matches All matches and Clips list. The connections stay here either way.</p>
+          <p className="basis-full text-xs text-fg-subtle">Chooses which matches All matches and Clips list. The connections stay here either way. Saved to this account, on every device.</p>
+          {unsaved && <p role="alert" className="basis-full text-xs text-warn">Your choice was not saved to your account. It applies until you close or reload the page.</p>}
         </div>
         <div className="grid gap-5 lg:grid-cols-2">
           {q.data.filter((c) => c.id !== "local_import").map((c) => (

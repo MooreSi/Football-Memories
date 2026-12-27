@@ -3,6 +3,7 @@ silently (golden rule 5): clip timing stays 8 s before / 5 s after a tag."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
@@ -102,3 +103,28 @@ def update_theme(db: Session, value: str) -> str | None:
         pref.value = value
     db.commit()
     return theme(db)
+
+
+# Spec 1790: which connections' matches are hidden belongs to the account (this library). It was
+# kept in the browser, where every hosted account shares one address and so one choice.
+HIDDEN_CONNECTIONS_KEY = "hidden_connections"
+CONNECTIONS = ("hudl", "veo")
+
+
+def hidden_connections(db: Session) -> list[str] | None:
+    pref = db.get(Preference, HIDDEN_CONNECTIONS_KEY)
+    if pref is None or pref.value is None:
+        return None
+    saved = pref.value.split(",")
+    return [c for c in CONNECTIONS if c in saved]
+
+
+def update_hidden_connections(db: Session, hidden: Sequence[str]) -> list[str] | None:
+    value = ",".join(c for c in CONNECTIONS if c in hidden)
+    pref = db.get(Preference, HIDDEN_CONNECTIONS_KEY)
+    if pref is None:
+        db.add(Preference(key=HIDDEN_CONNECTIONS_KEY, value=value))
+    else:
+        pref.value = value
+    db.commit()
+    return hidden_connections(db)

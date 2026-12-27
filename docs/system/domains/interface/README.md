@@ -965,8 +965,9 @@ tags under a few hundred codes, so work per tag is what counts.
 - On a hosted library `connectionShown("hudl")` only says the Hudl permission box was ticked. A family can tick both boxes and sign in to
   Veo alone (Lambro's library did). Pages that pick between their Hudl and Veo versions use `useVeoOnly` (`lib/useVeoOnly.ts`), which also
   reads the helper's `configured` for both services and, only when Hudl has no login, whether the Hudl library is empty.
-- The show/hide switches are the browser's, not the account's: one account's choice follows every other account signed in there. Stats passes
-  `evenHidden`, so a library with only Veo fills whatever the switch says (spec 1770); the other readers still obey the switch.
+- The show/hide switches are the account's (spec 1790): `/api/settings/hidden-connections`, read before the first draw (`main.tsx`). Every hosted
+  library is on one address, so anything in localStorage is shared by all the accounts signed in on that browser: keep an account's choice on
+  the server. Stats passes `evenHidden`, so a library with only Veo fills whatever the switch says (spec 1770); other readers obey the switch.
 - `useHudlStatus`, `useHudlLibrary` and `useVeoStatus` take `on`: a reader that passes false asks nothing. `useVeoOnly` asks only where both
   are shown, and reads the Hudl library only where no Hudl login is saved, because a signed-in library's can be tens of megabytes.
 - The pages wait on `pending` with a spinner. A status query that is disabled or paused is not "pending": only `fetchStatus === "fetching"`

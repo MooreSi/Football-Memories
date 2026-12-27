@@ -108,7 +108,7 @@ function Table({ records, options }: { records: H2H[]; options: RowOptions }) {
 export function OpponentsPage() {
   // Owner request 2026-11-15: with Hudl hidden and Veo shown, Opponents uses the Veo matches.
   // Spec 1730: also where Hudl is shown but only a Veo login is saved.
-  // Spec 1770: and with Veo hidden in this browser, where Veo is all the library has.
+  // Spec 1770: and with Veo hidden, where Veo is all the library has.
   const rule = useVeoOnly({ evenHidden: true });
   if (rule.pending) return <Spinner />;
   return rule.veoOnly ? <VeoOpponents /> : <HudlOpponents />;
