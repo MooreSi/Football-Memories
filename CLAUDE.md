@@ -65,7 +65,7 @@ scripts/hosted/reel-smoke-in-image.sh   # when reel/transition/card/crest code c
 ```
 
 Everything must pass. **A failing check is not noise.** The backend and Docker checks need the mini: put
-`nice -n 20 /usr/sbin/taskpolicy -b` before each `uv run` or script.
+`nice -n 20 /usr/sbin/taskpolicy -b` before each `uv run`; a one-off container gets `--cpus 2` instead.
 
 Use `uv run` (backend/.venv, Python 3.12), never bare `python`: bare `python3`
 on this Mac is 3.13 without the project's packages, and its failures read like

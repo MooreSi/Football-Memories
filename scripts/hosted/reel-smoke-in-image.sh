@@ -9,7 +9,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 image="${1:-$(docker images fm-app-capture --format '{{.Repository}}:{{.Tag}}' | head -1)}"
 [ -n "$image" ] || { echo "no fm-app-capture image found" >&2; exit 2; }
 echo "image: $image ($(docker run --rm --entrypoint ffmpeg "$image" -version | head -1))"
-docker run --rm --network none --memory 2560m -e PYTHONPATH=/srv \
+docker run --rm --cpus 2 --network none --memory 2560m -e PYTHONPATH=/srv \
   -v "$root/backend/app:/srv/app:ro" \
   -v "$root/scripts/hosted/reel_smoke.py:/smoke/reel_smoke.py:ro" \
   -w /srv --entrypoint python "$image" /smoke/reel_smoke.py

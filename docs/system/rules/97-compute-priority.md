@@ -50,6 +50,9 @@ byte-identical files on both Macs.
   one-second samples. The cause is not known.
 - Players runs stay on **Split**: the worker shares a run's film with the MacBook only in that mode, so
   Remote would put the whole run on the mini.
+- **`taskpolicy` does not reach inside Docker**: a container's work runs in the virtual machine at an app's
+  level. A one-off test or batch container gets `docker run --cpus 2` (one reel check without it used
+  7 to 8 of the 10 cores). Image builds have no such cap yet: build once, not once per try.
 - Cap ffmpeg at `-threads 2` in batches on the mini. No CPU caps on the worker or the containers.
 - The LaunchAgent keeps `ProcessType Interactive`; the clamp is what lowers it. Whoever rewrites that plist
   keeps the first three arguments (`/usr/sbin/taskpolicy`, `-c`, `utility`).

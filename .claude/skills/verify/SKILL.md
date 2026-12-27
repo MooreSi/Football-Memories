@@ -31,8 +31,8 @@ is not running, say so in the report; do not quietly skip the Postgres run.
 **When a gate is added, add its command here and to CLAUDE.md in the same
 commit.** A gate that is not listed here does not get run.
 
-Use `uv run` from `backend/`, never bare `python`. On the mini start each backend or Docker check with
-`nice -n 20 /usr/sbin/taskpolicy -b` (rule 97); the frontend checks run on the MacBook. If it is
+Use `uv run` from `backend/`, never bare `python`. On the mini start each backend check with
+`nice -n 20 /usr/sbin/taskpolicy -b` (rule 97; the Docker check caps itself); the frontend checks run on the MacBook. If it is
 unreachable, run them here the same low way.
 
 ## What must be true before you commit
