@@ -341,6 +341,8 @@ leaves most to the MacBook unasked. Nothing changes in the gateway or in the wor
   the old code on the mini, the new code on the mini alone and the new code shared.
 - **Times, both under load (27 December, the live queue and two training jobs beside them):** mini alone at batch priority 4,332 s;
   shared 2,013 s, the MacBook reading four of the six parts and half the kit pass. Not a clean benchmark: the two ran partly at once.
+- **First real run, 27 December 21:25 UTC:** Studley's players with Split, 1,160 s end to end (reading 1,137 s), the MacBook otherwise
+  idle. The same match on the mini alone: 2,248 s that afternoon, and 68 to 70 minutes a match once the mini was on low priority.
 - **The two Macs did not decode the whole-pitch video alike.** With `-hwaccel auto`, ffmpeg 9.0.2 (MacBook) and 9.1 (mini) turn the
   same hardware-decoded frames of the 4096-wide `panorama_view.mp4` into different BGR; the YUV is identical, and the 1920-wide
   `sample.mp4` is not affected. That alone made the MacBook's players differ (2,725 stretches against 2,721). `format=yuv420p` before

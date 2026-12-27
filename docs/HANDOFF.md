@@ -27,9 +27,12 @@ part, so the low-priority mini leaves most to the MacBook. Spec [1820](todo/foot
 - **The two Macs decoded the whole-pitch video differently** (ffmpeg 9.0.2 against 9.1, hardware frames to BGR). Fixed in `_frames`
   with `format=yuv420p` and checked on every shared part. Anything else that reads `panorama_view.mp4` on both Macs needs the same.
 - **Research on the MacBook keeps to two jobs while a players queue runs:** a shared run puts one task there at a time.
-**TO FINISH:** the first real shared run (the shirt-reader session re-runs all seven matches, Studley first) is being watched for its
-time; the figure goes in the spec. Scratch to delete after that: `research/split-1770` on both Macs (6.5 GB on the MacBook) and the
-worktree `worktrees/worker/fm-worker-1770`.
+- **First real run:** Studley's players (c2af2bb3, Split) took 19 minutes 20 seconds end to end at 21:25 UTC, the reading 19
+  minutes, the MacBook at work throughout and no part handed back. The afternoon's run on the mini alone took 37 minutes, and tonight's
+  queue on the low-priority mini 68 to 70 a match. Near the best case: the MacBook had nothing else to do.
+**State:** done. Scratch deleted on both Macs (`research/split-1770`, worktree `fm-worker-1770`). **Left on the MacBook, not mine to
+delete now:** `research/ident-1720`, which I made for the tracker trial and the shirt-reader work (spec 1810) now keeps its training
+files in, and the one link `~/Football Video Analytics/runtime/jobs/46b549f2.../result/sample.mp4` that points into it.
 
 ## 27 Dec: analysis on the mini always runs low, the MacBook flat out
 

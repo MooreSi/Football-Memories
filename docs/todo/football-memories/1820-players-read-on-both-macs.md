@@ -3,7 +3,7 @@
 Owner, 27 December 2026, for the third time: "are you splitting the workload between the macbook and the mac mini, if not ensure
 you're doing so to speed up all the work". Asked to build what was left out: "Do this task here: Players runs on both Macs at once".
 
-**Status:** Shipped (worker cacf060, live on both Macs 27 December 2026, 20:38 UTC)
+**Status:** Shipped (worker cacf060, live on both Macs 27 December 2026, 20:38 UTC; first real run 19 minutes)
 **Sensitive:** no. No login, credential, session, Hudl or Veo request, or library file is touched. Worker only.
 
 ## What is wrong or missing today
@@ -116,7 +116,12 @@ release: one real queued run watched to its end.
   did not. So the per-part batches changed nothing here, and the result does not depend on who read a part.
 - [x] times, both runs under load and partly at once (the live queue on the mini, two training jobs on the MacBook, the mini at batch
   priority): alone 4,332 s; shared 2,013 s, the MacBook reading four of six parts and half the kit pass. Not a clean benchmark.
-- [ ] one real queued run watched to its end: (filled in below when the first one after the deploy has finished)
+- [x] one real queued run watched to its end: Studley's players, run c2af2bb3, execution split, queued 21:25:52 UTC on 27 December.
+  All six parts read and the players document written after 1,137 s (19 minutes); complete, look cards included, after 1,160 s. The
+  MacBook was at work on 55 of 58 twenty-second samples; the worker log has no "could not read a part" line. The same match took 37
+  minutes on the mini alone that afternoon (2,248 s) and tonight's queue 68 to 70 minutes a match with the mini on low priority.
+  The MacBook had no other job, so this is near the best case. Its result is not comparable with the afternoon's: new shirt weights
+  (spec 1810, worker 5172b2e) went live a minute before it.
 
 **Came out worse or different than planned:**
 - The first baseline attempt on the mini ran 18 minutes and wrote no players document: my scratch copy lacked each part's
