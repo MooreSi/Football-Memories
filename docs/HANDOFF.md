@@ -17,7 +17,13 @@ changes to 4, 6, 3, 12 etc. all while still being in view clearly", and "add shi
   our pictures), the non-commercial jersey pipelines. Details in the spec.
 - **Not done:** a stronger shirt reader; the owner's "12" was not found (no such number in this match).
 Spec [1750](todo/football-memories/1750-numbers-stay-on-the-person-in-view.md). Scratch work, pictures of children, never commit:
-`~/Football-Memories-Workspace/research/ident-1720`. **State:** app committed and pushed, not yet on admin; Studley's players being worked out again on the new worker (run a8ee1e75), the other six matches still to run.
+`~/Football-Memories-Workspace/research/ident-1720`. **State:** live. Admin and the
+8765 page are on a build with it; families update themselves. Studley's players worked out again (run a8ee1e75) and checked: same scores
+as the replay, Player Stats known goals 0 to 1 of 5, shots 5 to 7 of 29, passes 25 to 29, ball won 4 to 2 of 7 (both lost credits were
+on the wrong person). The other six matches' pointers were removed at 15:59 so the gateway works their players out again one at a time
+(about 40 minutes each); until a match is done it shows the last-known numbers the old way. Pointers as they were:
+`runtime/match-players-before-1750`. Replaced runs (Studley's old one is 9d5ef581) are still on disk: delete them once all seven are
+checked, as after spec 1570.
 
 ## 27 Dec: Player Tags, so the people a match is shared with can put the numbers right (spec 1720)
 

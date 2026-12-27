@@ -86,8 +86,16 @@ readings):
 The player in shirt 5 from 0:27 to 0:56 of part 1: one number throughout, drawn as sure, where it was blank for five seconds and then
 another player's. The wrong numbers left are the reader's: 6 for 16 and 7 for 17, both ways.
 
-Player Stats at Studley follows the video's numbers. With parts 1 and 4 read this way: passes with a known passer 25 to 29 of 66,
-shots 5 to 6 of 29, on target 2 to 3 of 11. Single credits were not checked by eye.
+Player Stats at Studley follows the video's numbers. The match's players worked out again on worker 10ce2cb (run a8ee1e75, 4,867
+readings kept on 663 people over six parts) score the same as the replay above. With a known player, before to after: goals 0 to 1 of 5,
+shots 5 to 7 of 29, on target 2 to 4 of 11, passes 25 of 65 to 29 of 66, received 32 to 38 of 66, into the final third 6 to 10 of 34,
+ball won 4 to 2 of 7. The two "ball won" that went were both shirt 9's, each on a person the pitch link called 9 while another person
+in the picture was the one read as 9 (one of them was read as 4 twenty-two times). Other single credits were not checked by eye.
+
+Known and left: where the reader reads two people as one number and nothing says otherwise (7 and 17 mostly), the one read more often
+has it for as long as both are in view, even at a moment when the other is the one being read. Favouring readings within 2, 4 or 10
+seconds was measured and moved nothing by more than 0.3 of a point on either part, so it was not taken on. Part 4 was looked at five
+times in all while settling these rules, so it is no longer a clean held-out part.
 
 Costs: 23 ms a part to work out, 0.02 ms a moment of the map; about a minute more a part in the worker.
 
