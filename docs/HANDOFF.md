@@ -54,7 +54,8 @@ D-066 (it sets aside the "nothing leaves its match" limit). Norton Lindsey's 6 i
 Spec [1830](todo/football-memories/1830-carried-names-go-by-looks-too.md). Gateway 1ed3bb7 live (override
 `~/fm-archive-gateway/images-looks.yaml`). App a8463d1 live on the admin library. All seven matches have cards.
 Worker cacf060 (this and spec 1820) is live on both Macs since 20:38 UTC on 27 December: code digest a8921ea1f2c8 and `player_cards.npz`
-54bcfbc4 the same on both, `pri` 20. **TO FINISH:** see the next players run write its own `runtime/player-cards/<run>.json`.
+54bcfbc4 the same on both, `pri` 20. The first players run on it (c2af2bb3,
+Studley, 21:45 UTC) wrote its own card file. Nothing left to finish here.
 
 Decision 043 answered "Yes": every library whose own Veo list has a match sees its analysed version, checked by the gateway every five
 minutes (`same_match.py`). One more family now sees 24 October v Wolverhampton. Spec

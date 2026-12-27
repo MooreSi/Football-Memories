@@ -4,7 +4,7 @@ Owner, 27 December 2026: "you mentioned what identifies a player - shirt number.
 hair style/colour, physical attributes as each player will look unique to correlating as many items as possible will improve accuracy/
 ensure this is implemented as it will track and identify players more accurately".
 
-**Status:** In progress
+**Status:** Done (27 December 2026)
 **Sensitive:** yes. It keeps a description of what children look like between matches (D-066), which specs 1490 and 1500 had ruled out.
 Never a face, never a picture, never sent to a browser.
 
@@ -77,4 +77,7 @@ Naming somebody by looks alone; following a child who changes shirt; Hudl matche
   and Racing Club Warwick's 14 between Stratford (19 December) and both Wolverhampton (24 October) and Cropredy (30 November). Nothing else.
 - Looked at on Norton Lindsey v Studley with made-up names, at desktop and 375 px, over the gateway's own code: 4, 5 and 16 carried, 6
   asked about, "Somebody else" remembered.
+- Live on both Macs with worker cacf060. Studley's re-run (c2af2bb3, by then with the spec 1810 shirt reader) wrote its own card file: shirts
+  4, 5, 6, 7, 16 and 17. Its 9 had only four looks in the hand-made file and is not in this one. Norton Lindsey's 6 is still the only one
+  held back between their two matches (-3.5, from -4.3); 4, 16 and 17 now count as alike.
 - Not checked: signed in on the live site, or with a real name.

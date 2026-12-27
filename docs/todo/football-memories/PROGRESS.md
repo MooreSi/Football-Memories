@@ -12,7 +12,7 @@
 - [x] Gateway: a name held back from somebody who looks different; live
 - [x] App: says how a name was matched, and asks about one held back; looked at on Norton Lindsey v Studley with made-up names
 - [x] Worker live on both Macs (cacf060, 27 December 20:38 UTC)
-- [ ] A players run on it seen to write its own card file
+- [x] A players run on it seen to write its own card file (c2af2bb3, Studley)
 
 ## Spec 1800: an analysed match in every library that has the same Veo match (27 December 2026)
 
