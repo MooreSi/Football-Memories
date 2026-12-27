@@ -15,7 +15,9 @@ the build with spec 1730. Settings > Show Veo matches was off in that browser; t
 so it follows every account signed in there, and Stats fell back to Hudl, which Lambro does not have. Stats now asks
 `useVeoOnly({ evenHidden: true })`. A library with a Hudl login or Hudl matches keeps its Hudl Stats page. Frontend only.
 **Not changed:** the season report, My Player, the player hub and the Library still obey the switch.
-Spec [1770](todo/football-memories/1770-stats-from-veo-even-hidden.md). **State:** on main, going live on admin; families update themselves.
+Spec [1770](todo/football-memories/1770-stats-from-veo-even-hidden.md). **State:** live 27 Dec 16:33 on admin and
+Lambro's in build 8b88ad1, the other families following in the same round. Looked at signed in on Lambro's library with the switch still
+off: 43 opponents for the first club. 8765 not checked for this.
 
 ## 27 Dec: one set of player names a match, for everybody who can see it (spec 1760, decision 041 answered)
 

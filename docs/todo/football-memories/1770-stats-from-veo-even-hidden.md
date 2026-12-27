@@ -3,7 +3,7 @@
 Owner, 27 December 2026, with a picture of an empty Stats page ("No dated matches yet"): "on a veo account it should populate this
 for all users".
 
-**Status:** Built
+**Status:** Shipped
 **Sensitive:** no. Reads the two "is a login saved" answers the app already reads. No backend change.
 
 ## What is wrong today
