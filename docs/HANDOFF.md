@@ -7,7 +7,7 @@ Owner's list with three pictures. Spec [1850](todo/football-memories/1850-veo-re
 - **Stats (Veo):** last meeting first, sortable, a game opens its stats, Racing Club Warwick and Norton Lindsey head the list.
 - **Player Tags plays a match as one game:** no parts, one match bar, whole-match analytics and questions, shirt numbers in the list.
 - **Also fixed:** Veo-only libraries could not save a reel with title cards; long Veo reels were refused at 8 KB.
-**State:** on main; going live on the admin library next. Not looked at signed in; 8765 not rebuilt.
+**State:** live on the admin library 27 December (811f977); families update themselves. Not looked at signed in; 8765 not rebuilt.
 
 ## 27 Dec: more than one team on My Player, own numbers as a match graphic (spec 1840)
 
