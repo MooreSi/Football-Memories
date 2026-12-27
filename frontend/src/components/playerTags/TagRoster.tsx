@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { nameKey, NO_NAMES, useMatchNames, useSaveMatchNames, type Named } from "../../lib/matchPlayerNames";
+import { nameKey, NO_NAMES, useMatchNames, useSaveMatchNames, whoSees, type Named } from "../../lib/matchPlayerNames";
 import { sameName } from "../../lib/namedPlayer";
 import { usePrimaryPlayerName } from "../../lib/usePrimaryPlayerName";
 import { shirtOf } from "../analysed/matchPlayers";
@@ -7,7 +7,7 @@ import { Button } from "../ui/Button";
 import type { SquadPanel } from "../videoLab/useSquadNumbers";
 
 /** App spec 1720: the match's numbered players, each with a name box that saves when you leave it, how long the app
- *  saw them and a button to watch them. Names go where Player Stats keeps them (specs 1630 and 1640). */
+ *  saw them and a button to watch them. Names go where Player Stats keeps them: the match's one set (spec 1760). */
 export function TagRoster({ match, panel, run }: { match: Named; panel: SquadPanel; run: string }) {
   const list = useId(), saved = useMatchNames(match).data ?? NO_NAMES, save = useSaveMatchNames(match);
   const [typed, setTyped] = useState<Record<string, string>>({}), [last, setLast] = useState<string | null>(null);
@@ -37,8 +37,6 @@ export function TagRoster({ match, panel, run }: { match: Named; panel: SquadPan
     {save.isPending && <p role="status" className="text-xs text-fg-muted">Saving the name…</p>}
     {save.isSuccess && last && <p role="status" className="text-xs text-ok">Name saved.</p>}
     {save.isError && <p role="alert" className="text-sm text-danger">{save.error.message}</p>}
-    <p className="text-xs text-fg-subtle">{match.record.mine
-      ? saved.seen_by.length ? `Names are for this match. ${saved.seen_by.join(" and ")} can see them too; anybody else who can see the match sees only numbers.` : "Names are for this match and are only in your library."
-      : `Names are for this match and stay in your own library: nobody else sees the ones you type.${saved.from ? ` Until you type one, you see the name ${saved.from} gave.` : ""}`} Leave a box empty to keep the number.{mine && ` Give somebody the name ${mine} and their numbers from this match show on My Player.`}</p>
+    <p className="text-xs text-fg-subtle">{whoSees(saved, match.record.mine === true).note} Leave a box empty to keep the number.{mine && ` Give somebody the name ${mine} and their numbers from this match show on My Player.`}</p>
   </section>;
 }

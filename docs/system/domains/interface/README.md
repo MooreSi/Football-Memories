@@ -986,3 +986,12 @@ tags under a few hundred codes, so work per tag is what counts.
 - To look at it without signing in: the stand-in described under "My Player's own numbers", plus `player_tags: true` in `/me`, the
   part runs' `review`, and `players/squad` (GET, and PUT kept in memory with the revision check). A mark is
   `{job_id, track, time_s, player}`; check the body the page sends against the gateway's `SquadAnswers` model.
+
+## One set of names a match (spec 1760, 27 December 2026)
+
+- `lib/matchPlayerNames.ts`: the gateway's set is what shows (`shared: true`); the library's own copy only when the gateway cannot be
+  read. A save writes the library first, then sends only what changed (`names`, `remove`). Names only the library has go up as
+  `offer: true`, which the gateway takes only where nobody named that number and nobody took a name from it.
+- The gateway's PUT adds to the set; it does not replace it. A test stand-in that replaces will make every reload offer names again.
+- Hook tests need `waitFor` after `refetch()`: the result is not redrawn when the promise settles.
+- `ReelCrest.test.tsx` fails under heavy machine load (its crest mock call races the batch post) and passes alone.

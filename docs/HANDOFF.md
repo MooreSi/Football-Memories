@@ -1,3 +1,18 @@
+## 27 Dec: one set of player names a match, for everybody who can see it (spec 1760, decision 041 answered)
+
+Owner, asked whether a name Lambro types should show for the owner too: "Yes, and also anyone else who has the same Veo match. Same
+with others, any user who shares the same match should share the same metadata to avoid duplication". Names now work like numbers:
+the gateway keeps one set for an analysed match, everybody who can see the match reads it, and any of them can add, change or take away
+a name (`lib/matchPlayerNames.ts`; gateway 476ffa7, `player-names` now adds to the set). This ends spec 1640's "people the owner chose".
+- The library still keeps its own copy and shows it when the gateway cannot be reached. Names only a library has are offered to the
+  match when it is next opened there: added where nobody named that number, never over another's, never bringing back one taken away.
+- **Tests that held the older rule were rewritten on the owner's answer**; the list is in the spec's Verification.
+- **Open, [decision 043](owner-decisions/043-analysed-match-for-every-library-with-the-same-veo-match.md):** a library that has the same
+  Veo match but was not given the analysed match still sees no numbers or names. Showing it to them is a sharing step, left to the owner.
+- **`ReelCrest.test.tsx` is load-sensitive** (its crest mock call races the batch post): it failed in full runs with the Mac at load
+  16 to 22 and passes alone. Not touched. Worth making it wait for the crest call; until then, a red ReelCrest under load is this.
+Spec [1760](todo/football-memories/1760-one-set-of-names-a-match.md).
+
 ## 27 Dec: a number stays on the person in view; numbers on the 2D map (spec 1750)
 
 Owner, about Norton Lindsey v Studley: "you keep on losing the player numbers even when they remain in shot clearly ... shirt number 5,

@@ -46,6 +46,7 @@ function serve({ records = [veo] as unknown[], refuse = 0, players = true } = {}
       const body = JSON.parse(init!.body as string) as Record<string, unknown>;
       sent.push({ url: path, method, body, token: new Headers(init!.headers).get("X-CSRF-Token") });
       if (path === "/api/match-player-names") return Response.json({ names: { [body.player as string]: body.name }, used: [body.name] });
+      if (path === `${BASE}/player-names`) return Response.json({ names: body.names });
       if (path !== `${BASE}/players/squad`) return new Response("{}", { status: 404 });
       if (refuse) return new Response("{}", { status: refuse });
       revision = (body.revision as number) + 1; squad = body.squad;
@@ -154,10 +155,11 @@ it("names a numbered player when you leave its box, and saves nothing for a box 
   await userEvent.click(box); await userEvent.tab();
   expect(sent).toEqual([]);
   await userEvent.type(box, "Sam Example"); await userEvent.tab();
-  await waitFor(() => expect(sent).toHaveLength(1));
+  await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent[0]).toMatchObject({ url: "/api/match-player-names", method: "PUT", body: { match_id: `analysed-${RECORD}`, player: "8", name: "Sam Example" } });
-  // Nothing of the name goes to the gateway from somebody who does not own the match.
-  expect(sent.some(s => s.url.startsWith(SHARE))).toBe(false);
+  // Spec 1760 (owner decision 041): the name goes to the match too, whoever typed it. This used to assert that nothing was sent.
+  expect(sent[1]).toEqual({ url: `${BASE}/player-names`, method: "PUT", token: "synthetic-csrf", body: { names: { "8": "Sam Example" }, remove: [] } });
+  expect(await within(list).findByText("Name saved.")).toBeInTheDocument();
   expect(within(list).getByText("goalkeeper")).toBeInTheDocument();
 });
 

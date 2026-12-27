@@ -1,3 +1,12 @@
+## Spec 1760: one set of names a match (27 December 2026)
+
+- [x] Decision 041 answered by the owner: names are shared by everybody who can see the match
+- [x] Gateway: `player-names` adds to one set, from anybody who can see the match; offers never overwrite or bring a name back
+- [x] App: the match's set shows everywhere; a save goes to the library and the match; older local names are offered
+- [x] Looked at on a real match through the stand-in; gateway live
+- [ ] Decision 043: an analysed match for every library with the same Veo match (default: no)
+- [ ] `ReelCrest.test.tsx` fails under heavy load (not from this work); make it wait for the crest call
+
 ## Spec 1720: Player Tags (27 December 2026)
 
 - [x] Gateway: the Player Tags switch (migration 0013) and the match's own save route for numbered players, tests first
@@ -5,7 +14,7 @@
 - [x] For the person checking: players list with name boxes, slow motion and steps, goals and shots to check, link from Player Stats
 - [x] Switch in the admin console and in Settings > Advanced
 - [x] Looked at on two real matches through a stand-in; gateway live, switch on for the admin and Lambro
-- [ ] Decision 041: should names typed by somebody a match is shared with reach the owner and the others (default: no)
+- [x] Decision 041: answered yes, done in spec 1760
 - [ ] Not checked: signed in on the live site as the admin or Lambro
 
 ## Spec 1730: My Player by hand wherever only Veo is connected, own numbers on the card (27 December 2026)

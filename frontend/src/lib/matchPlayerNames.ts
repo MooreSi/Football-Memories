@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { analysedBase, type TrialMatch } from "../api/analysedMatches";
 
-/* Spec 1630: names you give a match's numbered players, kept in your own library; nothing guesses one.
- * Spec 1640: a match's owner also hands theirs to the gateway, which shows them only to the people the owner chose. */
-export type MatchNames = { names: Record<string, string>; used: string[]; /** Who else sees your names, on your own match. */ seen_by: string[]; /** Whose names these are where you typed none. */ from: string | null };
-export const NO_NAMES: MatchNames = { names: {}, used: [], seen_by: [], from: null };
+/* Spec 1630: names you give a match's numbered players; nothing guesses one.
+ * Spec 1760 (owner decision 041): one set of names a match, kept by the gateway for everybody who can see the match; any of them
+ * can add, change or take one away. This library keeps a copy, which shows when the gateway cannot be reached. */
+export type MatchNames = { names: Record<string, string>; used: string[]; /** Who else sees the names, told to the match's owner. */ seen_by: string[]; /** The names are the match's own set, not only this library's copy. */ shared: boolean };
+export const NO_NAMES: MatchNames = { names: {}, used: [], seen_by: [], shared: false };
 export type Named = Pick<TrialMatch, "id" | "record">;
 
 /** What a name is kept under: a shirt lasts, but the app's own number for an unread shirt is that run's alone. */
@@ -19,27 +20,35 @@ async function local(matchId: string, entry?: { player: string; name: string }):
   return { names: words(data?.names) ? data.names : {}, used: Array.isArray(data?.used) ? data.used.filter(n => typeof n === "string") : [] };
 }
 type Shared = Pick<MatchNames, "names" | "seen_by">;
-async function shared(recordId: string, names?: Record<string, string>): Promise<Shared> {
+type Change = { names: Record<string, string>; remove?: string[]; /** Only where the match has no name and none was taken away. */ offer?: true };
+async function shared(recordId: string, change?: Change): Promise<Shared> {
   const headers: Record<string, string> = {};
-  if (names) {
+  if (change) {
     const me = await fetch("/_portal/api/me", { credentials: "same-origin", cache: "no-store" });
     if (!me.ok) throw new Error("Please sign in again.");
     headers["Content-Type"] = "application/json"; headers["X-CSRF-Token"] = ((await me.json()) as { csrf_token: string }).csrf_token;
   }
-  const response = await fetch(`${analysedBase(recordId)}/player-names`, { credentials: "same-origin", cache: "no-store", headers, ...(names ? { method: "PUT", body: JSON.stringify({ names }) } : {}) });
+  const response = await fetch(`${analysedBase(recordId)}/player-names`, { credentials: "same-origin", cache: "no-store", headers, ...(change ? { method: "PUT", body: JSON.stringify(change) } : {}) });
   if (!response.ok) throw new Error(`${response.status}`);
   const data = await response.json() as Partial<Shared> | null;
   return { names: words(data?.names) ? data.names : {}, seen_by: Array.isArray(data?.seen_by) ? data.seen_by.filter(n => typeof n === "string") : [] };
 }
-const same = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
 
 async function load({ id, record }: Named): Promise<MatchNames> {
   const [mine, theirs] = await Promise.all([local(id), shared(record.id).catch(() => null)]);
-  if (!record.mine) return { names: { ...theirs?.names, ...mine.names }, used: mine.used, seen_by: [], from: theirs && Object.keys(theirs.names).length ? record.shared_by ?? "the match's owner" : null };
-  // A hand-over that failed is made good here. An empty library never wipes the names: only a save does.
-  const behind = theirs && Object.keys(mine.names).length > 0 && !same(mine.names, theirs.names);
-  const now = behind ? await shared(record.id, mine.names).catch(() => theirs) : theirs;
-  return { ...mine, seen_by: now?.seen_by ?? [], from: null };
+  if (!theirs) return { ...mine, seen_by: [], shared: false };
+  // Names only this library has (typed before names were shared, or a save that was never passed on) are offered to the match.
+  const left = Object.fromEntries(Object.entries(mine.names).filter(([k, v]) => v && !(k in theirs.names)));
+  const now = Object.keys(left).length ? await shared(record.id, { names: left, offer: true }).catch(() => theirs) : theirs;
+  return { names: now.names, used: mine.used, seen_by: now.seen_by, shared: true };
+}
+/** Who sees the names typed here, in a few words and as a sentence. `mine`: this account owns the match. */
+export function whoSees(saved: MatchNames, mine: boolean): { short: string; note: string } {
+  if (!saved.shared) return { short: "Only in your library", note: "Names are for this match and are only in your library." };
+  const people = saved.seen_by.join(" and ");
+  if (people) return { short: `Also shown to ${people}`, note: `Names are for this match. ${people} can see them too, and can change them.` };
+  return mine ? { short: "Shown to whoever you share the match with", note: "Names are for this match. Anybody you share the match with sees them and can change them." }
+    : { short: "Shown to everybody who can see this match", note: "Names are for this match. Everybody who can see the match sees them and can change them." };
 }
 /** One match's names as a query, so a page reading several matches shares what the match page keeps. */
 export const matchNamesQuery = (match: Named | undefined) =>
@@ -50,9 +59,9 @@ export function useSaveMatchNames({ id, record }: Named) {
   return useMutation({
     mutationFn: async (entries: { player: string; name: string }[]) => {
       for (const e of entries) await local(id, e);
-      if (!record.mine) return;
-      const { names } = await local(id);
-      await shared(record.id, names).catch(() => { throw new Error("The names are saved in your library, but could not be passed on to the people who see them. Save again to retry."); });
+      if (!entries.length) return;
+      const change = { names: Object.fromEntries(entries.filter(e => e.name).map(e => [e.player, e.name])), remove: entries.filter(e => !e.name).map(e => e.player) };
+      await shared(record.id, change).catch(() => { throw new Error("The names are saved in your library, but could not be passed on to the people who see this match. Save again to retry."); });
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["match-player-names"] }),
   });

@@ -26,7 +26,7 @@ function show(names: Record<string, string> = {}, fail = false, match = found, {
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/_portal/api/me") return Response.json({ csrf_token: "c" });
     if (url === `/_portal/api/analysed-matches/${ID}/player-names`) {
-      if (init?.method === "PUT") { if (away.down) return new Response("{}", { status: 503 }); passed.push(JSON.parse(init.body as string).names); shared = passed[passed.length - 1]; }
+      if (init?.method === "PUT") { if (away.down) return new Response("{}", { status: 503 }); passed.push(JSON.parse(init.body as string).names); shared = { ...shared, ...passed[passed.length - 1] }; /* the gateway adds to the set (spec 1760) */ }
       return Response.json({ names: shared, ...(mine ? { seen_by } : {}) });
     }
     if (init?.method === "PUT") { if (fail) return new Response("{}", { status: 500 }); const b = JSON.parse(init.body as string); saved.push({ player: b.player, name: b.name }); kept[b.player] = b.name; }
@@ -107,12 +107,14 @@ it("passes the owner's names on when they are saved, and says who sees them", as
   await typeName();
   await waitFor(() => expect(passed).toEqual([{ "4": "Sam Example" }]));
 });
-it("shows somebody the owner's names, with their own instead where they typed one, and passes nothing on", async () => {
-  const { passed } = show({ x1: "", [`x1@${RUN}`]: "Mine" }, false, found, { mine: false, shared: { "4": "Sam Example", [`x1@${RUN}`]: "Theirs" } });
-  expect(await screen.findByRole("row", { name: /^2 · Sam Example · shirt 4/ })).toBeInTheDocument();
-  expect(screen.getByRole("row", { name: /^3 · Mine/ })).toBeInTheDocument();
+/* Spec 1760 (owner decision 041, 27 December 2026: "any user who shares the same match should share the same metadata"). This test
+ * used to hold the older rule (their own name instead of the owner's, and nothing passed on); it was rewritten for the new one. */
+it("shows somebody the match's names rather than an older copy of their own, and passes on what they type", async () => {
+  const { passed } = show({ x1: "", [`x1@${RUN}`]: "Mine" }, false, found, { mine: false, shared: { [`x1@${RUN}`]: "Theirs" } });
+  expect(await screen.findByRole("row", { name: /^3 · Theirs/ })).toBeInTheDocument();
+  expect(screen.queryByRole("row", { name: /Mine/ })).toBeNull();
   await typeName();
-  expect(passed).toEqual([]);
+  await waitFor(() => expect(passed).toEqual([{ "4": "Sam Example" }]));
 });
 it("passes on names a failed save left behind, but never wipes them from an empty library", async () => {
   const { passed } = show({ "4": "Sam Example" });
