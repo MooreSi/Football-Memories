@@ -6,7 +6,7 @@ import { possessionShare } from "./possession";
 /* Per-team counts of the pitch analytics tags, under the 2D pitch: Hudl's team-stat rows (possession,
  * entries, restarts, chances) plus passing. Rows with nothing for either team are left out. */
 const ROWS: [AnalyticsType, string][] = [
-  ["pass", "Passes"], ["cross", "Crosses"], ["defensive_third_entry", "Defensive third entries"], ["midfield_third_entry", "Midfield third entries"],
+  ["pass", "Passes"], ["cross", "Crosses"], ["ball_won", "Balls won"], ["defensive_third_entry", "Defensive third entries"], ["midfield_third_entry", "Midfield third entries"],
   ["attacking_third_entry", "Attacking third entries"], ["penalty_area_entry", "Penalty area entries"], ["chance", "Chances"], ["on_target", "On target"],
   ["goal", "Goals"], ["throw", "Throw-ins"], ["corner", "Corners"], ["goal_kick", "Goal kicks"], ["free_kick", "Free kicks"],
   // App spec 900: kinds only the match moments model gives.

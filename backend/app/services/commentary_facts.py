@@ -17,6 +17,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 STAT_LABELS = {
     "Possession %", "Goals", "Attempts", "Chances", "On target", "On target (estimate)",
     "Saves (estimate)", "Penalty area entries", "Attacking third entries", "Crosses", "Corners",
+    "Assists", "Chances made", "Balls won",
     "Free kicks", "Fouls", "Throw-ins", "Goal kicks", "Missed shots", "Penalties", "Out of play",
 }  # fmt: skip
 PLAYER_LABELS = {

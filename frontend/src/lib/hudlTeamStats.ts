@@ -10,6 +10,8 @@ import type { TeamRow } from "./veoTeamSplit";
 // some Hudl codings say THROW IN).
 const ROWS: [string | string[], string][] = [
   ["GOAL", "Goals"], ["CHANCE", "Chances"], ["ON TARGET", "On target"], [ON_TARGET_ESTIMATED.toUpperCase(), ON_TARGET_ESTIMATED],
+  // Spec 1870: from the app's analytics (a club that codes them has them too).
+  ["ASSIST", "Assists"], ["KEY PASS", "Chances made"], ["BALL WON", "Balls won"],
   ["PENALTY AREA ENTRY", "Penalty area entries"], ["ATTACKING THIRD ENTRY", "Attacking third entries"],
   ["CROSS", "Crosses"], ["CORNER", "Corners"], ["FREE KICK", "Free kicks"], ["FOUL", "Fouls"],
   [["THROW", "THROW IN"], "Throw-ins"], ["GOAL KICK", "Goal kicks"],

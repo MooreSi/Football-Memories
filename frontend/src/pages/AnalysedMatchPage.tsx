@@ -10,6 +10,8 @@ import { SourceCompare } from "../components/analysed/AppAnalytics";
 import { LibraryPlayerStats, PlayerStatsLoading } from "../components/analysed/LibraryPlayerStats";
 import { useMatchNames } from "../lib/matchPlayerNames";
 import { numberAndShirt, useLibraryPlayers } from "../components/analysed/matchPlayers";
+import { RailGroup, RailPlayers, RailRow, useFreshPlayers } from "../components/analysed/RailGroup";
+import { ofPlayers, railPlayers } from "../components/analysed/railPlayers";
 import { LabBaseContext } from "../components/videoLab/useLabData";
 import { matchKits } from "../components/analysed/libraryVersion";
 import type { KitPrototype } from "../components/videoLab/kits";
@@ -74,6 +76,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   // Spec 1600: our players' numbers, on the video, beside the moments and in Player Stats.
   const playersQuery = useLibraryPlayers(trial), players = playersQuery.data;
   const names = useMatchNames(players ? trial : undefined).data?.names;
+  useFreshPlayers(trial);
   const notes = useNotes(trial.id);
   const saveNote = useSaveNote();
   const goalEntries = useGoalEntries();
@@ -81,6 +84,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const [graphics, toggleGraphics] = useMatchGraphics(PLAYER_GRAPHICS_KEY);
   const [videoNow, setVideoNow] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
+  const [who, setWho] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(null);
   // Ticked moments are the ones N and B step through (all shown when none is ticked).
   const [ticked, setTicked] = useState<string[]>([]);
@@ -134,14 +138,18 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
 
   // Every app analytic, as a Hudl match lists its tags: kinds to pick (several at once), ours first.
   const tags = trial.analytics;
+  // Spec 1870: our players above them; with some picked, only their moments, and the kinds counted by those.
+  const people = useMemo(() => railPlayers(players, tags, names), [players, tags, names]);
+  const whose = who.filter(w => people.some(p => p.player === w)), theirs = useMemo(() => ofPlayers(tags, whose, players), [tags, whose.join(), players]);
   const kinds = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const t of tags) counts.set(tagLabel(t), (counts.get(tagLabel(t)) ?? 0) + 1);
+    const counts = new Map<string, number>(picked.map(k => [k, 0]));
+    for (const t of theirs) counts.set(tagLabel(t), (counts.get(tagLabel(t)) ?? 0) + 1);
     const stem = (k: string) => k.replace(/^(OUR|OPPONENT) /, "");
     return [...counts].sort((a, b) => stem(a[0]).localeCompare(stem(b[0])) || (a[0].startsWith("OUR") ? -1 : b[0].startsWith("OUR") ? 1 : 0));
-  }, [tags]);
-  const shown = picked.length ? tags.filter(t => picked.includes(tagLabel(t))) : tags;
-  const pick = (k: string) => setPicked(p => p.includes(k) ? p.filter(x => x !== k) : [...p, k]);
+  }, [theirs, picked]);
+  const shown = picked.length ? theirs.filter(t => picked.includes(tagLabel(t))) : theirs;
+  const toggled = (k: string) => (p: string[]) => p.includes(k) ? p.filter(x => x !== k) : [...p, k];
+  const pick = (k: string) => setPicked(toggled(k)), pickWho = (k: string) => setWho(toggled(k)), pickAll = () => { setPicked([]); setWho([]); }, none = !picked.length && !whose.length;
   const play = (t: AppTag) => { setActive(t.id); seekMatch(t.time_s - LEAD_S); showPlayer(stage.current); };
   const skip = (dir: 1 | -1) => {
     const steps = ticked.length ? shown.filter(t => ticked.includes(t.id)) : shown;
@@ -188,9 +196,12 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
       <span className="mr-auto text-xs text-fg-subtle">{shown.length} shown{ticked.length ? ` · ${ticked.length} ticked` : ""}
         {ticked.length > 0 && <> · <button type="button" className="text-accent underline" onClick={() => setTicked([])}>Clear ticks</button></>}</span>
       <button type="button" className="rounded-lg p-2 text-fg-muted hover:bg-white/5 hover:text-fg" aria-expanded={help} onClick={() => setHelp(v => !v)} title="How this works"><Info size={16} aria-hidden /><span className="sr-only">How this works</span></button></div>
-    {help && <p className="text-xs text-fg-muted">Every moment the app found in the match, from its analysis as last edited in the Video Lab. They are a model's suggestions, not a person's tagging. Pick several kinds to see them together; click one to watch it; N and B step through them (the ticked ones, when some are ticked).</p>}
+    {help && <p className="text-xs text-fg-muted">Every moment the app found in the match, from its analysis as last edited in the Video Lab. They are a model's suggestions, not a person's tagging. Pick players to see only the moments the app is sure are theirs, and several kinds to see them together; click one to watch it; N and B step through them (the ticked ones, when some are ticked).</p>}
+    {people.length > 0 && <div role="group" aria-label="Our players" className="flex flex-wrap items-center gap-1.5">
+      {people.map(p => <button type="button" key={p.player} className={chip(whose.includes(p.player))} aria-pressed={whose.includes(p.player)} onClick={() => pickWho(p.player)}>{p.label} <span className="opacity-70">{p.count}</span></button>)}
+    </div>}
     <div role="group" aria-label="Analytics kinds" className="flex flex-wrap items-center gap-1.5">
-      <button type="button" className={chip(!picked.length)} aria-pressed={!picked.length} onClick={() => setPicked([])}>All analytics <span className="opacity-70">{tags.length}</span></button>
+      <button type="button" className={chip(none)} aria-pressed={none} onClick={pickAll}>All analytics <span className="opacity-70">{tags.length}</span></button>
       {kinds.map(([k, n]) => <button type="button" key={k} className={chip(picked.includes(k))} aria-pressed={picked.includes(k)} onClick={() => pick(k)}>{k} <span className="opacity-70">{n}</span></button>)}
     </div>
     <ul ref={list} aria-label="App analytics moments" className="grid max-h-[540px] grid-cols-1 gap-1.5 overflow-y-auto min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -204,8 +215,9 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
       <div className="space-y-2 border-b border-line p-4"><Link to="/" className="text-sm text-fg-muted">← LIBRARY</Link>
         <h2 className="text-sm font-semibold">{label}</h2><p className="text-xs text-fg-subtle">{[age || null, `${tags.length} app analytics`].filter(Boolean).join(" · ")}</p></div>
       <nav aria-label="Analytics kinds in the match" className="min-h-0 flex-1 overflow-y-auto">
-        <button type="button" className={`flex w-full items-center justify-between px-4 py-3 text-xs ${!picked.length ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={!picked.length} onClick={() => setPicked([])}>ALL ANALYTICS <span>{tags.length}</span></button>
-        {kinds.map(([k, n]) => <button type="button" key={k} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(k) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(k)} onClick={() => pick(k)}><span className="truncate">{k}</span><span>{n}</span></button>)}
+        <RailRow on={none} count={tags.length} onClick={pickAll}>All analytics</RailRow>
+        <RailPlayers players={people} picked={whose} onPick={pickWho} loading={playersQuery.isLoading} />
+        <RailGroup heading="Moments">{kinds.map(([k, n]) => <RailRow key={k} on={picked.includes(k)} count={n} onClick={() => pick(k)}><span className="truncate">{k}</span></RailRow>)}</RailGroup>
       </nav>
     </aside>
     <div className="analysis-stage min-w-0 space-y-5">

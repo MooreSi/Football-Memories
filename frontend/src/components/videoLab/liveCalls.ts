@@ -20,8 +20,8 @@ export type LiveCall = {
 
 /** Most telling first. */
 const RANK: AnalyticsType[] = [
-  "goal", "penalty", "on_target", "shot", "chance", "cross", "corner", "free_kick", "goal_kick", "throw", "kick_off", "foul",
-  "penalty_area_entry", "pass", "attacking_third_entry", "midfield_third_entry", "defensive_third_entry",
+  "goal", "assist", "penalty", "on_target", "shot", "chance", "chance_made", "cross", "corner", "free_kick", "goal_kick", "throw", "kick_off", "foul",
+  "penalty_area_entry", "ball_won", "pass", "attacking_third_entry", "midfield_third_entry", "defensive_third_entry",
   "ball_out_of_play", "contested_possession", "possession",
 ];
 const rank = (type: AnalyticsType | null) => (type ? RANK.length - RANK.indexOf(type) : 1.5); // an unmatched club code: above plain possession
@@ -31,13 +31,14 @@ export const CALL_LABEL: Record<AnalyticsType, string> = {
   corner: "Corner", free_kick: "Free kick", defensive_third_entry: "Defensive third entry", midfield_third_entry: "Midfield third entry",
   attacking_third_entry: "Attacking third entry", penalty_area_entry: "Penalty area entry", pass: "Pass", cross: "Cross", chance: "Chance",
   on_target: "On target", goal: "Goal", kick_off: "Kick-off", shot: "Shot", foul: "Foul", penalty: "Penalty", save: "Save",
+  ball_won: "Ball won", chance_made: "Chance made", assist: "Assist",
 };
 
 /** Seconds a tag that lasts stays up after it ends (the pass has arrived; let it be read). */
 const LINGER_S: Partial<Record<AnalyticsType, number>> = { pass: 1.2, cross: 1.5, chance: 2.5, on_target: 2.5 };
 /** Seconds a tag of one moment stays up. */
 const MOMENT_S = 3;
-const MOMENT_BY_TYPE: Partial<Record<AnalyticsType, number>> = { goal: 6, defensive_third_entry: 2.5, midfield_third_entry: 2.5, attacking_third_entry: 2.5, penalty_area_entry: 2.5 };
+const MOMENT_BY_TYPE: Partial<Record<AnalyticsType, number>> = { goal: 6, defensive_third_entry: 2.5, midfield_third_entry: 2.5, attacking_third_entry: 2.5, penalty_area_entry: 2.5, ball_won: 2 };
 /** A Veo event marks a moment: shown from a second before to four after. */
 const VEO_LEAD_S = 1, VEO_AFTER_S = 4;
 

@@ -3,6 +3,7 @@ import { HOSTED } from "./hostedFlag";
 import type { VeoMatch } from "./veo";
 import { isMatchMoments, type MatchMoments } from "../components/videoLab/matchMoments";
 import { appAnalytics, appHudlMoments, appScore, appTeamData, appTeamMoments, asVeoMoments, isTimeline, type AppMoment, type AppTag, type MatchTimeline, type PublishedWindow, withFilmSaves, type WindowData } from "../lib/appMatch";
+import { withLeadUp } from "../lib/leadUp";
 import { appSaves, type MatchSaves } from "../lib/goals";
 import { matchKits, type LibraryVersion } from "../components/analysed/libraryVersion";
 import { partSide } from "../components/analysed/matchSides";
@@ -59,7 +60,7 @@ export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[]
   const app = asVeoMoments(analytics);
   const m = record.match;
   const club = m.team ?? "Us";
-  const moments = appHudlMoments(analytics, windows, club);
+  const moments = appHudlMoments(withLeadUp(analytics), windows, club);
   return {
     id: TRIAL_PREFIX + record.id, source: "veo", title: record.title, team: m.team ?? null, age_group: m.age_group ?? "",
     age_groups: m.age_groups, season_label: m.season_label, duration_s: m.duration_s, available: true, expiration_status: null,
@@ -67,7 +68,7 @@ export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[]
     score: appScore(app), team_data: appTeamData(app, m.halves),
     moments, saves: appSaves(moments, club),
     team_moments: appTeamMoments(app),
-    trial: record.label, record, app, analytics: withFilmSaves(analytics), timeline, windows,
+    trial: record.label, record, app, analytics: withLeadUp(withFilmSaves(analytics)), timeline, windows,
   };
 }
 

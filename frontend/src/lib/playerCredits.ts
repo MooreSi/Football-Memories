@@ -1,6 +1,7 @@
 import { KEEPER } from "../components/videoLab/squadNumbers";
 import type { AppTag } from "./appMatch";
-import { GOAL_AFTER_S, GOAL_BEFORE_S, savedShots } from "./onTargetEstimate";
+import { leadUps, shotOf } from "./leadUp";
+import { savedShots } from "./onTargetEstimate";
 
 /* Spec 1540: who did what in a match the app analysed. The analytics name follow-cam tracks; the numbered
  * players (specs 1470 to 1500) say who a track is at a moment. Only a player the app is sure of is credited:
@@ -17,8 +18,8 @@ export type PlayerLine = { player: string } & Record<CreditKey, AppTag[]>;
 export type Coverage = { credited: number; all: number };
 export type Credits = { lines: PlayerLine[] } & Record<CreditKey, Coverage>;
 const KEYS: readonly CreditKey[] = [...CREDIT_KEYS, ...GOAL_KEYS];
-/** The longest from a pass arriving to the shot it made, and from theirs to our pass that won the ball. */
-const CHANCE_S = 6, WON_S = 8;
+/** The longest from theirs to our pass that won the ball. */
+const WON_S = 8;
 const TOUCHES = new Set<AppTag["type"]>(["pass", "cross"]);
 const STOPS = new Set<AppTag["type"]>(["throw", "goal_kick", "corner", "free_kick", "kick_off", "penalty", "ball_out_of_play", "foul", "goal", "shot"]);
 
@@ -36,6 +37,7 @@ export function creditPlayers(tags: AppTag[], who: Who): Credits {
     line[key].push(tag);
     lines.set(player, line);
   };
+  const won = tags.some(t => t.type === "ball_won");
   for (const tag of tags) {
     if (tag.team !== "own") continue;
     const by = sure(tag, tag.track_id, tag.run_time_s);
@@ -46,18 +48,24 @@ export function creditPlayers(tags: AppTag[], who: Who): Credits {
       credit("received", to, tag);
     } else if (tag.type === "cross") credit("crosses", by, tag);
     else if (tag.type === "attacking_third_entry") credit("finalThird", by, tag);
+    else if (tag.type === "ball_won") credit("won", by, tag);
     else if (tag.type === "save") credit("saves", KEEPER, tag);
   }
-  inFront(tags.filter(t => t.team !== null || STOPS.has(t.type)), sure, credit);
+  for (const { pass, shot, goal } of leadUps(tags)) {
+    if (pass.team !== "own") continue;
+    const by = sure(pass, pass.track_id, pass.run_time_s), to = sure(pass, pass.to_track_id, pass.run_time_s + pass.end_s - pass.time_s), shooter = sure(shot, shot.track_id, shot.run_time_s);
+    if (by !== null && (by === to || by === shooter)) continue; // he kept the ball himself
+    // The pass must have found whoever shot: the same person on the video, or two the app knows to be one player.
+    const same = pass.job_id === shot.job_id && typeof shot.track_id === "number" && shot.track_id === pass.to_track_id, met = same || (to !== null && to === shooter);
+    credit("chances", met ? by : null, pass);
+    if (goal) credit("assists", met ? by : null, pass);
+  }
+  inFront(tags.filter(t => t.team !== null || STOPS.has(t.type)), sure, credit, !won);
   return { lines: [...lines.values()].sort((a, b) => rank(a.player) - rank(b.player) || a.player.localeCompare(b.player)), ...cover };
 }
 
-/** The shot a goal was: the nearest of these around it. */
-export const shotOf = (goal: AppTag, shots: AppTag[]): AppTag | undefined => shots.filter(s => s.time_s >= goal.time_s - GOAL_BEFORE_S && s.time_s <= goal.time_s + GOAL_AFTER_S)
-  .sort((a, b) => Math.abs(a.time_s - goal.time_s) - Math.abs(b.time_s - goal.time_s))[0];
-
 type Give = (key: CreditKey, player: string | null, tag: AppTag) => void;
-function inFront(tags: AppTag[], sure: (tag: AppTag, track: number | null | undefined, t: number) => string | null, credit: Give) {
+function inFront(tags: AppTag[], sure: (tag: AppTag, track: number | null | undefined, t: number) => string | null, credit: Give, guessWon: boolean) {
   const play = [...tags].sort((a, b) => a.time_s - b.time_s), shots = play.filter(t => t.type === "shot" && t.team === "own");
   const goalOf = new Map<AppTag, AppTag>(), saved = new Set(savedShots(tags, "own"));
   for (const goal of play) if (goal.type === "goal" && goal.team === "own") {
@@ -69,13 +77,9 @@ function inFront(tags: AppTag[], sure: (tag: AppTag, track: number | null | unde
     credit("shots", by, shot);
     if (goal) credit("goals", by, goal);
     if (goal || saved.has(shot)) credit("onTarget", by, shot);
-    // The pass that found the shooter, with nobody else's touch between.
-    const pass = play.filter(t => t.time_s < shot.time_s && (TOUCHES.has(t.type) || STOPS.has(t.type))).at(-1);
-    const made = by !== null && pass?.type === "pass" && pass.team === "own" && shot.time_s - pass.end_s <= CHANCE_S
-      && sure(pass, pass.to_track_id, pass.run_time_s + pass.end_s - pass.time_s) === by ? sure(pass, pass.track_id, pass.run_time_s) : null;
-    if (made !== null && made !== by) { credit("chances", made, pass!); if (goal) credit("assists", made, pass!); }
   }
-  // Our first pass after one of theirs, with the ball never dead between: whoever made it won it.
+  if (!guessWon) return;
+  // Analytics from before spec 1870 have no ball won of their own. Our first pass after one of theirs, with the ball never dead between: whoever made it won it.
   play.filter(t => TOUCHES.has(t.type) || STOPS.has(t.type)).forEach((tag, i, all) => {
     const before = all[i - 1];
     if (tag.type === "pass" && tag.team === "own" && before && TOUCHES.has(before.type) && before.team === "opponent" && tag.time_s - before.end_s <= WON_S) credit("won", sure(tag, tag.track_id, tag.run_time_s), tag);

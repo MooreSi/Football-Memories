@@ -1,3 +1,11 @@
+## Spec 1870: assists, chances, crosses, balls won; players in the sidebar; more moments with a player (27 December 2026)
+
+- [x] Balls won, crosses nobody met, chances made and assists as analytics on Veo matches; tests first
+- [x] Players above the moments on both pages of an analysed match, following later names and numbers; looked at on Studley, 1440 and 390 px
+- [x] Own shirt read makes a player sure; measured on seven matches
+- [ ] Library versions of the seven matches worked out again; live
+- [ ] Looks as well as shirts in the credits, once spec 1860 is live
+
 ## Spec 1810: the shirt reader taught from the match video (27 December 2026)
 
 - [x] Measured the reader on people read by eye: one read in ten wrong, 17 read as 7, 16 as 6

@@ -24,6 +24,10 @@ import type { PitchPerson } from "./veoPitch";
  * own readings agree is that player for as long as they are in view, whatever a link says. Right from 93.8% to 97.3% of
  * moments at Studley, no number from 4.8% to 2.4%, wrong from 1.4% to 0.3%; on a part of Racing Club Warwick v Stratford
  * read by eye afterwards, right from 94.6% to 98.0% with nothing wrong. With the reader of before, no worse (91.9 to 92.5).
+ *
+ * Spec 1870: those were right but often only a guess, and a guess is credited with nothing. Somebody whose own shirt was
+ * read twice as this player is surely them, however unsure the link was: right and sure from 77.4% to 84.3% of moments at
+ * Studley, wrong and sure from 0.5% to 0.6%.
  */
 
 
@@ -119,8 +123,8 @@ function settled(line: Row[], mine?: Film, agreed = false): Shown[] {
   const order = line.map((_, i) => i), before = nearest(order), after = nearest([...order].reverse());
   const reads = new Array<number>(line.length).fill(0); for (let i = 0, from = 0; i <= line.length; i++) if (i === line.length || path[i] !== path[from]) { const n = line.slice(from, i).filter(r => r.read === names[path[from]]).length; reads.fill(n, from, i); from = i; }
   return line.map((r, i) => {
-    const a = before[i], b = after[i]; if (a?.r === r) return { t: r.t, tag: a.tag, far: 0, read: reads[i] };
+    const a = before[i], b = after[i], own = !!mine && reads[i] >= READS; if (a?.r === r) return { t: r.t, tag: own && !a.tag.sure ? { ...a.tag, sure: true } : a.tag, far: 0, read: reads[i] };
     const back = a ? r.t - a.r.t : Infinity, on = b ? b.r.t - r.t : Infinity, near = back <= on ? a : b, far = Math.min(back, on);
-    return { t: r.t, tag: near && (mine || far <= HOLD_S) ? { ...near.tag, sure: mine && reads[i] >= READS ? !!(a?.tag.sure || b?.tag.sure) : !!a?.tag.sure && !!b?.tag.sure, how: "carried" } : null, far, read: reads[i] };
+    return { t: r.t, tag: near && (mine || far <= HOLD_S) ? { ...near.tag, sure: own || (!!a?.tag.sure && !!b?.tag.sure), how: "carried" } : null, far, read: reads[i] };
   });
 }

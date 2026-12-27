@@ -32,7 +32,9 @@ import { keepingOf, withKeepingRows } from "../lib/keeping";
 import { broadcastCallAt, broadcastGraphic, kickOffOf, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 import { trialLink, useTrialMatches } from "../api/analysedMatches";
-import { AppMomentList } from "../components/analysed/AppAnalytics";
+import { AppRail } from "../components/analysed/AppRail";
+import { useFreshPlayers } from "../components/analysed/RailGroup";
+import { useMatchNames } from "../lib/matchPlayerNames";
 import { LibraryPlayerStats, PlayerStatsLoading } from "../components/analysed/LibraryPlayerStats";
 import { useLibraryPlayers } from "../components/analysed/matchPlayers";
 import { AppPitch } from "../components/analysed/AppPitch";
@@ -102,6 +104,8 @@ export function VeoMatchFull({ id }: { id: string }) {
   // App spec 1280: the app's own analysis of this match, when one was published, listed apart from Veo's.
   const trial = useTrialMatches().data?.find(t => t.record.veo_match_id === id);
   const playersQuery = useLibraryPlayers(trial), players = playersQuery.data;
+  const names = useMatchNames(players ? trial : undefined).data?.names;
+  useFreshPlayers(trial);
   const [appActive, setAppActive] = useState<string | null>(null);
   // Owner request 14 December 2026: the 2D match under the player's buttons; the video plays on.
   const [pitch2d, setPitch2d] = useState(false);
@@ -289,11 +293,9 @@ export function VeoMatchFull({ id }: { id: string }) {
         {types.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
         {teamTypes.length > 0 && <h3 className="border-t border-line px-4 pt-4 pb-2 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">Team events</h3>}
         {teamTypes.map(([t, n]) => <button type="button" key={t} className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs uppercase ${picked.includes(t) ? ACTIVE_ROW : "text-fg-muted hover:bg-white/5"}`} aria-pressed={picked.includes(t)} onClick={() => pick(t)}><span className="truncate">{t}</span><span>{n}</span></button>)}
-        {trial && <div className="space-y-2 border-t border-line p-4">
-          <AppMomentList moments={trial.app} activeId={appActive} compact
-            onPlay={m => { setQueue(undefined); setFocus(undefined); setAppActive(m.id); setSeek({ time: Math.max(0, m.time_s - 3), nonce: Date.now() }); }} />
-          <Link to={trialLink(trial.record.id)} className="block text-xs text-accent hover:underline">Open the analysed match ({trial.trial}) with the app's graphics</Link>
-        </div>}
+        {trial && <><AppRail trial={trial} players={players} names={names} activeId={appActive}
+          onPlay={m => { setQueue(undefined); setFocus(undefined); setAppActive(m.id); setSeek({ time: Math.max(0, m.time_s - 3), nonce: Date.now() }); }} />
+          <Link to={trialLink(trial.record.id)} className="block px-4 pb-4 text-xs text-accent hover:underline">Open the analysed match ({trial.trial}) with the app's graphics</Link></>}
       </nav>
     </aside>
     <div className="analysis-stage min-w-0 space-y-5">

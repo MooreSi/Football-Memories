@@ -1,3 +1,12 @@
+## 27 Dec: assists, chances, crosses and balls won on Veo matches; players in the match sidebar (spec 1870)
+
+- **New analytics:** balls won, crosses nobody met, chances made, assists; every entry into a third or the box has its carrier.
+- **Sidebar:** our players, by name or else shirt, above the moments, on the analysed page and on Veo's own page; follows later answers.
+- **Players:** an own shirt read twice makes them sure. Studley by eye: right and sure 77.4% to 84.3% of the time in view.
+- **Library versions** of the seven published matches come from `research/credits-1850` (workspace), each old one kept beside it as
+  `library_analytics.before-1870.json`. To go back, copy that over `library_analytics.json`.
+Spec [1870](todo/football-memories/1870-assists-balls-won-and-players-in-the-sidebar.md). **State:** pushed; the deploy and the library versions follow in the next commit.
+
 ## 27 Dec: the shirt reader taught from the match video, and who a number goes to (spec 1810)
 
 Owner's task "Stronger shirt reader for 6/16 and 7/17" (Norton Lindsey v Studley), then "carry on until its all live".

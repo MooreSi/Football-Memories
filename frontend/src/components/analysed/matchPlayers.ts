@@ -3,7 +3,8 @@ import { analysedBase, recordKickOff, type TrialMatch } from "../../api/analysed
 import { VIDEO_LAB_BASE } from "../../api/videoLabEndpoint";
 import { type AppTag, windowAt } from "../../lib/appMatch";
 import { nameKey } from "../../lib/matchPlayerNames";
-import { creditPlayers, shotOf, type Credits, type Who } from "../../lib/playerCredits";
+import { assistId, chanceId, shotOf } from "../../lib/leadUp";
+import { creditPlayers, type Credits, type Who } from "../../lib/playerCredits";
 import { attacksRight, forwards, matchMovement, type Movement, type MovementPart } from "../../lib/playerMovement";
 import { carry, isSquadTracks, KEEPER, NO_SQUAD, oursIndex, spells, squadTags, sureShare, tagIndex, type Carry, type SquadReview, type SquadTracks, type TagSeen } from "../videoLab/squadNumbers";
 import { numberPlayers } from "../videoLab/squadAuto";
@@ -24,6 +25,7 @@ export type MatchPlayers = { credits: Credits; share: number; learns: boolean; /
   /** Who a whole-pitch track of a part is at a moment of it. */ tagAt: (job: string, track: number, t: number) => TagSeen | null;
   /** Whether it is one of ours then, numbered or not. */ oursAt: (job: string, track: number, t: number) => boolean;
   /** Spec 1750: our shirts read on the people of a part's match video; none for a part not read that way. */ filmAt?: (job: string) => Film | undefined;
+  /** Who a person of a part's match video is at a moment of it, as the credits take it (spec 1870). */ whoAt?: Who;
   /** The player each credited moment belongs to, by the moment's id. */ by: Map<string, string>;
   /** Spec 1630: the match players run, which the app's own numbers (not the shirts) belong to. */ run: string;
   /** How far, how fast and where, while followed. */ movement: Map<string, Movement>;
@@ -117,8 +119,9 @@ async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlaye
   }
   const seconds = new Map([...spells(c)].map(([player, on]) => [player, on.reduce((all, [a, b]) => all + b - a, 0)]));
   // A pass is its passer's moment; who received it is in the stats.
-  const by = new Map(credits.lines.flatMap(l => [...l.passes, ...l.crosses, ...l.finalThird, ...l.shots, ...l.goals, ...l.saves].map(t => [t.id, l.player] as const)));
-  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, oursAt, filmAt, by, run, movement: matchMovement(pitch, tagAt), spots, links: [...joined.values()] };
+  const by = new Map(credits.lines.flatMap(l => [...l.passes, ...l.crosses, ...l.finalThird, ...l.shots, ...l.goals, ...l.saves, ...l.won].map(t => [t.id, l.player] as const)
+    .concat(l.chances.map(t => [chanceId(t), l.player] as const), l.assists.map(t => [assistId(t), l.player] as const))));
+  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, oursAt, filmAt, whoAt: who, by, run, movement: matchMovement(pitch, tagAt), spots, links: [...joined.values()] };
 }
 
 const query = (match: TrialMatch | undefined, from: "lab" | "shared") => ({ queryKey: ["match-players", from, match?.id], queryFn: () => matchPlayers(match!, from === "lab" ? LAB_FILES : SHARED_FILES), enabled: !!match, retry: false, staleTime: 5 * 60_000 });

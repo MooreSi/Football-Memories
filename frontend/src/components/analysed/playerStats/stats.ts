@@ -9,8 +9,8 @@ const LEAST_S = 300;
 
 const CREDITS: CreditKey[] = ["goals", "shots", "onTarget", "assists", "chances", "passes", "received", "crosses", "finalThird", "won", "saves"];
 const NOTES: Partial<Record<CreditKey, string>> = {
-  onTarget: "An estimate: goals, and shots that look saved on the film", assists: "The pass that found the scorer, when both players are known",
-  chances: "Passes that led straight to a shot, when both players are known", won: "Our first pass after one of theirs, in open play" };
+  onTarget: "An estimate: goals, and shots that look saved on the film", assists: "The last pass before a goal, when it found the scorer",
+  chances: "The last pass before a shot, when it found whoever shot", won: "The first touch that took the ball from the other team, in open play" };
 
 export function statsOf(found: MatchPlayers): Stat[] {
   const { credits, movement } = found, line = new Map(credits.lines.map(l => [l.player, l]));

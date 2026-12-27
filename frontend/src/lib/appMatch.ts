@@ -242,7 +242,7 @@ export const HUDL_STEM: Record<AnalyticsType, string> = {
   possession: "POSSESSION", contested_possession: "CONTESTED POSSESSION", ball_out_of_play: "BALL OUT OF PLAY", throw: "THROW IN",
   goal_kick: "GOAL KICK", corner: "CORNER", free_kick: "FREE KICK", defensive_third_entry: "DEFENSIVE THIRD ENTRY",
   midfield_third_entry: "MIDFIELD THIRD ENTRY", attacking_third_entry: "ATTACKING THIRD ENTRY", penalty_area_entry: "PENALTY AREA ENTRY",
-  pass: "PASS", cross: "CROSS", chance: "CHANCE", on_target: "ON TARGET", goal: "GOAL", kick_off: "KICK OFF", shot: "SHOT", foul: "FOUL", penalty: "PENALTY", save: "SAVE",
+  pass: "PASS", cross: "CROSS", chance: "CHANCE", on_target: "ON TARGET", goal: "GOAL", kick_off: "KICK OFF", shot: "SHOT", foul: "FOUL", penalty: "PENALTY", save: "SAVE", ball_won: "BALL WON", chance_made: "KEY PASS", assist: "ASSIST",
 };
 
 /** The app's analytics as a Hudl match's tags ("<our club> CHANCE", "OPP ON TARGET"), so the

@@ -23,6 +23,9 @@ export const ANALYTICS_TYPES = [
   "kick_off", "shot", "foul", "penalty",
   // App spec 1460: a shot the worker read on film as saved. Only the library adds it, from the match's shots.
   "save",
+  // App spec 1870: whose touch took the ball from the other team; and, added by the library from the match's shots
+  // (lib/leadUp.ts), the pass that led to a shot and to a goal.
+  "ball_won", "chance_made", "assist",
 ] as const;
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
 /** Spec 980: what a tag knows beyond its team, for drawing it on the video. All optional: a tag has
@@ -63,6 +66,10 @@ export const DEFAULT_PARAMS = {
   same_player_ms: 7,
   /** Not a pass: the two are this close (metres) as the ball arrives, a tackle. */
   tackle_m: 2,
+  /** A cross nobody of ours met (spec 1870): the ball gets from the wing into the box within this long... */
+  cross_s: 2,
+  /** ...having gone at least this far, while whoever hit it is at least this far from it. */
+  cross_m: 10, cross_left_m: 4,
   /** A chance: ball speed towards goal at least this (m/s)... */
   shot_speed_ms: 5,
   /** ...ending within this share of the length from the goal line. */
@@ -186,8 +193,11 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
   /** The team defending the goal at the x = 0 end. */
   const defendsLow: Team = dir > 0 ? "own" : "opponent";
   const tags: AnalyticsTag[] = [];
-  const add = (type: AnalyticsType, team: Team | null, time: number, end: number, track: number | null, evidence: string, detail?: TagDetail) =>
-    tags.push({ id: `analytics-${type}-${team ?? "none"}-${Math.round(time * 100)}`, type, team, time_s: round(time), end_s: round(Math.max(time, end)), track_id: track, evidence, ...detail });
+  const add = (type: AnalyticsType, team: Team | null, time: number, end: number, track: number | null, evidence: string, detail?: TagDetail) => {
+    const tag: AnalyticsTag = { id: `analytics-${type}-${team ?? "none"}-${Math.round(time * 100)}`, type, team, time_s: round(time), end_s: round(Math.max(time, end)), track_id: track, evidence, ...detail };
+    tags.push(tag);
+    return tag;
+  };
   /** Spec 980: where a team's thirds and the box it attacks lie on the pitch, and which way it attacks. */
   const attacks = (team: Team): 1 | -1 => ((team === "own") === (dir > 0) ? 1 : -1);
   const mm = (v: number) => Math.round(v * 1000) / 1000;
@@ -307,8 +317,14 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
   close(t1);
   for (const [a, b] of contested) if (b - a >= p.min_contested_s) add("contested_possession", null, a, b, null, `Both teams within ${p.reach_m} m of the ball`);
 
+  /** The last of the team on the ball at a moment of its spell: who carried or sent it there (spec 1870). */
+  const lastOn = (s: Spell, t: number) => { let on: number | null = null; for (const c of s.touches) { if (c.time > t + 1e-9) break; on = c.track ?? on; } return on; };
   const where = (q: PitchPoint) => `${Math.round(q.x)} m along, ${Math.round(q.y)} m in`;
-  for (const s of spells) {
+  for (const [n, s] of spells.entries()) {
+    // Spec 1870: the ball won, when one team's touch ended the other's spell and both had it properly (no restart between).
+    const lost = spells[n - 1];
+    if (lost && lost.team !== s.team && s.start - lost.end < p.step_s && lost.end - lost.start >= p.min_possession_s && s.end - s.start >= p.min_possession_s)
+      add("ball_won", s.team, s.start, s.start, s.touches[0]?.track ?? null, "First touch that took the ball from the other team");
     // Spec 1270: a spell runs until the other team takes control or the ball goes dead (a stoppage
     // closes it at its start), and every one counts towards possession %, however short.
     const end = s.end;
@@ -326,12 +342,12 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     for (let t = s.start; t <= end + 1e-9; t = round(t + p.step_s)) {
       const q = ballAt.get(round(t));
       if (!q) continue;
-      if (!boxed && inBox(s.team, q)) { boxed = true; add("penalty_area_entry", s.team, t, t, null, `Ball into the box at ${where(q)}`, boxZone(s.team, t)); }
+      if (!boxed && inBox(s.team, q)) { boxed = true; add("penalty_area_entry", s.team, t, t, lastOn(s, t), `Ball into the box at ${where(q)}`, boxZone(s.team, t)); }
       const now = third(s.team, q.x);
       if (now > reached) {
         if (since === null || now !== candidate) { since = t; candidate = now; }
         if (t - since >= p.entry_hold_s) {
-          for (let k = reached + 1; k <= candidate; k++) add((["defensive_third_entry", "midfield_third_entry", "attacking_third_entry"] as const)[k], s.team, since, since, null, `Ball carried to ${where(q)}`, thirdZone(s.team, k));
+          for (let k = reached + 1; k <= candidate; k++) add((["defensive_third_entry", "midfield_third_entry", "attacking_third_entry"] as const)[k], s.team, since, since, lastOn(s, since), `Ball carried to ${where(q)}`, thirdZone(s.team, k));
           reached = candidate; since = null;
         }
       } else since = null;
@@ -361,6 +377,20 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     const detail: TagDetail = { to_track_id: b.track, metres: Math.round(dist * 10) / 10 };
     if (wide && inBox(s.team, to)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`, detail);
     add("pass", s.team, a.time, b.time, a.track, `Ball from one player to a team-mate, ${Math.round(dist)} m`, detail);
+  }
+
+  // Spec 1870: a cross is a cross whoever gets to it. The ball leaves one of ours on the wing in the last third and is
+  // seen in the box moments later, well away from whoever hit it, before any of ours is on it again.
+  const isWide = (team: Team, q: PitchPoint) => Math.abs(q.y - w / 2) > WING * w && third(team, q.x) === 2;
+  const crossed = tags.filter(t => t.type === "cross");
+  for (const s of spells) for (let i = 0; i < s.touches.length; i++) {
+    const a = s.touches[i], next = s.touches[i + 1], from = ballAt.get(a.time);
+    if (a.track === null || !from || !isWide(s.team, from) || inBox(s.team, from) || (next && next.time - a.time <= p.step_s * 1.5)) continue;
+    const until = Math.min(a.time + p.cross_s, next?.time ?? Infinity), path = paths.get(a.track) ?? [];
+    const there = sorted.find(q => q.time_s > a.time && q.time_s <= until && inBox(s.team, q) && Math.hypot(q.x - from.x, q.y - from.y) >= p.cross_m
+      && (at => !at || Math.hypot(q.x - at.x, q.y - at.y) >= p.cross_left_m)(pointAt(path, q.time_s)));
+    if (!there || stopped(there.time_s) || crossed.some(t => Math.abs(t.time_s - a.time) < p.pass_max_s)) continue;
+    crossed.push(add("cross", s.team, a.time, there.time_s, a.track, `Ball from the wing into the box, ${Math.round(Math.hypot(there.x - from.x, there.y - from.y))} m, not met by a team-mate`));
   }
 
   // 5. Chances: a fast ball towards the goal the team on it attacks, ending near that goal.
