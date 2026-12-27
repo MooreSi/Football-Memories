@@ -27,7 +27,7 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch, tagger 
       <h2 className="font-semibold">Numbered players</h2><span className="rounded bg-ink-700 px-1.5 text-xs text-fg-muted">Trial</span>
       <p className="min-w-0 flex-1 basis-60 text-sm text-fg-muted">Sure of {Math.round(n.share * 100)}% of our outfield time in the match. A dashed ring is a number it is not sure of.</p>
       <div role="group" aria-label="Numbers on the video" className="flex gap-1">
-        {([["tags", "Tags from 1"], ["shirts", "Shirt numbers"], ["off", "Off"]] as [Show, string][]).map(([v, label]) => <Button key={v} className={small} variant={n.show === v ? "primary" : undefined} aria-pressed={n.show === v} onClick={() => n.setShow(v)}>{label}</Button>)}
+        {([["shirts", "Shirt numbers"], ["tags", "Tags from 1"], ["off", "Off"]] as [Show, string][]).map(([v, label]) => { const none = v === "shirts" && !n.shirtsRead; return <Button key={v} className={small} variant={n.show === v ? "primary" : undefined} aria-pressed={n.show === v} disabled={none} title={none ? "No shirt number of ours could be read in this match" : undefined} onClick={() => n.setShow(v)}>{label}</Button>; })}
       </div>
     </div>
     {n.error && <p role="alert" className="text-sm text-warn">{n.error}</p>}

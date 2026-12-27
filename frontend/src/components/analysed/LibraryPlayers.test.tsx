@@ -48,10 +48,17 @@ it("lists our players by number, with their minutes and counts, and plays a mome
 });
 it("draws the numbers on the match video, and takes them off with the graphics", async () => {
   analysed();
-  expect(await screen.findByRole("img", { name: "Number 3, sure" })).toBeInTheDocument();
-  expect(screen.getByRole("img", { name: "Number 2, sure" })).toBeInTheDocument();
+  // The shirt's own number, by default (owner, 27 Dec 2026); the app's own, 3 and 2, only where somebody chose them.
+  expect(await screen.findByRole("img", { name: "Number 8, sure" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Number 4, sure" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Match graphics" }));
   expect(screen.queryByRole("img", { name: /^Number/ })).toBeNull();
+});
+it("draws the app's own numbers for somebody who chose them", async () => {
+  localStorage.setItem("fm-player-numbers-shown", "tags");
+  analysed();
+  expect(await screen.findByRole("img", { name: "Number 3, sure" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Number 2, sure" })).toBeInTheDocument();
 });
 it("names the player beside a moment it is sure of", async () => {
   analysed();
@@ -67,7 +74,7 @@ it("has the same stats on the match's Veo page, playing that page's video", asyn
 it("shows the numbers and stats to somebody the match is shared with, and asks for no Video Lab file", async () => {
   const calls = analysed({ access: false }), panel = await stats();
   expect(await panel.findByRole("row", { name: /^3 · shirt 8/ })).toBeInTheDocument();
-  expect(await screen.findByRole("img", { name: "Number 3, sure" })).toBeInTheDocument();
+  expect(await screen.findByRole("img", { name: "Number 8, sure" })).toBeInTheDocument();
   expect(calls.filter(c => c.includes(LAB))).toEqual([]);
 });
 it("keeps the old panel when the match has no numbered players", async () => {

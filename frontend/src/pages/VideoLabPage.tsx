@@ -46,7 +46,7 @@ import { PitchMap } from "../components/videoLab/PitchMap";
 import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
 import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPanel";
 import { SquadNumbersPanel } from "../components/videoLab/SquadNumbersPanel";
-import { savedShow, useSquadNumbers, type MatchNumbers, type PartStart, type SquadPanel, type Watch } from "../components/videoLab/useSquadNumbers";
+import { savedShow, shownAs, useSquadNumbers, type MatchNumbers, type PartStart, type SquadPanel, type Watch } from "../components/videoLab/useSquadNumbers";
 import { TagPlayback } from "../components/playerTags/TagPlayback";
 import { followNumbers, type Film as FilmReads } from "../components/videoLab/followNumbers";
 import { mapNumbers } from "../components/videoLab/mapNumbers";
@@ -138,13 +138,14 @@ export type Viewer = { rail: ReactNode; seek: { t: number; n: number } | null; o
     /** Spec 1600: who a whole-pitch track of this run is, for the numbers on our players. */
     tagAt?: (job: string, track: number, t: number) => TagSeen | null; oursAt?: (job: string, track: number, t: number) => boolean;
     /** Spec 1750: our shirts read on the people of this run's match video. */
-    filmAt?: (job: string) => FilmReads | undefined };
+    filmAt?: (job: string) => FilmReads | undefined;
+    /** Our players by the app's own number: says whether any shirt was read, for shirt numbers on the picture. */ tags?: Map<string, number> };
   /** Owner request 14 December 2026: only this run's 2D pitch, under another page's player (Veo's own
    *  match video), at run time `at`; `videoRef` is that player, in which this run's run time 0 is at
    *  `shift`, so the markers move with its frames. */
   pitch?: { at: number; videoRef: RefObject<HTMLVideoElement | null>; shift: number;
     /** Spec 1750: the match's numbered players, for their numbers on the map. */
-    players?: { tagAt: (job: string, track: number, t: number) => TagSeen | null; oursAt: (job: string, track: number, t: number) => boolean; filmAt?: (job: string) => FilmReads | undefined } } };
+    players?: { tagAt: (job: string, track: number, t: number) => TagSeen | null; oursAt: (job: string, track: number, t: number) => boolean; filmAt?: (job: string) => FilmReads | undefined; tags?: Map<string, number> } } };
 /** App spec 1280 (revision 2): this run is a window of a published whole match. Its kits are the
  *  window's own two kits with ours as the record says (checked against Veo's sides), not kits
  *  remembered from other matches, then the kits the match's other windows taught (`taught`: the
@@ -209,7 +210,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const people = useMemo(() => pitchTracks.data ? pitchPeople(pitchTracks.data) : [], [pitchTracks.data]);
   // Spec 1610: for the numbers and the whole-pitch markers only; teams and stats read `people` as tracked.
   const steadyPeople = useMemo(() => steady(people, assignments.data?.observations), [people, assignments.data]);
-  const { tagAt: libraryTag, oursAt: libraryOurs, filmAt: libraryFilm } = bare ?? viewer?.pitch?.players ?? {};
+  const { tagAt: libraryTag, oursAt: libraryOurs, filmAt: libraryFilm, tags: libraryTags } = bare ?? viewer?.pitch?.players ?? {};
   const numbersOnFilm = useMemo(() => libraryTag && libraryOurs ? followNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t), libraryFilm?.(job.id)) : null, [steadyPeople, libraryTag, libraryOurs, libraryFilm, job.id]);
   const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
@@ -342,7 +343,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // Spec 1470: our players' numbers, on this player whichever part of the match is open.
   const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: (viewOnly && !tagger) || background || !wholePitch, people: steadyPeople, watch, onOpenPart: onOpenPart ?? onQueued, ...(tagger ? { match: tagger.squad } : {}) });
   // Spec 1750: the players' numbers on the 2D map, the ones the video shows (a library page's, else the Lab's own).
-  const libraryShow = savedShow(), labShow = squad.panel?.show, tagOnPitch = squad.tagOf, tagsOnFollow = squad.tagsOnFollow;
+  const libraryShow = shownAs(savedShow(), libraryTags?.keys()), labShow = squad.panel?.show, tagOnPitch = squad.tagOf, tagsOnFollow = squad.tagsOnFollow;
   const libraryMap = useMemo(() => libraryTag && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: mapNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), numbersOnFilm) } : undefined, [libraryTag, libraryShow, steadyPeople, numbersOnFilm, job.id]);
   const labMap = useMemo(() => tagOnPitch && labShow ? { shirts: labShow === "shirts", at: mapNumbers(steadyPeople, tagOnPitch, tagsOnFollow && (t => tagsOnFollow(t).tags)) } : undefined, [tagOnPitch, tagsOnFollow, labShow, steadyPeople]);
   useEffect(() => {
@@ -498,7 +499,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   if (pitchOnly) return veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))
     ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} players={libraryMap ?? labMap} shapes={boxShapes} />
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
-  const libraryNumbers = numbersOnFilm && bare?.graphics && savedShow() !== "off" ? { shirts: savedShow() === "shirts", at: (now: number) => ({ asked: null, tags: numbersOnFilm(now) }) } : undefined;
+  const libraryNumbers = numbersOnFilm && bare?.graphics && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: (now: number) => ({ asked: null, tags: numbersOnFilm(now) }) } : undefined;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
   </div> : null;

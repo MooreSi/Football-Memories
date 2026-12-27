@@ -19,8 +19,21 @@ export type PartStart = { t: number | null; play: boolean; answering: boolean };
 /** Moves the Lab's player: `hold` is a moment to play up to and stop at, `whole` shows the whole pitch. */
 export type Watch = (t: number, how?: { play?: boolean; hold?: number; whole?: boolean }) => void;
 export type Show = "tags" | "shirts" | "off";
-const SHOW_KEY = "fm-lab-player-numbers";
-export const savedShow = (): Show => { try { const v = localStorage.getItem(SHOW_KEY); return v === "shirts" || v === "off" ? v : "tags"; } catch { return "tags"; } };
+/** Shirt numbers unless somebody chooses otherwise (owner, 27 December 2026). The key before that defaulted to the app's
+ *  own numbers, so of what it holds only "off" is still a choice. */
+const SHOW_KEY = "fm-player-numbers-shown", SHOW_KEY_BEFORE = "fm-lab-player-numbers";
+export const savedShow = (): Show => {
+  try {
+    const v = localStorage.getItem(SHOW_KEY);
+    return v === "tags" || v === "shirts" || v === "off" ? v : localStorage.getItem(SHOW_KEY_BEFORE) === "off" ? "off" : "shirts";
+  } catch { return "shirts"; }
+};
+/** Shirt numbers need a shirt that was read: in a match where none of ours was, the app's own numbers stand in. */
+export const shownAs = (show: Show, players?: Iterable<string>): Show => {
+  if (show !== "shirts" || !players) return show;
+  for (const p of players) if (p !== KEEPER && !p.startsWith("x")) return show;
+  return "tags";
+};
 
 /** The match players run whose numbers cover this run: itself, or the newest one with this run among its windows. */
 function useSquadRun(job: Run, others: Run[], off: boolean) {
@@ -67,10 +80,10 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return followNumbers(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t), doc ? filmOf(doc, part, tags) : undefined); }, [carried, tagAt, part, people, doc, tags]);
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 
-  const [show, setShowState] = useState<Show>(savedShow), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);
+  const [chosen, setShowState] = useState<Show>(savedShow), show = shownAs(chosen, tags.keys()), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);
   const [skipped, setSkipped] = useState<string[]>([]), [picked, setPicked] = useState<Moment | null>(null);
   const setShow = (next: Show) => { setShowState(next); try { localStorage.setItem(SHOW_KEY, next); } catch { /* kept for this page only */ } };
-  const startAnswering = () => { setPicked(null); setClose(true); if (show === "off") setShow("tags"); setAnswering(true); };
+  const startAnswering = () => { setPicked(null); setClose(true); if (show === "off") setShow("shirts"); setAnswering(true); };
   const keyOf = (m: Moment) => `${m.track}:${m.time_s}`;
   const mine = asked.filter(q => q.job_id === here?.job_id), next = answering ? mine.find(q => !skipped.includes(keyOf(q))) : undefined;
   /** The nearest moment to this one that they are tracked at: the tracker can miss somebody for a second or two. */
@@ -113,7 +126,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
     pick, pickOnFollow: (follow: number, t: number) => { const track = linkedNow(people, t).get(follow); if (track === undefined) setPicked(null); else pick(track, t); },
     startAnswering,
     panel: {
-      doc, here, squad, tags, changes, spells: on, share, asking, mine, asked, answering, picked: !!picked, close, setClose, show, setShow, error, players: carried.players,
+      doc, here, squad, tags, changes, spells: on, share, asking, mine, asked, answering, picked: !!picked, close, setClose, show, setShow, shirtsRead: shownAs("shirts", tags.keys()) === "shirts", error, players: carried.players,
       copy: run === job.id && here.job_id !== job.id, skipped: skipped.length,
       zoom: answering && close && asking ? asking.track : null, learns: canTeach(doc),
       startAnswering, stopAnswering: () => { setAnswering(false); setPicked(null); },

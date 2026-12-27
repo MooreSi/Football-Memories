@@ -20,7 +20,7 @@ import { Workspace, type LabJob } from "../../pages/VideoLabPage";
 export function AppPitch({ trial, now, videoRef, playing, players }: { trial: TrialMatch; now: number; videoRef: RefObject<HTMLVideoElement | null>;
   playing?: { job_id: string; shift: number } | null;
   /** Spec 1750: the match's numbered players, for their numbers on the markers. */
-  players?: Pick<MatchPlayers, "tagAt" | "oursAt" | "filmAt"> | null }) {
+  players?: Pick<MatchPlayers, "tagAt" | "oursAt" | "filmAt" | "tags"> | null }) {
   const record = trial.record, base = analysedBase(record.id);
   const part = playing !== undefined ? (playing ? trial.windows.find(w => w.window.job_id === playing.job_id)?.window ?? null : null) : windowAt(trial.windows.map(w => w.window), now);
   // Every part's run (shared with the analysed match page): the Lab reads kits from related runs.

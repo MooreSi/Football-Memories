@@ -1954,6 +1954,13 @@ and at the pass's end for the receiver. Shots, goals and box entries carry no tr
 - **Where somebody stands says little more.** Within one ten-minute part, position names the right player 42 to 55% of the time (chance 15
   to 25%), over a whole match hardly at all. As a tie-break it changed nothing, so it is not used.
 
+## Which number the badge shows (decision 040, 27 December 2026)
+
+The shirt's own number, by default, on the video and the 2D map everywhere (`savedShow` in `useSquadNumbers.ts`; the keeper reads GK,
+a player whose shirt was never read reads ?). The app's own numbers (keeper 1, then 2 upwards) are a choice in the Numbered players
+panel, and what a match falls back to when no shirt of ours was read in it (`shownAs`), since all its badges would read ? otherwise.
+The saved choice moved to a new key when the default changed: a stored "tags" under the old key was the old default, not a choice.
+
 ## A number belongs to the person in the picture (spec 1750, 27 December 2026)
 
 - The people of the match video are tracked well: one of ours near the camera is one person for 22 seconds at the median, and 98.7%

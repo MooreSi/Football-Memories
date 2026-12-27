@@ -105,10 +105,10 @@ it("plays the part on the follow-cam or the whole pitch, with the numbers on our
   expect(document.querySelectorAll("video")).toHaveLength(1);
   expect(film().getAttribute("src")).toBe(`${BASE}/jobs/${ONE}/files/sample.mp4`);
   film().currentTime = 5; fireEvent.timeUpdate(film());
-  expect(await screen.findByLabelText("Number 3, sure")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Number 8, sure")).toBeInTheDocument(); // the shirt's number, by default
   await userEvent.click(screen.getByRole("button", { name: "Whole pitch" }));
   await waitFor(() => expect(film().getAttribute("src")).toBe(`${BASE}/jobs/${ONE}/files/panorama_view.mp4`));
-  for (const n of [1, 2, 3]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
+  for (const n of ["GK", 4, 8]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Pitch map" })).toBeInTheDocument();
   // The second part opens in the same player.
   await userEvent.click(within(screen.getByRole("group", { name: "Parts of the match" })).getAllByRole("button")[1]);

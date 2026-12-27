@@ -71,18 +71,18 @@ it("puts the tags on the main player, on both views of a part, with no second vi
   expect(document.querySelectorAll("video")).toHaveLength(1);
   expect(film().getAttribute("src")).toContain(`${ONE}/files/sample.mp4`);
   at(5);
-  expect(await screen.findByLabelText("Number 3, sure")).toBeInTheDocument(); // shirt 8, the only one of ours on the follow-cam
-  expect(screen.queryByLabelText("Number 1, sure")).toBeNull();
+  expect(await screen.findByLabelText("Number 8, sure")).toBeInTheDocument(); // shirt 8, the only one of ours on the follow-cam
+  expect(screen.queryByLabelText("Number GK, sure")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Whole pitch" }));
-  for (const n of [1, 2, 3]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
+  for (const n of ["GK", 4, 8]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
   expect(document.querySelectorAll("video")).toHaveLength(1);
   at(60);
-  expect(await screen.findByLabelText("Number 3, not sure")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Number 8, not sure")).toBeInTheDocument();
 });
 
 it("leaves the player where it is until you choose to answer", async () => {
   serve(ONE); await panel();
-  await screen.findByLabelText("Number 3, sure");
+  await screen.findByLabelText("Number 8, sure");
   expect(screen.queryByRole("group", { name: "Who is this?" })).toBeNull();
   expect(film().currentTime).toBe(0);
 });
@@ -149,7 +149,7 @@ it("waits where the person is tracked, when the tracker missed them at the momen
 });
 
 it("says who one of ours is tagged as when you click them, beside the usual selection; not for an opponent", async () => {
-  serve(ONE); await panel(); await screen.findByLabelText("Number 3, sure");
+  serve(ONE); await panel(); await screen.findByLabelText("Number 8, sure");
   fireEvent.click(screen.getByRole("button", { name: /^Person 19:/ }));
   expect(screen.queryByRole("group", { name: "Who is this?" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /^Person 12:/ }));
@@ -172,8 +172,12 @@ it("does not offer somebody who is certainly elsewhere at that moment", async ()
   expect(within(await asked()).queryByRole("button", { name: /shirt 4/ })).toBeNull();
 });
 
-it("shows shirt numbers instead of tags, or nothing on the video", async () => {
-  serve(ONE); const p = await panel(); await screen.findByLabelText("Number 3, sure");
+it("shows shirt numbers, the app's own numbers instead, or nothing on the video", async () => {
+  // Owner, 27 Dec 2026: "read shirt numbers by default and default when playing in video lab and player tags".
+  serve(ONE); const p = await panel(); await screen.findByLabelText("Number 8, sure");
+  expect(within(p).getByRole("button", { name: "Shirt numbers" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(within(p).getByRole("button", { name: "Tags from 1" }));
+  expect(await screen.findByLabelText("Number 3, sure")).toBeInTheDocument();
   await userEvent.click(within(p).getByRole("button", { name: "Shirt numbers" }));
   expect(await screen.findByLabelText("Number 8, sure")).toBeInTheDocument();
   await userEvent.click(within(p).getByRole("button", { name: "Off" }));
@@ -181,7 +185,7 @@ it("shows shirt numbers instead of tags, or nothing on the video", async () => {
 });
 
 it("on the match players run says it is a copy of the first part, and keeps one review between the two", async () => {
-  serve(RUN); const p = await panel(); await screen.findByLabelText("Number 3, sure");
+  serve(RUN); const p = await panel(); await screen.findByLabelText("Number 8, sure");
   expect(p).toHaveTextContent("a copy of the match's first part");
   await start();
   await userEvent.click(within(await asked()).getByRole("button", { name: "3 (shirt 8), as tagged" }));
@@ -224,6 +228,9 @@ it("numbers our players by itself when no shirt number can be read, and asks not
   expect(within(box).queryByRole("button", { name: /Show the app who is who|^Answer/ })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Whole pitch" })); at(5);
   for (const n of [1, 2, 3]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
+  // No shirt to show in this match, so the app's own numbers stand in and shirt numbers cannot be chosen.
+  expect(within(box).getByRole("button", { name: "Shirt numbers" })).toBeDisabled();
+  expect(within(box).getByRole("button", { name: "Tags from 1" })).toHaveAttribute("aria-pressed", "true");
   await userEvent.click(within(box).getByText("When each player was on the pitch"));
   expect(within(box).getByRole("cell", { name: "2 (shirt not read)" })).toBeInTheDocument();
 });

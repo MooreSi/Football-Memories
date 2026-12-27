@@ -1,3 +1,13 @@
+## 27 Dec: shirt numbers on the badge by default (decision 040, answered again)
+
+Owner: "read shirt numbers by default and default when playing in video lab and player tags". The badge on the video and the 2D map
+now reads the shirt's own number unless somebody chooses Tags from 1 or Off (library match page, Veo page, Video Lab, Player Tags).
+`savedShow` and `shownAs` in `frontend/src/components/videoLab/useSquadNumbers.ts`; the choice is saved under a new key so the old
+default is not taken for a choice. A match with no shirt of ours read shows the app's own numbers and disables Shirt numbers with the
+reason. Player Stats and the naming box still write both numbers. Ten tests described the old default and were moved to the new
+rule in the same change (expectations 3 to 8 and the like), with a new test kept for the app's own numbers by choice.
+**State:** committed and pushed; release to admin and 8765 follows in the next note.
+
 ## 27 Dec: Stats fills from Veo in a Veo-only library, even with Veo hidden in the browser (spec 1770)
 
 Owner, with a picture of an empty Stats page: "on a veo account it should populate this for all users". It was Lambro's library, already on
