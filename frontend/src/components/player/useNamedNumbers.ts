@@ -9,7 +9,7 @@ import { ENOUGH, libraryPlayersQuery } from "../analysed/matchPlayers";
 
 /** Working out a match's players takes a few seconds of this page's time, so the matches take turns. */
 let last: Promise<unknown> = Promise.resolve();
-const inTurn = <T,>(work: () => Promise<T>): Promise<T> => { const run = last.then(work, work); last = run.catch(() => undefined); return run; };
+export const inTurn = <T,>(work: () => Promise<T>): Promise<T> => { const run = last.then(work, work); last = run.catch(() => undefined); return run; };
 
 const when = (m: TrialMatch) => fixtureDate(m.title)?.getTime() ?? Date.parse(m.record.created_at);
 

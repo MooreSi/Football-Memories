@@ -1,4 +1,4 @@
-import { ChevronDown, Play, Swords } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Play, Swords } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { type HudlMatch, useHudlLibrary } from "../api/hudl";
@@ -7,7 +7,10 @@ import { hudlTeamStats } from "../lib/hudlTeamStats";
 import { fixtureHome } from "../lib/hudlFixture";
 import { type Territory, territory } from "../lib/territory";
 import type { TeamRow } from "../lib/veoTeamSplit";
+import { trialLink, useTrialMatches } from "../api/analysedMatches";
 import { useVeoLibrary } from "../api/veo";
+import { sameClub } from "../lib/clubs";
+import { trialStats } from "../lib/trialStats";
 import { useVeoOnly } from "../lib/useVeoOnly";
 import { veoAsHudl } from "../lib/veoAsHudl";
 import { veoClubNames, veoClubOf } from "../lib/veoClubs";
@@ -94,13 +97,36 @@ function OpponentRow({ r, options }: { r: H2H; options: RowOptions }) {
   );
 }
 
+type Order = { by: "opponent" | "last"; up: boolean };
+/** Opponents by name, or by their last meeting; one never dated is after the rest either way. */
+function inOrder(records: H2H[], { by, up }: Order): H2H[] {
+  const named = (a: H2H, b: H2H) => a.opponent.localeCompare(b.opponent, undefined, { sensitivity: "base" });
+  const way = up ? 1 : -1;
+  return [...records].sort((a, b) => {
+    if (by === "opponent") return way * named(a, b);
+    const x = a.last?.date, y = b.last?.date;
+    return !x || !y ? Number(!x) - Number(!y) || named(a, b) : way * x.localeCompare(y) || named(a, b);
+  });
+}
+
+/** Spec 1850 (owner request 2026-12-27): the latest opponent first, and either title sorts the list; again turns it round. */
+function SortTitle({ by, label, order, onOrder, className = "" }: { by: Order["by"]; label: string; order: Order; onOrder: (o: Order) => void; className?: string }) {
+  const on = order.by === by, Arrow = order.up ? ArrowUp : ArrowDown;
+  const said = !on ? "" : by === "opponent" ? (order.up ? ", A to Z" : ", Z to A") : order.up ? ", oldest first" : ", newest first";
+  return <button type="button" aria-pressed={on} aria-label={`Sort by ${label.toLowerCase()}${said}`} onClick={() => onOrder({ by, up: on ? !order.up : by === "opponent" })}
+    className={`flex items-center gap-1 text-left hover:text-fg ${on ? "font-semibold text-fg" : ""} ${className}`}>{label}{on && <Arrow size={12} aria-hidden />}</button>;
+}
+
 function Table({ records, options }: { records: H2H[]; options: RowOptions }) {
+  const [order, setOrder] = useState<Order>({ by: "last", up: false });
   return (
     <div className="panel overflow-hidden p-0" role="list" aria-label="Opponents">
-      <div className={`${GRID} p-3 text-xs text-fg-muted`} aria-hidden>
-        <span>Opponent</span><span>P</span><span>W</span><span>D</span><span>L</span><span>Goals</span><span className="hidden sm:block">Last meeting</span>
+      <div className={`${GRID} p-3 text-xs text-fg-muted`}>
+        <SortTitle by="opponent" label="Opponent" order={order} onOrder={setOrder} />
+        <span aria-hidden>P</span><span aria-hidden>W</span><span aria-hidden>D</span><span aria-hidden>L</span><span aria-hidden>Goals</span>
+        <SortTitle by="last" label="Last meeting" order={order} onOrder={setOrder} className="col-span-full sm:col-span-1" />
       </div>
-      {records.map((r) => <div role="listitem" key={r.opponent}><OpponentRow r={r} options={options} /></div>)}
+      {inOrder(records, order).map((r) => <div role="listitem" key={r.opponent}><OpponentRow r={r} options={options} /></div>)}
     </div>
   );
 }
@@ -117,6 +143,10 @@ export function OpponentsPage() {
 // Veo's own counts summed over the meetings that have them (goals are in the table).
 const VEO_STATS: [string, string][] = [["Attempts", "Shots on goal"], [ON_TARGET_ESTIMATED, "On target about"], [SAVES_ESTIMATED, "Saves about"], ["Corners", "Corners"], ["Fouls", "Fouls"], ["Free kicks", "Free kicks"], ["Penalties", "Penalties"]];
 
+/** Spec 1850 (owner request 2026-12-27): the owner's two clubs are first in the list. */
+const FIRST_CLUBS = ["Racing Club Warwick", "Norton Lindsey"];
+const place = (club: string) => { const at = FIRST_CLUBS.findIndex((c) => sameClub(c, club)); return at < 0 ? FIRST_CLUBS.length : at; };
+
 /** Owner request 2026-11-15: "add opponents to the match profile for veo and provide match
  *  stats like you do with hudl". One Veo account films more than one club, so the record
  *  is one club's (the Veo team first, else the most filmed); Veo titles seldom name an age
@@ -126,6 +156,7 @@ function VeoOpponents() {
   const corrections = useScoreCorrections();
   const goalEntries = useGoalEntries();
   const veoTeam = useVeoTeam();
+  const trials = useTrialMatches();
   const [params, setParams] = useSearchParams();
   const [season, setSeason] = useState("");
   if (veoLibrary.isPending) return <Spinner label="Loading matches" />;
@@ -134,7 +165,7 @@ function VeoOpponents() {
   const clubOfId = new Map(veo.map((m) => [m.id, veoClubOf(m, known)]));
   const counts = new Map<string, number>();
   for (const c of clubOfId.values()) if (c !== "Other") counts.set(c, (counts.get(c) ?? 0) + 1);
-  const clubs = [...counts.keys()].sort((a, b) => (counts.get(b)! - counts.get(a)!) || a.localeCompare(b));
+  const clubs = [...counts.keys()].sort((a, b) => place(a) - place(b) || (counts.get(b)! - counts.get(a)!) || a.localeCompare(b));
   const asked = params.get("club") ?? "";
   const club = counts.has(asked) ? asked : veoTeam && counts.has(veoTeam) ? veoTeam : clubs[0] ?? "";
   if (!club) return <EmptyState icon={Swords} title="No Veo fixtures yet">Veo matches titled "Us vs Them" appear here.</EmptyState>;
@@ -144,6 +175,12 @@ function VeoOpponents() {
   const scope = ofClub.filter((m) => !shownSeason || (m.season_label || "Unclassified") === shownSeason);
   const records = opponentRecords(scope.map(veoAsHudl), club, corrections.data);
   const byId = new Map(scope.map((m) => [m.id, withKeepingRows(teamSplit(m.team_data), keepingOf(matchGoals(m, null, goalEntries.data?.[m.id])))]));
+  // Spec 1850: a game the app analysed has its own page's stats, as full as a Hudl game's.
+  const analysed = new Map((trials.data ?? []).filter((t) => t.record.match.provider !== "hudl" && sameClub(t.team ?? "", club)).map((t) => [t.record.veo_match_id, t]));
+  const game = (id: string): GameStats => {
+    const trial = analysed.get(id);
+    return { ...(trial ? trialStats(trial, goalEntries.data?.[trial.id]) : { rows: byId.get(id) ?? [], territory: null }), ours: club };
+  };
   const stats = (r: H2H) => {
     const rows = r.meetings.map((m) => byId.get(m.id) ?? []).filter((x) => x.length);
     if (!rows.length) return null;
@@ -169,12 +206,11 @@ function VeoOpponents() {
         </div>
         <p className="text-sm text-fg-muted">
           {club}{shownSeason ? ` in ${shownSeason}` : ", every season"}, from Veo. Results come from Veo's score or your corrected scores;
-          {" "}open a club for Veo's match stats and every game, then a game for its own stats.
+          {" "}open a club to see each season and every game, then a game for its match stats: the app's analytics where it has analysed the game, otherwise Veo's.
         </p>
       </header>
       {records.length === 0 ? <p className="panel p-6 text-sm text-fg-muted">No fixtures for {club}{shownSeason ? ` in ${shownSeason}` : ""}.</p>
-        : <Table records={records} options={{ seasonTitle: (x) => x, link: (id) => `/veo/${encodeURIComponent(id)}`, stats,
-          game: (id) => ({ rows: byId.get(id) ?? [], territory: null, ours: club }) }} />}
+        : <Table records={records} options={{ seasonTitle: (x) => x, link: (id) => analysed.has(id) ? trialLink(analysed.get(id)!.id) : `/veo/${encodeURIComponent(id)}`, stats, game }} />}
     </div>
   );
 }

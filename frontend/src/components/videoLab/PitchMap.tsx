@@ -52,6 +52,10 @@ type Props = {
   players?: { at: (now: number) => Map<number, TagSeen>; shirts: boolean };
   /** Pitch analytics tags read off this pitch (analyticsTags.ts), summarised under it. */
   analytics?: AnalyticsTag[];
+  /** Spec 1850: they are the whole match's, not only this run's. */
+  wholeMatch?: boolean;
+  /** Spec 1850: where this run starts in the match, for a clock in match time. */
+  matchFrom?: number;
   /** A run made from a Hudl match: Hudl's own tags for the same minutes, compared in the summary. */
   hudl?: HudlRun;
   /** Spec 1480: the penalty boxes you shaped on the video. */
@@ -107,7 +111,7 @@ function Marker({ x, y, r, info, selected, shirt, tag, faint = false }: { x: num
 
 /** Spec 610 + live 2D pitch: everyone's position moving with the video, team heat maps and the
  * selected person's running. Builds from the automatic outline as soon as a match is analysed. */
-export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, teams, selected, onSize, teamAt, onSelect, videoRef, shift = 0, ball, frame, everyone = false, numbers, players, analytics, hudl, veo, shapes = [] }: Props) {
+export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, teams, selected, onSize, teamAt, onSelect, videoRef, shift = 0, ball, frame, everyone = false, numbers, players, analytics, wholeMatch, matchFrom, hudl, veo, shapes = [] }: Props) {
   const [view, setView] = useState<View>("live");
   const [custom, setCustom] = useState(false);
   const now = useFrameTime(videoRef ?? NO_REF, at, shift);
@@ -153,7 +157,7 @@ export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, 
   return <section className="panel space-y-3 p-3" aria-label="Pitch map">
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="font-semibold">Pitch map</h2>
-      {view === "live" && <span className="text-xs tabular-nums text-fg-muted">{clock(now)} · {live.length} on the pitch</span>}
+      {view === "live" && <span className="text-xs tabular-nums text-fg-muted">{clock((matchFrom ?? 0) + now)} · {live.length} on the pitch</span>}
       {!onSize ? <span className="ml-auto text-xs text-fg-muted">Pitch {Math.round(drawn.length_m * 10) / 10} x {Math.round(drawn.width_m * 10) / 10} m</span>
         : veo && !veo.corrected ? <span className="ml-auto text-xs text-fg-muted">Veo's pitch: {Math.round(veo.size.length_m * 10) / 10} x {Math.round(veo.size.width_m * 10) / 10} m</span> : <label className="ml-auto flex items-center gap-2 text-sm">Pitch size
         <select aria-label="Pitch size" className="rounded-lg border border-line bg-ink-900 p-1 text-sm" value={custom || (size && !preset) ? "custom" : preset?.label ?? (veo ? "veo" : "")}
@@ -197,7 +201,7 @@ export function PitchMap({ rows, camera, marks, size, automaticSize = null, at, 
       {selected !== null && <p className="text-sm">{moved && moved.seconds > 0
         ? <>Selected person: <strong>{Math.round(moved.distance_m)} m covered</strong> over {clock(moved.seconds)} tracked · top speed {moved.top_speed_ms.toFixed(1)} m/s ({Math.round(moved.top_speed_ms * 3.6)} km/h)</>
         : veo ? "The selected person is not linked to anyone on the whole-pitch camera at this moment." : source.exact && sized ? "The selected person has no positions on the marked pitch yet." : "Distance and speed need the pitch size and marked corners."}</p>}
-      {analytics && <AnalyticsSummary tags={analytics} hudl={hudl} />}
+      {analytics && <AnalyticsSummary tags={analytics} hudl={hudl} wholeMatch={wholeMatch} />}
     </>}
   </section>;
 }

@@ -2,6 +2,7 @@ import { ArrowRight, Check, Film, ListChecks, Search, UsersRound } from "lucide-
 import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { type HudlMatch, hudlAgeGroups, useHudlLibrary } from "../../api/hudl";
+import { isTrialId, type TrialMatch, useTrialMatches } from "../../api/analysedMatches";
 import { type VeoMatch, useVeoLibrary, veoExpired } from "../../api/veo";
 import { useGoalEntries } from "../../lib/goals";
 import { fixtureLabel, latestFirst } from "../../lib/hudlFixture";
@@ -10,6 +11,7 @@ import {
 } from "../../lib/reelSource";
 import { ALL_TAGGED } from "../../lib/playerReel";
 import { useHomeClub } from "../../lib/useHomeClub";
+import { fromVeo, trialFootage } from "../../lib/trialFootage";
 import { Button } from "../ui/Button";
 
 export type PickedFootage = { items: { match_id: string; moment_ids: string[] }[]; name: string; picked: ReelSource; source?: "veo" };
@@ -19,6 +21,11 @@ export type PickedFootage = { items: { match_id: string; moment_ids: string[] }[
 function veoAsMatch(m: VeoMatch): HudlMatch {
   return { id: m.id, title: m.title, age_group: m.age_group, age_groups: m.age_groups, capture_key: "", season_label: m.season_label,
     moments: [...(m.moments ?? []), ...(m.team_moments ?? [])].map(({ id, category, time_s, duration_s }) => ({ id, category, time_s, duration_s })) };
+}
+
+/** Spec 1850 (owner request 2026-12-27): the same match as the app analysed it, cut from the same Veo video. */
+function trialAsMatch(t: TrialMatch): HudlMatch {
+  return { id: t.id, title: t.title, age_group: t.age_group, age_groups: t.age_groups, capture_key: "", season_label: t.season_label, moments: trialFootage(t) };
 }
 
 /** "4 min", "1 h 05 min". */
@@ -87,13 +94,19 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
   const [season, setSeason] = useState("");
   const [age, setAge] = useState("");
   const hudlMatches = useMemo(() => latestFirst(hudl.data ?? []), [hudl.data]);
-  const veoMatches = useMemo(() => latestFirst((veo.data ?? []).filter((m) => !veoExpired(m)).map(veoAsMatch)), [veo.data]);
+  const trials = useTrialMatches();
+  const veoMatches = useMemo(() => {
+    const there = (veo.data ?? []).filter((m) => !veoExpired(m)), ids = new Set(there.map((m) => m.id));
+    // Each analysed match straight after its Veo one.
+    return latestFirst([...there.map(veoAsMatch), ...(trials.data ?? []).filter((t) => fromVeo(t) && ids.has(t.record.veo_match_id)).map(trialAsMatch)]);
+  }, [veo.data, trials.data]);
   // Spec 1370 (owner request 2026-12-17): Hudl or Veo footage; the helper makes them apart.
   const footage = source.footage ?? (hudlMatches.length || !veoMatches.length ? "hudl" : "veo");
   const isVeo = footage === "veo";
   const all = isVeo ? veoMatches : hudlMatches;
   const seasons = [...new Set(all.map((m) => m.season_label).filter((s): s is string => Boolean(s)))];
   const ages = [...new Set(all.flatMap((m) => hudlAgeGroups(m)).filter((a) => a && a !== "Unclassified"))].sort();
+  const appMark = (m: HudlMatch) => isTrialId(m.id) ? ", app analytics" : "";
   const labelOf = (m: HudlMatch) => isVeo ? m.title.replace(/^\d{6}\s+/, "") : fixtureLabel(m.title, club, hudlAgeGroups(m)[0] ?? "");
   const shown = all.filter((m) => (!season || m.season_label === season) && (!age || hudlAgeGroups(m).includes(age))
     && (!query.trim() || `${labelOf(m)} ${m.title}`.toLowerCase().includes(query.trim().toLowerCase())));
@@ -148,8 +161,9 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
             {shown.map((m) => {
               const on = source.matches.includes(m.id);
               return <li key={m.id}><label className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${on ? "bg-accent/10" : "hover:bg-white/5"}`}>
-                <input type="checkbox" checked={on} onChange={() => set({ matches: toggle(source.matches, m.id) })} aria-label={`${labelOf(m)} ${matchDate(m)}`} />
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{labelOf(m)}</span>
+                <input type="checkbox" checked={on} onChange={() => set({ matches: toggle(source.matches, m.id) })} aria-label={`${labelOf(m)}${appMark(m)} ${matchDate(m)}`} />
+                <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="min-w-0 truncate font-medium">{labelOf(m)}</span>
+                  {isTrialId(m.id) && <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">App analytics</span>}</span>
                   <span className="block truncate text-xs text-fg-subtle">{[matchDate(m), m.season_label].filter(Boolean).join(" · ")}</span></span>
                 <span className="text-xs text-fg-subtle tabular-nums">{(m.moments ?? []).length} moments</span>
               </label></li>;
@@ -158,7 +172,7 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
           </ul>
         </Step>
 
-        {isVeo ? <p role="note" aria-label="Veo footage" className="px-1 text-xs text-fg-muted">Veo matches do not name players: pick matches and kinds of moment. One reel takes Hudl or Veo footage, not both.</p>
+        {isVeo ? <p role="note" aria-label="Veo footage" className="px-1 text-xs text-fg-muted">Veo matches do not name players: pick matches and kinds of moment, or use Player reel below for somebody named in a match the app analysed. An App analytics match is the same video with the app's own moments. One reel takes Hudl or Veo footage, not both.</p>
           : <Step n={2} label="Players" title="Players" icon={<UsersRound size={16} aria-hidden />}
           hint="Any number. Their moments join; none picked keeps every moment.">
           {players.length ? <Chips name="a player" choices={players} picked={source.players} all="Every player" onAll={() => set({ players: [], kinds: [] })}
@@ -184,7 +198,7 @@ export function ReelSourcePicker({ initial, onPick, onCancel }: { initial: ReelS
               const kept = g.moments.filter((t) => !source.left_out.includes(leftOutKey(g.match.id, t.id))).length;
               return <details key={g.match.id} open={groups.length <= 3} className="rounded-xl border border-white/10">
                 <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-sm">
-                  <span className="min-w-0 truncate font-medium">{labelOf(g.match)} <span className="text-xs text-fg-subtle">{matchDate(g.match)}</span></span>
+                  <span className="min-w-0 truncate font-medium">{labelOf(g.match)} <span className="text-xs text-fg-subtle">{matchDate(g.match)}{appMark(g.match)}</span></span>
                   <span className="text-xs text-fg-subtle tabular-nums">{kept} of {g.moments.length}</span>
                 </summary>
                 <ul className="grid gap-1 px-3 pb-3 sm:grid-cols-2">

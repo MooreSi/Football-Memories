@@ -15,12 +15,14 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch, tagger 
   tagger?: { named?: (player: string) => string | undefined } }) {
   const { asking, tags, doc, here, squad, spells } = n;
   const called = (player: string) => { const given = tagger?.named?.(player); return given ? ` ${given}` : ""; };
-  const name = (player: string) => player === KEEPER ? `1${called(player)} (goalkeeper)` : `${tags.get(player) ?? "new"}${called(player)} (${player.startsWith("x") ? "shirt not read" : `shirt ${player}`})`;
+  // Spec 1850: for a library's user the shirt is who somebody is; the app's own numbers show only when chosen.
+  const plain = tagger && n.show !== "tags" && n.shirtsRead;
+  const name = (player: string) => plain ? `${player === KEEPER ? "Goalkeeper" : player.startsWith("x") ? `Shirt not read, no. ${tags.get(player) ?? "new"}` : `Shirt ${player}`}${called(player)}` : player === KEEPER ? `1${called(player)} (goalkeeper)` : `${tags.get(player) ?? "new"}${called(player)} (${player.startsWith("x") ? "shirt not read" : `shirt ${player}`})`;
   const start = doc.windows[0].offset_s, end = Math.max(...doc.windows.map(w => w.offset_s + w.duration_s)), span = Math.max(1, end - start);
   const added = `x${1 + Math.max(0, ...n.players.filter(p => p.startsWith("x")).map(p => Number(p.slice(1))))}`;
   const [typed, setTyped] = useState(""), number = /^[1-9][0-9]?$/.test(typed) ? typed : null, teaching = n.mine.filter(q => q.teaches).length;
   const say = (player: string | null) => { setTyped(""); n.say(player); };
-  const elsewhere = doc.windows.filter(w => w.job_id !== here.job_id).map(w => ({ w, left: n.asked.filter(q => q.job_id === w.job_id).length, teach: n.asked.some(q => q.job_id === w.job_id && q.teaches) && !n.asked.some(q => !q.teaches) })), left = n.mine.length;
+  const elsewhere = doc.windows.filter(w => w.job_id !== here.job_id).map(w => ({ w, left: n.asked.filter(q => q.job_id === w.job_id).length, teach: n.asked.some(q => q.job_id === w.job_id && q.teaches) && !n.asked.some(q => !q.teaches) })), left = tagger ? n.asked.length : n.mine.length;
 
   return <section className="panel space-y-3 p-3" aria-label="Numbered players">
     <div className="flex flex-wrap items-center gap-2">
@@ -31,9 +33,10 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch, tagger 
       </div>
     </div>
     {n.error && <p role="alert" className="text-sm text-warn">{n.error}</p>}
-    {n.copy && <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"><span className="min-w-0 flex-1 basis-60">This run is a copy of the match's first part. Numbers are shared with every part, but other labels saved here stay on the copy.</span>
+    {n.copy && !tagger && <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"><span className="min-w-0 flex-1 basis-60">This run is a copy of the match's first part. Numbers are shared with every part, but other labels saved here stay on the copy.</span>
       <Button className={small} onClick={n.openFirst}>Open the first part</Button></p>}
-    {n.learns ? <p className="text-sm text-fg-muted">The app tells our outfield players apart by how they look and numbers them from 2, the goalkeeper 1. Where it can read a shirt it shows that number too. Nothing needs answering, and names can wait. If a number is wrong, click the player on the video.</p>
+    {plain ? <p className="text-sm text-fg-muted">The number over each of our players is their shirt number. If one is wrong or missing, click the player on the video and say who they are. Nothing has to be answered, and every answer counts for the whole match.</p>
+      : n.learns ? <p className="text-sm text-fg-muted">The app tells our outfield players apart by how they look and numbers them from 2, the goalkeeper 1. Where it can read a shirt it shows that number too. Nothing needs answering, and names can wait. If a number is wrong, click the player on the video.</p>
       : !doc.windows.some(w => w.read !== false) && <p className="text-sm text-warn">Shirt numbers could not be read on this match when its match players were built. {tagger ? "The admin can build them again, and the app will then number our players by itself." : "Build match players again and the app will number our players by itself."} You can still say who somebody is by clicking them.</p>}
 
     {asking && <div role="group" aria-label="Who is this?" className="tile space-y-2 border border-line p-3">
@@ -50,18 +53,18 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch, tagger 
           <Button type="submit" disabled={!number}>Set number</Button>
         </form>
         <Button onClick={() => say(added)}>Another player of ours</Button>
-        <Button onClick={() => say(KEEPER)}>1 (goalkeeper)</Button>
+        <Button onClick={() => say(KEEPER)}>{plain ? "Our goalkeeper" : "1 (goalkeeper)"}</Button>
         <Button onClick={() => say(null)}>Not one of ours</Button>
       </div>
     </div>}
     <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-      {!n.answering && left > 0 && (n.learns ? <Button className={small} onClick={n.startAnswering}>Check {left} unsure {left === 1 ? "moment" : "moments"} here</Button> : <Button variant="primary" onClick={n.startAnswering}>{`Answer the ${left} unsure here`}</Button>)}
-      <span>{n.answering && left > 0 ? teaching ? `${teaching} to answer in this part, the ones that teach the most first. ` : `${left} unsure in this part, the longest first. ` : left ? "" : "Nothing left to ask in this part. "}{squad.marks.length} answered.</span>
+      {!n.answering && left > 0 && (n.learns ? <Button className={small} onClick={n.startAnswering}>Check {left} unsure {left === 1 ? "moment" : "moments"}{tagger ? "" : " here"}</Button> : <Button variant="primary" onClick={n.startAnswering}>{`Answer the ${left} unsure${tagger ? "" : " here"}`}</Button>)}
+      <span>{tagger ? left ? n.answering ? `${left} unsure in the match. ` : "" : "Nothing left to ask in this match. " : n.answering && left > 0 ? teaching ? `${teaching} to answer in this part, the ones that teach the most first. ` : `${left} unsure in this part, the longest first. ` : left ? "" : "Nothing left to ask in this part. "}{squad.marks.length} answered.</span>
       {n.skipped > 0 && <button type="button" className="underline hover:text-accent" onClick={n.askSkipped}>Ask the {n.skipped} skipped again</button>}
       {squad.marks.length > 0 && <Button className={small} onClick={n.undo}>Undo last answer</Button>}
       {n.answering && <Button className={small} onClick={n.stopAnswering}>Stop answering</Button>}
     </div>
-    {(!n.learns || n.answering) && elsewhere.some(e => e.left > 0) && <div role="group" aria-label="Other parts of the match" className="flex flex-wrap items-center gap-1 text-xs text-fg-muted"><span className="mr-1">Other parts</span>
+    {!tagger && (!n.learns || n.answering) && elsewhere.some(e => e.left > 0) && <div role="group" aria-label="Other parts of the match" className="flex flex-wrap items-center gap-1 text-xs text-fg-muted"><span className="mr-1">Other parts</span>
       {elsewhere.map(({ w, left: open, teach }) => <Button key={w.job_id} className={small} disabled={!open} title="Opens that part in the player, at its first question" onClick={() => n.open(w, { t: null, play: false, answering: true })}>{clock(w.offset_s)} to {clock(w.offset_s + w.duration_s)}: {open} {teach ? "to answer" : "unsure"}</Button>)}</div>}
 
     {(n.changes.length > 0 || squad.subs.length > 0) && <div aria-label="Substitutions" role="group" className="space-y-1">

@@ -31,7 +31,7 @@ export function closeUp(view: VeoGeometry["view"], { x, y }: { x: number; y: num
 /** The goalkeeper's and an added player's shirt was never read, so there is none to show. */
 const shirtOf = (player: string) => player === "gk" ? "GK" : player.startsWith("x") ? "?" : player;
 /** What a player's tag reads: the app's own number, or the shirt's where you chose shirt numbers. */
-export const tagText = (tag: TagSeen, shirts: boolean): string => shirts ? shirtOf(tag.player) : String(tag.tag);
+export const tagText = (tag: Pick<TagSeen, "player" | "tag">, shirts: boolean): string => shirts ? shirtOf(tag.player) : String(tag.tag);
 
 /** App spec 1470: a player's number on the video. A dashed ring is one the app is only carrying. */
 export function NumberTag({ tag, shirts, x, head, foot, r }: { tag: TagSeen; shirts: boolean; x: number; head: number; foot: number; r: number }) {

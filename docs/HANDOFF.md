@@ -1,3 +1,14 @@
+## 27 Dec: Veo in Reel Studio and Stats, transitions that show, Player Tags as one game (spec 1850)
+
+Owner's list with three pictures. Spec [1850](todo/football-memories/1850-veo-reels-stats-and-whole-match-player-tags.md) says what each became.
+- **Player reel and Reel Studio work for Veo:** players named on analysed matches, "App analytics" beside the Veo match, both teams and
+  crests from the match name, both names editable.
+- **Dip, flash and slide were too short and soft to see**, and beside a title card all were one cross-fade. Now visible, on cards too.
+- **Stats (Veo):** last meeting first, sortable, a game opens its stats, Racing Club Warwick and Norton Lindsey head the list.
+- **Player Tags plays a match as one game:** no parts, one match bar, whole-match analytics and questions, shirt numbers in the list.
+- **Also fixed:** Veo-only libraries could not save a reel with title cards; long Veo reels were refused at 8 KB.
+**State:** on main; going live on the admin library next. Not looked at signed in; 8765 not rebuilt.
+
 ## 27 Dec: more than one team on My Player, own numbers as a match graphic (spec 1840)
 
 Owner, with a picture of four team boxes reading 50, 6-1-8, 42 and 62: a player should have more than one team, each crest on the card, the

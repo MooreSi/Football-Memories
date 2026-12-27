@@ -20,6 +20,8 @@ type Props = {
   boundary?: number[][] | null; halfway?: number[][] | null;
   /** Spec 980: the app's call at the playhead and the club's tag under it; the strap when graphics are on. */
   live?: Live;
+  /** Spec 1850: off where the page has its own playback bar. */
+  controls?: boolean;
   /** Spec 1250: the ball at a moment in view pixels (`whole`: only the whole pitch saw it), or null. */
   ballAt?: (now: number) => { x: number; y: number; whole: boolean } | null;
   /** Spec 1470: our players' numbers by pitch track; `asked` is ringed, and `zoom` fills the picture with them. */
@@ -29,7 +31,7 @@ type Props = {
 /** Spec 880: the whole-pitch view (both panorama lenses unwrapped, the same frames as the
  * follow-cam) with Veo's pitch lines and a marker for everyone on the pitch, in the pitch map's
  * colours. A marker's team is the follow-cam decision it is linked to, else a fainter guess. */
-export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoAt, followOf, selected, onSelect, lines = view.pitch_lines, boundary, halfway, live, ballAt, numbers }: Props) {
+export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoAt, followOf, selected, onSelect, lines = view.pitch_lines, boundary, halfway, live, ballAt, numbers, controls = true }: Props) {
   const now = useFrameTime(videoRef, at);
   const points = viewPointsAt(people, now).map(p => ({ ...p, ...infoAt(p.id, now), follow: followOf(p.id, now), tag: numbers?.tagOf(p.id, now) ?? null })).filter(p => p.info?.role !== "other" || p.tag);
   const ball = ballAt?.(now) ?? null;
@@ -51,7 +53,7 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
   return <div className="@container overflow-hidden rounded-xl bg-black">
     <LivePillBar calls={calls} />
     <div className="relative overflow-hidden" style={near ? { aspectRatio: "16 / 8" } : undefined}>
-    <video ref={videoRef} src={src} style={place} className="block w-full" controls={!near} playsInline preload="metadata" onTimeUpdate={e => onTime(e.currentTarget.currentTime)} />
+    <video ref={videoRef} src={src} style={place} className="block w-full" controls={controls && !near} playsInline preload="metadata" onTimeUpdate={e => onTime(e.currentTarget.currentTime)} />
     <svg viewBox={`0 0 ${view.width} ${view.height}`} style={place} className="pointer-events-none absolute inset-0 h-full w-full" role="img" aria-label={`Whole pitch: ${points.length} people`}>
       {lines.map((line, i) => <polyline key={i} points={line.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="white" strokeOpacity={0.55} strokeWidth={view.width / 1400} />)}
       {boundary && boundary.length >= 3 && <polygon points={boundary.map(([x, y]) => `${x},${y}`).join(" ")} fill="#22c55e" fillOpacity={0.06} stroke="#22c55e" strokeOpacity={0.8} strokeWidth={view.width / 1400} aria-label="Your pitch boundary" />}

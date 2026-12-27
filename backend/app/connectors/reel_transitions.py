@@ -22,16 +22,22 @@ from pydantic import BaseModel, ConfigDict, Field
 
 STYLES = ("stinger", "dip", "flash", "slide", "cut")
 
-# (xfade transition, seconds) between two moments, per style.
+# (join kind, seconds taken from each side), per style. Spec 1850 (owner report 2026-12-27,
+# "the only transition that works is broadcast stinger"): the others rendered but could not
+# be seen on real footage. xfade's fadeblack was half a second in all with the way down in
+# two frames, fadewhite six frames, and smoothleft reads as a dissolve.
 _BETWEEN: dict[str, tuple[str, float]] = {
-    "dip": ("fadeblack", 0.5),
-    "flash": ("fadewhite", 0.3),
-    "slide": ("smoothleft", 0.45),
+    "dip": ("dip", 0.4),
+    "flash": ("flash", 0.4),
+    "slide": ("slideleft", 0.5),
     # Without its stinger the broadcast style is the same diagonal wipe, clip to clip.
     "stinger": ("diagonal", 0.4),
 }
-# Next to a title card: the cards fade from and to black themselves, so a crossfade
-# reads as a smooth dip whatever the style.
+# Kinds that go out through a colour and in again: (colour, seconds going out). Nothing
+# overlaps, so such a join is twice its seconds and the reel keeps its length.
+_THROUGH: dict[str, tuple[str, float]] = {"dip": ("black", 0.4), "flash": ("white", 0.12)}
+# The stinger next to a title card: the cards fade from and to black themselves, so a
+# crossfade reads as a smooth dip. Every other style plays there as it does elsewhere.
 CARD_JOIN = ("fade", 0.4)
 # The diagonal wipe into and out of the stinger.
 STINGER_WIPE = 0.3
@@ -59,8 +65,8 @@ class Transition:
 
 @dataclass(frozen=True)
 class Join:
-    """The join after part `index`: `seconds` taken from each side, `kind` the xfade
-    transition, and the stinger's length when one plays between the two."""
+    """The join after part `index`: `seconds` taken from each side, `kind` an xfade
+    transition or one of `_THROUGH`, and the stinger's length when one plays between."""
 
     index: int
     kind: str
@@ -69,6 +75,8 @@ class Join:
 
     @property
     def length(self) -> float:
+        if self.kind in _THROUGH:
+            return 2 * self.seconds
         return self.stinger_s if self.stinger_s else self.seconds
 
 
@@ -93,7 +101,9 @@ def plan(
     joins: list[Join] = []
     for index in range(len(durations) - 1):
         near_card = cards[index] or cards[index + 1]
-        kind, wanted = CARD_JOIN if near_card else _BETWEEN[transition.style]
+        kind, wanted = (
+            CARD_JOIN if near_card and transition.style == "stinger" else _BETWEEN[transition.style]
+        )
         stinger = (
             not near_card
             and transition.style == "stinger"
@@ -151,6 +161,22 @@ def joint_arguments(
     # Owner report 2026-12-16: ffmpeg 7.1 (the hosted images) refuses an xfade input with
     # no constant frame rate, and settb leaves it unknown; `fps` last sets it again.
     fit = f"settb=AVTB,setpts=PTS-STARTPTS,fps={fps:g}"
+    if join.kind in _THROUGH:
+        colour, out = _THROUGH[join.kind]
+        out = min(out, d)
+        graph = (
+            f"[0:v]{fit},fade=t=out:st={d - out:.3f}:d={out:.3f}:color={colour}[a];"
+            f"[1:v]{fit},fade=t=in:st=0:d={d:.3f}:color={colour}[b];"
+            f"[a][b]concat=n=2:v=1:a=0,fps={fps:g},format=yuv420p[v];"
+            f"[0:a]apad,atrim=end={d:.3f},asetpts=PTS-STARTPTS,"
+            f"afade=t=out:st={d - out:.3f}:d={out:.3f}[x];"
+            f"[1:a]apad,atrim=end={d:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d={d:.3f}[y];"
+            f"[x][y]concat=n=2:v=0:a=1,apad,atrim=end={length:.3f}[au]"
+        )
+        return [
+            *inputs, "-filter_complex", graph,
+            "-map", "[v]", "-map", "[au]", "-t", f"{length:.4f}",
+        ]  # fmt: skip
     tail_audio = f"apad,atrim=end={d:.3f},asetpts=PTS-STARTPTS,afade=t=out:st=0:d={d:.3f}"
     head_audio = f"apad,atrim=end={d:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d={d:.3f}"
     if join.stinger_s and stinger is not None:

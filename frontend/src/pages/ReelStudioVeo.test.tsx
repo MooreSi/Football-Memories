@@ -84,12 +84,27 @@ it("offers Save reel once the helper has made it", async () => {
   expect(await screen.findByRole("link", { name: /Save reel/ })).toHaveAttribute("href", `${H}/files/scope/reels/Norton%20Lindsay%20(ab12cd34).mp4`);
 });
 
-it("asks for the Veo team name when Settings has none, rather than borrowing Hudl's", async () => {
+// Spec 1850 (owner request 2026-12-27): with no Veo team saved the match's own name says who played; the note is
+// only for a match whose name does not.
+const noTeam = (matches: unknown[]) => {
   stub();
   const base = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation(async (input, init) => String(input) === "/api/settings/home-teams"
-    ? new Response(JSON.stringify({ hudl: "Aston Villa", veo: null }), { status: 200 }) : base(input, init));
+    ? new Response(JSON.stringify({ hudl: "Aston Villa", veo: null }), { status: 200 })
+    : String(input) === `${H}/veo/library` ? new Response(JSON.stringify(matches), { status: 200 }) : base(input, init));
   studio({ source: "veo", items: [{ match_id: "veo-a", moment_ids: ["h1"] }] });
+};
+it("reads both teams from the match name when Settings has no Veo team, and never borrows Hudl's", async () => {
+  noTeam(veo);
+  const teams = within(await screen.findByRole("group", { name: "Teams" }));
+  expect(teams.getByRole("textbox", { name: "Home team" })).toHaveValue("Norton Lindsey");
+  expect(teams.getByRole("textbox", { name: "Away team" })).toHaveValue("Northgate CB");
+  expect(screen.getByRole("checkbox", { name: "Show our crest in the corner of the footage" })).toBeChecked();
+  expect(screen.queryByRole("note", { name: "Veo team name" })).toBeNull();
+  expect(screen.queryByText(/Aston Villa/)).toBeNull();
+});
+it("asks for the Veo team name when neither Settings nor the match name says who played", async () => {
+  noTeam([{ ...veo[0], title: "261108 Training" }]);
   const note = await screen.findByRole("note", { name: "Veo team name" });
   expect(within(note).getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/settings/connections");
   expect(screen.queryByText(/Aston Villa/)).toBeNull();
@@ -160,4 +175,45 @@ it("keeps the team events picked on the match page in the reel", async () => {
   await vi.waitFor(() => expect(posts().some(p => p.url === `${H}/veo/action`)).toBe(true));
   expect(posts().find(p => p.url === `${H}/veo/action`)!.body.moment_ids)
     .toEqual(["h1", "t-own-goal-125000", "t-opponent-corner-kick-400000"]);
+});
+
+// Spec 1850 (owner request 2026-12-27): the home team is the one the match name puts first, ours or not.
+const matchCardMade = () => vi.mocked(recordCard).mock.calls.map(c => c[0]).reverse().find(c => c.kind === "match");
+const makeReel = async () => {
+  await userEvent.click(screen.getByRole("button", { name: /Make highlight reel/ }));
+  await vi.waitFor(() => expect(posts().some(p => p.url === `${H}/veo/action`)).toBe(true));
+};
+const serveMatch = (match: object) => {
+  stub();
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation(async (input, init) => String(input) === `${H}/veo/library`
+    ? new Response(JSON.stringify([{ ...veo[0], ...match }]), { status: 200 }) : base(input, init));
+  studio({ source: "veo", items: [{ match_id: "veo-a", moment_ids: ["h1"] }] });
+};
+it("puts an away match the right way round, score and stats with it, and keeps our crest", async () => {
+  serveMatch({ title: "261108 Northgate CB vs NL", score: { ours: 3, theirs: 1 }, team_data: { stats: { corners: { own: 5, opponent: 2 } }, events: [] } });
+  await vi.waitFor(() => expect(screen.getByRole("textbox", { name: "Reel name" })).toHaveValue("Northgate CB vs. Norton Lindsay"));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Team stats card" }));
+  await makeReel();
+  expect(matchCardMade()).toMatchObject({ home: "Northgate CB", away: "Norton Lindsay", score: { ours: 1, theirs: 3 } });
+  const cards = vi.mocked(recordCard).mock.calls.map(c => c[0]);
+  expect(cards.reverse().find(c => c.kind === "stats")).toMatchObject({ home: "Northgate CB", stats: [{ label: "Corners", own: 2, opponent: 5 }] });
+  expect(cards.reverse().find(c => c.kind === "opening")).toMatchObject({ crest: "Norton Lindsay" });
+});
+it("uses a team name typed in the studio on every card and in the reel's name", async () => {
+  serveMatch({ title: "261108 NL vs Northgate CB" });
+  await vi.waitFor(() => expect(screen.getByRole("textbox", { name: "Away team" })).toHaveValue("Northgate CB"));
+  const away = screen.getByRole("textbox", { name: "Away team" }), home = screen.getByRole("textbox", { name: "Home team" });
+  await userEvent.clear(away); await userEvent.type(away, "Northgate Colts Blues");
+  await userEvent.clear(home); await userEvent.type(home, "Norton Lindsey FC");
+  expect(screen.getByRole("textbox", { name: "Reel name" })).toHaveValue("Norton Lindsey FC vs. Northgate Colts Blues");
+  await makeReel();
+  expect(matchCardMade()).toMatchObject({ home: "Norton Lindsey FC", away: "Northgate Colts Blues", title: "Norton Lindsey FC v Northgate Colts Blues" });
+  expect(vi.mocked(recordCard).mock.calls.map(c => c[0]).reverse().find(c => c.kind === "opening")).toMatchObject({ crest: "Norton Lindsey FC" });
+});
+it("goes back to the match's own name when a typed one is cleared", async () => {
+  serveMatch({});
+  const away = await screen.findByRole("textbox", { name: "Away team" });
+  await userEvent.clear(away); await userEvent.tab();
+  expect(away).toHaveValue("Northgate CB");
 });

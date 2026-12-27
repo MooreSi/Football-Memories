@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import type { TrialMatch } from "../../api/analysedMatches";
 import { formatClock } from "../../lib/format";
 import { libraryPlayersQuery, numberAndShirt } from "../analysed/matchPlayers";
 import { Button } from "../ui/Button";
 import type { SquadPanel } from "../videoLab/useSquadNumbers";
+import { type Kept, useKept } from "./kept";
 
 /** App spec 1720: our goals and shots with the number the app gives each to, to watch and put right. Who did what
  *  takes a few seconds to work out for a whole match, so it is done only once this is opened, and again after a
  *  correction is saved (the save marks the match's players as changed). */
-export function MomentsToCheck({ trial, panel, names }: { trial: TrialMatch; panel: SquadPanel; names?: Record<string, string> }) {
-  const [open, setOpen] = useState(false), query = libraryPlayersQuery(trial);
+export function MomentsToCheck({ trial, panel, names, kept }: { trial: TrialMatch; panel: SquadPanel; kept?: Kept; names?: Record<string, string> }) {
+  const [open, setOpen] = useKept(kept, "moments-open", false), query = libraryPlayersQuery(trial);
   const players = useQuery({ ...query, enabled: open && query.enabled });
   const moments = trial.analytics.filter(t => t.team === "own" && (t.type === "goal" || t.type === "shot")).sort((a, b) => a.time_s - b.time_s);
   const found = players.data;

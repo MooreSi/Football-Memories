@@ -71,10 +71,25 @@ it("a dip to black needs no stinger; a straight cut sends no transition", async 
   renderStudio(reel);
   await screen.findByRole("list", { name: "Matches in this reel" });
   expect(screen.getByRole("radio", { name: "Dip to black" })).toBeChecked();
-  expect(screen.queryByRole("tab", { name: "Transition" })).toBeNull();
+  // Spec 1850: every style can be watched before the reel is made, not only the stinger.
+  await userEvent.click(screen.getByRole("tab", { name: "Transition" }));
+  expect(screen.getByRole("img", { name: "Dip to black preview" })).toBeInTheDocument();
   const body = await make();
   expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === `${H}/reel/cards`)).toHaveLength(4);
   expect(body.reel.transition).toEqual({ style: "dip", stinger_card: null });
+});
+
+it("shows each style as it is picked, and nothing for a straight cut", async () => {
+  renderStudio(reel);
+  await screen.findByRole("list", { name: "Matches in this reel" });
+  for (const style of ["Replay flash", "Slide", "Dip to black"]) {
+    await userEvent.click(screen.getByRole("radio", { name: style }));
+    expect(screen.getByRole("tab", { name: "Transition" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("img", { name: `${style} preview` })).toBeInTheDocument();
+  }
+  await userEvent.click(screen.getByRole("radio", { name: "Straight cut" }));
+  expect(screen.queryByRole("tab", { name: "Transition" })).toBeNull();
+  expect(screen.getByRole("tab", { name: "Opening" })).toHaveAttribute("aria-selected", "true");
 });
 
 it("with no moments chosen, a player reel picks the player's moments from their last games", async () => {

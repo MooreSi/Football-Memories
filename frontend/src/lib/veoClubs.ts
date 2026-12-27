@@ -96,7 +96,7 @@ const COMMON = new Set(["united", "city", "town", "rovers", "rangers", "athletic
   "colts", "youth", "club", "football"]);
 
 /** The one known club this side names, or null when it names none or could be two. */
-function match(side: string, known: string[]): string | null {
+export function knownClub(side: string, known: string[]): string | null {
   const part = clubPart(side);
   // "Moors vs ...": one distinctive word that only one known club has.
   if (part.length === 1 && part[0].length >= 4 && !COMMON.has(singular(norm(part[0])))) {
@@ -114,7 +114,7 @@ function match(side: string, known: string[]): string | null {
 }
 
 /** The two sides of "261108 NL vs Northgate", or null when the title is no fixture. */
-function sides(title: string): [string, string] | null {
+export function titleSides(title: string): [string, string] | null {
   const body = title.trim().replace(/^(?:\d{6}|20\d{2}[.-]\d{2}[.-]\d{2})\s+/, "").replace(/^match\s*-\s*/i, "");
   const split = /^(.*?)\s+vs?\.?\s+(.+)$/i.exec(body);
   if (!split) return null;
@@ -138,7 +138,7 @@ export function veoClubNames(matches: Titled[], home: string | null): string[] {
     if (!written) return;
     const exact = clubs.find((c) => norm(c.name) === norm(written));
     if (exact) { exact.spellings.set(written, (exact.spellings.get(written) ?? 0) + weight); return; }
-    const hit = match(written, clubs.map((c) => c.name));
+    const hit = knownClub(written, clubs.map((c) => c.name));
     const twin = hit && clubs.find((c) => c.name === hit);
     // Same words, spelt slightly differently: one club, counted under this spelling.
     if (twin && norm(twin.name).split(" ").length === words.length) {
@@ -153,7 +153,7 @@ export function veoClubNames(matches: Titled[], home: string | null): string[] {
   // Recurring first sides, longest names first so short forms fold into them.
   const counts = new Map<string, { words: string[]; n: number }>();
   for (const m of matches) {
-    const first = sides(m.title)?.[0];
+    const first = titleSides(m.title)?.[0];
     const words = first ? clubPart(first) : [];
     if (!nameLike(words)) continue;
     const key = norm(words.join(" "));
@@ -168,7 +168,7 @@ export function veoClubNames(matches: Titled[], home: string | null): string[] {
 /** Which club a Veo match is: the known club either side names (the first side first);
  *  otherwise the first side as written; with no fixture, Veo's team, else "Other". */
 export function veoClubOf(match_: Titled, known: string[]): string {
-  const pair = sides(match_.title);
-  if (pair) return match(pair[0], known) ?? match(pair[1], known) ?? pair[0];
+  const pair = titleSides(match_.title);
+  if (pair) return knownClub(pair[0], known) ?? knownClub(pair[1], known) ?? pair[0];
   return teamName(match_.team) || "Other";
 }

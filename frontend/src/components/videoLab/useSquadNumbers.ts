@@ -4,6 +4,7 @@ import type { Review } from "./labTypes";
 import { carry, isSquadTracks, KEEPER, NO_SQUAD, oursIndex, questions, spells, squadTags, substitutions, sureShare, tagIndex, type SquadReview, type SquadTracks, type TagSeen } from "./squadNumbers";
 import { numberPlayers } from "./squadAuto";
 import { canTeach } from "./squadTeach";
+import { type Kept, useKept } from "../playerTags/kept";
 import { useLabBase, useReview } from "./useLabData";
 import { filmOf } from "./filmReads";
 import { followNumbers } from "./followNumbers";
@@ -15,7 +16,8 @@ type OwnReview = { review: Review | null; update: (change: (r: Review) => Review
 export type MatchNumbers = OwnReview & { run: string; doc: SquadTracks };
 export type Moment = { track: number; time_s: number };
 /** Where to open another part of the match: its own time, played or waiting, and whether to go on asking there. */
-export type PartStart = { t: number | null; play: boolean; answering: boolean };
+export type PartStart = { t: number | null; play: boolean; answering: boolean;
+  /** Spec 1850: the match simply goes on there, so the view stays as it is (else the whole pitch is shown). */ sameView?: boolean };
 /** Moves the Lab's player: `hold` is a moment to play up to and stop at, `whole` shows the whole pitch. */
 export type Watch = (t: number, how?: { play?: boolean; hold?: number; whole?: boolean }) => void;
 export type Show = "tags" | "shirts" | "off";
@@ -56,9 +58,10 @@ function useSquadRun(job: Run, others: Run[], off: boolean) {
  * App spec 1470, revision 2: our players' numbers on the Lab's one player, whichever part of the match is
  * open. The answers are one set for the whole match, saved in the match players run's review.
  */
-export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPart, match }: {
+export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPart, match, kept }: {
   job: Run; others: Run[]; own: OwnReview; off: boolean; people: PitchPerson[]; watch: Watch; onOpenPart: (job: string, start: PartStart) => void;
-  /** Given (null while it loads): the numbers are the match's own, and no run is looked for or opened. */ match?: MatchNumbers | null }) {
+  /** Given (null while it loads): the numbers are the match's own, and no run is looked for or opened. */ match?: MatchNumbers | null;
+  /** Spec 1850: what the page holds from one run of the match to the next. */ kept?: Kept }) {
   const shared = match !== undefined, found = useSquadRun(job, others, off || shared);
   const doc = shared ? off ? undefined : match?.doc : found.data?.doc, run = shared ? match?.run : found.data?.run;
   // The run's own page already holds its review: two copies of one review would save over each other.
@@ -81,11 +84,11 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 
   const [chosen, setShowState] = useState<Show>(savedShow), show = shownAs(chosen, tags.keys()), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);
-  const [skipped, setSkipped] = useState<string[]>([]), [picked, setPicked] = useState<Moment | null>(null);
+  const [skipped, setSkipped] = useKept<string[]>(kept, "skipped", []), [picked, setPicked] = useState<Moment | null>(null);
   const setShow = (next: Show) => { setShowState(next); try { localStorage.setItem(SHOW_KEY, next); } catch { /* kept for this page only */ } };
   const startAnswering = () => { setPicked(null); setClose(true); if (show === "off") setShow("shirts"); setAnswering(true); };
-  const keyOf = (m: Moment) => `${m.track}:${m.time_s}`;
-  const mine = asked.filter(q => q.job_id === here?.job_id), next = answering ? mine.find(q => !skipped.includes(keyOf(q))) : undefined;
+  const keyOf = (m: Moment) => `${m.track}:${m.time_s}`, skipKey = (m: Moment, job_id = part) => `${job_id}:${keyOf(m)}`;
+  const mine = asked.filter(q => q.job_id === here?.job_id), next = answering ? mine.find(q => !skipped.includes(skipKey(q))) : undefined;
   /** The nearest moment to this one that they are tracked at: the tracker can miss somebody for a second or two. */
   const tracked = useCallback((m: Moment) => {
     const samples = people.find(p => p.id === m.track)?.samples ?? [];
@@ -96,6 +99,16 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   const showNext = () => { if (next) watch(tracked(next), { whole: true }); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready) showNext(); }, [nextKey, ready]);
+  // Spec 1850: a match shown as one game is asked about as one: done here, the next run with a question left opens at it.
+  const done = shared && answering && !next && !picked && !!carried;
+  useEffect(() => {
+    if (!done || !carried || !doc) return;
+    const i = doc.windows.findIndex(w => w.job_id === part), round = [...doc.windows.slice(i + 1), ...doc.windows.slice(0, Math.max(0, i))];
+    // Worked out as that run will work it out, so it always has the question it is opened for.
+    const to = round.find(w => questions(carried, undefined, w.job_id).some(q => q.job_id === w.job_id && !skipped.includes(skipKey(q, w.job_id))));
+    if (to) onOpenPart(to.job_id, { t: null, play: false, answering: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done, carried, doc, part, skipped]);
 
   if (!doc || !carried || !tagAt || !here || !review) return { failed: found.isError, panel: null, tagOf: null, tagsOnFollow: null, pick: () => undefined, pickOnFollow: () => undefined, startAnswering };
   const asking = picked ? { ...picked, match_s: here.offset_s + picked.time_s, seconds: null, teaches: undefined, player: tagAt(here.job_id, picked.track, picked.time_s)?.player ?? null, options: carried.players.filter(p => p !== KEEPER) } : next ? { ...next } : null;
@@ -136,7 +149,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
         save(s => ({ ...s, tags: named ? s.tags.map(t => t.player === was ? { ...t, player } : t) : s.tags, marks: [...s.marks.filter(k => k.job_id !== m.job_id || keyOf(k) !== keyOf(m)), m] })); setPicked(null); },
       undo: () => save(s => ({ ...s, marks: s.marks.slice(0, -1) })),
       confirm: (sub: SquadReview["subs"][number]) => save(s => ({ ...s, subs: [...s.subs, sub] })), remove: (n: number) => save(s => ({ ...s, subs: s.subs.filter((_, k) => k !== n) })),
-      skip: () => asking && setSkipped(s => [...s, keyOf(asking)]), askSkipped: () => setSkipped([]),
+      skip: () => asking && setSkipped(s => [...s, skipKey(asking)]), askSkipped: () => setSkipped([]),
       back: () => { setPicked(null); showNext(); },
       playMoment: () => { if (asking) { const t = tracked(asking); watch(Math.max(0, t - 4), { play: true, hold: t }); } },
       open, openFirst: () => onOpenPart(here.job_id, { t: null, play: false, answering: false }),

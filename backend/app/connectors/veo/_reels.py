@@ -69,14 +69,18 @@ def _cut(
 
 
 def _prepare(
-    connection: VeoConnection, identity: str, wanted: list[str]
+    connection: VeoConnection,
+    identity: str,
+    wanted: list[str],
+    clips: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], Path]:
-    """The match, its chosen highlights in match order and the download folder."""
+    """The match, its chosen highlights in match order and the download folder. `clips`
+    (spec 1850): moments the app's own analysis found, which say themselves where they are."""
     item = connection._match(identity) or {}
     # Owner request 2026-11-15: Veo's team events can be chosen like its highlights.
     every = [*(item.get("moments") or []), *team_moments(item.get("team_data"))]
     chosen = sorted(
-        (m for m in every if isinstance(m, dict) and m.get("id") in wanted),
+        [*(m for m in every if isinstance(m, dict) and m.get("id") in wanted), *(clips or [])],
         key=lambda m: float(m.get("time_s") or 0),
     )
     if not chosen:
@@ -216,7 +220,10 @@ def _plan_matches(
             raise CaptureError(f"{title}: Veo has no video for this match; nothing was saved.")
         try:
             _, chosen, _ = _prepare(
-                connection, identity, [str(i) for i in entry.get("moment_ids") or []]
+                connection,
+                identity,
+                [str(i) for i in entry.get("moment_ids") or []],
+                entry.get("clips"),
             )
         except CaptureError as error:
             raise CaptureError(f"{title}: {error}") from None
@@ -317,7 +324,7 @@ def make_reel(
     stinger_id = stinger_id if isinstance(stinger_id, str) and stinger_id else None
     try:
         wanted = [str(i) for i in reel.get("moment_ids") or []]
-        item, chosen, folder = _prepare(connection, identity, wanted)
+        item, chosen, folder = _prepare(connection, identity, wanted, reel.get("clips"))
         label = file_label(name, item.get("title"))
         reels = folder / "reels"
         reels.mkdir(parents=True, exist_ok=True)

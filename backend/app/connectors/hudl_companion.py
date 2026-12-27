@@ -375,6 +375,8 @@ def create_companion(output: Path) -> FastAPI:
                 "/account/action": 262144,
                 "/account/batch": 1_048_576,
                 "/reel/cards": 34_000_000,
+                "/veo/reel/cards": 34_000_000,
+                "/veo/action": 4_194_304,  # spec 1850: a reel's own moments, for up to 40 matches
                 "/graphics/export": 40_000_000,
             }.get(request.url.path, 8192)
         ):
@@ -672,6 +674,26 @@ def create_companion(output: Path) -> FastAPI:
         attachment = status.get("download_name") if status.get("filename") == filename else None
         return FileResponse(path, filename=attachment or parts[-1])
 
+    @app.get("/veo/files/{scope}/{filename:path}")
+    def made_from_veo(scope: str, filename: str, request: Request) -> FileResponse:
+        """Spec 1850: the reel or moments Veo's last action made, and no other file."""
+        if scope != app.state.file_scope:
+            raise CaptureError("This download link has expired.")
+        status = request.app.state.veo.status()
+        parts = filename.split("/")
+        if (
+            status.get("state") != "done"
+            or filename != status.get("filename")
+            or len(parts) != 2
+            or parts[0] not in {"moments", "reels"}
+            or Path(parts[1]).name != parts[1]
+        ):
+            raise CaptureError("Select a completed download.")
+        path = request.app.state.downloads.folder.joinpath(*parts)
+        if not path.is_file() or path.is_symlink() or path.parent.is_symlink():
+            raise CaptureError("Capture is not available.")
+        return FileResponse(path, filename=parts[1])
+
     @app.post("/account/credentials")
     def save_credentials(body: AccountCredentials, request: Request) -> dict[str, bool]:
         if request.app.state.account.status()["busy"]:
@@ -752,6 +774,8 @@ def create_companion(output: Path) -> FastAPI:
     def analysis_video(ticket: str, request: Request) -> FileResponse:
         return FileResponse(_analysis_file(request, ticket, "sample.mp4"), media_type="video/mp4")
 
+    # Spec 1850: the gateway lets a library with only Veo confirmed reach /veo routes alone.
+    @app.post("/veo/reel/cards")
     @app.post("/reel/cards")
     def upload_card(body: CardUpload, request: Request) -> dict[str, str]:
         import base64

@@ -3,12 +3,12 @@ apply to these too; the password only passes through to the secret store."""
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, model_validator
 
 from app.connectors.hudl_account import Credentials
 from app.connectors.hudl_capture import CaptureError
@@ -26,13 +26,33 @@ class VeoCredentials(BaseModel):
     password: SecretStr = Field(min_length=1, max_length=1024)
 
 
+class VeoClip(BaseModel):
+    """Spec 1850: a moment this app's own analysis found in a Veo match. Veo's cache does not
+    know it, so the request says where it is."""
+
+    id: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=120)
+    time_s: float = Field(ge=0, le=86400, allow_inf_nan=False)
+    duration_s: float = Field(gt=0, le=600, allow_inf_nan=False)
+
+
 class VeoReelMatch(BaseModel):
     """Spec 1370: one match of a reel made from several Veo matches."""
 
     match_id: str = Field(min_length=1, max_length=200)
-    moment_ids: list[str] = Field(min_length=1, max_length=150)
+    moment_ids: list[str] = Field(default_factory=list, max_length=150)
+    clips: list[VeoClip] = Field(default_factory=list, max_length=150)
     match_card: str | None = Field(default=None, max_length=64)
     stats_card: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def _chosen(self) -> VeoReelMatch:
+        if not self.moment_ids and not self.clips:
+            raise ValueError("choose at least one moment of every match")
+        return self
+
+    def entry(self) -> dict[str, Any]:
+        return self.model_dump(exclude=None if self.clips else {"clips"})
 
 
 class VeoAction(BaseModel):
@@ -55,6 +75,7 @@ class VeoAction(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     # Owner request 2026-11-13: a highlight reel from one Veo match.
     moment_ids: list[str] = Field(default_factory=list, max_length=150)
+    clips: list[VeoClip] = Field(default_factory=list, max_length=150)  # spec 1850
     opening_card: str | None = Field(default=None, max_length=64)
     match_card: str | None = Field(default=None, max_length=64)
     closing_card: str | None = Field(default=None, max_length=64)
@@ -139,13 +160,13 @@ def action(body: VeoAction, request: Request) -> dict[str, bool]:
             reel={
                 "opening_card": body.opening_card,
                 "closing_card": body.closing_card,
-                "matches": [m.model_dump() for m in body.matches],
+                "matches": [m.entry() for m in body.matches],
                 **({"transition": body.transition.model_dump()} if body.transition else {}),
                 **({"bug_card": body.bug_card} if body.bug_card else {}),
             },
         )
     elif body.action in {"reel", "moments"}:
-        if not body.match_id or not body.moment_ids:
+        if not body.match_id or not (body.moment_ids or (body.action == "reel" and body.clips)):
             raise CaptureError("Choose the Veo highlights for the reel first.")
         reel = {
             "moment_ids": body.moment_ids,
@@ -153,6 +174,7 @@ def action(body: VeoAction, request: Request) -> dict[str, bool]:
             "match_card": body.match_card,
             "closing_card": body.closing_card,
             "match_label": body.match_label,
+            **({"clips": [c.model_dump() for c in body.clips]} if body.clips else {}),
             **({"stats_card": body.stats_card} if body.stats_card else {}),
             **({"combined": body.combined} if body.action == "moments" else {}),
             **({"transition": body.transition.model_dump()} if body.transition else {}),

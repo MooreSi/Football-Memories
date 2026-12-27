@@ -1369,7 +1369,11 @@ native worker. Source credentials/login/pacing remain unchanged.
   twice). Each part becomes a body, each join one piece: `xfade` (fadeblack, fadewhite,
   smoothleft, or a custom diagonal wipe `X + (H - Y) / 2`, B sweeping in left to right) and an
   `amix` crossfade; the stinger plays between two moments with a 0.3 s diagonal wipe in and out
-  and a pink-noise whoosh. Next to a card every style is a crossfade (cards fade to black).
+  and a pink-noise whoosh. Next to a card the stinger is a crossfade (cards fade to black).
+- Since spec 1850 the chosen style also joins cards (only the stinger keeps the cross-fade there), and dip and flash are a full fade out and
+  in with a black or white hold, not `fadeblack`/`fadewhite`: at a quarter of a second those could not be seen. Judge a transition by looking
+  at frames of a real reel; "it rendered" is how three invisible ones shipped.
+- Veo's `/action` takes 4 MB. The helper's default body limit is 8 KB, which a reel of many moments passes.
 - Joins are whole frames (`plan(..., fps)`) and every piece's audio is `apad,atrim` to its video,
   so a long reel does not drift: measured 21 ms audio-over-video on a whole reel, the AAC tail.
 - Gotcha: `xfade`'s `P` runs from 1 to 0 across the transition (checked on ffmpeg 9.1).

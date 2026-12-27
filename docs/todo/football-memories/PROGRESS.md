@@ -1,3 +1,11 @@
+## Spec 1850: Veo in Reel Studio and Stats, Player Tags as one game (27 December 2026)
+
+- [x] Player reel and app-analysed matches for Veo; teams and crests from the match name, both editable
+- [x] Transitions that can be seen, checked on real footage in the hosted image
+- [x] Stats: last meeting first, sortable, game stats, the two clubs first
+- [x] Player Tags: one game, whole-match analytics and questions; looked at on Norton Lindsey v Studley, 1440, 1280 and 375 px wide
+- [ ] Looked at signed in
+
 ## Spec 1840: more than one team on My Player (27 December 2026)
 
 - [x] Why Redditch United showed: found on the real Veo list, the four numbers in the owner's picture are that club's

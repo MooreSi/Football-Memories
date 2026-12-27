@@ -12,6 +12,9 @@ export function fixtureDate(title: string): Date | null {
 // Our side written as an age group or birth year: "U10s", "U12/U13s", "2015s".
 const OUR_SIDE = /^(?:(?:u\s*\d{1,2}s?|\d{4}s?)(?:\s*\/\s*(?:u\s*)?\d{1,4}s?)?\s*)*$/i;
 
+/** Whether a side of a title names only an age group, not a club: it is ours. */
+export const ageSide = (text: string): boolean => OUR_SIDE.test(text.trim());
+
 /** One side of "X v Y", without brackets, " - Pitch 2", "| UYL" or a trailing "Pitch 1". */
 function side(text: string): string {
   return text.split(/\s+-\s+|\s*\|\s*|\(/)[0].replace(/\s+pitch\s+\w+$/i, "").trim();

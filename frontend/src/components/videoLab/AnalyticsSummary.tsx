@@ -19,7 +19,8 @@ const share = (held: { own: number; opponent: number }) => { const total = held.
 
 /** hudl: set for a run made from a Hudl match (owner request, 3 December 2026). Hudl's own counts for the
  *  analysed minutes then sit beside the app's for each team, so the two can be compared row by row. */
-export function AnalyticsSummary({ tags, hudl }: { tags: AnalyticsTag[]; hudl?: HudlRun }) {
+export function AnalyticsSummary({ tags, hudl, wholeMatch = false }: { tags: AnalyticsTag[]; hudl?: HudlRun;
+  /** Spec 1850 (Player Tags): the tags are the whole match's, and no list of them is on the page. */ wholeMatch?: boolean }) {
   // Spec 1270: the share of the time either team held the ball (the tracking providers' method).
   const shared = possessionShare(tags), app = shared ? [shared.own, shared.opponent] : null;
   const count = (type: AnalyticsType, team: "own" | "opponent") => tags.filter(t => t.type === type && t.team === team).length;
@@ -68,7 +69,8 @@ export function AnalyticsSummary({ tags, hudl }: { tags: AnalyticsTag[]; hudl?: 
           <th className="font-normal" style={{ color: TEAM_COLOUR.own }}>Our team</th><th className="font-normal" style={{ color: TEAM_COLOUR.opponent }}>Opponent</th></tr></thead>
         <tbody>{rows.map(([label, own, opp]) => <tr key={label} className="border-t border-line"><th scope="row" className="py-1 text-left font-normal">{label}</th><td className="tabular-nums">{own}</td><td className="tabular-nums">{opp}</td></tr>)}</tbody>
       </table>
-      <p className="text-xs text-fg-muted">{stoppages ? `Ball out of play ${stoppages} times. ` : ""}{model
+      <p className="text-xs text-fg-muted">{stoppages ? `Ball out of play ${stoppages} times. ` : ""}{wholeMatch
+        ? "Counted by the app over the whole match, the same as the match page. These are not Hudl or Veo tags." : model
         ? "From the match moments model, trained on Veo's own match events: unconfirmed suggestions beside Veo's tags, not Veo's tags. They are listed under Pitch analytics in the moments."
         : "Estimated from tracked positions on this pitch, in addition to the match's tags: these are not Hudl or Veo tags. They are listed under Pitch analytics in the moments."}</p>
       {app && <p className="text-xs text-fg-muted">{POSSESSION_NOTE}</p>}

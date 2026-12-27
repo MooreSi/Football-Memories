@@ -34,7 +34,7 @@ const hudl = { ...veo, id: HUDL, title: "261201 RCW vs Hudl Town", windows: [{ j
 
 type Sent = { url: string; method: string; body: Record<string, unknown>; token: string | null };
 let sent: Sent[] = [], asked: string[] = [];
-function serve({ records = [veo] as unknown[], refuse = 0, players = true } = {}) {
+function serve({ records = [veo] as unknown[], refuse = 0, players = true, moments = false } = {}) {
   sent = []; asked = [];
   let revision = 7, squad: unknown = null;
   const summary = { source_sha256: sha, sampled_frames: 4, person_detections: 8, ball_detections: 0, unique_tracklets: 2, ball_observation_coverage: 0, football_events_confirmed: 0 };
@@ -62,6 +62,7 @@ function serve({ records = [veo] as unknown[], refuse = 0, players = true } = {}
     if (path === `${BASE}/players`) return Response.json({ run: RUN, squad });
     const id = /\/jobs\/([a-f0-9]{32})/.exec(path)?.[1] ?? "";
     if (id && path.endsWith(id)) return Response.json({ id, state: "complete", progress: 1, match_title: "RCW vs Synthetic", sample_id: id === HUDL_JOB ? `hudl-${id}` : `veo-${id}`, summary, artifacts: id === HUDL_JOB ? ["sample.mp4", "team_assignments.json", "summary.json"] : PART });
+    if (moments && path.endsWith("match_moments.json")) return Response.json(momentsOf(id === ONE ? [50] : [40, 140]));
     if (path.endsWith("/review")) return Response.json({ revision: 1, source_sha256: sha, events: [], identities: [], reviewed_intervals: [], review_complete: false, track_labels: [], group_labels: [], rejected_suggestions: [] });
     if (path.endsWith("team_assignments.json")) return Response.json({ image_width: 1920, image_height: 1080, observations });
     if (path.endsWith("veo_geometry.json")) return Response.json(geometry);
@@ -78,21 +79,32 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+const momentsOf = (corners: number[]) => ({ version: 1, label_origin: "synthetic", model_sha256: null, kits_ab: [[148, 169], [137, 97]], own_ref_ab: null,
+  moments: corners.map(t => ({ type: "CORNER KICK", side: "own", time_s: t, source_time_s: t, score: 0.95, rule: null, label_origin: "synthetic", confirmed: false })) });
+
 const panel = () => screen.findByRole("region", { name: "Numbered players" });
 const film = () => document.querySelector("video")!;
 const question = () => screen.findByRole("group", { name: "Who is this?" });
 const answerFirst = async () => {
   await userEvent.click(await within(await panel()).findByRole("button", { name: /^Answer/ }));
-  await userEvent.click(within(await question()).getByRole("button", { name: "3 (shirt 8), as tagged" }));
+  await userEvent.click(within(await question()).getByRole("button", { name: "Shirt 8, as tagged" }));
 };
 const squadPuts = () => sent.filter(s => s.url === `${BASE}/players/squad`);
 
-it("offers only the library's matches and their parts, with nothing to analyse, queue or delete", async () => {
+const bar = () => screen.findByRole("slider", { name: "Match time" }) as Promise<HTMLInputElement>;
+/** Lets go of the match bar at a match time. */
+const seekTo = async (t: number) => { const s = await bar(); fireEvent.change(s, { target: { value: String(t) } }); fireEvent.pointerUp(s); };
+
+/* Spec 1850 (owner, 27 December 2026): "you shouldn't show Parts … provide the full game". These tests used to pin the
+ * part buttons and "2 parts" in the list; the owner has reversed that. */
+it("offers only the library's matches, by name and date, with no parts and nothing to analyse, queue or delete", async () => {
   serve({ records: [veo, hudl] });
-  const run = await screen.findByLabelText("Analysis run");
-  expect(within(run).getAllByRole("option").map(o => o.textContent)).toEqual(["261207 RCW vs Synthetic · Trial · 2 parts", "261201 RCW vs Hudl Town · Trial · 1 part"]);
-  expect(within(screen.getByRole("group", { name: "Parts of the match" })).getAllByRole("button")).toHaveLength(2);
+  const match = await screen.findByLabelText("Match");
+  expect(within(match).getAllByRole("option").map(o => o.textContent)).toEqual([expect.stringContaining("RCW vs Synthetic"), expect.stringContaining("RCW vs Hudl Town")]);
   await panel();
+  expect(match.textContent).not.toMatch(/Trial|part/i);
+  expect(document.body.textContent).not.toMatch(/\bparts?\b/i);
+  expect(screen.queryByRole("group", { name: "Parts of the match" })).toBeNull();
   for (const name of [/Delete/, /Analyse/, /Edit pitch/, /Mark pitch/, /Refresh/, /Build match players/, /Read shirt numbers/, /Download/]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByText(/Download results/)).toBeNull();
   // Nothing of the Video Lab's own is asked for: no run list, no run's labels to write to.
@@ -100,7 +112,93 @@ it("offers only the library's matches and their parts, with nothing to analyse, 
   expect(asked.some(url => url.includes("/_admin/"))).toBe(false);
 });
 
-it("plays the part on the follow-cam or the whole pitch, with the numbers on our players and the 2D pitch", async () => {
+it("tells two analyses of one match apart by their label", async () => {
+  serve({ records: [veo, { ...veo, id: HUDL, label: "Second" }] });
+  const match = await screen.findByLabelText("Match");
+  expect(within(match).getAllByRole("option").map(o => o.textContent)).toEqual([expect.stringContaining("Trial"), expect.stringContaining("Second")]);
+});
+
+it("moves over the whole match on one bar, half-time included", async () => {
+  serve(); await panel();
+  const s = await bar();
+  expect([s.min, s.max]).toEqual(["600", "1200"]);
+  expect(film().controls).toBe(false); // the browser's own bar only knows the film it is on
+  await seekTo(650);
+  await waitFor(() => expect(film().currentTime).toBe(50));
+  expect(film().getAttribute("src")).toContain(ONE);
+  await seekTo(1100);
+  await waitFor(() => expect(film().getAttribute("src")).toContain(TWO));
+  await waitFor(() => expect(film().currentTime).toBe(100));
+  await waitFor(async () => expect((await bar()).value).toBe("1100"));
+  await seekTo(900); // nothing was filmed for analysis between 800 and 1000
+  await waitFor(() => expect(film().currentTime).toBe(0));
+  expect(film().getAttribute("src")).toContain(TWO);
+});
+
+it("plays on through the match by itself, in the same view and at the same speed", async () => {
+  serve(); await panel();
+  await userEvent.click(await screen.findByRole("button", { name: "Whole pitch" }));
+  await userEvent.click(screen.getByRole("button", { name: "Half speed" }));
+  await waitFor(() => expect(film().getAttribute("src")).toContain("panorama_view.mp4"));
+  film().currentTime = 190; fireEvent.timeUpdate(film());
+  // The next stretch is fetched before it is needed.
+  await waitFor(() => expect(asked.some(url => url.includes(`${TWO}/files/pitch_tracks.json`))).toBe(true));
+  expect(document.querySelectorAll("video")).toHaveLength(1);
+  vi.mocked(HTMLMediaElement.prototype.play).mockClear();
+  fireEvent.ended(film());
+  await waitFor(() => expect(film().getAttribute("src")).toBe(`${BASE}/jobs/${TWO}/files/panorama_view.mp4`));
+  await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
+  expect(film().currentTime).toBe(0);
+  expect(film().playbackRate).toBe(0.5);
+  fireEvent.ended(film()); // full time
+  expect(film().getAttribute("src")).toContain(TWO);
+});
+
+it("lists the players by the number that shows on the video, and tells the match's time on the map", async () => {
+  serve(); await panel();
+  const list = await screen.findByRole("region", { name: "Players" });
+  const badges = () => within(list).getAllByRole("listitem").map(li => li.querySelector("[aria-hidden]")!.textContent);
+  expect(badges()).toEqual(["GK", "4", "8"]);
+  await userEvent.click(within(await panel()).getByRole("button", { name: "Tags from 1" }));
+  expect(badges()).toEqual(["1", "2", "3"]);
+  await seekTo(1100);
+  expect(await within(await screen.findByRole("region", { name: "Pitch map" })).findByText(/^18:20/)).toBeInTheDocument();
+});
+
+it("waits for a name being typed before it plays on", async () => {
+  serve(); await panel();
+  const box = await within(await screen.findByRole("region", { name: "Players" })).findByLabelText("Name for 3, shirt 8");
+  await userEvent.type(box, "Sam");
+  fireEvent.ended(film());
+  expect(film().getAttribute("src")).toContain(ONE);
+  expect(box).toHaveValue("Sam");
+  await userEvent.tab();
+  await waitFor(() => expect(film().getAttribute("src")).toContain(TWO));
+});
+
+it("counts the pitch analytics over the whole match, whichever moment is showing", async () => {
+  serve({ moments: true }); await panel();
+  const table = async () => within(await screen.findByRole("table", { name: "Pitch analytics by team" })).getByRole("row", { name: /^Corners/ });
+  await waitFor(async () => expect(await table()).toHaveTextContent("Corners30")); // one in the first stretch, two in the second
+  expect(screen.getByText(/over the whole match/)).toBeInTheDocument();
+  await seekTo(1100);
+  await waitFor(() => expect(film().getAttribute("src")).toContain(TWO));
+  expect(await table()).toHaveTextContent("Corners30");
+});
+
+it("asks about the whole match, one unsure moment after another", async () => {
+  serve(); 
+  const n = await panel();
+  await userEvent.click(await within(n).findByRole("button", { name: /^(Answer|Check)/ }));
+  await question();
+  for (let i = 0; i < 12 && film().getAttribute("src")!.includes(ONE); i++) await userEvent.click(within(await question()).getByRole("button", { name: "Can't tell" }));
+  // Those of the first stretch done with, it goes to the next by itself, and does not come back to the skipped.
+  if (within(await panel()).queryByRole("group", { name: "Who is this?" })) expect(film().getAttribute("src")).toContain(TWO);
+  expect(within(await panel()).queryByRole("group", { name: "Other parts of the match" })).toBeNull();
+  expect((await panel()).textContent).not.toMatch(/\bparts?\b/i);
+});
+
+it("plays the match on the follow-cam or the whole pitch, with the numbers on our players and the 2D pitch", async () => {
   serve(); await panel();
   expect(document.querySelectorAll("video")).toHaveLength(1);
   expect(film().getAttribute("src")).toBe(`${BASE}/jobs/${ONE}/files/sample.mp4`);
@@ -110,8 +208,8 @@ it("plays the part on the follow-cam or the whole pitch, with the numbers on our
   await waitFor(() => expect(film().getAttribute("src")).toBe(`${BASE}/jobs/${ONE}/files/panorama_view.mp4`));
   for (const n of ["GK", 4, 8]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Pitch map" })).toBeInTheDocument();
-  // The second part opens in the same player.
-  await userEvent.click(within(screen.getByRole("group", { name: "Parts of the match" })).getAllByRole("button")[1]);
+  // Later in the match plays in the same player.
+  await seekTo(1050);
   await waitFor(() => expect(film().getAttribute("src")).toContain(`${TWO}/files/`));
 });
 
@@ -130,8 +228,8 @@ it("saves an answer through the match, never to a run, and says when it is in", 
   expect(await screen.findByText(/Saved\. The match page and Player Stats now use/)).toBeInTheDocument();
   // No other write was made: no run's labels, no library version.
   expect(sent.filter(s => s.url !== `${BASE}/players/squad`)).toEqual([]);
-  // The same answers carry into the other part of the match.
-  await userEvent.click(within(screen.getByRole("group", { name: "Parts of the match" })).getAllByRole("button")[1]);
+  // The same answers carry into the rest of the match.
+  await seekTo(1050);
   await waitFor(() => expect(film().getAttribute("src")).toContain(`${TWO}/files/`));
   expect(await panel()).toHaveTextContent("1 answered");
   await userEvent.click(within(await panel()).getByRole("button", { name: "Undo last answer" }));
@@ -202,5 +300,5 @@ it("says so when a match's players were never worked out", async () => {
 it("says so when the library has no analysed match", async () => {
   serve({ records: [] });
   expect(await screen.findByText(/no analysed matches in your library/i)).toBeInTheDocument();
-  expect(screen.queryByLabelText("Analysis run")).toBeNull();
+  expect(screen.queryByLabelText("Match")).toBeNull();
 });

@@ -10,6 +10,7 @@ import { fixtureDate, fixtureParts, ukDate } from "./hudlFixture";
 import { FONT, H, type Palette, W, backOut, rand, span } from "./reelDraw";
 import { boxingday, festive, frost, snowfall } from "./reelChristmas";
 import { cinematic, heist, ledboard, primetime, starnight, studio } from "./reelThemes";
+import type { ReelTeams } from "./reelTeams";
 import { STINGER_SECONDS, drawStinger } from "./reelStinger";
 
 export { H, W };
@@ -25,7 +26,7 @@ export interface CardSpec {
   away?: string;
   date?: string;
   detail?: string;
-  /** Owner request 2026-11-15: the final score on a match card (when ticked). */
+  /** Owner request 2026-11-15: the final score on a match card (when ticked): `ours` is drawn on the left, under `home`. */
   score?: { ours: number; theirs: number };
   /** Owner request 2026-11-15: a team stats card's rows, us v them. */
   stats?: { label: string; own: number; opponent: number }[];
@@ -65,8 +66,8 @@ export const CARD_SECONDS: Record<CardKind, number> = { opening: 4, match: 3.5, 
 export type TransitionStyle = "stinger" | "dip" | "flash" | "slide" | "cut";
 export const TRANSITIONS: { id: TransitionStyle; label: string; blurb: string }[] = [
   { id: "stinger", label: "Broadcast stinger", blurb: "Bands wipe across, your crest turns in, a soft whoosh" },
-  { id: "flash", label: "Replay flash", blurb: "A quick white flash between moments" },
-  { id: "dip", label: "Dip to black", blurb: "Half a second through black" },
+  { id: "flash", label: "Replay flash", blurb: "Snaps to white, then clears on the next moment" },
+  { id: "dip", label: "Dip to black", blurb: "Fades down to black and back up" },
   { id: "slide", label: "Slide", blurb: "The next moment pushes the last one off" },
   { id: "cut", label: "Straight cut", blurb: "No transition" },
 ];
@@ -79,15 +80,19 @@ export function stingerCard(club: string | null): CardSpec {
 export const STATS_SECONDS = [4, 6, 8, 10, 12, 15, 20];
 
 /** A match card from a Hudl title such as "261108 U11 v Stoke (A)". */
-export function matchCard(title: string, club: string | null, extra: { age?: string; moments?: number; score?: { ours: number; theirs: number } | null } = {}): CardSpec {
+export function matchCard(title: string, club: string | null, extra: { age?: string; moments?: number; score?: { ours: number; theirs: number } | null;
+  /** Spec 1850: a Veo match's teams, read from its title. With our club away, the score turns round with them. */ teams?: ReelTeams | null } = {}): CardSpec {
   const parts = fixtureParts(title, club);
   const date = fixtureDate(title);
-  const home = club || "Home";
-  const away = parts?.opponent ?? title;
+  const teams = extra.teams;
+  const home = teams?.home ?? (club || "Home");
+  const away = teams?.away ?? parts?.opponent ?? title;
+  const fixture = Boolean(teams ?? parts);
+  const score = extra.score && teams?.ours === "away" ? { ours: extra.score.theirs, theirs: extra.score.ours } : extra.score;
   const detail = [extra.age, parts?.venue, extra.moments ? `${extra.moments} ${extra.moments === 1 ? "moment" : "moments"}` : ""]
     .filter(Boolean).join("  ·  ");
-  return { kind: "match", title: parts ? `${home} v ${away}` : title, home, away: parts ? away : undefined,
-    date: date ? ukDate(date) : undefined, detail, ...(extra.score ? { score: extra.score } : {}) };
+  return { kind: "match", title: fixture ? `${home} v ${away}` : title, home, away: fixture ? away : undefined,
+    date: date ? ukDate(date) : undefined, detail, ...(score ? { score } : {}) };
 }
 
 /** Owner request 2026-11-15: a team stats card for one match (at most 9 rows fit). */

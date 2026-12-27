@@ -877,6 +877,14 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
 - Gotcha: `hudlTeamStats` keyed throw-ins on the stem "THROW" only; "THROW IN" (the app, some Hudl
   codings) was dropped. Both count now.
 
+## Veo in Reel Studio and Stats (spec 1850, 27 December 2026)
+
+- `lib/reelTeams.ts` reads both teams from the match name and holds what was typed over them; cards, crests and the running order all go
+  through it. `lib/trialFootage.ts` turns an analysed match into footage whose moments are sent as `clips` of its Veo match.
+- A hosted library may have Veo and not Hudl: anything a Veo reel needs must be under `/helper/veo/`, because the gateway asks for the
+  Hudl permission on every other helper route.
+- `lib/trialStats.ts` gives an analysed game's stats to the Stats page in the shape Hudl's take.
+
 ## Player reel and reel transitions (spec 1310, owner request 2026-12-15)
 
 - `/clips/reel/player` and the empty Reel Studio show `PlayerReelPicker`: player, moment
@@ -1002,6 +1010,17 @@ tags under a few hundred codes, so work per tag is what counts.
 - To look at it without signing in: the stand-in described under "My Player's own numbers", plus `player_tags: true` in `/me`, the
   part runs' `review`, and `players/squad` (GET, and PUT kept in memory with the revision check). A mark is
   `{job_id, track, time_s, player}`; check the body the page sends against the gateway's `SquadAnswers` model.
+
+### A match is one game there (spec 1850, 27 December 2026)
+
+- A match is still several runs, each with its own film and `Workspace`. The page mounts the one showing, and the next as `background` for
+  the last 30 seconds, so the join is quick. `PartStart.sameView` moves without switching to the whole pitch or scrolling.
+- State that must outlive a run goes through `useKept` (`components/playerTags/kept.ts`), held by the page. Plain `useState` in anything drawn
+  inside `Workspace` is lost at every join.
+- The runs overlap by about 12 seconds; play goes on from the end of one at the same match time in the next. `MatchBar` replaces the browser's
+  own controls, which only know one film. No text on this page may say "part".
+- `useSquadNumbers` opens the next run with a question only after working out its questions as that run will: opening on the present run's
+  list could bounce between two runs for ever.
 
 ## One set of names a match (spec 1760, 27 December 2026)
 

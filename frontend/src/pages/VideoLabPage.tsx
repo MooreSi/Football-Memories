@@ -47,6 +47,8 @@ import { ReadShirtNumbers } from "../components/videoLab/ReadShirtNumbers";
 import { MatchIdentitiesPanel } from "../components/videoLab/MatchIdentitiesPanel";
 import { SquadNumbersPanel } from "../components/videoLab/SquadNumbersPanel";
 import { savedShow, shownAs, useSquadNumbers, type MatchNumbers, type PartStart, type SquadPanel, type Watch } from "../components/videoLab/useSquadNumbers";
+import type { AnalyticsTag } from "../components/videoLab/analyticsTags";
+import { type Kept, useKept } from "../components/playerTags/kept";
 import { TagPlayback } from "../components/playerTags/TagPlayback";
 import { followNumbers, type Film as FilmReads } from "../components/videoLab/followNumbers";
 import { mapNumbers } from "../components/videoLab/mapNumbers";
@@ -157,7 +159,12 @@ export type LabJob = Job;
  *  putting a library match's players right (given with `viewer`, so nothing else is edited or queued). The numbers are
  *  the match's own (`squad`, null while they load or when it has none), `side` is the page's column beside the video,
  *  and `named` the name the person gave a player. */
-export type Tagger = { squad: MatchNumbers | null; side: (panel: SquadPanel | null) => ReactNode; named?: (player: string) => string | undefined };
+export type Tagger = { squad: MatchNumbers | null; side: (panel: SquadPanel | null) => ReactNode; named?: (player: string) => string | undefined;
+  /** Spec 1850: the match plays as one game over its runs. `kept` is what carries from one to the next, `analytics` the
+   *  whole match's, `bar` the match's own playback bar at this run's time, `step` moves by seconds and `moment` to the
+   *  match's next or last analytic, both from this run's time and into another run where that is where it is. */
+  kept: Kept; analytics: AnalyticsTag[]; /** Where this run starts in the match. */ from: number; bar: (at: number, playing: boolean, onPlay: () => void) => ReactNode;
+  step: (at: number, by: number, play: boolean) => void; moment: (at: number, dir: 1 | -1) => void };
 
 /** sample: the run's row in the sample catalogue (undefined while it loads, null when it has none). */
 /** background (spec 1290): load the run hidden, only to bring a published part's library version up
@@ -177,10 +184,11 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const [filter, setFilter] = useState<Filter>({ source: null, team: null, type: null });
   const [cursor, setCursor] = useState<number | null>(null);
   const [auto, setAuto] = useState(true);
-  const [graphics, setGraphics] = useState(true); // spec 980: draw the call on the video
+  const kept = tagger?.kept;
+  const [graphics, setGraphics] = useKept(kept, "graphics", true); // spec 980: draw the call on the video
   const [track, setTrack] = useState<number | null>(null);
-  const [boxes, setBoxes] = useState(true);
-  const [everyone, setEveryone] = useState(false);
+  const [boxes, setBoxes] = useKept(kept, "boxes", true);
+  const [everyone, setEveryone] = useKept(kept, "everyone", false);
   const [boundaryEditing,setBoundaryEditing]=useState<Corners|null>(null);
   const [boundarySelected,setBoundarySelected]=useState(0);
   const [marking, setMarking] = useState<Corners | null>(null);
@@ -214,7 +222,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const numbersOnFilm = useMemo(() => libraryTag && libraryOurs ? followNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t), libraryFilm?.(job.id)) : null, [steadyPeople, libraryTag, libraryOurs, libraryFilm, job.id]);
   const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
-  const [videoView, setVideoView] = useState<"follow" | "whole">("follow");
+  const [videoView, setVideoView] = useKept<"follow" | "whole">(kept, "view", "follow");
   const resumeAt = useRef<{ t: number; play: boolean } | null>(null);
   const holdAt = useRef<number | null>(null); // played up to this moment, then stopped there
   const [moves, setMoves] = useState(0);
@@ -341,16 +349,16 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
     if (video.current) { video.current.pause(); video.current.currentTime = t; setAt(t); }
   }, [at]);
   // Spec 1470: our players' numbers, on this player whichever part of the match is open.
-  const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: (viewOnly && !tagger) || background || !wholePitch, people: steadyPeople, watch, onOpenPart: onOpenPart ?? onQueued, ...(tagger ? { match: tagger.squad } : {}) });
+  const squad = useSquadNumbers({ job, others, own: { review, update, error }, off: (viewOnly && !tagger) || background || !wholePitch, people: steadyPeople, watch, onOpenPart: onOpenPart ?? onQueued, ...(tagger ? { match: tagger.squad, kept } : {}) });
   // Spec 1750: the players' numbers on the 2D map, the ones the video shows (a library page's, else the Lab's own).
   const libraryShow = shownAs(savedShow(), libraryTags?.keys()), labShow = squad.panel?.show, tagOnPitch = squad.tagOf, tagsOnFollow = squad.tagsOnFollow;
   const libraryMap = useMemo(() => libraryTag && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: mapNumbers(steadyPeople, (track, t) => libraryTag(job.id, track, t), numbersOnFilm) } : undefined, [libraryTag, libraryShow, steadyPeople, numbersOnFilm, job.id]);
   const labMap = useMemo(() => tagOnPitch && labShow ? { shirts: labShow === "shirts", at: mapNumbers(steadyPeople, tagOnPitch, tagsOnFollow && (t => tagsOnFollow(t).tags)) } : undefined, [tagOnPitch, tagsOnFollow, labShow, steadyPeople]);
   useEffect(() => {
     if (!start) return;
-    if (start.t !== null) watch(start.t, { play: start.play, whole: true });
+    if (start.t !== null) watch(start.t, { play: start.play, whole: !start.sameView });
     if (start.answering) squad.startAnswering();
-    arriving.current = start.answering || start.t !== null;
+    arriving.current = !start.sameView && (start.answering || start.t !== null);
     onStarted?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
@@ -380,7 +388,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // Drawn only: the 2D pitch and both videos show the whole-pitch sightings; the pitch reader's tags keep the follow-cam ball.
   const shownBall = useMemo(() => wholeBall ? withWhole(ball, wholeBall.sightings) : ball, [ball, wholeBall]);
   const viewBallAt = useMemo(() => geometry.data && wholePitch ? viewBall(ball, wholeBall, geometry.data, whole) : null, [geometry.data, wholePitch, ball, wholeBall, whole]);
-  const [showBall, setShowBall] = useState(true);
+  const [showBall, setShowBall] = useKept(kept, "ball", true);
   const [missed, setMissed] = useState(false); // spec 970: the Mark missed balls panel
   // Pitch analytics tags: Hudl-style tags read off the live 2D pitch, beside (never instead of) Hudl's and Veo's.
   // A whole-pitch run with a match moments model gives its moments for events (teams by the kit you
@@ -450,9 +458,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
       const step = (d: number) => playAt(Math.min(visible.length - 1, Math.max(0, (cursor ?? (d > 0 ? -1 : visible.length)) + d)));
       if (e.key === " ") { e.preventDefault(); if (video.current?.paused) void video.current.play()?.catch(() => undefined); else video.current?.pause(); }
+      else if (tagger) { if (e.key === "n" || e.key === "p") tagger.moment(video.current?.currentTime ?? 0, e.key === "n" ? 1 : -1); }
       else if (e.key === "n") step(1);
       else if (e.key === "p") step(-1);
-      else if (!tagger && current && current.source !== "veo" && current.source !== "analytics" && current.source !== "hudl" && ["1", "2", "r"].includes(e.key)) update(r => decide(r, current, e.key === "1" ? "own" : e.key === "2" ? "opponent" : "reject"));
+      else if (current && current.source !== "veo" && current.source !== "analytics" && current.source !== "hudl" && ["1", "2", "r"].includes(e.key)) update(r => decide(r, current, e.key === "1" ? "own" : e.key === "2" ? "opponent" : "reject"));
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -513,14 +522,15 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
           {([["follow", "Follow-cam"], ["whole", "Whole pitch"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={videoView === v} onClick={() => { boxEdit.cancel(); switchView(v); }}
             className={`min-h-9 rounded-md border px-3 text-sm ${videoView === v ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:text-fg"}`}>{label}</button>)}
           <span className="text-xs text-fg-muted">{videoView === "whole" ? "Veo's fixed whole-pitch camera, the same moment. Click a marker to select that player." : tagger ? "Veo's follow-cam. Click one of ours to say who they are." : "Veo's follow-cam: label and review here."}</span></div>}
-        {tagger && !wholePitch && <p role="status" className="panel p-3 text-sm text-fg-muted">{job.sample_id?.startsWith("veo-") ? "This part was analysed without Veo's whole pitch, so its players are not numbered and there is nothing to tag here. The admin can analyse it again with the whole pitch."
+        {tagger && !wholePitch && <p role="status" className="panel p-3 text-sm text-fg-muted">{job.sample_id?.startsWith("veo-") ? "This stretch of the match was analysed without Veo's whole pitch, so its players are not numbered and there is nothing to tag here. The admin can analyse it again with the whole pitch."
           : "Hudl footage has no whole-pitch view, so the app has not numbered this match's players and there is nothing to tag here. The video and the pitch map still play."}</p>}
         {!tagger && runView(job) === "follow-cam only" && <p className="text-xs text-fg-muted"><span className="font-semibold text-fg">Follow-cam only.</span> This window was analysed without Veo's whole pitch. To see it here, analyse the window again with Whole pitch (Veo panorama) ticked.</p>}
         {videoView === "whole" && geometry.data && veoView && has("panorama_view.mp4")
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={[...(viewLines ?? geometry.data.view.pitch_lines), ...viewBoxes]} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={steadyPeople} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} numbers={squad.tagOf && squad.panel ? { tagOf: squad.tagOf, shirts: squad.panel.show === "shirts", asked: squad.panel.asking?.track ?? null, zoom: squad.panel.zoom !== null, onPick: (id, t) => { video.current?.pause(); squad.pick(id, t); } } : undefined} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><WholePitchVideo controls={!tagger} src={`${base}/jobs/${job.id}/files/panorama_view.mp4`} videoRef={video} at={at} onTime={setAt} view={geometry.data.view} lines={[...(viewLines ?? geometry.data.view.pitch_lines), ...viewBoxes]} boundary={viewMarks.boundary} halfway={viewMarks.halfway} people={steadyPeople} infoAt={veoView.infoAt} followOf={veoView.followOf} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); }} live={live} ballAt={showBall && viewBallAt ? viewBallAt : undefined} numbers={squad.tagOf && squad.panel ? { tagOf: squad.tagOf, shirts: squad.panel.show === "shirts", asked: squad.panel.asking?.track ?? null, zoom: squad.panel.zoom !== null, onPick: (id, t) => { video.current?.pause(); squad.pick(id, t); } } : undefined} /></div>
           : clip
-          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={squad.tagsOnFollow && squad.panel ? { at: squad.tagsOnFollow, shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} shapes={boxShapes} boxEdit={boxEdit.open ? boxEdit : null} live={live} /></div>
+          ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}><LabVideo controls={!tagger} src={`${base}/jobs/${job.id}/files/${clip}`} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={timeline.at} ball={ball} showBall={showBall} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={track} onSelect={id => { setTrack(id); video.current?.pause(); squad.pickOnFollow(id, video.current?.currentTime ?? at); }} numbers={squad.tagsOnFollow && squad.panel ? { at: squad.tagsOnFollow, shirts: squad.panel.show === "shirts" } : undefined} showBoxes={boxes} dense={peopleDense} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={showOutline} marking={marking} onMarking={setMarking} markLandmarks={markLandmarks} onMarkLandmarks={setMarkLandmarks} boundaries={boundaries} automaticBoundaries={automaticBoundaries} boundaryEditing={boundaryEditing} onBoundaryEditing={setBoundaryEditing} boundarySelected={boundarySelected} onBoundarySelect={setBoundarySelected} lines={lines.ground && lines.state ? { ground: lines.ground, state: lines.state, onChange: lines.setState, box: lines.box } : null} shapes={boxShapes} boxEdit={boxEdit.open ? boxEdit : null} live={live} /></div>
           : <div className="flex aspect-video items-center justify-center rounded-xl bg-black/40 text-fg-muted">This run has no video.</div>}
+        {tagger?.bar(at, playing, () => { if (video.current?.paused) void video.current.play()?.catch(() => undefined); else video.current?.pause(); })}
         {squad.panel && <SquadNumbersPanel n={squad.panel} playing={playing} followCam={videoView === "follow"} onWholePitch={() => switchView("whole")} tagger={tagger && { named: tagger.named }} />}
         {squad.failed && <p role="alert" className="panel p-3 text-sm text-warn">The numbered players could not be loaded.</p>}
         {!viewOnly && <PitchLinesPanel lines={lines} shaped={SIDES.filter(side => boxShapes.some(s => s.quads[side]))} />}
@@ -536,25 +546,29 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
           <span>The camera's position in this video could not be fitted to the whole-pitch picture, so a pitch set there will not sit on the painted lines. Set the pitch on the video instead: pause where the lines are clear, drag them onto the paint and save. If it drifts later in the clip, save it again there.</span>
           <Button onClick={lines.start}>Edit pitch on video</Button></p>}
         <div role="group" className="panel flex flex-wrap items-center gap-2 p-2" aria-label="Moment playback">
+          {tagger ? <>
+            <Button aria-label="Previous moment" disabled={!tagger.analytics.length} onClick={() => tagger.moment(video.current?.currentTime ?? at, -1)}><ChevronLeft size={16} aria-hidden />Previous</Button>
+            <Button aria-label="Next moment" disabled={!tagger.analytics.length} onClick={() => tagger.moment(video.current?.currentTime ?? at, 1)}>Next<ChevronRight size={16} aria-hidden /></Button>
+            <span className="mr-auto text-sm tabular-nums text-fg-muted">{tagger.analytics.length} moments</span></> : <>
           <Button aria-label="Previous moment" disabled={!visible.length} onClick={() => playAt(Math.max(0, (cursor ?? 1) - 1))}><ChevronLeft size={16} aria-hidden />Previous</Button>
           <Button aria-label={playing ? "Pause" : "Play"} onClick={() => { if (video.current?.paused) void video.current.play()?.catch(() => undefined); else video.current?.pause(); }}>{playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}</Button>
           <Button aria-label="Next moment" disabled={!visible.length} onClick={() => playAt(Math.min(visible.length - 1, (cursor ?? -1) + 1))}>Next<ChevronRight size={16} aria-hidden /></Button>
           <span className="text-sm tabular-nums text-fg-muted">{cursor !== null ? `${cursor + 1} of ${visible.length}` : `${visible.length} moments`}</span>
-          <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} />Play through the list</label>
+          <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} />Play through the list</label></>}
           {analytics.length > 0 && <button type="button" role="switch" aria-checked={graphics} onClick={() => setGraphics(on => !on)} className="flex items-center gap-2 text-sm" title="Draw the analytic being called on the video: pass arrows, restart takers, zones and straps">
             <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${graphics ? "bg-accent" : "bg-white/15"}`}><span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${graphics ? "translate-x-4" : ""}`} /></span>Analytics graphics</button>}
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={boxes} onChange={e => setBoxes(e.target.checked)} />Show people</label>}
           {ball.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showBall} onChange={e => setShowBall(e.target.checked)} />Show ball</label>}
           {!viewOnly && ball.length > 0 && has("sample.mp4") && <Button aria-pressed={missed} onClick={() => setMissed(open => !open)} title="Cut frames at moments the lab found no ball, to draw the ball on them for the detector">Mark missed balls</Button>}
           {has("team_assignments.json") && <label className="flex items-center gap-2 text-sm" title="Include spectators and people on other pitches"><input type="checkbox" checked={everyone} onChange={e => setEveryone(e.target.checked)} />Show everyone</label>}
-          {tagger && <TagPlayback video={video} view={videoView} onTime={setAt} />}
+          {tagger && <TagPlayback video={video} view={videoView} kept={kept} onStep={by => tagger.step(video.current?.currentTime ?? at, by, video.current?.paused === false)} />}
           {!tagger && has("sample.mp4") && <AnalysedExport src={`${base}/jobs/${job.id}/files/sample.mp4`} title={job.match_title ?? "Video Lab"} frameAt={withoutOutline} callAt={callAt} whole={videoView === "whole"} />}
           {!viewOnly && canEditLines && <Button onClick={lines.start} title="Drag the touchlines, goal lines and halfway line onto the painted lines on the paused frame">Edit pitch on video</Button>}
           {!viewOnly && canAdjustBoxes && <Button onClick={boxEdit.start} title="Fit each penalty box to its painted lines or cones on the paused frame, a corner at a time">Adjust penalty boxes</Button>}
         </div>
         {!viewOnly && missed && <MissedBallPanel jobId={job.id} ball={ball} onClose={() => setMissed(false)} />}
         {/* Live 2D pitch beside the video: from the automatic outline as soon as a run is analysed, exact once the pitch is marked. */}
-        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} players={labMap} analytics={analytics} hudl={hudl} shapes={boxShapes} onSize={tagger ? undefined : size => update(r => ({ ...r, pitch_size: size }))} />}
+        {(veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))) && !marking && <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={video} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} players={labMap} analytics={tagger?.analytics ?? analytics} wholeMatch={!!tagger} matchFrom={tagger?.from} hudl={tagger ? undefined : hudl} shapes={boxShapes} onSize={tagger ? undefined : size => update(r => ({ ...r, pitch_size: size }))} />}
         {!tagger && summary && <RanPlacement summary={summary} />}
         {!tagger && summary && <MatchProfilePanel summary={summary} />}
         {!tagger && !tools && <p className="panel p-3 text-sm text-fg-muted">This run uses Veo's own pitch calibration.</p>}

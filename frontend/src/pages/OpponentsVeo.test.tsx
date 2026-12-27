@@ -52,10 +52,41 @@ it("opens on the club and season asked for, and the season narrows the record", 
   const club = await screen.findByRole("combobox", { name: "Club" });
   expect(club).toHaveValue("HT");
   expect(opponentRows().map((r) => r.textContent)).toEqual([
-    expect.stringMatching(/^City/), expect.stringMatching(/^Northgate/)]);
+    expect.stringMatching(/^Northgate/), expect.stringMatching(/^City/)]); // the last one played first (spec 1850)
   await userEvent.selectOptions(club, "Riverside Juniors");
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Season" }), "2025/26");
   const rows = opponentRows();
   expect(rows).toHaveLength(1);
   expect(rows[0]).toHaveTextContent(/Northgate.*1.*0.*0.*1.*0-1/);
+});
+
+// Spec 1850 (owner request 2026-12-27): the last opponent played is first; either title sorts the list.
+const order = () => opponentRows().map((r) => r.querySelector("summary span.truncate")?.textContent);
+it("lists the latest opponent first, and sorts by name or last meeting from the titles", async () => {
+  localStorage.setItem("fm.connections.hidden", JSON.stringify(["hudl"]));
+  stubFetch({ [`${H}/library`]: [], [`${H}/account`]: { configured: true, state: "ready", busy: false }, [`${H}/veo/account`]: { configured: true, state: "ready", busy: false, message: "", summary: null },
+    [`${H}/veo/library`]: [veo("a", "261101 RJ vs Bravo", "2026/27", 1, 0), veo("b", "261018 RJ vs Bravo", "2026/27", 1, 0), veo("c", "261115 RJ vs Charlie", "2026/27", 1, 0),
+      veo("d", "261108 RJ vs Alpha", "2026/27", 1, 0), veo("e", "RJ vs Undated", "2026/27", 1, 0)],
+    "/api/settings/home-teams": { hudl: null, veo: "Riverside Juniors" }, "/api/preferences": { primary_player_id: null }, "/api/players": [], "/api/scores": {} });
+  renderWithProviders(<Routes><Route path="/opponents" element={<OpponentsPage />} /></Routes>, "/opponents");
+  await screen.findByRole("list", { name: "Opponents" });
+  expect(order()).toEqual(["Charlie", "Alpha", "Bravo", "Undated"]);
+  expect(screen.getByRole("button", { name: "Sort by last meeting, newest first" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Sort by opponent" }));
+  expect(order()).toEqual(["Alpha", "Bravo", "Charlie", "Undated"]);
+  await userEvent.click(screen.getByRole("button", { name: "Sort by opponent, A to Z" }));
+  expect(order()).toEqual(["Undated", "Charlie", "Bravo", "Alpha"]);
+  await userEvent.click(screen.getByRole("button", { name: "Sort by last meeting" }));
+  expect(order()).toEqual(["Charlie", "Alpha", "Bravo", "Undated"]);
+});
+
+it("puts Racing Club Warwick and Norton Lindsey at the top of the clubs, however few their games", async () => {
+  localStorage.setItem("fm.connections.hidden", JSON.stringify(["hudl"]));
+  stubFetch({ [`${H}/library`]: [], [`${H}/account`]: { configured: true, state: "ready", busy: false }, [`${H}/veo/account`]: { configured: true, state: "ready", busy: false, message: "", summary: null },
+    [`${H}/veo/library`]: [...[1, 2, 3].map((n) => veo(`h${n}`, `26110${n} Hill Town vs Bravo`, "2026/27", 1, 0)),
+      { ...veo("n1", "261108 NL vs Alpha", "2026/27", 1, 0), team: "Norton Lindsay" }, { ...veo("r1", "261109 RCW vs Alpha", "2026/27", 1, 0), team: "Racing Club Warwick" }],
+    "/api/settings/home-teams": { hudl: null, veo: null }, "/api/preferences": { primary_player_id: null }, "/api/players": [], "/api/scores": {} });
+  renderWithProviders(<Routes><Route path="/opponents" element={<OpponentsPage />} /></Routes>, "/opponents");
+  const club = await screen.findByRole("combobox", { name: "Club" });
+  expect(within(club).getAllByRole("option").map((o) => o.textContent)).toEqual(["Racing Club Warwick (1)", "Norton Lindsay (1)", "Hill Town (3)"]);
 });
