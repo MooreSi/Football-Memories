@@ -12,7 +12,12 @@
 - [x] A goal only the club has needs the kick-off as the very next restart (`goalSettled.ts`), tests first
 - [x] Measured on the seven published matches: every score equals its record, Studley 5-0
 - [x] The match record corrected on the live server (5-0, both libraries); copy of the old one kept
+- [x] Released: app ae1fa0a on admin, families update themselves
 - [ ] Decision 042: the same for goals the app calls itself (needs a test changed, so the owner's yes)
+
+Checks, 27 Dec, in a clean copy of main: frontend 390 files, 2688 passed, typecheck and build clean; backend 1232 passed on SQLite and on Postgres,
+ruff and mypy clean, no migration drift. One frontend test failed once in the first of four runs, with the Mac's load at 54, and was not
+caught by name; three later runs were clean. `ruff format --check` lists 8 backend files, as it does on main without this change.
 
 ## Spec 1710: players told by the whole kit and close-up (26 December 2026)
 
