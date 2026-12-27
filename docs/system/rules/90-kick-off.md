@@ -96,9 +96,11 @@ took a goal kick 44 s later, and Veo logged a kick-off 14 s after that.
 - Measured on the seven published matches: none of the 47 real goals has any restart read between it and its kick-off,
   by Veo or by the app's model; the 42:53 one has the app's goal kick (96% sure). The app's goals equal each match's
   score, from the saved library versions and from the model's raw output.
-- **Not changed, the owner's to decide** ([decision 042](../../owner-decisions/042-app-goal-with-a-restart-before-its-kick-off.md)):
-  a goal the app called itself still stands when a kick-off follows within 75 s, whatever was read between. A test says
-  so on purpose, to protect a real goal from one misread restart.
+- **A goal the app called and the club has not** is dropped the same way (owner, 27 December 2026, "Yes" to
+  [decision 042](../../owner-decisions/042-app-goal-with-a-restart-before-its-kick-off.md)): a kick-off within 75 s no
+  longer keeps it when another restart was read between the two. The test that kept such a goal "however the restarts
+  between were read" was changed with the owner's yes. No goal changes on the seven matches, with or without the club's tags.
+- **A goal both the app and the club have** still stands whatever was read between: two readings agree.
 - **The ball already out of play** could not be made a rule: neither Veo nor the app tagged the ball going out before
   this goal, so there was nothing to read it from.
 

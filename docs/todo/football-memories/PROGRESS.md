@@ -23,7 +23,7 @@
 - [x] Measured on the seven published matches: every score equals its record, Studley 5-0
 - [x] The match record corrected on the live server (5-0, both libraries); copy of the old one kept
 - [x] Released: app ae1fa0a on admin, families update themselves
-- [ ] Decision 042: the same for goals the app calls itself (needs a test changed, so the owner's yes)
+- [x] Decision 042, owner "Yes": the same for goals the app calls itself, the one test changed; seven matches replayed, no goal changes
 
 Checks, 27 Dec, in a clean copy of main: frontend 390 files, 2688 passed, typecheck and build clean; backend 1232 passed on SQLite and on Postgres,
 ruff and mypy clean, no migration drift. One frontend test failed once in the first of four runs, with the Mac's load at 54, and was not

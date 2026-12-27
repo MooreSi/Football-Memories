@@ -70,8 +70,8 @@ reading (`goalSettled.ts`, rule 90). **Never add a goal to a record by hand.** S
 [1740](todo/football-memories/1740-the-next-restart-is-the-kick-off.md).
 **The record was corrected on the live server 27 Dec 14:42**: 5-0 again, as Veo has it, for the owner and Lambro; copy of the old one in the
 workspace, `research/goals-1730/record-before.json`. Everything written below about this match being 5-1 is superseded.
-Open: [decision 042](owner-decisions/042-app-goal-with-a-restart-before-its-kick-off.md), the same strictness for goals the app calls itself
-(a test keeps the older rule on purpose). Veo's kick-off at 43:51 is still listed; it looks like a free kick on the film.
+Decision 042 answered "Yes" the same day: a goal the app calls and the club has not is dropped the same way, and the test that kept it
+was changed with that yes. No goal changes on the seven matches. Veo's kick-off at 43:51 is still listed; it looks like a free kick on the film.
 **Live 27 Dec 15:03:** app ae1fa0a on admin (`_move`), families update themselves; no gateway or worker change, 8765 not rebuilt (it has no
 analysed matches). On admin the build and health were checked, and the record as the live server reads it; the page was not looked at signed in.
 

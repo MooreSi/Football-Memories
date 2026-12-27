@@ -30,9 +30,23 @@ describe("settledGoals: a goal is only a goal when the next restart is a kick-of
     expect(settle([tag("goal", "opponent", 100), tag("throw", "own", 110), tag("kick_off", "own", 230)], null)).toEqual(["throw@110:own", "kick_off@230:own"]);
   });
 
-  it("keeps a goal with a kick-off after it, however the restarts between were read", () => {
+  it("keeps a goal whose kick-off is the next restart, however long it took", () => {
     // Stratford 44:45: the kick-off came 67 s later.
-    expect(settle([tag("goal", "own", 100), tag("goal_kick", "opponent", 110), tag("kick_off", "opponent", 167)], null)).toHaveLength(3);
+    expect(settle([tag("goal", "own", 100), tag("kick_off", "opponent", 167)], null)).toHaveLength(2);
+  });
+
+  /* Owner, 27 December 2026 (decision 042, "Yes"): "the next moment will be a kick-off this is the absolute identification
+   * of a real goal". Until then this test kept a goal with a kick-off after it "however the restarts between were read". */
+  it("drops a goal when another restart was read before its kick-off", () => {
+    expect(settle([tag("goal", "own", 100), tag("goal_kick", "opponent", 110), tag("kick_off", "opponent", 167)], null)).toEqual(["goal_kick@110:opponent", "kick_off@167:opponent"]);
+  });
+
+  it("drops it too where the club tagged the kick-off and the app read the restart before it", () => {
+    expect(settle([tag("goal", "own", 100), tag("goal_kick", "opponent", 130)], [{ type: "KICK OFF", side: "opponent", time_s: 160 }])).toEqual(["goal_kick@130:opponent"]);
+  });
+
+  it("keeps it when the other restart is the one before the goal tagged late, or the kick-off itself read early", () => {
+    expect(settle([tag("goal", "own", 100), tag("corner", "own", 102), tag("free_kick", "opponent", 164), tag("kick_off", "opponent", 167)], null)).toHaveLength(4);
   });
 
   it("does not lend a goal the kick-off of the next one", () => {
