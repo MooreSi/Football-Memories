@@ -102,3 +102,22 @@ it("marks what the player's page shows as seen", async () => {
   await waitFor(() => expect(put()).toBeDefined());
   expect(JSON.parse(String(put()![1]!.body))).toEqual({ counts: { [`analysed-${A}`]: 48 } });
 });
+
+// Owner request 2026-12-28: with no team saved, the crests are those of the matches the player is named in, as on My Player.
+const twoTeams = () => ({ ...start(), [LIST]: [record(A, "261108 Riverside Juniors vs Northgate CB"), record(B, "261115 Westbrook Town vs Southgate CB")] });
+const crests = () => screen.queryAllByRole("img", { name: /crest$/ }).map((c) => c.getAttribute("aria-label") ?? c.getAttribute("alt"));
+it("shows the crests of the teams the player is named with when none is saved", async () => {
+  show(twoTeams());
+  await screen.findByText("60 moments in 2 matches");
+  expect(crests()).toEqual(["Westbrook Town crest", "Riverside Juniors crest"]);
+});
+it("shows no crest for a team whose match does not carry the player's name", async () => {
+  show({ ...twoTeams(), [`${LIST}/${B}/player-names`]: named({ "8": "Alex Other" }) });
+  await screen.findByText("48 moments in 1 match");
+  expect(crests()).toEqual(["Riverside Juniors crest"]);
+});
+it("keeps to the saved teams where there are any", async () => {
+  show({ ...twoTeams(), "/api/players/9": { ...profile, club_name: "Riverside Juniors", clubs: ["Riverside Juniors"] } });
+  await screen.findByText("60 moments in 2 matches");
+  expect(crests()).toEqual(["Riverside Juniors crest"]);
+});

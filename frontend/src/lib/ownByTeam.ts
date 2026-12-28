@@ -4,8 +4,9 @@ import { fixtureParts } from "./hudlFixture";
 import type { Corrections, Score } from "./matchScore";
 import { type OwnLine, ownTotals } from "./namedPlayer";
 import type { CreditKey } from "./playerCredits";
+import { MOST_CLUBS } from "./playerClubs";
 import { veoClubOf } from "./veoClubs";
-import { outcome } from "./veoPlayer";
+import { distinctClubs, outcome } from "./veoPlayer";
 
 /* Spec 1840: the player's own numbers split by the team they played for, with each match's final score. */
 
@@ -14,6 +15,9 @@ export function teamOfMatch(match: Pick<TrialMatch, "title" | "team">, clubs: st
   const club = resolveClub(veoClubOf(match, clubs));
   return clubs.find((c) => sameClub(c, club)) ?? club;
 }
+
+/** The teams of the analysed matches a player is named in, newest first: theirs where none is saved. */
+export const foundClubs = (mine: { match: Pick<TrialMatch, "title" | "team"> }[]): string[] => distinctClubs(mine.map(({ match }) => teamOfMatch(match, []))).slice(0, MOST_CLUBS);
 
 /** `app`: what the app counted, where that is not the final score. `counted`: the app's count is all there is. */
 export type FinalScore = Score & { app: Score | null; counted?: true };

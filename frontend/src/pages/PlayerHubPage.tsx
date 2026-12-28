@@ -16,8 +16,8 @@ import { OwnPanels } from "../components/player/OwnPanels";
 import { PlayerCard } from "../components/player/PlayerCard";
 import { TeamTiles } from "../components/player/TeamTiles";
 import { useNamedMatches, useNamedNumbers } from "../components/player/useNamedNumbers";
-import { teamOfMatch } from "../lib/ownByTeam";
-import { MOST_CLUBS, playerClubs } from "../lib/playerClubs";
+import { foundClubs } from "../lib/ownByTeam";
+import { playerClubs } from "../lib/playerClubs";
 import { ProfilePanel } from "../components/player/ProfilePanel";
 import { StatTile } from "../components/library/StatTile";
 import { Button } from "../components/ui/Button";
@@ -34,7 +34,7 @@ import { useVeoOnly } from "../lib/useVeoOnly";
 import { useScoreCorrections } from "../lib/matchScore";
 import { useHomeClub } from "../lib/useHomeClub";
 import { useVeoTeam } from "../lib/useHomeTeams";
-import { distinctClubs, inSeason, seasonsOf, seriesOf, type VeoTeam, veoClubChoices, veoTeamOf, veoTeamsOf } from "../lib/veoPlayer";
+import { inSeason, seasonsOf, seriesOf, type VeoTeam, veoClubChoices, veoTeamOf, veoTeamsOf } from "../lib/veoPlayer";
 
 /** Layout follows reference 03: card left, teams/numbers/teammates beside it (dates column and moments feed removed as duplicates, 2026-11-11),
  *  per-match bars below (the tag radar moved to the Library as the Match Profile, 2026-11-11) */
@@ -63,7 +63,7 @@ function VeoHub({ p }: { p: PlayerProfile }) {
   const corrections = useScoreCorrections();
   const saved = playerClubs(p), named = useNamedMatches(p.display_name);
   // Spec 1840: with no team saved, the teams of the analysed matches the player is named in are theirs.
-  const found = saved.length ? [] : distinctClubs(named.mine.map(({ match }) => teamOfMatch(match, []))).slice(0, MOST_CLUBS);
+  const found = saved.length ? [] : foundClubs(named.mine);
   const mine = (saved.length ? saved : found).join("\n");
   const all = useMemo(() => (mine ? veoTeamsOf(library.data, mine.split("\n"), veoTeam, corrections.data) : [veoTeamOf(library.data, null, veoTeam, corrections.data)]), [library.data, mine, veoTeam, corrections.data]);
   const choices = useMemo(() => veoClubChoices(library.data, veoTeam), [library.data, veoTeam]);

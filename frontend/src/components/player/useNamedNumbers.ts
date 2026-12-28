@@ -17,7 +17,7 @@ const when = (m: TrialMatch) => fixtureDate(m.title)?.getTime() ?? Date.parse(m.
 
 /** `matches`: the analysed matches that could carry the name, newest first. `rows`: those where a numbered player
  *  does, with their own counts. `working`: matches still being worked out. `ready`: the names are in. */
-export type NamedNumbers = { matches: TrialMatch[]; rows: { match: TrialMatch; line: OwnLine; /** Spec 1780: the name was typed in this other match, not here. */ carried?: string;
+export type NamedNumbers = { matches: TrialMatch[]; /** Every match that carries the name, counted yet or not. */ mine: Mine[]; rows: { match: TrialMatch; line: OwnLine; /** Spec 1780: the name was typed in this other match, not here. */ carried?: string;
   /** Spec 1920: their moments, null where the numbers were kept without them; and the names and run that say who a pass went to. */ moments: KeptMoment[] | null; names: Record<string, string>; run: string }[]; working: number; ready: boolean; /** Not known yet which matches carry the name. */ asking: boolean; totals: Record<CreditKey, number> };
 
 type Mine = { match: TrialMatch; names: Record<string, string>; carried: Record<string, string> };
@@ -49,5 +49,5 @@ export function useNamedNumbers(name: string, savedOnly = false): NamedNumbers {
     const from = line?.players.map(p => carried[nameKey(p, f!.run)]);
     return line ? [{ match, line, moments: keptMoments(f!, names, name), names, run: f!.run, carried: from?.every(c => c !== undefined) ? from[0] : undefined }] : []; });
   const working = mine.filter((_, i) => !found[i] && (missing(saved[i]) ? !savedOnly && here[i]?.isPending : !saved[i]?.data?.current)).length;
-  return { matches, rows, working, ready, asking, totals: ownTotals(rows.map(r => r.line)) };
+  return { matches, mine, rows, working, ready, asking, totals: ownTotals(rows.map(r => r.line)) };
 }

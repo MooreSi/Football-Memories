@@ -10,6 +10,16 @@ credits were held back. The one that would have gone to the other side's keeper 
 182.7 s) is unclear on film, and refreshing that part from the page would name somebody.
 Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
+## 28 Dec: every team's crest on the Library's player card
+
+Owner, with a picture of the card with no crest: "this should have the team crests on like a hudl team player, if there is more than one team
+assigned you should display both". The card read only the saved "Plays for" club, and that player has none saved. It now shows every saved
+team, else the teams of the analysed matches the player is named in (as My Player does). Two are a column, three or four a row, on equal discs.
+Seen in a browser with a made-up player and one, two and four teams; the found teams are covered by tests, not looked at signed in.
+All 3,055 frontend tests pass. `LabPermissions.test.tsx` ("opens a granted user's video lab") waits one second for a page that loads slowly, so it
+fails on a busy Mac, with or without this change; it passes with a longer wait.
+**State:** on main 28 December 2026; see the git log for whether a later entry says it is live.
+
 ## 28 Dec: a goal in the air goes to whoever the ball was at in the picture (spec 1980)
 
 Owner: "improve the ball tracking so the remaining goals are right". A ball in the air is metres off on the pitch map, so for goals the ball is also

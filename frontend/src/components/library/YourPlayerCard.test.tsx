@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubFetch } from '../../test/render';
 import { YourPlayerCard } from './YourPlayerCard';
@@ -30,4 +30,23 @@ it('shows no crest when no club is set', async () => {
   renderWithProviders(<YourPlayerCard />);
   await screen.findByText('SAMANTHA EXAMPLESON');
   expect(screen.queryByRole('img', { name: /crest/ })).toBeNull();
+});
+
+// Owner request 2026-12-28: every team the player has, alike in size and on one line.
+it('shows a crest for each of the player\'s teams, all the same size', async () => {
+  stubFetch({ '/api/preferences': { primary_player_id: 9 }, '/api/players/9': { ...profile, club_name: 'Riverside FC', clubs: ['Riverside FC', 'Northgate Town'] }, 'http://127.0.0.1:8766/library': [] });
+  renderWithProviders(<YourPlayerCard />);
+  const crests = await screen.findAllByRole('img', { name: /crest$/ });
+  expect(crests.map((c) => c.getAttribute('aria-label'))).toEqual(['Riverside FC crest', 'Northgate Town crest']);
+  const discs = crests.map((c) => c.querySelector('[data-crest]')!);
+  expect(discs[0].className).toBe(discs[1].className);
+  expect(crests[0].parentElement).toBe(crests[1].parentElement);
+});
+
+it('stands in initials for a second team whose crest cannot be found', async () => {
+  stubFetch({ '/api/preferences': { primary_player_id: 9 }, '/api/players/9': { ...profile, club_name: 'Riverside FC', clubs: ['Riverside FC', 'Northgate Town'] }, 'http://127.0.0.1:8766/library': [] });
+  renderWithProviders(<YourPlayerCard />);
+  const second = await screen.findByRole('img', { name: 'Northgate Town crest' });
+  fireEvent.error(second.querySelector('img')!);
+  expect(second).toHaveTextContent('NT');
 });

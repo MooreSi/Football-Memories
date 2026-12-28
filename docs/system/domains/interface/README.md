@@ -986,6 +986,9 @@ tags under a few hundred codes, so work per tag is what counts.
 
 - `YourPlayerCard` adds Hudl's tags, imported matches and the analysed matches (`useNamedNumbers(name, true)`: only what the server has
   worked out). A moment is counted once by `momentsIn`; do not add `received` or `onTarget`, they are other moments seen again.
+- Crests (28 December 2026): the saved teams, else `foundClubs`, the teams of the analysed matches the player is named in, which My Player reads too;
+  never a guess. The card is about 238 px wide inside, so two crests side by side broke "Christian" in two: two stand in a column, three or
+  four take a row under the count. More than one uses `TeamBadge` discs, so crests of different shapes are one size.
 - Names must be looked at again too, for every analysed match: a new match's carried names appear only after its players run.
 - Anything imported by `api/analysedMatches.ts` or `lib/namedPlayer.ts` can end up in the server's counting bundle. A React hook there
   changes the bundle, and then every match is counted again for nothing.
