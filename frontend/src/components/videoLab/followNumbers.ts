@@ -61,6 +61,8 @@ export type Film = {
   tagOf: (player: string) => TagSeen | null;
   /** Spec 1860: who each stretch of the tracker's numbers is, where the players run says so. */
   who?: FilmPeople;
+  /** Spec 1990: the lines, to tell who is off the pitch. */
+  pitch?: { length_m: number; width_m: number };
 };
 
 /** Whether enough shirts were read on a person of the match video to go by them. */

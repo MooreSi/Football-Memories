@@ -2004,6 +2004,15 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - The GK tag comes from the players run (`pieces[].keeper`), the ring from the app's own rule (spec 1410). They can disagree, so
   `keepersOnFilm` settles who he is for both. A check of the ring alone misses a wrong tag: look at people.
 
+## A number on the wrong person (spec 1990, 28 December 2026)
+
+- A shirt read on one stretch names every stretch joined to that person, so one wrong join puts a number on a team-mate for half a minute.
+  `filmSettle.ts` puts it right where no shirt read on the stretch itself says so and the whole-pitch view has one other player.
+- **Never trust the whole-pitch view just because it disagrees.** Where a shirt was read on that very person the shirt was right 1,019 times of
+  1,019. The view decides only two things: a stretch with no reading of its own, and which of two people with the same reading has the number.
+- Ask it over a second and a half either side, never at one look: a number jumped between two people each time the link blinked.
+- Off the pitch looks prove nothing, and two reads can both be wrong: a man in a pale coat was our 4.
+
 ## The shirt reader teaches itself (spec 1880, 28 December 2026)
 
 - The version in use is `<runtime>/shirt-reader/active.json`, not the `shirt_net.npz` in the code: that one is only the first version. Both

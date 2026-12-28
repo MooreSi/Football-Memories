@@ -7,6 +7,7 @@ import { canTeach } from "./squadTeach";
 import { type Kept, useKept } from "../playerTags/kept";
 import { useLabBase, useReview } from "./useLabData";
 import { filmOf } from "./filmReads";
+import { settleFilm } from "./filmSettle";
 import { numbersInPicture, type KeeperAt, type Side } from "./filmPeople";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
@@ -80,7 +81,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   // The match players run is a copy of its first window.
   // (A part the match's players were not worked out from has no numbers, rather than the first part's.)
   const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? (shared ? null : doc.windows[0]) : null, part = here?.job_id;
-  const film = useMemo(() => doc && part ? filmOf(doc, part, tags) : undefined, [doc, part, tags]);
+  const film = useMemo(() => doc && part && tagAt ? settleFilm(filmOf(doc, part, tags), people, (track, t) => tagAt(part, track, t)) : undefined, [doc, part, tags, tagAt, people]);
   const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return numbersInPicture(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t), film); }, [carried, tagAt, part, people, film]);
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 

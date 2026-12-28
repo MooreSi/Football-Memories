@@ -14,6 +14,12 @@
 - [x] Rule in the picture, measured on 45 separate goals: 39 right, 4 wrong, 2 nobody (36, 5 and 4 before)
 - [x] Live (2e9253a2), the four parts refreshed, shirts compared with the film: Stratford and Studley right, Cropredy still shows nobody
 
+## Spec 1990: wrong player numbers (28 December 2026)
+
+- [x] Cause found on film; tests seen red first; the rules in the app alone
+- [x] Seven matches before and after: by-eye people, goals, jumps, every change of two seconds or more
+- [ ] Live on the admin library and 8765, saved player counts redone
+
 ## Spec 2000: check and publish from Video Lab (28 December 2026)
 
 - [x] Tests seen red first (gateway, worker, page); replayed on the seven matches: 42 of 42 parts as their records

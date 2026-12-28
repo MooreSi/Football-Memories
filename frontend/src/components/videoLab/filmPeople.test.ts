@@ -55,6 +55,23 @@ describe("numbers on the match video by person", () => {
     expect([...at(2)].map(([f, tag]) => [f, tag.player])).toEqual([[1, "9"]]);
   });
 
+  it("is on the one the whole-pitch view has as that player too, where it was read on both", () => {
+    // Leamington, part 1: the tracker had gone from our 8 to our 7 beside him, and 8 was read on both stretches.
+    const rows = [[4034, 0, 20, 40, 8, 1], [4022, 0, 20, 41, 8, 1]], eight = [...reads(4034, 8, 1, 2, 3, 4, 5), ...reads(4022, 8, 8, 9, 9.5)];
+    const f = filmOf({ windows: [{ job_id: "a" }], film: [{ w: 0, fields: ["track", "follow", "t", "number"], reads: eight, people: { fields: FIELDS, rows } }] } as unknown as SquadTracks, "a", new Map([["7", 7], ["8", 8]]))!;
+    const at = numbersInPicture([linked(1, [[4034, 0, 20]]), linked(2, [[4022, 0, 20]])], track => tagOf(track === 1 ? "7" : "8"), ours, f);
+    const eightAt = (now: typeof at, t: number) => [...now(t)].filter(([, tag]) => tag.player === "8").map(([follow]) => follow);
+    expect(eightAt(at, 9)).toEqual([4022]);
+    // The view loses him for a look or two, and strays to the other: the number does not jump across and back.
+    const blinks = numbersInPicture([linked(1, [[4034, 0, 9], [4022, 9, 9.7], [4034, 9.7, 20]]), linked(2, [[4022, 0, 9], [4022, 9.7, 20]])], track => tagOf(track === 1 ? "7" : "8"), ours, f);
+    expect([8, 9, 9.4, 10].map(t => eightAt(blinks, t))).toEqual([[4022], [4022], [4022], [4022]]);
+  });
+
+  it("is on them the moment the tracker gives them a new id, not on the id that ended", () => {
+    const at = numbersInPicture([linked(1, [[1, 0, 10], [2, 10.4, 20]])], always("5"), ours, film([[1, 0, 10, 40, 5, 1], [2, 10.1, 20, 41, 5, 1]], [...reads(1, 5, 2, 4, 6), ...reads(2, 5, 13, 14, 15)]));
+    expect([...at(10.2)].map(([follow, tag]) => [follow, tag.player])).toEqual([[2, "5"]]);
+  });
+
   it("goes by the ring for a number no shirt says, and by the shirt where one was read", () => {
     const rows = [[1, 0, 6, 40, 9, 0], [2, 0, 6, 41, 5, 1], [3, 0, 6, 42, 0, 0]];
     const at = numbersInPicture([linked(1, [[3, 0, 6]])], always("5"), ours, film(rows, reads(2, 5, 1, 2, 3)));
