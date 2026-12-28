@@ -31,6 +31,12 @@ Two of the 47 are goals seen twice, in two overlapping parts. **Counted once eac
 - The boxes in the run files are fractions of the picture, not pixels. The first version had that wrong and so did its tests; only the
   rebuild with the real page showed it.
 
+## What the pages show
+
+Shirts as the server hands them out, against close-ups of each scorer: Stratford 22:56 is now shirt 14 (nobody before) and Studley 38:57 shirt 6
+(nobody before). Cropredy 29:35 has the right track at the shot, but that track covers an opponent, the scorer and shirt 16 within six seconds, so
+the app is not sure who it is and still shows nobody. The table above counts tracks, so on the pages one goal fewer has its scorer.
+
 ## Tried and not used
 
 - **Trusting a touch on the ground only where the picture shows the ball there:** one goal that was right went wrong at every setting.

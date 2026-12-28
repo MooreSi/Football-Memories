@@ -12,7 +12,7 @@
 
 - [x] Why each of the 11 goals lost its scorer: the ball was seen in the picture, but placed metres away on the pitch
 - [x] Rule in the picture, measured on 45 separate goals: 39 right, 4 wrong, 2 nobody (36, 5 and 4 before)
-- [ ] Live, the four parts refreshed, shirts compared with the film
+- [x] Live (2e9253a2), the four parts refreshed, shirts compared with the film: Stratford and Studley right, Cropredy still shows nobody
 
 ## Spec 2000: check and publish from Video Lab (28 December 2026)
 

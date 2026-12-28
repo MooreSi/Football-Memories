@@ -14,7 +14,9 @@ Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and
 Owner: "improve the ball tracking so the remaining goals are right". A ball in the air is metres off on the pitch map, so for goals the ball is also
 matched to people in the picture (`ballInPicture.ts`). Of 45 separate goals judged on film: 39 right, 4 wrong, 2 nobody; before 36, 5 and 4 (as 47 readings: 40, 4, 3).
 **Open:** in the four wrong ones the ball is hardly seen at the scorer. Reading every picture round a goal would fix one, for a new worker stage.
-Spec [1980](todo/football-memories/1980-goals-in-the-air.md). **State:** on main, going live 28 December 2026.
+Spec [1980](todo/football-memories/1980-goals-in-the-air.md). **State:** live on the admin library and 8765, 28 December 2026 (2e9253a2); families
+update themselves. The four saved shots are changed (copies `library_analytics.before-1980.json` beside them). What the server hands out now: Stratford's goal is
+shirt 14 and Studley's shirt 6, as on film; Cropredy's still shows nobody, because one tracker label covers three people there and the app is not sure.
 
 ## 28 Dec: check a match and publish it from Video Lab (spec 2000)
 
