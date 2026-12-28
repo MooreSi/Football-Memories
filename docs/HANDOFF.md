@@ -6,7 +6,7 @@ Owner: "yes, rewrite the test and then fix the 43 lost balls" (360 frames read b
 - **Corrected:** "29% of the time not shown" was wrong. Drawn right about 68% of the time, now 70%; nothing drawn 6%, now 4%; wrong place 20%, mostly the
   "Ball stays with its player" guess. That guess is the next thing to fix.
 **Waiting on the owner:** refreshing the seven matches' saved statistics (goals, shots and restarts identical; passes, entries, balls won and possession move a little).
-Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** on main; release to the admin library follows this commit, families update themselves.
+Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
 ## 28 Dec: a free-kick shot goes to whoever struck it (spec 1960)
 
