@@ -1765,6 +1765,8 @@ kit taught again (or a per-window check like the publish step's) before its team
 - **Real sightings fill the path's gaps (`ballGaps.ts`), whole-pitch Veo runs only.** 82% right and 7% wrong on matches it was not made on. On Hudl
   film about half were cones, markers and spares: there is no fixed view to tell a spot that shows a "ball" all match.
 - **A chain in sight while the path follows another ball is a spare.** The strongest single sign of a wrong ball found so far.
+- **A goalkeeper's role is missing at single moments, and then he goes by his shirt.** One close to our colour reads as ours just then, and a player of
+  ours can read as their keeper for a moment. Never act on one moment of `teamAt`: `shooters.ts` takes most of the 3 s either side.
 - **The pitch outline drops only a ball that lies outside it.** A high ball is drawn beyond where it is, so a moving one stays (Hudl runs).
 - **The outline and far-touchline rules never run on a whole-pitch Veo match** (no camera is given to `labBallWho`). Judge them on Hudl runs.
 - **The shown ball on a player who "has it" (spec 1080) is a guess, often far out:** 19 of 36 were 59 px or more from the ball.

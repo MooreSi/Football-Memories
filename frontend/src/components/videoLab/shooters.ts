@@ -12,7 +12,7 @@ const BEFORE_S = 1.5, REACH_M = 2.5;
 const NEARER_M = 0.7;
 const HOLD_S = 0.4, GAP_S = 1.5;
 
-type Play = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; teamAt: (track: number, t: number) => Pick<Assignment, "team"> | undefined };
+type Play = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; teamAt: (track: number, t: number) => Pick<Assignment, "team" | "role"> | undefined };
 
 /** The first place in a time-ordered list at or after a time. */
 function from(list: PitchPoint[], t: number): number {
@@ -27,13 +27,28 @@ function placeAt(path: PitchPoint[], t: number): [number, number] | null {
   return near && [near.x, near.y];
 }
 
+/* Owner, 28 December 2026: "fix the goalkeeper bug". Their keeper is known by where he stands, but at moments that is missing
+ * he goes by his shirt, and one close to ours in colour made him ours just as the ball reached him. The other way round, a
+ * player of ours can read as their keeper for a moment. So it is what he is for most of the time either side that counts. */
+const KEEPER_S = 3, KEEPER_STEP_S = 0.5;
+function theirKeeper(track: number, path: PitchPoint[], t: number, teamAt: Play["teamAt"]): boolean {
+  let keeper = 0, seen = 0;
+  for (let dt = -KEEPER_S; dt <= KEEPER_S; dt += KEEPER_STEP_S) {
+    const is = placeAt(path, t + dt) && teamAt(track, t + dt);
+    if (!is) continue;
+    seen++;
+    if (is.team === "opponent" && is.role === "goalkeeper") keeper++;
+  }
+  return keeper * 2 > seen;
+}
+
 /** Whoever of ours is on the ball at one of its places. */
 function onBall(b: PitchPoint, { paths, teamAt }: Play): number | null {
   let ours = Infinity, theirs = Infinity, who: number | null = null;
   for (const [track, path] of paths) {
     const at = placeAt(path, b.time_s), d = at ? Math.hypot(at[0] - b.x, at[1] - b.y) : Infinity;
     if (d > REACH_M + NEARER_M) continue;
-    const team = teamAt(track, b.time_s)?.team;
+    const now = teamAt(track, b.time_s)?.team, team = now === "own" && theirKeeper(track, path, b.time_s, teamAt) ? "opponent" : now;
     if (team === "own" && d < ours) { ours = d; who = track; } else if (team === "opponent") theirs = Math.min(theirs, d);
   }
   return ours <= REACH_M && ours <= theirs + NEARER_M ? who : null;

@@ -5,7 +5,7 @@
 - [x] That change, on the owner's yes; its old test rewritten
 - [x] Balls seen and then lost: real sightings fill the gaps on Veo runs, judged blind on other matches; off on Hudl (half wrong)
 - [x] The seven matches' saved statistics refreshed on the owner's yes (41 parts, backups `before-1300`)
-- [ ] A shot of ours credited to the other side's keeper (`a36e`, 188.7 s, held back by hand)
+- [x] A shot of ours is no longer credited to the other side's keeper (`a36e`, 188.7 s): `shooters.ts`, checked on all 42 parts
 - [ ] "Ball stays with its player" is wrong 14% of match time; then training on yellow balls
 
 ## Spec 1970: rebound goals (28 December 2026)

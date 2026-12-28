@@ -78,3 +78,31 @@ it("measures the kick from the last of ours on the ball, not from the shooter", 
 it("counts only the time somebody had the ball before the goal, not after it", () => {
   expect(scorer(two, ball(t => t < 5 ? [20, 20] : t < 6.35 ? [40, 40] : [26, 20]))).toBe(1);
 });
+
+/* The other side's goalkeeper, whose shirt was close to ours in colour: the app had him as their keeper by where he stood, but
+ * for single moments as a player of ours, and one of those moments, with the ball in front of him, gave him our shot. */
+const keeperWhen = (keeper: (t: number) => boolean) => (k: number, t: number) => (k === 5 && keeper(t) ? { team: "opponent", role: "goalkeeper" } : { team: "own", role: "player" }) as never;
+const cross: [number, PitchPoint[]][] = [[1, still(20, 20)], [5, still(38, 14)]];
+const inFront = ball(t => t < 4.4 ? [20, 20] : [37.5, 14]);
+const by = (teamAt: ReturnType<typeof keeperWhen>, tags = [shot()]) => withShooters(tags, { paths: new Map(cross), ball: inFront, teamAt })[0].track_id;
+
+it("does not give our shot to their goalkeeper when he reads as ours for a moment", () => {
+  expect(by(keeperWhen(t => !(t > 4.3 && t < 5.3)))).toBe(1);
+});
+it("does not give our goal to their goalkeeper either", () => {
+  expect(by(keeperWhen(t => !(t > 4.3 && t < 5.9)), [shot(), goal({ time_s: 5.8, end_s: 5.8 })])).toBe(1);
+});
+it("still names a player of ours who reads as their goalkeeper for a moment", () => {
+  expect(by(keeperWhen(t => t > 3.3 && t < 4.4))).toBe(5);
+});
+it("still names a player of ours whose track was their goalkeeper's until the tracker mixed them up", () => {
+  expect(by(keeperWhen(t => t < 3))).toBe(5);
+});
+it("does not count moments when he was not in the picture", () => {
+  const seen = still(38, 14).filter(p => p.time_s >= 4);
+  // Out of sight before 4 s, where the reading says keeper; in sight, he is ours.
+  expect(withShooters([shot()], { paths: new Map([[1, still(20, 20)], [5, seen]]), ball: inFront, teamAt: keeperWhen(t => t < 3.5) })[0].track_id).toBe(5);
+});
+it("counts their goalkeeper as theirs on the ball, so somebody of ours further from it is not named", () => {
+  expect(withShooters([shot()], { paths: new Map([[2, still(36, 14)], [5, still(38, 14)]]), ball: ball(() => [38, 14]), teamAt: keeperWhen(t => !(t > 3.4 && t < 5.1)) })[0].track_id).toBeNull();
+});
