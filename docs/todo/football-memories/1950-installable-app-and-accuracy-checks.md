@@ -20,5 +20,5 @@ Owner, 28 December 2026: "build all" (see 1920).
 
 ## State
 
-Install part built 28 December 2026: manifest, crest icons, Apple tags, a hint under Settings > Connections on a phone. Not tried on a real
+Install part live on the admin library 28 December 2026 (b49574e1): manifest, crest icons, Apple tags, a hint under Settings > Connections on a phone. Not tried on a real
 phone.

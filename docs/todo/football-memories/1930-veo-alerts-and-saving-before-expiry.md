@@ -26,5 +26,5 @@ not use. It has its own now (`/helper/veo/downloads/...`), which names, plays an
 
 ## State
 
-Built 28 December 2026. Bell, choice and Downloaded page looked at on a stand-in. **Saving by itself has only run in tests:** it has not
+Live on the admin library 28 December 2026 (b49574e1); families update themselves. Bell, choice and Downloaded page looked at on a stand-in. **Saving by itself has only run in tests:** it has not
 downloaded a match from the real Veo account.

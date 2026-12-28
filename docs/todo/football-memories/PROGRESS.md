@@ -1,6 +1,6 @@
 ## Specs 1920 to 1950: the app for Veo users (28 December 2026)
 
-Built: full My Player from analysed matches, Veo alerts, saving before Veo deletes, asking for an analysis, home-screen install. Checked:
+Live on the admin library (b49574e1). Full My Player from analysed matches, Veo alerts, saving before Veo deletes, asking for an analysis, home-screen install. Checked:
 numbers at Stratford. Open: crosses and balls won need a hand-tagged match before any accuracy is claimed; the automatic download and
 Approve have only run in tests.
 

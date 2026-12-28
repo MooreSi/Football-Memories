@@ -9,7 +9,9 @@ Owner: "what else can be done to the app to improve it for veo users", then "bui
 - **1950** Installs to a phone's home screen. Stratford checked again: no adult numbered, 2 to 3 in 100 are opponents. Crosses and balls won
   have **no accuracy figure**: no match is hand-tagged for them.
 - **Only run in tests so far:** the automatic Veo download, and Approve starting a whole-match run.
-Specs 1920, 1930, 1940, 1950 in `docs/todo/football-memories/`. **State:** built and checked 28 December 2026; going live (see PROGRESS for the last step).
+Specs 1920, 1930, 1940, 1950 in `docs/todo/football-memories/`. **State:** live on the admin library 28 December 2026 (b49574e1), gateway requests-601fa0e
+(`images-requests.yaml`); families update themselves. The seven matches were counted again with their moments and equal the checked copy. Not looked at
+signed in. If the updater says "GitHub could not be read": this address had used its 60 unsigned requests an hour; wait for the reset, ask again.
 
 ## 28 Dec: the Library's player card counts the analysed matches and follows them (spec 1910)
 

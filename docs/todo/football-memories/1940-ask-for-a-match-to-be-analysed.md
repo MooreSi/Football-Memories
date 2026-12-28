@@ -18,4 +18,4 @@ Only the admin sees who asked. No match is analysed without approval.
 
 ## State
 
-Built 28 December 2026: gateway and app. Asking and the admin's card looked at on a stand-in; approving has only run in tests.
+Live on the admin library 28 December 2026 (b49574e1; gateway requests-601fa0e). Asking and the admin's card looked at on a stand-in; approving has only run in tests.

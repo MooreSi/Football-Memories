@@ -28,6 +28,6 @@ no panel with nothing in it; an unticked save never reaches a reel.
 
 ## State
 
-Built 28 December 2026. Looked at on a read-only copy of the seven analysed matches (desktop and 375 px): every count equals its number
+Live on the admin library 28 December 2026 (b49574e1); families update themselves. Looked at on a read-only copy of the seven analysed matches (desktop and 375 px): every count equals its number
 of kept moments, a kept file is at most 18 KB, a top moment opens eight seconds before it, and Best bits opens Reel Studio with the clips
 chosen. No reel was made from that page. Not looked at signed in.
