@@ -1910,6 +1910,13 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
   belongs to the last of ours to have the ball by the goal (spec 1970, rebounds): 36 of 47 goals judged on film, 6 wrong.
   A ball in the air is metres off on the pitch map, so for goals it is also matched to people in the picture (`ballInPicture.ts`, spec 1980): 40 right,
   4 wrong. `image_box` and the chains' points are fractions of the picture, not pixels.
+  **Since spec 2070 trained weights decide with those rules** (`strikers.npz` in the worker, `shooters.ts` in the app): on matches left out, 44 of 47
+  goals right and 77 of 100 other shots (rules alone 40 and 67).
+- Judge who-shot rules on ordinary shots too, not only goals: 40 of 47 goals right hid 33 of 100 other shots wrong or with nobody (spec 2070).
+- A network that knows who struck a ball by looking is worse alone than the rules on goals (35 of 47) and better with them: they err on different
+  shots. Choose the weight between them on matches left out; on the training shots, less weight on the rules always looks better (spec 2070).
+- `code_digest()` does not cover `strikers.npz`: compare its hash on both Macs. `struck_by` in `match_moments.json` is a scorer checked on film by eye;
+  a re-run of the analysis does not keep it.
 - Do not show a top speed or count sprints from the pitch tracks: slips make under-11s run at 24 to 32 km/h, even over two seconds (spec 1630).
 - A preference key holds 80 characters and only Postgres enforces it: a longer one passes on SQLite and fails live.
 - Readings also count, lightly, in deciding which stretches are one player (spec 1570): in shade, two players in dark sleeves look

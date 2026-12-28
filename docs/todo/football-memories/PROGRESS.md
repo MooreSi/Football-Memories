@@ -1,3 +1,10 @@
+## Spec 2070: who shot, trained (28 December 2026)
+
+- [x] 294 shots read blind from the film; the rules measured on ordinary shots for the first time (67 of 100)
+- [x] Weights trained, each match scored by networks that never saw it: 44 of 47 goals, 77 of 100 shots
+- [x] Worker writes `strikers`, app adds its rules; all 42 parts rebuilt with the real page: only shooters change
+- [ ] Live on both Macs and the admin library; the 42 parts' moments and saved statistics changed
+
 ## Spec 1300: the ball judged (28 December 2026)
 
 - [x] 360 truth frames read blind; today's path, the hidden-ball and restart trials scored (both no go)

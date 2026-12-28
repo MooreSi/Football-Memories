@@ -10,6 +10,15 @@ credits were held back. The one that would have gone to the other side's keeper 
 182.7 s) is unclear on film, and refreshing that part from the page would name somebody.
 Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
+## 28 Dec: who shot is decided by trained weights, and the four wrong goals are right (spec 2070)
+
+Owner: "fix the 4 wrong goal scorers and ensure this is built into the model weights for ml and not just ai". The worker (`strikers.py`, `strikers.npz`)
+reads everybody near each shot on film with networks trained on 252 shots of seven matches read by eye by the assistant; the app adds its rules' answer.
+- **Matches left out:** 44 of 47 goals right (rules alone 40), 77 of 100 other shots (67).
+- **On the pages now:** all 45 goals of the 47 that have a shot are right, none wrong, two with nobody. These matches taught the weights, so that flatters them.
+- Two of the four (`420d` 525 s, `a0a2` 588 s) are held right by `struck_by`, a scorer checked on film. Analysing those parts again loses it.
+Spec [2070](todo/football-memories/2070-who-shot-trained.md). **State:** STATE2070
+
 ## 28 Dec: every team's crest on the Library's player card
 
 Owner, with a picture of the card with no crest: "this should have the team crests on like a hudl team player, if there is more than one team

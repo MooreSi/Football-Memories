@@ -163,3 +163,30 @@ it("still gives a goal in the air to a player of ours who reads as their goalkee
 it("does not count moments when he was out of the picture for a goal in the air", () => {
   expect(aired(keeperWhen(t => t < 5.3), person(5, 900).filter(o => o.time_s >= 5.5))).toBe(5);
 });
+
+/* Spec 2070: the worker's network read the film round the shot and scored everybody near it. */
+const readOnFilm = (scores: [number, number][], tags = [shot()], teamAt: Parameters<typeof keeperWhen>[0] | null = null, at = ball(t => t < 4.4 ? [20, 20] : [60, 60])) =>
+  withShooters(tags, { paths: new Map([[1, still(20, 20)], [5, still(38, 14)], [6, still(39, 14)]]), ball: at, teamAt: teamAt ? keeperWhen(teamAt) : () => ({ team: "own", role: "player" }) as never },
+    undefined, { rule: 4, shots: new Map([["s", scores]]) })[0].track_id;
+
+it("gives the shot to whoever the film network is surest of, when sure enough to overrule the ball", () => {
+  expect(readOnFilm([[5, -0.1], [1, -6]])).toBe(5);
+  expect(readOnFilm([[5, -0.6], [1, -2]])).toBe(1);
+});
+it("names whoever the network says when nobody was on the ball", () => {
+  expect(readOnFilm([[6, -0.2], [5, -2]], [shot()], null, ball(() => [60, 60]))).toBe(6);
+});
+it("keeps the ball's answer when the network has no word on the shot", () => {
+  expect(readOnFilm([])).toBe(1);
+});
+it("lets the network overrule only for our side, never for their goalkeeper", () => {
+  expect(readOnFilm([[5, -0.1], [1, -6]], [shot()], () => true)).toBe(1);
+  expect(readOnFilm([[5, -0.1], [6, -1], [1, -8]], [shot()], () => true)).toBe(6);
+});
+it("does not name anybody for the other side's shot", () => {
+  expect(readOnFilm([[5, -0.1]], [shot({ team: "opponent" })])).toBeNull();
+});
+it("goes by a scorer checked on film before anything else", () => {
+  const checked = { rule: 4, shots: new Map<string, [number, number][]>([["s", [[5, -0.1], [1, -6]]]]), checked: new Map([["s", 6]]) };
+  expect(withShooters([shot()], { paths: new Map([[1, still(20, 20)]]), ball: ball(() => [20, 20]), teamAt: () => ({ team: "own", role: "player" }) as never }, undefined, checked)[0].track_id).toBe(6);
+});

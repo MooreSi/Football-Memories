@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMatchMoments, momentsAsAnalytics, type MatchMoments } from "./matchMoments";
+import { isMatchMoments, momentsAsAnalytics, strikersOf, type MatchMoments } from "./matchMoments";
 
 const YELLOW = [150, 175], PURPLE = [137, 97];
 
@@ -63,5 +63,24 @@ describe("the model's fouls and free kicks", () => {
       { ...shot("own", 50), type: "THROW IN", score: 0.9 }, { ...shot("own", 60), score: 0.5 },
     ]));
     expect(tags.map(t => [t.type, t.time_s])).toEqual([["foul", 20], ["free_kick", 40], ["throw", 50], ["shot", 60]]);
+  });
+});
+
+// Spec 2070: who struck each shot, scored by the worker's film network.
+describe("the film network's strikers", () => {
+  it("are kept beside the tag of the shot they belong to, with the weight of the app's own answer", () => {
+    const read = { ...file(YELLOW, [{ ...shot("own", 10), type: "FOUL", score: 0.9 }, { ...shot("own", 30), strikers: [[7, -0.1], [3, -2]] as [number, number][] }, shot("own", 40)]), strikers: { named: 1, rule: 4 } };
+    const [, tag] = momentsAsAnalytics(read), found = strikersOf(read);
+    expect(found?.rule).toBe(4);
+    expect([...found!.shots]).toEqual([[tag.id, [[7, -0.1], [3, -2]]]]);
+    expect(found!.checked!.size).toBe(0);
+  });
+  it("say who struck a shot that was checked on film", () => {
+    const read = { ...file(YELLOW, [{ ...shot("own", 30), struck_by: 9 }]), strikers: { named: 1, rule: 4 } };
+    expect([...strikersOf(read)!.checked!]).toEqual([[momentsAsAnalytics(read)[0].id, 9]]);
+  });
+  it("are absent on a run whose film was not read for them", () => {
+    expect(strikersOf(file(YELLOW, [shot("own")]))).toBeUndefined();
+    expect(strikersOf({ ...file(YELLOW, [shot("own")]), strikers: { named: 0 } })).toBeUndefined();
   });
 });

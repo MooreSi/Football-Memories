@@ -66,7 +66,7 @@ import { BASE, useJobFile, useJobText, useLabBase, useReview, useSavedModels } f
 import { isBallFill } from "../components/videoLab/ballFill";
 import { MatchProfilePanel } from "../components/videoLab/MatchProfile";
 import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
-import { isMatchMoments, momentsAsAnalytics, withReaderPlay, withoutReaderAttempts } from "../components/videoLab/matchMoments";
+import { isMatchMoments, momentsAsAnalytics, strikersOf, withReaderPlay, withoutReaderAttempts } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
 import { DROP_FIXED, playedChains, veoGaps } from "../components/videoLab/ballFixed";
@@ -432,7 +432,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
       : { rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline, shapes: boxShapes };
     const play = inputs && labPlay(inputs), reader = inputs ? labAnalytics(inputs, play) : [];
     // Spec 1630: the model names no shooter, so the last of ours on the ball is.
-    return matchMoments.data ? withoutReaderAttempts(withReaderPlay(withShooters(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), play, { chains, rows: allRows, frame }), reader)) : reader;
+    return matchMoments.data ? withoutReaderAttempts(withReaderPlay(withShooters(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), play, { chains, rows: allRows, frame }, strikersOf(matchMoments.data)), reader)) : reader;
   }, [matchMoments.data, ownKit, opponentKit, chains, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView, boxShapes]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);

@@ -109,8 +109,39 @@ function inPicture(goalAt: number, by: number | null, play: Play, picture: Pictu
   return seen.track;
 }
 
+/* Spec 2070 (owner, 28 December 2026: "fix the 4 wrong goal scorers and ensure this is built into the model weights"): the
+ * worker's network reads the film round each shot and scores everybody near it (log odds, `matchMoments.ts` strikers). The
+ * rules above count as `rule` more for whoever they name, a weight learnt with it, so it overrules them only when sure. */
+export type Strikers = { rule: number; shots: ReadonlyMap<string, readonly (readonly [track: number, score: number])[]>;
+  /** Shots whose striker somebody checked on film: that is who it was. */
+  checked?: ReadonlyMap<string, number> };
+/** Which moments round the shot say whose side somebody is on. */
+const SIDE_FROM_S = -2, SIDE_TO_S = 1.5, SIDE_STEP_S = 0.5;
+
+function ofOurs(track: number, t: number, { paths, teamAt }: Play): boolean {
+  const path = paths.get(track) ?? [];
+  if (theirKeeper(track, t, teamAt, at => placeAt(path, at) !== null)) return false;
+  let ours = 0, seen = 0;
+  for (let dt = SIDE_FROM_S; dt <= SIDE_TO_S; dt += SIDE_STEP_S) {
+    const is = teamAt(track, t + dt);
+    if (is) { seen++; if (is.team === "own") ours++; }
+  }
+  return ours * 2 > seen;
+}
+
+function onFilm(t: AnalyticsTag, by: number | null, play: Play, strikers: Strikers | undefined): number | null {
+  const checked = strikers?.checked?.get(t.id);
+  if (checked !== undefined) return checked;
+  let who = by, best = -Infinity;
+  for (const [track, score] of strikers?.shots.get(t.id) ?? []) {
+    const sum = score + (track === by ? strikers!.rule : 0);
+    if (sum > best && (track === by || ofOurs(track, t.time_s, play))) { best = sum; who = track; }
+  }
+  return who;
+}
+
 /** The tags with our shots' shooters filled in, as follow-cam tracks: for a shot that was a goal, whoever put it in. */
-export function withShooters(tags: AnalyticsTag[], play: Play | null, picture?: Picture): AnalyticsTag[] {
+export function withShooters(tags: AnalyticsTag[], play: Play | null, picture?: Picture, strikers?: Strikers): AnalyticsTag[] {
   if (!play) return tags;
   const shots = tags.filter(t => t.type === "shot" && t.team === "own"), goalOf = new Map<AnalyticsTag, AnalyticsTag>();
   // The same shot for each goal as playerCredits.ts finds.
@@ -121,6 +152,7 @@ export function withShooters(tags: AnalyticsTag[], play: Play | null, picture?: 
   return tags.map(t => {
     if (t.type !== "shot" || t.team !== "own" || typeof t.track_id === "number") return t;
     const by = shooter(t.time_s, play), goal = goalOf.get(t);
-    return { ...t, track_id: goal ? inPicture(goal.time_s, by === null ? null : scorer(t.time_s, goal.time_s, by, play), play, picture) : by };
+    const named = goal ? inPicture(goal.time_s, by === null ? null : scorer(t.time_s, goal.time_s, by, play), play, picture) : by;
+    return { ...t, track_id: onFilm(t, named, play, strikers) };
   });
 }
