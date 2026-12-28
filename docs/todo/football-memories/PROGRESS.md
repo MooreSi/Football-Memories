@@ -8,6 +8,12 @@
 - [x] A shot of ours is no longer credited to the other side's keeper (`a36e`, 188.7 s): `shooters.ts`, checked on all 42 parts
 - [ ] "Ball stays with its player" is wrong 14% of match time; then training on yellow balls
 
+## Spec 1980: goals in the air (28 December 2026)
+
+- [x] Why each of the 11 goals lost its scorer: the ball was seen in the picture, but placed metres away on the pitch
+- [x] Rule in the picture, measured on 45 separate goals: 39 right, 4 wrong, 2 nobody (36, 5 and 4 before)
+- [x] Live (2e9253a2), the four parts refreshed, shirts compared with the film: Stratford and Studley right, Cropredy still shows nobody
+
 ## Spec 2000: check and publish from Video Lab (28 December 2026)
 
 - [x] Tests seen red first (gateway, worker, page); replayed on the seven matches: 42 of 42 parts as their records

@@ -33,7 +33,7 @@ Read before any rule was run. Three could not be judged and are left out.
 - Score it again (`rebounds-1970/compare.py`) after any change to the ball path.
 - "Last of ours near the ball", without the two guards, took three right goals away.
 
-## Not fixed
+## Not fixed (four of these since, in [spec 1980](1980-goals-in-the-air.md))
 
 - **Six wrong:** in four the ball was not followed to the scorer at all, Stratford's (`1c18`, 591 s) among them; then `7245`, and `bb67` at 3 s, where the
   scorer is at the ball only as the goal is given.

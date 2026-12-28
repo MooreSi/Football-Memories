@@ -1766,7 +1766,8 @@ kit taught again (or a per-window check like the publish step's) before its team
   film about half were cones, markers and spares: there is no fixed view to tell a spot that shows a "ball" all match.
 - **A chain in sight while the path follows another ball is a spare.** The strongest single sign of a wrong ball found so far.
 - **A goalkeeper's role is missing at single moments, and then he goes by his shirt.** One close to our colour reads as ours just then, and a player of
-  ours can read as their keeper for a moment. Never act on one moment of `teamAt`: `shooters.ts` takes most of the 3 s either side.
+  ours can read as their keeper for a moment. Never act on one moment of `teamAt`: `theirKeeper.ts` takes most of the 3 s either side, for shots on the pitch and goals
+  in the picture (`ballInPicture.ts`).
 - **The pitch outline drops only a ball that lies outside it.** A high ball is drawn beyond where it is, so a moving one stays (Hudl runs).
 - **The outline and far-touchline rules never run on a whole-pitch Veo match** (no camera is given to `labBallWho`). Judge them on Hudl runs.
 - **The shown ball on a player who "has it" (spec 1080) is a guess, often far out:** 19 of 36 were 59 px or more from the ball.
@@ -1907,6 +1908,8 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
 - A shot belongs to the last of ours on the ball just before it (`shooters.ts`, spec 1630): right for 30 of 37 judged on film.
   A ball lying still until just before was struck by whoever stood at it (spec 1960, free kicks). A shot that was a goal
   belongs to the last of ours to have the ball by the goal (spec 1970, rebounds): 36 of 47 goals judged on film, 6 wrong.
+  A ball in the air is metres off on the pitch map, so for goals it is also matched to people in the picture (`ballInPicture.ts`, spec 1980): 40 right,
+  4 wrong. `image_box` and the chains' points are fractions of the picture, not pixels.
 - Do not show a top speed or count sprints from the pitch tracks: slips make under-11s run at 24 to 32 km/h, even over two seconds (spec 1630).
 - A preference key holds 80 characters and only Postgres enforces it: a longer one passes on SQLite and fails live.
 - Readings also count, lightly, in deciding which stretches are one player (spec 1570): in shade, two players in dark sleeves look

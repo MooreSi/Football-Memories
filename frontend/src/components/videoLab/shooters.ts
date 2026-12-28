@@ -1,7 +1,9 @@
 import { shotOf } from "../../lib/leadUp";
 import type { AnalyticsTag } from "./analyticsTags";
+import { lastAtBall, type Picture } from "./ballInPicture";
 import type { PitchPoint } from "./livePitch";
 import type { Assignment } from "./labTypes";
+import { theirKeeper } from "./theirKeeper";
 
 /* Spec 1630 (owner, 25 December 2026: "also add in shots, shots on target, goals"): the match moments model
  * says a team shot, never who. The shooter is the last of ours on the ball in the second and a half before.
@@ -27,28 +29,13 @@ function placeAt(path: PitchPoint[], t: number): [number, number] | null {
   return near && [near.x, near.y];
 }
 
-/* Owner, 28 December 2026: "fix the goalkeeper bug". Their keeper is known by where he stands, but at moments that is missing
- * he goes by his shirt, and one close to ours in colour made him ours just as the ball reached him. The other way round, a
- * player of ours can read as their keeper for a moment. So it is what he is for most of the time either side that counts. */
-const KEEPER_S = 3, KEEPER_STEP_S = 0.5;
-function theirKeeper(track: number, path: PitchPoint[], t: number, teamAt: Play["teamAt"]): boolean {
-  let keeper = 0, seen = 0;
-  for (let dt = -KEEPER_S; dt <= KEEPER_S; dt += KEEPER_STEP_S) {
-    const is = placeAt(path, t + dt) && teamAt(track, t + dt);
-    if (!is) continue;
-    seen++;
-    if (is.team === "opponent" && is.role === "goalkeeper") keeper++;
-  }
-  return keeper * 2 > seen;
-}
-
 /** Whoever of ours is on the ball at one of its places. */
 function onBall(b: PitchPoint, { paths, teamAt }: Play): number | null {
   let ours = Infinity, theirs = Infinity, who: number | null = null;
   for (const [track, path] of paths) {
     const at = placeAt(path, b.time_s), d = at ? Math.hypot(at[0] - b.x, at[1] - b.y) : Infinity;
     if (d > REACH_M + NEARER_M) continue;
-    const now = teamAt(track, b.time_s)?.team, team = now === "own" && theirKeeper(track, path, b.time_s, teamAt) ? "opponent" : now;
+    const now = teamAt(track, b.time_s)?.team, team = now === "own" && theirKeeper(track, b.time_s, teamAt, at => placeAt(path, at) !== null) ? "opponent" : now;
     if (team === "own" && d < ours) { ours = d; who = track; } else if (team === "opponent") theirs = Math.min(theirs, d);
   }
   return ours <= REACH_M && ours <= theirs + NEARER_M ? who : null;
@@ -110,8 +97,20 @@ function scorer(shotAt: number, goalAt: number, by: number, play: Play): number 
   return by;
 }
 
+/* Spec 1980: a goal headed or volleyed in. The ball in the picture decides where it was at one of ours later than `by` had it
+ * on the ground, or where nobody did. On the same 47 goals: 36 right and 6 wrong without it, 40 and 4 with it, none lost.
+ * Not trusting the ground's ball where the picture shows none there was tried too: it lost a goal that was right. */
+const LATER_S = 0.15;
+
+function inPicture(goalAt: number, by: number | null, play: Play, picture: Picture | undefined): number | null {
+  const seen = picture && lastAtBall(goalAt, picture, play.teamAt);
+  if (!seen || by === null) return seen?.track ?? by;
+  for (let i = from(play.ball, goalAt + 1e-6) - 1; i >= 0 && play.ball[i].time_s >= seen.time_s - LATER_S; i--) if (onBall(play.ball[i], play) === by) return by;
+  return seen.track;
+}
+
 /** The tags with our shots' shooters filled in, as follow-cam tracks: for a shot that was a goal, whoever put it in. */
-export function withShooters(tags: AnalyticsTag[], play: Play | null): AnalyticsTag[] {
+export function withShooters(tags: AnalyticsTag[], play: Play | null, picture?: Picture): AnalyticsTag[] {
   if (!play) return tags;
   const shots = tags.filter(t => t.type === "shot" && t.team === "own"), goalOf = new Map<AnalyticsTag, AnalyticsTag>();
   // The same shot for each goal as playerCredits.ts finds.
@@ -122,6 +121,6 @@ export function withShooters(tags: AnalyticsTag[], play: Play | null): Analytics
   return tags.map(t => {
     if (t.type !== "shot" || t.team !== "own" || typeof t.track_id === "number") return t;
     const by = shooter(t.time_s, play), goal = goalOf.get(t);
-    return { ...t, track_id: by !== null && goal ? scorer(t.time_s, goal.time_s, by, play) : by };
+    return { ...t, track_id: goal ? inPicture(goal.time_s, by === null ? null : scorer(t.time_s, goal.time_s, by, play), play, picture) : by };
   });
 }

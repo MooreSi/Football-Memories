@@ -10,6 +10,15 @@ credits were held back. The one that would have gone to the other side's keeper 
 182.7 s) is unclear on film, and refreshing that part from the page would name somebody.
 Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
+## 28 Dec: a goal in the air goes to whoever the ball was at in the picture (spec 1980)
+
+Owner: "improve the ball tracking so the remaining goals are right". A ball in the air is metres off on the pitch map, so for goals the ball is also
+matched to people in the picture (`ballInPicture.ts`). Of 45 separate goals judged on film: 39 right, 4 wrong, 2 nobody; before 36, 5 and 4 (as 47 readings: 40, 4, 3).
+**Open:** in the four wrong ones the ball is hardly seen at the scorer. Reading every picture round a goal would fix one, for a new worker stage.
+Spec [1980](todo/football-memories/1980-goals-in-the-air.md). **State:** live on the admin library and 8765, 28 December 2026 (2e9253a2); families
+update themselves. The four saved shots are changed (copies `library_analytics.before-1980.json` beside them). What the server hands out now: Stratford's goal is
+shirt 14 and Studley's shirt 6, as on film; Cropredy's still shows nobody, because one tracker label covers three people there and the app is not sure.
+
 ## 28 Dec: check a match and publish it from Video Lab (spec 2000)
 
 Owner: "build 1-6" (six accuracy items, specs 2000 to 2050). This is the first; the others are trials, each switched on only if it wins on unseen matches.
@@ -33,7 +42,7 @@ Specs [2010](todo/football-memories/2010-ball-with-its-player.md), [2040](todo/f
 ## 28 Dec: a rebound goal goes to whoever put it in (spec 1970)
 
 Owner: "fix the rebound goal credits". The shot that was a goal belongs to the last of ours to have the ball by the goal (`shooters.ts`).
-On all 47 goals that could be judged on film: 36 right and 6 wrong, before 30 and 12; the same on the ball path before and after spec 1300. **Open:** goals where the ball is lost before the scorer.
+On all 47 goals that could be judged on film: 36 right and 6 wrong, before 30 and 12; the same on the ball path before and after spec 1300. Goals in the air: spec 1980.
 Spec [1970](todo/football-memories/1970-rebound-goals.md). **State:** live on the admin library and 8765, 28 December 2026 (340b8362); families
 update themselves. The five changed parts are refreshed (copies `library_analytics.before-1970.json` beside them). Checked in what the server hands out, not signed in.
 
@@ -41,7 +50,7 @@ update themselves. The five changed parts are refreshed (copies `library_analyti
 
 Owner: yes to "Shall I fix the free-kick credits?". A ball lying still until just before a shot was struck by whoever stood at it (`shooters.ts`).
 Of 198 shots in seven matches it changes one, Easington's free-kick goal, from a team-mate in front of the ball to shirt 8, checked on film.
-**Open:** Stratford's rebound goal (shirt 14) is still not told apart (spec 1970), so Stratford is on its earlier players run.
+Stratford's rebound goal is told apart since spec 1980; the match is still on its earlier players run.
 Spec [1960](todo/football-memories/1960-who-took-a-free-kick.md). **State:** live on the admin library 28 December 2026 (7c74bc63); families update
 themselves. Easington is on its new players run again. Checked in what the server hands out, not signed in.
 
