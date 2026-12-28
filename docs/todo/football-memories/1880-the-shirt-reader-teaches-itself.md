@@ -72,7 +72,7 @@ Owner: "re-read the seven matches with the new version". Passes, shots and balls
 - **Easington's goal:** a free kick (run `0a340a8a`, 223 s). The shot is tied to a player standing in front of the ball, not to the one
   who takes it. The tie was there before; the old reading was unsure who he was, which hid it. Put right the same day (spec 1960).
 - **Putting a match back:** the library shows the newest finished players run, so restore `<runtime>/match-players/<record>.json` first, then
-  move the new run out of `jobs/`. The four are in `<runtime>/reread-1228-set-aside/` (11 GB). Tools: workspace `research/reread-1228`.
+  move the new run out of `jobs/`. The four were deleted at the owner's request, 28 December 2026 (11 GB); reading those matches again would make new ones. Tools: workspace `research/reread-1228`.
 
 ## What it does not do
 
