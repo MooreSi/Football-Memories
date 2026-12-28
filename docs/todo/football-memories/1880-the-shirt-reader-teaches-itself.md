@@ -53,6 +53,27 @@ Round 1 lost and was not used. It kept out the newest match, Studley, which the 
 changed to a match neither has learnt from, tried once by hand, and round 2 was the worker's own. Told plainly: the rule was changed after
 seeing a loss, and the Studley by-eye part had been looked at before (spec 1810), so the next new match is the first exam nobody has seen.
 
+## The seven matches read again (28 December 2026)
+
+Owner: "re-read the seven matches with the new version". Passes, shots and balls won of ours tied to a player:
+
+| Match | Before | New reading | In use |
+|---|---|---|---|
+| Stratford | 165/192 | 170/192, one goal more (right on film) | new |
+| Wolverhampton | 214/240 | 216/240 | new |
+| Cropredy | 253/293 | 254/293 | new |
+| Easington | 302/349 | 308/349, one goal more to the **wrong** player | old |
+| Studley | 94/145 | 102/145; labelled parts: no more right, 2 more wrong (1 to 3 of 85) | old |
+| Birmingham | 180/205 | 181/205, one goal's scorer no longer sure | old |
+| Leamington | 263/283 | 259/283 | old |
+
+- **Better at reading is not the same as better credits.** 5% more numbers read gave a handful more moments, and four of seven were not worth
+  taking. Measure the credits and look at every goal that changed before taking a new reading.
+- **Easington's goal:** a free kick (run `0a340a8a`, 223 s). The shot is tied to a player standing in front of the ball, not to the one
+  who takes it. The tie was there before; the old reading was unsure who he was, which hid it. **Open:** choose the kicker at a free kick.
+- **Putting a match back:** the library shows the newest finished players run, so restore `<runtime>/match-players/<record>.json` first, then
+  move the new run out of `jobs/`. The four are in `<runtime>/reread-1228-set-aside/` (14 GB). Tools: workspace `research/reread-1228`.
+
 ## What it does not do
 
 - **A kit unlike every one it knows** is still not read (`shirt_net.knows`), so such a match gives no examples. A new kit needs its first

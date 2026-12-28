@@ -13,6 +13,14 @@ Specs 1920, 1930, 1940, 1950 in `docs/todo/football-memories/`. **State:** live 
 (`images-requests.yaml`); families update themselves. The seven matches were counted again with their moments: five equal the copy checked before, and Stratford and `acaa87c1` equal a recount from their newer players runs. Not looked at
 signed in. If the updater says "GitHub could not be read": this address had used its 60 unsigned requests an hour; wait for the reset, ask again.
 
+## 28 Dec: the seven matches read again with the new shirt reader (spec 1880)
+
+Owner: "re-read the seven matches with the new version". Kept for Stratford, Wolverhampton and Cropredy; Easington, Studley, Birmingham and
+Leamington are back on their earlier players runs, because the new ones gave wrong or fewer credits. No code changed. Learning was off
+meanwhile and is on again. **Open:** at a free kick the shot can be tied to a player standing near the ball, not the kicker (Easington, a goal).
+The four replaced runs wait in `<runtime>/reread-1228-set-aside/`; delete only on the owner's yes. Figures: spec
+[1880](todo/football-memories/1880-the-shirt-reader-teaches-itself.md).
+
 ## 28 Dec: the Library's player card counts the analysed matches and follows them (spec 1910)
 
 Owner: the card said "0 moments in 0 matches"; it "needs to update based on the app analytics", also for new and reanalysed matches.
