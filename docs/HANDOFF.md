@@ -6,11 +6,11 @@ Owner: "what else can be done to the app to improve it for veo users", then "bui
 - **1930** Bell for Veo (new match, analysed, new moments, leaving in 60 and 30 days). Saving chosen teams before Veo deletes: off until chosen.
   A Veo-only library's Downloaded page works (it never loaded).
 - **1940** "Analyse this match" for families; the admin approves in Video Lab. Gateway `analysis_requests.py`.
-- **1950** Installs to a phone's home screen. Stratford checked again: no adult numbered, 2 to 3 in 100 are opponents. Crosses and balls won
+- **1950** Installs to a phone's home screen. Stratford checked again: about 2 in 100 numbers are on the wrong person, one spectator and one adult among 240. Crosses and balls won
   have **no accuracy figure**: no match is hand-tagged for them.
 - **Only run in tests so far:** the automatic Veo download, and Approve starting a whole-match run.
 Specs 1920, 1930, 1940, 1950 in `docs/todo/football-memories/`. **State:** live on the admin library 28 December 2026 (b49574e1), gateway requests-601fa0e
-(`images-requests.yaml`); families update themselves. The seven matches were counted again with their moments and equal the checked copy. Not looked at
+(`images-requests.yaml`); families update themselves. The seven matches were counted again with their moments: five equal the copy checked before, and Stratford and `acaa87c1` equal a recount from their newer players runs. Not looked at
 signed in. If the updater says "GitHub could not be read": this address had used its 60 unsigned requests an hour; wait for the reset, ask again.
 
 ## 28 Dec: the Library's player card counts the analysed matches and follows them (spec 1910)

@@ -9,9 +9,11 @@ Owner, 28 December 2026: "build all" (see 1920).
 
 ## What the checks found (28 December 2026)
 
-- **RCW v Stratford (`a45d2c47`):** 240 people drawn at random from everybody the app gives a number, looked at one by one. No coach, no
-  referee, no spectator. About 6 are opponents in orange (2 to 3 in 100), mostly where two players cross. Shirt numbers that can be read
-  agree with the number given. Nothing was changed: the earlier fault went with specs 1860 to 1900.
+- **RCW v Stratford (`a45d2c47`):** 240 people drawn at random from everybody the app gives a number, looked at one by one, twice, because
+  the match got a new players run (6fba380e) at 11:13 that day, between the two looks.
+  - The run before: no coach, referee or spectator; about 6 opponents.
+  - **The run in use now:** about 4 wrong, or 2 in 100: one opponent, one spectator given 6, our goalkeeper given 4, one adult at the edge of
+    the picture given the goalkeeper tag. Far fewer than spec 1810 found, but **not none**. Nothing was changed.
 - **Crosses (24 of the 48 live ones of our side) and balls won (18 of 377):** looked at as four stills each. Most crosses are a ball
   played from wide towards the goal; a few start too centrally to say. Four stills cannot settle whether a ball was won, and at least two
   were a goalkeeper gathering it. **So there is no accuracy figure for either, and none may be quoted.** No analysed match has been tagged
