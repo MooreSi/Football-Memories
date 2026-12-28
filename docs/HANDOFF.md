@@ -4,7 +4,7 @@ Owner: the card said "0 moments in 0 matches"; it "needs to update based on the 
 - **Card (`YourPlayerCard`):** adds the player's own moments from the server's kept numbers (spec 1890); looks again every two minutes
   (`api/followTrials.ts`), and so does My Player. "New" is what was added since My Player was last opened, kept with the account.
 - **`followTrials.ts` is a file of its own on purpose:** `analysedMatches.ts` is in the server's counting bundle; a hook there changes it.
-Spec [1910](todo/football-memories/1910-player-card-from-app-analytics.md). **State:** Built and checked 28 December 2026; the admin library is moved with this release, families update themselves.
+Spec [1910](todo/football-memories/1910-player-card-from-app-analytics.md). **State:** Live on the admin library 28 December 2026 (aa885ffa); families update themselves. Seen on a read-only copy of one library's data: 246 moments in 7 matches, a match gone and back within two minutes each, new to 0 once My Player was opened. Not looked at signed in.
 
 ## 28 Dec: the network share reconnects by itself (spec 1170)
 

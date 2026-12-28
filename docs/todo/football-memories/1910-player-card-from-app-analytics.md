@@ -24,4 +24,4 @@ update when either new matches are analysed or existing matches are reanalysed".
 
 ## State
 
-Built and checked 28 December 2026; the admin library is moved with this release, families update themselves.
+Live on the admin library 28 December 2026 (aa885ffa); families update themselves. Seen on a read-only copy of one library's data: 246 moments in 7 matches, a match gone and back within two minutes each, new to 0 once My Player was opened. Not looked at signed in.
