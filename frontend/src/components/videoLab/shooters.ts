@@ -1,3 +1,4 @@
+import { shotOf } from "../../lib/leadUp";
 import type { AnalyticsTag } from "./analyticsTags";
 import type { PitchPoint } from "./livePitch";
 import type { Assignment } from "./labTypes";
@@ -63,6 +64,49 @@ function shooter(t: number, play: Play): number | null {
   return null;
 }
 
-/** The tags with our shots' shooters filled in, as follow-cam tracks. */
-export const withShooters = (tags: AnalyticsTag[], play: Play | null): AnalyticsTag[] =>
-  play ? tags.map(t => t.type === "shot" && t.team === "own" && typeof t.track_id !== "number" ? { ...t, track_id: shooter(t.time_s, play) } : t) : tags;
+/* Spec 1970 (owner, 28 December 2026: "fix the rebound goal credits"): the model has one shot and one goal when a shot is
+ * blocked, or is really a ball across goal, and somebody else puts it in. The shot that went in belongs to the last of ours
+ * to HAVE the ball by the goal: near it for a moment rather than passed by it, and no further from
+ * whoever of ours had it before him than a kick could have sent it (the tracker's ball can jump to a bystander). On 47 goals read by eye the credit was right on 29 and
+ * wrong on 13 without this, 36 and 6 with it (35 and 7 on the ball path of spec 1300), and none that was right was lost; every setting near these beat no rule. */
+const HAD_S = 0.2, HAD_GAP_S = 0.5, KICK_MS = 20, AFTER_GOAL_S = 3;
+type Spell = { track: number; from: number; to: number; at: PitchPoint; byGoal: number };
+
+function scorer(shotAt: number, goalAt: number, by: number, play: Play): number {
+  const spells = new Map<number, Spell[]>();
+  const touches: { track: number; at: PitchPoint }[] = [];
+  for (let i = from(play.ball, shotAt - BEFORE_S); i < play.ball.length && play.ball[i].time_s <= goalAt + AFTER_GOAL_S; i++) {
+    const b = play.ball[i], track = onBall(b, play);
+    if (track === null) continue;
+    touches.push({ track, at: b });
+    const list = spells.get(track) ?? [], last = list[list.length - 1], byGoal = b.time_s <= goalAt ? b.time_s : -Infinity;
+    if (last && b.time_s - last.to <= HAD_GAP_S) { last.to = b.time_s; last.byGoal = Math.max(last.byGoal, byGoal); }
+    else list.push({ track, from: b.time_s, to: b.time_s, at: b, byGoal });
+    spells.set(track, list);
+  }
+  const between = [...spells.values()].flat().filter(s => s.from <= goalAt && s.to >= shotAt).sort((a, b) => b.byGoal - a.byGoal);
+  for (const s of between) {
+    if (s.track === by) return by;
+    if (s.to - s.from < HAD_S) continue;
+    const left = touches.filter(p => p.track !== s.track && p.at.time_s < s.from).pop()?.at;
+    if (left && Math.hypot(left.x - s.at.x, left.y - s.at.y) > KICK_MS * (s.from - left.time_s)) continue;
+    return s.track;
+  }
+  return by;
+}
+
+/** The tags with our shots' shooters filled in, as follow-cam tracks: for a shot that was a goal, whoever put it in. */
+export function withShooters(tags: AnalyticsTag[], play: Play | null): AnalyticsTag[] {
+  if (!play) return tags;
+  const shots = tags.filter(t => t.type === "shot" && t.team === "own"), goalOf = new Map<AnalyticsTag, AnalyticsTag>();
+  // The same shot for each goal as playerCredits.ts finds.
+  for (const goal of tags.filter(t => t.type === "goal" && t.team === "own").sort((a, b) => a.time_s - b.time_s)) {
+    const shot = shotOf(goal, shots.filter(s => !goalOf.has(s)));
+    if (shot) goalOf.set(shot, goal);
+  }
+  return tags.map(t => {
+    if (t.type !== "shot" || t.team !== "own" || typeof t.track_id === "number") return t;
+    const by = shooter(t.time_s, play), goal = goalOf.get(t);
+    return { ...t, track_id: by !== null && goal ? scorer(t.time_s, goal.time_s, by, play) : by };
+  });
+}

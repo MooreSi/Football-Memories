@@ -7,6 +7,12 @@
 - [ ] The seven matches' saved statistics refreshed (the owner's yes)
 - [ ] "Ball stays with its player" is wrong 14% of match time; then training on yellow balls
 
+## Spec 1970: rebound goals (28 December 2026)
+
+- [x] All 50 goals of ours read on film first; rule chosen on them; tests seen red, each guard switched off and seen to fail
+- [x] All 42 parts built again: nine shots change, seven for the better, none for the worse
+- [ ] Live on the admin library, the changed matches refreshed
+
 ## Specs 1920 to 1950: the app for Veo users (28 December 2026)
 
 Live on the admin library (b49574e1). Full My Player from analysed matches, Veo alerts, saving before Veo deletes, asking for an analysis, home-screen install. Checked:

@@ -12,7 +12,7 @@ const PASSES = new Set<AppTag["type"]>(["pass", "cross"]);
 const ENDS = new Set<AppTag["type"]>(["throw", "goal_kick", "corner", "free_kick", "kick_off", "penalty", "ball_out_of_play", "foul", "goal", "shot", "ball_won"]);
 
 /** The shot a goal was: the nearest of these around it. */
-export const shotOf = (goal: AppTag, shots: AppTag[]): AppTag | undefined => shots.filter(s => s.time_s >= goal.time_s - GOAL_BEFORE_S && s.time_s <= goal.time_s + GOAL_AFTER_S)
+export const shotOf = <T extends { time_s: number }>(goal: { time_s: number }, shots: T[]): T | undefined => shots.filter(s => s.time_s >= goal.time_s - GOAL_BEFORE_S && s.time_s <= goal.time_s + GOAL_AFTER_S)
   .sort((a, b) => Math.abs(a.time_s - goal.time_s) - Math.abs(b.time_s - goal.time_s))[0];
 
 /** The shot itself, read as a pass from whoever shot to somebody the ball ran on to. */

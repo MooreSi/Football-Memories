@@ -23,7 +23,7 @@ time to. If nobody of ours stood at it, the rule of spec 1630 stands. No free-ki
 ## Not fixed
 
 - **The two with nobody** (Studley `40fd77aa` 413 s, Leamington `e826e5ca` 408 s): the ball was not followed there at all.
-- **A goal from a rebound** goes to whoever took the shot that was blocked. Stratford `1c186426` 591 s: shirt 6 shot, the keeper blocked it and
+- **A goal from a rebound** (since then: spec 1970, though not this one) goes to whoever took the shot that was blocked. Stratford `1c186426` 591 s: shirt 6 shot, the keeper blocked it and
   shirt 14 put it in. The ball is lost in the air, and the model gave the shot a 4% chance of being saved, so nothing kept tells them apart. A rule on
   "somebody else on the ball between" would change about 16 of 50 goals and was not tried on film. Stratford is on its earlier players run, which was not sure
   who shot and so credits nobody.

@@ -8,11 +8,17 @@ Owner: "yes, rewrite the test and then fix the 43 lost balls" (360 frames read b
 **Waiting on the owner:** refreshing the seven matches' saved statistics (goals, shots and restarts identical; passes, entries, balls won and possession move a little).
 Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
+## 28 Dec: a rebound goal goes to whoever put it in (spec 1970)
+
+Owner: "fix the rebound goal credits". The shot that was a goal belongs to the last of ours to have the ball by the goal (`shooters.ts`).
+On all 47 goals that could be judged on film: 36 right and 6 wrong, before 29 and 13 (35 and 7 on the new ball path of spec 1300). **Open:** goals where the ball is lost before the scorer.
+Spec [1970](todo/football-memories/1970-rebound-goals.md). **State:** on main; not yet live.
+
 ## 28 Dec: a free-kick shot goes to whoever struck it (spec 1960)
 
 Owner: yes to "Shall I fix the free-kick credits?". A ball lying still until just before a shot was struck by whoever stood at it (`shooters.ts`).
 Of 198 shots in seven matches it changes one, Easington's free-kick goal, from a team-mate in front of the ball to shirt 8, checked on film.
-**Open:** a goal from a rebound still goes to the shot that was blocked (Stratford, shirt 14's goal), so Stratford is on its earlier players run.
+**Open:** Stratford's rebound goal (shirt 14) is still not told apart (spec 1970), so Stratford is on its earlier players run.
 Spec [1960](todo/football-memories/1960-who-took-a-free-kick.md). **State:** live on the admin library 28 December 2026 (7c74bc63); families update
 themselves. Easington is on its new players run again. Checked in what the server hands out, not signed in.
 
