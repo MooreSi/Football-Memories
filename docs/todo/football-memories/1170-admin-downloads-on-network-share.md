@@ -40,3 +40,9 @@ it does with this version. Video lab remains the same and no change as i need fa
 - The hosted backend still imports only from its own `/inbox`, as the owner's app imports only
   from its default folder.
 - Family libraries: no share, nothing visible changes.
+
+## Reconnects by itself (28 December 2026)
+
+Owner: "Add auto reconnect". A small job on the Mac connects the share again within about a minute and puts the admin's library back
+on it once nothing is downloading, exporting or being watched. Code, tests and how to stop it: gateway repo, `updater/app/share_keeper.py`
+and its `docs/HANDOFF.md`.

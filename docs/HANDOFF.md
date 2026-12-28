@@ -1,3 +1,9 @@
+## 28 Dec: the network share reconnects by itself (spec 1170)
+
+Owner: "Add auto reconnect". LaunchAgent `com.footballmemories.share-keeper` on the mini (gateway repo, `updater/app/share_keeper.py`) connects
+the share again and puts the admin's library back on it when it is not in use. No app code changed. Stop it before disconnecting the
+share on purpose: `updater/install-share-keeper.sh --remove`. Spec [1170](todo/football-memories/1170-admin-downloads-on-network-share.md).
+
 ## 28 Dec: our goalkeeper has our ring and the GK tag, and nobody else does (spec 1900)
 
 Owner: "fix our goalkeeper sometimes getting the other side's ring colour".
