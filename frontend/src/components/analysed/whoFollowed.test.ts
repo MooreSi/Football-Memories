@@ -56,6 +56,11 @@ describe("who did it, by the person in the picture (spec 1860)", () => {
     expect(readAsStruck(film, 1, 210)).toBeNull();
     expect(readAsStruck(film, 2, 205.3)).toBeNull();
     expect(readAsStruck(film, 3, 205.3)).toBeNull();
+    // One misreading among four does not undo the rest; two against one is not enough to go by.
+    film.reads.set(5, [[204.5, "8"], [205.2, "8"], [205.5, "6"], [206.2, "8"]]);
+    film.reads.set(6, [[204.5, "8"], [205.2, "8"], [205.5, "6"]]);
+    expect(readAsStruck(film, 5, 205.3)?.player).toBe("8");
+    expect(readAsStruck(film, 6, 205.3)).toBeNull();
     expect(readAsStruck(film, 4, 205.3)).toBeNull(); // one reading alone may be a 16 that lost a digit
   });
   it("is as before where nothing is known of the person", () => {

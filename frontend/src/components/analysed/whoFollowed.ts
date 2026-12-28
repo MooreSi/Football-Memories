@@ -34,8 +34,11 @@ export function whoByPerson(linked: Followed | null, follow: number, shown: Map<
 
 /** Within this long of the ball being struck, in seconds. */
 const STRUCK_S = 1;
-/** The player whose shirt was read on somebody just then, where two readings or more all say the same one. */
+/** The share of the readings that have to say so: one misreading in four is let pass. */
+const STRUCK_AGREED = 0.75;
+/** The player whose shirt was read on somebody just then, where two readings or more say the same one and hardly any another. */
 export function readAsStruck(film: Film, follow: number, t: number): TagSeen | null {
   const near = (film.reads.get(follow) ?? []).filter(([at]) => Math.abs(at - t) <= STRUCK_S).map(([, player]) => player);
-  return near.length > 1 && near.every(p => p === near[0]) ? film.tagOf(near[0]) : null;
+  const most = [...new Set(near)].map(p => ({ p, n: near.filter(q => q === p).length })).sort((a, b) => b.n - a.n)[0];
+  return most && most.n > 1 && most.n >= STRUCK_AGREED * near.length ? film.tagOf(most.p) : null;
 }
