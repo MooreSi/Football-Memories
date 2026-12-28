@@ -2,8 +2,10 @@
 
 - [x] 360 truth frames read blind; today's path, the hidden-ball and restart trials scored (both no go)
 - [x] The outline rule judged on 40 Hudl runs: keeping a moving ball is a clear gain
-- [ ] That change, after the owner's yes to rewriting its old test
-- [ ] Balls the detector sees and the app loses (43 of 160 missed); then training on yellow balls (113)
+- [x] That change, on the owner's yes; its old test rewritten
+- [x] Balls seen and then lost: real sightings fill the gaps on Veo runs, judged blind on other matches; off on Hudl (half wrong)
+- [ ] The seven matches' saved statistics refreshed (the owner's yes)
+- [ ] "Ball stays with its player" is wrong 14% of match time; then training on yellow balls
 
 ## Specs 1920 to 1950: the app for Veo users (28 December 2026)
 

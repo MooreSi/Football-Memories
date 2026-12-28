@@ -176,7 +176,7 @@ moments 0.4 s either side). 335 settled, 25 doubtful; 48 were read twice: 44 agr
 | all (gaps over-sampled on purpose) | 132 | 9 | 160 | 2 | 32 |
 | weighted to the time in the three matches (estimate) | 64% | 2% | 29% | 1% | 4% |
 
-The 25 doubtful frames do not change any conclusion. **The ball shown is right; the fault is the ball not shown.**
+The 25 doubtful frames do not change any conclusion. **The ball shown is right; the fault is the ball not shown.** (Corrected below: most of the "missed" draw a guess in the wrong place.)
 
 - **Where the 160 missed go** (the live detector run again on the frames): it sees nothing on 113, also with the place enlarged twice; faint on 4;
   clear (0.4 or more) on 43. Of those 43, 15 are in no saved chain (seen once), 28 are in one: 9 on the chosen chain where it counts for
@@ -197,9 +197,48 @@ shared marks agree). Sightings, the short ones scaled up:
 | the same, and past the far touchline too (`FAR_SHARE`) | 485 | 230 | 74 | 93 | 65 | 12 / 7 |
 
 The first is a clear gain (net 566, 90% range 300 to 874 by run), about 0.6% of sightings, on Hudl film only. The far-touchline rule stays.
-**Not applied:** `ballChains.test.ts` "a ball that stays outside the pitch outline is a spare" uses a moving ball, so the change needs the owner's yes to
-rewrite that test. The change is `t1300/outline/trial.patch` (trial `moving`).
 
-**Next, in order of what it could win back:** (1) the 43 seen and lost: keep a waiting ball that play left there, and single clear sightings between two
-stretches of the path; no new model. (2) the 113 unseen: training on these matches' yellow balls, from other matches' frames, never these 360.
+**Applied 28 December 2026** on the owner's "yes, rewrite the test": `ballChains.test.ts` "a ball that stays outside the pitch outline is a
+spare" is now two tests, a ball that lies there (a spare) and one that moves there (kept).
 
+## The balls seen and then lost (28 December 2026)
+
+Owner: "fix the 43 lost balls". `ballGaps.ts`, whole-pitch Veo runs only.
+
+**A correction first.** The table above calls a frame missed when no sighting is within 0.07 s. The app draws a line between sightings up
+to 1.5 s apart, holds one for 0.2 s, takes the whole pitch's ball and guesses with "Ball stays with its player". Scored on what is drawn
+(`t1300/assistant/shown.py`, `weighted.py`), 9 of the 43 were already right, and the 29% missed is wrong:
+
+| 335 frames, what is drawn | right | wrong | missed | false | quiet |
+|---|---|---|---|---|---|
+| before | 156 | 109 (88 a guess) | 36 | 19 | 15 |
+| now | 175 | 104 (85 a guess) | 22 | 22 | 12 |
+| share of match time, before (estimate) | 68% | 20% (14% a guess) | 6% | 3% | 2% |
+| share of match time, now (estimate) | 70% | 20% (14% a guess) | 4% | 4% | 2% |
+
+The 43: 9 right before, **26 now**. Of the rest, 9 were never saved by the worker (one sighting in no chain), three are one ball that reads as
+a flat cone, and five are refused for other reasons. The rule was made on these frames, so they are not proof of it.
+
+**The rule:** between two stretches of the path, a clear sighting (0.5) that one ball could have reached from where the path left off, and
+left in time to be where it is picked up, is the ball. In a gap over 3 s it must be near one of the ends. Refused: a spectator's, on a body,
+a still flat thing, over 5 m off the pitch, a spot seen in 8 or more other 2 s slots, and **a chain that was in sight while the path
+followed another ball**. That last one came from the first blind check.
+
+**Blind checks on matches it was not made on** (added sightings, weighted by length; earlier path marks mixed in; two readers agreed on 22 of 24 and 17 of 18):
+
+| | right | wrong | unclear |
+|---|---|---|---|
+| first version, Veo, 12 stretches of 4 matches (97 marks) | 70% | 25% | 5% |
+| first version, Hudl, 40 runs (105 marks) | 28% | 72% | 0% |
+| **final, Veo, 12 other stretches of the same 4 matches (58 marks)** | **82%** (90% range 73 to 90) | 7% | 11% |
+| final, Hudl, other moments of the 40 runs (67 marks) | 47% | 51% | 1% |
+
+**Not on Hudl** (54% of marks even with near misses counted right): markers, cones and spares that never move, and no fixed view there to
+tell a spot that shows a "ball" all match. Rule 80's gap, open: give Hudl runs `seenOften` from the camera's steadied picture, then judge again.
+
+**What it does to the seven published matches** (the real page over saved parts, `t1300/gaps-stats`): goals, shots, corners, fouls, free kicks
+and every restart identical. Passes 1,830 to 1,864 (64 gone, 98 new), balls won 782 to 761, box entries 302 to 312, possession moves 2.4 points at most
+(Cropredy 61.6 to 59.2). Whether those passes are better was not judged. **The saved statistics are not refreshed**: that waits for the owner.
+
+**Next:** (1) "Ball stays with its player" is now the largest fault: 14% of match time in the wrong place, right on 23 of 108 guesses where a ball
+was visible. (2) The balls the detector never sees: training on yellow balls, never these 360.

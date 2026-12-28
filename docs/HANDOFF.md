@@ -1,10 +1,13 @@
-## 28 Dec: the ball judged on 360 frames, and the outline rule on Hudl film (spec 1300)
+## 28 Dec: balls seen and then lost, and high balls on Hudl film (spec 1300)
 
-Owner: "yes" to labelling the 360 "Ball check" frames and testing the outside-the-pitch rule. Read blind by the assistant (not the owner's labels).
-**Found:** the ball shown is right, but about 29% of the time a visible ball is not shown. Hidden-ball and restart trials: no go, stay off.
-Keeping a moving ball outside the outline helps Hudl matches (10 runs better, none worse) and cannot touch Veo ones. **No app code changed.**
-**Waiting on the owner:** that change needs an existing test rewritten. Next: win back the balls seen and then lost. Spec
-[1300](todo/football-memories/1300-ball-five-steps.md), "Results (28 December 2026)".
+Owner: "yes, rewrite the test and then fix the 43 lost balls" (360 frames read blind by the assistant, not the owner's labels).
+- **Veo:** real sightings fill the path's gaps (`ballGaps.ts`). 26 of the 43 now drawn right (9 before); on other matches, 82% of what it adds is right, 7% wrong.
+- **Hudl:** a moving ball outside the pitch outline is kept; its old test is rewritten. Gap filling stays off there: about half was wrong.
+- **Corrected:** "29% of the time not shown" was wrong. Drawn right about 68% of the time, now 70%; nothing drawn 6%, now 4%; wrong place 20%, mostly the
+  "Ball stays with its player" guess. That guess is the next thing to fix.
+**Waiting on the owner:** refreshing the seven matches' saved statistics (goals, shots and restarts identical; passes, entries, balls won and possession move a little).
+Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** on main; release to the admin library follows this commit, families update themselves.
+
 ## 28 Dec: a free-kick shot goes to whoever struck it (spec 1960)
 
 Owner: yes to "Shall I fix the free-kick credits?". A ball lying still until just before a shot was struck by whoever stood at it (`shooters.ts`).

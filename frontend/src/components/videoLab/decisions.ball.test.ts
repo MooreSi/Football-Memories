@@ -41,3 +41,12 @@ describe("labBall with ball chains (spec 940)", () => {
     expect(labBall(undefined, detections, assignments, undefined, undefined, who({}))).toHaveLength(12);
   });
 });
+
+describe("labBall and the path's gaps (spec 1300)", () => {
+  // The ball rolls until 3 s and again from 5 s; at 4 s it is seen twice.
+  const roll = (id: number, t0: number, x0: number, n: number) => ({ id, shot: 0, points: Array.from({ length: n }, (_, i) => [t0 + i * STEP, (x0 + i * 8) / W, 700 / H, 30 / W, 30 / H, 0.8, (x0 + i * 8) / W, 700 / H]) });
+  const run: BallChains = { version: 1, step_s: STEP, chains: [roll(1, 0, 600, 45), roll(2, 5, 1000, 45), roll(3, 4, 975, 2)] };
+  const at4 = (options: Parameters<typeof labBall>[7]) => labBall(undefined, undefined, assignments, undefined, run, who({ 1: "player", 2: "player" }), undefined, { carry: false, ...options }).filter(p => p.time_s >= 4 && p.time_s < 5);
+  it("takes a real sighting in a gap on a run that asks for it (whole-pitch Veo)", () => expect(at4({ gaps: {} })).toHaveLength(2));
+  it("leaves a Hudl run's path as it was: half of what it added there was cones and spares", () => expect(at4({})).toEqual([]));
+});

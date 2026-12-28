@@ -20,6 +20,7 @@ const chain = (id: number, t0: number, n: number, at: (i: number) => [number, nu
   const [x, y] = at(i); return [t0 + i * STEP, x, y, 30 / 1920, 30 / 1080, 0.8, x, y]; }) });
 // The sign shows a "ball" for 4 s in every 20; the ball rolls once, at 50 s.
 const chains = { version: 1, step_s: STEP, chains: [chain(1, 50, 30, i => [.2 + i * .01, .6]), ...Array.from({ length: 20 }, (_, k) => chain(100 + k, k * 20, 30, () => [.5, .3]))] };
+const extra: ReturnType<typeof chain>[] = []; // a test's own chains
 // Our player stands by the sign from 200 s: that is when today's reading takes it for the match ball.
 const observations = [0, 1, 2, 3, 200, 201, 202, 203, 204].map(t => ({ track_id: 2, time_s: t, team_id: null, role: "unknown", image_box: [0.49, 0.18, 0.51, 0.31], colour_lab: [120, 150, 175] }));
 
@@ -36,11 +37,11 @@ beforeEach(() => {
     if (url.endsWith("team_assignments.json")) return Response.json({ image_width: 1920, image_height: 1080, observations });
     if (url.endsWith("veo_geometry.json")) return Response.json(geometry);
     if (url.endsWith("pitch_tracks.json")) return Response.json(tracks);
-    if (url.endsWith("ball_chains.json")) return Response.json(chains);
+    if (url.endsWith("ball_chains.json")) return Response.json({ ...chains, chains: [...chains.chains, ...extra] });
     throw new Error(`unstubbed ${url}`);
   }));
 });
-afterEach(() => { drop.on = false; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { drop.on = false; extra.length = 0; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const player = () => document.querySelector("video")!;
 const seek = (t: number) => { player().currentTime = t; player().dispatchEvent(new Event("timeupdate")); };
@@ -66,4 +67,13 @@ it("shows no ball on the sign with the switch on, and still the rolling ball", a
   drop.on = true; await open();
   seek(202); await new Promise(done => setTimeout(done, 200)); expect(ball()).not.toBeInTheDocument();
   seek(52); await waitFor(() => expect(ball()).toBeInTheDocument());
+});
+
+it("shows a ball seen for a moment between two stretches of its path (spec 1300)", async () => {
+  drop.on = true;
+  // The ball rolls on from 58 s; between, at 56 s, it is seen twice: too few to be read as a chain.
+  extra.push(chain(2, 58, 30, i => [.52 + i * .01, .6]), chain(3, 56, 2, i => [.51 + i * .001, .6]));
+  await open();
+  seek(56.05); await waitFor(() => expect(ball()).toBeInTheDocument());
+  seek(55); await waitFor(() => expect(ball()).not.toBeInTheDocument());
 });

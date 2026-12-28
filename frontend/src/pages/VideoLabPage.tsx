@@ -69,7 +69,7 @@ import { useBallGuess } from "../components/videoLab/advanced/ballGuess";
 import { isMatchMoments, momentsAsAnalytics, withReaderPlay, withoutReaderAttempts } from "../components/videoLab/matchMoments";
 import { isPeopleDoc } from "../components/videoLab/identityLayer";
 import { isBallChains } from "../components/videoLab/ballChains";
-import { DROP_FIXED, playedChains } from "../components/videoLab/ballFixed";
+import { DROP_FIXED, playedChains, veoGaps } from "../components/videoLab/ballFixed";
 import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../components/videoLab/ballWhole";
 import { steady } from "../components/videoLab/steady";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
@@ -392,7 +392,9 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const check = useMemo(() => whole && geometry.data ? wholeCheck(geometry.data, whole) : undefined, [whole, geometry.data]);
   // Spec 1520: signs, cones and spares that never move are not the match ball (switched off for now).
   const chains = useMemo(() => playedChains(ballChains.data, wholePitch ? geometry.data : undefined, DROP_FIXED), [ballChains.data, wholePitch, geometry.data]);
-  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, chains, ballWho, undefined, { carry, ...(check ? { whole: check } : {}) }), [dense.data, detections.data, assignments.data, ballCamera, chains, ballWho, carry, check]);
+  // Spec 1300: real sightings fill the path's gaps, with Veo's own geometry where the run has it.
+  const gaps = useMemo(() => wholePitch && geometry.data ? veoGaps(chains, geometry.data) : undefined, [wholePitch, geometry.data, chains]);
+  const ball = useMemo(() => labBall(dense.data, detections.data, assignments.data, ballCamera, chains, ballWho, undefined, { carry, ...(check ? { whole: check } : {}), ...(gaps ? { gaps } : {}) }), [dense.data, detections.data, assignments.data, ballCamera, chains, ballWho, carry, check, gaps]);
   const wholeBall = useMemo(() => whole && geometry.data ? { sfps: whole.sfps, sightings: wholeSightings(ball, geometry.data, whole) } : null, [whole, geometry.data, ball]);
   // Drawn only: the 2D pitch and both videos show the whole-pitch sightings; the pitch reader's tags keep the follow-cam ball.
   const shownBall = useMemo(() => wholeBall ? withWhole(ball, wholeBall.sightings) : ball, [ball, wholeBall]);

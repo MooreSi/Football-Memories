@@ -8,7 +8,8 @@
  * nor its clear score counts for the ball. Whole-pitch Veo runs only: nothing else has the geometry.
  */
 import type { BallChains } from "./ballChains";
-import { invert } from "./ballWhole";
+import type { GapContext } from "./ballGaps";
+import { invert, toPitch } from "./ballWhole";
 import type { VeoGeometry } from "./veoPitch";
 
 /** The switch (spec 1520): on since 24 December 2026, on the owner's word. */
@@ -20,6 +21,12 @@ export const DROP_FIXED = true;
 export function playedChains(doc: BallChains | undefined, geometry: VeoGeometry | null | undefined, on: boolean): BallChains | undefined {
   const direction = on && doc && geometry ? veoDirection(geometry) : null;
   return doc && direction ? dropFixed(doc, direction) : doc;
+}
+
+/** Spec 1300: what fills the path's gaps on a whole-pitch Veo run (`chains`: after `playedChains`). */
+export function veoGaps(chains: BallChains | undefined, geometry: VeoGeometry | null | undefined): GapContext {
+  const direction = chains && geometry ? veoDirection(geometry) : null;
+  return { ...(direction ? { often: seenOften(chains!, direction) } : {}), ...(geometry ? { ground: toPitch(geometry), size: geometry.pitch } : {}) };
 }
 
 /** Where a picture point (fractions) lies in the still world, in whole-pitch view pixels, and
@@ -35,8 +42,10 @@ const OTHER_S = 20;     // only slots further than this from a sighting speak ag
 const SLOTS = 20;       // this many of them (40 s): no ball waits on one spot so often
 const SHARE = 0.12;     // ...and this share of the slots the spot was in the picture
 
-/** The chains without the sightings that lie on a fixed thing. */
-export function dropFixed(doc: BallChains, dir: Direction): BallChains {
+const OFTEN_SLOTS = 8;  // spec 1300: this many, and a chain on the spot does not fill a gap in the path
+
+/** How many slots each spot was seen in, by the moment asked about: all of them, and those more than OTHER_S away. */
+function visits(doc: BallChains, dir: Direction) {
   const spots = doc.chains.map(c => c.points.map(p => dir.at(p[0], p[1], p[2])));
   const cell = (v: number) => Math.floor(v / SAME_PX);
   const grid = new Map<string, { d: [number, number]; t: number }[]>();
@@ -50,16 +59,33 @@ export function dropFixed(doc: BallChains, dir: Direction): BallChains {
   }));
   const near = (a: [number, number], b: [number, number] | null | undefined) => !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < SAME_PX;
   const slot = (t: number) => Math.floor(t / SLOT_S);
-  const fixed = (d: [number, number], t: number) => {
+  const count = (d: [number, number], t: number) => {
     const seen = new Set<number>();
     for (let x = cell(d[0]) - 1; x <= cell(d[0]) + 1; x++) for (let y = cell(d[1]) - 1; y <= cell(d[1]) + 1; y++)
       for (const s of grid.get(`${x},${y}`) ?? []) if (near(d, s.d)) seen.add(slot(s.t));
     let other = 0;
     for (const s of seen) if (Math.abs(s * SLOT_S - t) > OTHER_S) other++;
+    return { all: seen.size, other };
+  };
+  return { spots, last, near, slot, count };
+}
+
+/** Spec 1300: is a sighting on a spot where a "ball" is seen again and again through the match? A
+ * looser question than `dropFixed`'s, for a chain that has not proved itself the match ball. */
+export function seenOften(doc: BallChains, dir: Direction): (time_s: number, x: number, y: number) => boolean {
+  const { count } = visits(doc, dir);
+  return (t, x, y) => { const d = dir.at(t, x, y); return !!d && count(d, t).other >= OFTEN_SLOTS; };
+}
+
+/** The chains without the sightings that lie on a fixed thing. */
+export function dropFixed(doc: BallChains, dir: Direction): BallChains {
+  const { spots, last, near, slot, count } = visits(doc, dir);
+  const fixed = (d: [number, number], t: number) => {
+    const { all, other } = count(d, t);
     if (other < SLOTS) return false;
     let inView = 0;
     for (let s = 0; s <= slot(last); s++) if (dir.sees(d, (s + .5) * SLOT_S)) inView++;
-    return seen.size >= SHARE * inView;
+    return all >= SHARE * inView;
   };
   let changed = false;
   const chains = doc.chains.map((c, i) => {

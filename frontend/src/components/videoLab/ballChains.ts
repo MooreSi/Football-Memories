@@ -13,6 +13,7 @@
  * touchline, is a spare however it moves. The path is the best run of chains, one ball at a time.
  */
 import type { BallPoint } from "./ball";
+import { apart, gapSightings, type GapContext } from "./ballGaps";
 import type { WholeCheck } from "./ballWhole";
 
 /** A point is [time_s, centre x, centre y, width, height, score, steady x, steady y]: fractions of
@@ -46,6 +47,8 @@ export type ChainContext = {
    * which the other chain rules do not use). */
   restartGround?: (time_s: number, x: number, y: number) => [number, number] | null;
   restartSize?: { length_m: number; width_m: number };
+  /** Spec 1300: real sightings fill the path's gaps (ballGaps.ts). The Lab turns it on; without it, the path alone. */
+  gaps?: GapContext;
 };
 
 export function isBallChains(value: unknown): value is BallChains {
@@ -54,13 +57,6 @@ export function isBallChains(value: unknown): value is BallChains {
     typeof c?.id === "number" && typeof c.shot === "number" && Array.isArray(c.points) && c.points.every(p => Array.isArray(p) && p.length === 8 && p.every(Number.isFinite))
     && (c.zoom === undefined || (Array.isArray(c.zoom) && c.zoom.length === c.points.length && c.zoom.every(z => Number.isFinite(z) && z > 0))));
 }
-/** How far apart two sightings are in the picture (a fraction of its width) with the camera's movement
- * taken out: the distance between their steady places, at the picture's scale around those moments. */
-function apart(a: BallChain, i: number, b: BallChain, k: number, aspect: number): number {
-  const p = a.points[i], q = b.points[k];
-  return Math.hypot(p[6] - q[6], (p[7] - q[7]) * aspect) * ((a.zoom?.[i] ?? 1) + (b.zoom?.[k] ?? 1)) / 2;
-}
-
 const MIN_POINTS = 3;
 const SURE = 0.4;        // one sighting this clear makes a chain a ball
 const MOVE_W = 40 / 1920, MOVE_S = 0.8; // travelled this far over the ground within this long
@@ -114,6 +110,27 @@ type Read = { reading: Omit<ChainReading, "chosen">; gains: number[]; /** When t
   /** Spec 1300: the indices of those sightings. */ playedAt?: number[];
   /** Spec 1250: seen in both Veo views (see BOTH_SHARE). */ seenBoth?: boolean };
 
+/** Who is by the ball at a chain's sightings (`byPlayer`: at which of them a player is). */
+function company(chain: BallChain, ctx: ChainContext) {
+  const aspect = ctx.height / ctx.width, byPlayer = chain.points.map(() => false);
+  let players = 0, sideline = 0, onBody = 0, sampled = 0;
+  for (const [at, p] of chain.points.entries()) {
+    const people = ctx.peopleAt?.(p[0]);
+    if (people) {
+      sampled++;
+      let best: { d: number; sideline: boolean } | null = null;
+      // On a body: inside someone's box above the knees (a badge, a head, a glove, or a ball in the hands).
+      if (people.some(q => Math.abs(p[1] - q.x) <= BODY_W * q.h * aspect && p[2] < q.y - KNEE * q.h && p[2] > q.y - q.h)) onBody++;
+      for (const person of people) {
+        const d = Math.hypot((p[1] - person.x) / aspect, p[2] - person.y) / Math.max(person.h, 1e-9);
+        if (!best || d < best.d) best = { d, sideline: person.sideline };
+      }
+      if (best && best.d <= REACH) { if (best.sideline) sideline++; else { players++; byPlayer[at] = true; } }
+    }
+  }
+  return { players, sideline, onBody, sampled, byPlayer };
+}
+
 /** One chain's reading, and what each of its sightings is worth on a path (0: not the match ball there). */
 function read(chain: BallChain, ctx: ChainContext): Read {
   const pts = chain.points, aspect = ctx.height / ctx.width, n = pts.length;
@@ -141,21 +158,9 @@ function read(chain: BallChain, ctx: ChainContext): Read {
     }
   }
   const moved = Math.max(...local);
-  let players = 0, sideline = 0, beyond = 0, placed = 0, onBody = 0, outside = 0, outlined = 0, sampled = 0;
-  const byPlayer = pts.map(() => false);
-  for (const [at, p] of pts.entries()) {
-    const people = ctx.peopleAt?.(p[0]);
-    if (people) {
-      sampled++;
-      let best: { d: number; sideline: boolean } | null = null;
-      // On a body: inside someone's box above the knees (a badge, a head, a glove, or a ball in the hands).
-      if (people.some(q => Math.abs(p[1] - q.x) <= BODY_W * q.h * aspect && p[2] < q.y - KNEE * q.h && p[2] > q.y - q.h)) onBody++;
-      for (const person of people) {
-        const d = Math.hypot((p[1] - person.x) / aspect, p[2] - person.y) / Math.max(person.h, 1e-9);
-        if (!best || d < best.d) best = { d, sideline: person.sideline };
-      }
-      if (best && best.d <= REACH) { if (best.sideline) sideline++; else { players++; byPlayer[at] = true; } }
-    }
+  const { players, sideline, onBody, sampled, byPlayer } = company(chain, ctx);
+  let beyond = 0, placed = 0, outside = 0, outlined = 0;
+  for (const p of pts) {
     if (ctx.ground && ctx.size) {
       const g = ctx.ground(p[0], p[1], p[2] + p[4] / 2);
       if (g) { placed++; if (g[1] > ctx.size.width_m + FAR_M) beyond++; }
@@ -173,7 +178,9 @@ function read(chain: BallChain, ctx: ChainContext): Read {
   // Beyond the far touchline: a spare, unless players (and no sideline people) are on it there; the
   // far side of the pitch measure is the least exact (NL vs Boldmere 3:43, a dribble read 2 m past the line).
   if (placed >= MIN_POINTS && beyond >= FAR_SHARE * placed && !(players >= ON_IT && !sideline)) return none;
-  if (outlined >= MIN_POINTS && outside >= OUTLINE_SHARE * outlined) return none;  // outside the pitch outline
+  // Outside the pitch outline and lying still: a spare. Not one that moves: a high ball is drawn beyond
+  // where it is (spec 1300, 40 Hudl runs by eye: 466 sightings right, 81 wrong, no right one lost).
+  if (moved < MOVE_W && outlined >= MIN_POINTS && outside >= OUTLINE_SHARE * outlined) return none;
   // Where the whole pitch sees a spare lie, a ball that never moves is that spare. Not one that moves: the
   // resting map also fills where play stays for most of a minute (step 0: chains moving among players
   // in goalmouth scrambles were lost, 850 sightings on one window).
@@ -326,7 +333,12 @@ function hideAmongPlayers(doc: BallChains, reads: Read[], aspect: number) {
 
 /** The match ball's path through the chains: every sighting on it, in time order. */
 export function chainBall(doc: BallChains, ctx: ChainContext): BallPoint[] {
-  return choose(doc, ctx).map(({ p }) => ({ time_s: p[0], x: p[1], y: p[2], r: p[3] / 2 }));
+  const path: { chain: BallChain; k: number }[] = choose(doc, ctx);
+  if (ctx.gaps && path.length > 1) {
+    path.push(...gapSightings(doc, path, c => ({ ...company(c, ctx), moved: read(c, ctx).reading.moved }), ctx.gaps, ctx.height / ctx.width));
+    path.sort((a, b) => a.chain.points[a.k][0] - b.chain.points[b.k][0]);
+  }
+  return path.map(({ chain, k }) => chain.points[k]).map(p => ({ time_s: p[0], x: p[1], y: p[2], r: p[3] / 2 }));
 }
 
 /** Every chain's reading and whether the path took any of it. */

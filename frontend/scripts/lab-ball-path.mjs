@@ -1,10 +1,11 @@
 // Spec 940: the lab's match ball for one completed run, at every sighting (not only the sampled
 // moments), with each ball chain's reading. Read-only: it reads the job folder and writes one new file.
 //
-//   node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels] [--no-carry] [--no-whole]
+//   node scripts/lab-ball-path.mjs <job folder> <output.json> [--no-chains] [--no-labels] [--no-carry] [--no-whole] [--no-gaps]
 //
 // --no-carry: the ball only where it was seen (spec 1080's "Ball stays with its player" off).
 // --no-whole: a whole-pitch Veo run read without its whole-pitch balls (spec 1250 off).
+// --no-gaps: without the real sightings that fill the path's gaps (spec 1300 off).
 // --hide, --restarts: spec 1300 trials (off in the Lab).
 // --fixed: spec 1520 trial, things that never move are not the ball (off in the Lab).
 //
@@ -55,7 +56,9 @@ try {
     const direction = veoDirection(geometry);
     if (direction) f.ballChains = dropFixed(f.ballChains, direction);
   }
-  const ball = labBall(f.dense, f.detections, f.assignments, ballCamera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry"), chain, ...(whole ? { whole: wholeCheck(geometry, whole) } : {}) });
+  const { veoGaps } = await server.ssrLoadModule("/src/components/videoLab/ballFixed.ts");
+  const gapsOf = wholePitch && !flags.includes("--no-gaps") ? { gaps: veoGaps(f.ballChains, geometry) } : {};
+  const ball = labBall(f.dense, f.detections, f.assignments, ballCamera, f.ballChains, who, readings, { carry: !flags.includes("--no-carry"), chain, ...gapsOf, ...(whole ? { whole: wholeCheck(geometry, whole) } : {}) });
   const gaps = whole ? wholeSightings(ball, geometry, whole) : null;
   writeFileSync(out, JSON.stringify({ ball: ball.map(b => ({ time_s: b.time_s, x: b.x * w, y: b.y * h, r: b.r * w, ...(b.carried ? { carried: true } : {}), ...(b.held ? { held: true } : {}) })), chains: readings, ...(gaps ? { whole: gaps } : {}) }), { flag: "wx" });
   console.log(JSON.stringify({ ball: ball.length, chains: readings.length, chosen: readings.filter(r => r.chosen).length, ...(gaps ? { whole: gaps.length } : {}) }));

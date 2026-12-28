@@ -166,14 +166,22 @@ describe("chainBall: which ball when two are in view", () => {
 });
 
 describe("chainBall and the pitch outline", () => {
-  it("a ball that stays outside the pitch outline is a spare", () => {
-    const outside = chain(1, 0, 45, i => [400 + i * 10, 150], () => 0.9);
+  it("a ball that lies outside the pitch outline is a spare, even with a player by it", () => {
+    const outside = chain(1, 0, 45, () => [900, 150], () => 0.9);
     const onPitch = chain(2, 0, 45, i => [900 + i * 8, 700], () => 0.6);
     const offPitch = (_t: number, _x: number, y: number) => y < 0.25;
-    const path = chainBall(doc(outside, onPitch), { ...frame, offPitch });
+    const peopleAt = () => [player(910, 160)];
+    const path = chainBall(doc(outside, onPitch), { ...frame, offPitch, peopleAt });
     expect(path.length).toBeGreaterThan(40);
     expect(path.every(p => p.y > 0.5)).toBe(true);
-    expect(chainBall(doc(outside), { ...frame, offPitch })).toEqual([]);
+    expect(chainBall(doc(outside), { ...frame, peopleAt })).toHaveLength(45);
+    expect(chainBall(doc(outside), { ...frame, offPitch, peopleAt })).toEqual([]);
+  });
+  // The owner's yes, 28 December 2026: a high ball is drawn beyond where it is, so a moving ball
+  // outside the outline is kept (40 Hudl runs judged by eye: 466 sightings right, 81 wrong, none lost).
+  it("a ball that moves outside the pitch outline all the time it is seen is kept (a high ball)", () => {
+    const high = chain(1, 0, 45, i => [400 + i * 10, 150], () => 0.9);
+    expect(chainBall(doc(high), { ...frame, offPitch: (_t, _x, y) => y < 0.25 })).toHaveLength(45);
   });
   it("a ball that leaves the pitch for a moment (a shot wide, a high ball) is kept", () => {
     const shot = chain(1, 0, 45, i => [900, 700 - i * 13], () => 0.7); // crosses y 0.25 after two thirds of its path

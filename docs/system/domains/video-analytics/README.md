@@ -1759,8 +1759,13 @@ kit taught again (or a per-window check like the publish step's) before its team
 - Two Lab trials exist, off: `ChainContext.hide` (a played ball hidden among players) and
   `ChainContext.restarts` (Veo's restarts pin the ball). `scripts/lab-ball-path.mjs --hide --restarts`
   runs them. Truth sets "Ball check (spec 1300)" judge them; never train on those sets.
-- **Judged 28 December 2026: both no go, off.** The shown ball is nearly always right (132 of 141); about 29% of match time has a visible ball the app
-  does not show. Seven in ten of those the detector never sees, a quarter it sees clearly and the chains or the choice lose. Figures: spec 1300.
+- **Judged 28 December 2026: both no go, off.** Figures: spec 1300.
+- **Score what is drawn, not only sightings.** The app joins sightings up to 1.5 s apart, holds, and guesses. By sightings 29% of match time looked
+  missed; by what is drawn it is 6% missed and 20% in the wrong place, two thirds of that "Ball stays with its player".
+- **Real sightings fill the path's gaps (`ballGaps.ts`), whole-pitch Veo runs only.** 82% right and 7% wrong on matches it was not made on. On Hudl
+  film about half were cones, markers and spares: there is no fixed view to tell a spot that shows a "ball" all match.
+- **A chain in sight while the path follows another ball is a spare.** The strongest single sign of a wrong ball found so far.
+- **The pitch outline drops only a ball that lies outside it.** A high ball is drawn beyond where it is, so a moving one stays (Hudl runs).
 - **The outline and far-touchline rules never run on a whole-pitch Veo match** (no camera is given to `labBallWho`). Judge them on Hudl runs.
 - **The shown ball on a player who "has it" (spec 1080) is a guess, often far out:** 19 of 36 were 59 px or more from the ball.
 
