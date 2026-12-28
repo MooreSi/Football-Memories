@@ -67,8 +67,8 @@ function shooter(t: number, play: Play): number | null {
 /* Spec 1970 (owner, 28 December 2026: "fix the rebound goal credits"): the model has one shot and one goal when a shot is
  * blocked, or is really a ball across goal, and somebody else puts it in. The shot that went in belongs to the last of ours
  * to HAVE the ball by the goal: near it for a moment rather than passed by it, and no further from
- * whoever of ours had it before him than a kick could have sent it (the tracker's ball can jump to a bystander). On 47 goals read by eye the credit was right on 29 and
- * wrong on 13 without this, 36 and 6 with it (35 and 7 on the ball path of spec 1300), and none that was right was lost; every setting near these beat no rule. */
+ * whoever of ours had it before him than a kick could have sent it (the tracker's ball can jump to a bystander). On 47 goals read by eye the credit was right on 30 and
+ * wrong on 12 without this, 36 and 6 with it, and none that was right was lost; every setting near these beat no rule. */
 const HAD_S = 0.2, HAD_GAP_S = 0.5, KICK_MS = 20, AFTER_GOAL_S = 3;
 type Spell = { track: number; from: number; to: number; at: PitchPoint; byGoal: number };
 
@@ -87,7 +87,7 @@ function scorer(shotAt: number, goalAt: number, by: number, play: Play): number 
   const between = [...spells.values()].flat().filter(s => s.from <= goalAt && s.to >= shotAt).sort((a, b) => b.byGoal - a.byGoal);
   for (const s of between) {
     if (s.track === by) return by;
-    if (s.to - s.from < HAD_S) continue;
+    if (s.byGoal - s.from < HAD_S) continue;
     const left = touches.filter(p => p.track !== s.track && p.at.time_s < s.from).pop()?.at;
     if (left && Math.hypot(left.x - s.at.x, left.y - s.at.y) > KICK_MS * (s.from - left.time_s)) continue;
     return s.track;

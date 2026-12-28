@@ -75,3 +75,6 @@ it("names no scorer from a rebound when nobody was on the ball for the shot", ()
 it("measures the kick from the last of ours on the ball, not from the shooter", () => {
   expect(scorer([[1, still(20, 20)], [3, still(50, 20)], [2, still(54, 20)]], ball(t => t < 5 ? [20, 20] : t < 5.15 ? [50, 20] : t < 5.4 ? [60, 30] : [54, 20]))).toBe(2);
 });
+it("counts only the time somebody had the ball before the goal, not after it", () => {
+  expect(scorer(two, ball(t => t < 5 ? [20, 20] : t < 6.35 ? [40, 40] : [26, 20]))).toBe(1);
+});
