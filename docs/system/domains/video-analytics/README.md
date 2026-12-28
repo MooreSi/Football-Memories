@@ -2068,3 +2068,11 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   Never use it for drawing.
 - **More credits is not better on its own.** Check new ones against shirts read by eye with the app's answer hidden. The first
   version was right on 82 of 94; not crediting where another of our numbers is read nearby made it 71 of 76.
+
+## Publishing from the page (spec 2000, 28 December 2026)
+
+- Which kit is ours comes from Veo's sides of the same moments (same kind within 5 s): decisive in all 42 published parts. That cannot show a match Veo has the wrong way
+  round as a whole; the kit worn in the team's other matches can, but a change kit looks the same (Stratford), so it only asks.
+- A players run (`match-identities`) is made from a part's clip and holds the same files: leave it out when looking for a part's run, or it is taken for the newest.
+- One team has never had more than 85% of the ball in a published part. Above 92% has meant misread shirts (spec 1650).
+- The worker joins a match's video only for a record with neither `timeline.json` nor `match.mp4`, so the first seven are never touched.

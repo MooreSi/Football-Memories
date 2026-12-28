@@ -91,7 +91,8 @@ import { afterSetPieces, clubSetPieces } from "../components/videoLab/setPieceRe
 import { fromKickOff } from "../lib/broadcast";
 import { libraryVersion, matchKits, useLibraryVersionSave, type LibraryVersion, type SaveState as LibrarySaveState } from "../components/analysed/libraryVersion";
 import { partSide } from "../components/analysed/matchSides";
-import { PartsRefresh } from "../components/analysed/PartsRefresh";
+import { PublishMatch } from "../components/videoLab/PublishMatch";
+import { PartsRefresh, type PartPublished } from "../components/analysed/PartsRefresh";
 import { settingsOf, viewKey, type MatchSettings } from "../components/analysed/matchSettings";
 
 type Sample = LabSample;
@@ -723,8 +724,12 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
   const active = job.data;
   const running = active && ["queued", "running"].includes(active.state);
   const error = samples.error || jobs.error || job.error;
+  // A part worked out in the background as the open Lab would, for the library's version of it.
+  const renderPart = (id: string, partPublished: PartPublished, onState: (state: LibrarySaveState) => void) => { const run = jobs.data?.find(j => j.id === id); return run ? <Workspace job={run} others={jobs.data ?? []}
+    sample={samples.data ? samples.data.find(s => s.id === run.sample_id) ?? null : undefined} onQueued={() => undefined} published={partPublished} background onLibraryState={onState} /> : null; };
   return <>
     <AnalysisRequests />
+    {jobs.data && samples.data && <PublishMatch jobs={jobs.data} samples={samples.data} renderPart={renderPart} />}
     <VeoAnalysisPicker busy={!!running || !!jobs.data?.some(j=>["queued","running"].includes(j.state))} onQueued={queued} />
     {error && <p role="alert" className="panel p-4 text-warn">{error.message}</p>}
     {!!jobs.data?.length && <nav className="panel space-y-2 p-3" aria-label="Previous runs"><label className="block text-sm">Analysis run<select className="mt-1 block w-full rounded-lg border border-line bg-ink-900 p-2" value={selected ?? ""} onChange={e=>setSelected(e.target.value)}>
@@ -740,8 +745,7 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
         settings={openSettings?.part === part.job_id ? openSettings.settings : undefined}
         panoramaOf={id => jobs.data?.find(j => j.id === id)?.summary?.veo_calibration?.panorama_sha256 ?? null}
         canLoad={id => !!jobs.data?.some(j => j.id === id && j.state === "complete")}
-        renderPart={(id, partPublished, onState) => { const run = jobs.data?.find(j => j.id === id); return run ? <Workspace job={run} others={jobs.data ?? []}
-          sample={samples.data ? samples.data.find(s => s.id === run.sample_id) ?? null : undefined} onQueued={() => undefined} published={partPublished} background onLibraryState={onState} /> : null; }} />}
+        renderPart={renderPart} />}
       {jobs.data.filter(j=>!j.sample_id).map(j=><button key={j.id} className="mr-2 text-xs text-fg-muted" onClick={()=>setSelected(j.id)}>{runLabel(j)}</button>)}
       {selectedRun && <DeleteRun run={selectedRun} runs={jobs.data} name={selectedRun.match_title || samples.data?.find(s=>s.id===selectedRun.sample_id)?.label || `run ${selectedRun.id.slice(0, 8)}`} onDeleted={deleted} />}
     </nav>}

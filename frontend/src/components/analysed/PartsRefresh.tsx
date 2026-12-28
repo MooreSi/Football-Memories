@@ -29,7 +29,7 @@ export const PART_TIMEOUT_MS = 4 * 60_000;
 export type PartPublished = { ownKitIndex: 0 | 1 | null; taught: ReturnType<typeof matchKits> };
 type Result = "updated" | "current" | "failed";
 
-export function PartsRefresh({ record, selected, versions, onSaved, renderPart, canLoad = () => true, settings, panoramaOf = () => null }: {
+export function PartsRefresh({ record, selected, versions, onSaved, renderPart, canLoad = () => true, settings, panoramaOf = () => null, idle }: {
   record: AnalysedRecord; selected: string;
   /** The open part's match-wide settings as they stand; a change is carried to every other part. */
   settings?: MatchSettings;
@@ -37,6 +37,8 @@ export function PartsRefresh({ record, selected, versions, onSaved, renderPart, 
   panoramaOf?: (jobId: string) => string | null;
   /** Whether a part's run can be loaded here (it is in the Lab's run list). */
   canLoad?: (jobId: string) => boolean;
+  /** What it says when there is nothing to do (spec 2000: a match not in the library yet). */
+  idle?: string;
   /** Every part's stored library version, in record order (null when none). */
   versions: (LibraryVersion | null)[] | undefined;
   /** A part was saved: read the versions again. */
@@ -157,8 +159,8 @@ export function PartsRefresh({ record, selected, versions, onSaved, renderPart, 
   const status = current
     ? `Bringing the other parts up to date in the library: part ${part(current)}${queue.length > 1 ? ` (${queue.length - 1} more after it)` : ""}. Nothing is analysed again.`
     : failed.length ? `Part ${failed.join(", ")} could not be brought up to date in the library. Open it, or try again.`
-    : updated ? `The other parts are up to date in the library (${updated} updated with your changes).`
-    : "Changes you save in one part (which team is which, referee, keepers) reach every part and the library.";
+    : updated && !idle ? `The other parts are up to date in the library (${updated} updated with your changes).`
+    : idle ?? "Changes you save in one part (which team is which, referee, keepers) reach every part and the library.";
   return <div className="flex flex-wrap items-center gap-2 text-xs">
     {carried && <p role="status" aria-label="Carried to the other parts" className="w-full text-fg-muted">{carried}</p>}
     <p role="status" aria-label="Other parts in the library" className={failed.length && !current ? "text-warn" : "text-fg-subtle"}>{status}</p>

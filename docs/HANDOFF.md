@@ -9,6 +9,15 @@ Owner: "yes, rewrite the test and then fix the 43 lost balls" (360 frames read b
 credits were held back: one would have gone to the other side's keeper. **Do not refresh those two parts from the page** until `shooters.ts` rules that out.
 Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
+## 28 Dec: check a match and publish it from Video Lab (spec 2000)
+
+Owner: "build 1-6" (six accuracy items, specs 2000 to 2050). This is the first; the others are trials, each switched on only if it wins on unseen matches.
+- **Video Lab, "Ready for the library"** (admin): each Veo match with every part analysed. It works out the parts, shows six checks, and publishes on a press. Gateway
+  `publish_match.py`, `video_analytics_publish.py`; page `PublishMatch.tsx`, `publishChecks.ts`; worker `match_film.py` joins the video when idle.
+- **Checked:** all 42 published parts get the side and run their records have; the whole flow on a scratch copy of Stratford. **Not yet** used on a new match.
+- **Hudl matches cannot be published from here** (teams too often wrong; spec 2020 is the trial).
+Spec [2000](todo/football-memories/2000-check-and-publish.md). **State:** being deployed 28 December 2026: gateway, then the app, then the worker.
+
 ## 28 Dec: a rebound goal goes to whoever put it in (spec 1970)
 
 Owner: "fix the rebound goal credits". The shot that was a goal belongs to the last of ours to have the ball by the goal (`shooters.ts`).

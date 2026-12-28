@@ -8,6 +8,13 @@
 - [ ] A shot of ours credited to the other side's keeper (`a36e`, 188.7 s, held back by hand)
 - [ ] "Ball stays with its player" is wrong 14% of match time; then training on yellow balls
 
+## Spec 2000: check and publish from Video Lab (28 December 2026)
+
+- [x] Tests seen red first (gateway, worker, page); replayed on the seven matches: 42 of 42 parts as their records
+- [x] The whole flow on a scratch copy of a real match, in the browser
+- [ ] Live: gateway, app, worker
+- [ ] Used on a match nobody has published
+
 ## Spec 1970: rebound goals (28 December 2026)
 
 - [x] All 50 goals of ours read on film first; rule chosen on them; tests seen red, each guard switched off and seen to fail
