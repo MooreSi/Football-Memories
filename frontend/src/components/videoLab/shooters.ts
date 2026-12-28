@@ -1,5 +1,6 @@
 import { shotOf } from "../../lib/leadUp";
 import type { AnalyticsTag } from "./analyticsTags";
+import { lastAtBall, type Picture } from "./ballInPicture";
 import type { PitchPoint } from "./livePitch";
 import type { Assignment } from "./labTypes";
 
@@ -95,8 +96,20 @@ function scorer(shotAt: number, goalAt: number, by: number, play: Play): number 
   return by;
 }
 
+/* Spec 1980: a goal headed or volleyed in. The ball in the picture decides where it was at one of ours later than `by` had it
+ * on the ground, or where nobody did. On the same 47 goals: 36 right and 6 wrong without it, 40 and 4 with it, none lost.
+ * Not trusting the ground's ball where the picture shows none there was tried too: it lost a goal that was right. */
+const LATER_S = 0.15;
+
+function inPicture(goalAt: number, by: number | null, play: Play, picture: Picture | undefined): number | null {
+  const seen = picture && lastAtBall(goalAt, picture, play.teamAt);
+  if (!seen || by === null) return seen?.track ?? by;
+  for (let i = from(play.ball, goalAt + 1e-6) - 1; i >= 0 && play.ball[i].time_s >= seen.time_s - LATER_S; i--) if (onBall(play.ball[i], play) === by) return by;
+  return seen.track;
+}
+
 /** The tags with our shots' shooters filled in, as follow-cam tracks: for a shot that was a goal, whoever put it in. */
-export function withShooters(tags: AnalyticsTag[], play: Play | null): AnalyticsTag[] {
+export function withShooters(tags: AnalyticsTag[], play: Play | null, picture?: Picture): AnalyticsTag[] {
   if (!play) return tags;
   const shots = tags.filter(t => t.type === "shot" && t.team === "own"), goalOf = new Map<AnalyticsTag, AnalyticsTag>();
   // The same shot for each goal as playerCredits.ts finds.
@@ -107,6 +120,6 @@ export function withShooters(tags: AnalyticsTag[], play: Play | null): Analytics
   return tags.map(t => {
     if (t.type !== "shot" || t.team !== "own" || typeof t.track_id === "number") return t;
     const by = shooter(t.time_s, play), goal = goalOf.get(t);
-    return { ...t, track_id: by !== null && goal ? scorer(t.time_s, goal.time_s, by, play) : by };
+    return { ...t, track_id: goal ? inPicture(goal.time_s, by === null ? null : scorer(t.time_s, goal.time_s, by, play), play, picture) : by };
   });
 }

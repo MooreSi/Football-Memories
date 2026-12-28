@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { AnalyticsTag } from "./analyticsTags";
+import type { Observation } from "./labTypes";
 import type { PitchPoint } from "./livePitch";
 import { withShooters } from "./shooters";
 
@@ -77,4 +78,46 @@ it("measures the kick from the last of ours on the ball, not from the shooter", 
 });
 it("counts only the time somebody had the ball before the goal, not after it", () => {
   expect(scorer(two, ball(t => t < 5 ? [20, 20] : t < 6.35 ? [40, 40] : [26, 20]))).toBe(1);
+});
+
+/* Spec 1980: a ball in the air is metres away on the pitch map, though in the picture it is at the scorer's head. The goal
+ * goes to the last of ours the ball was seen at in the picture, when that is later than anybody had it on the ground. */
+const FRAME = { w: 1920, h: 1080 };
+type Seen = [t: number, x: number, y: number, score?: number];
+const person = (track_id: number, x: number, y = 500, h = 100): Observation[] => Array.from({ length: 21 }, (_, i) => ({ track_id, time_s: i / 2, team_id: null, role: "unknown", image_box: [(x - 20) / FRAME.w, (y - h) / FRAME.h, (x + 20) / FRAME.w, y / FRAME.h] })); // fractions, as the run files have them
+const picture = (seen: Seen[], ...people: Observation[][]) => ({ frame: FRAME, rows: people.flat(),
+  chains: { version: 1 as const, step_s: 0.13, chains: [{ id: 1, shot: 0, points: seen.map(([t, x, y, score = 0.7]) => [t, x / FRAME.w, y / FRAME.h, 0.01, 0.02, score, 0, 0]) }] } });
+const lost = ball(t => t < 5 ? [20, 20] : [60, 60]); // on the ground: 1 shoots, then nobody has it
+const inPicture = (seen: Seen[], people = [person(1, 300), person(2, 900)], b = lost, tags = [shot(), goal()]) =>
+  withShooters(tags, { paths: new Map(two), ball: b, teamAt }, picture(seen, ...people)).map(t => t.track_id);
+
+it("gives a headed goal to whoever the ball was at in the picture", () => {
+  expect(inPicture([[6, 905, 410]])[0]).toBe(2);
+});
+it("names a scorer from the picture when nobody was on the ball for the shot", () => {
+  expect(inPicture([[6, 905, 410]], undefined, ball(() => [60, 60]))[0]).toBe(2);
+});
+it("keeps whoever had it on the ground when the picture shows nothing later", () => {
+  expect(inPicture([[4.9, 905, 410]])[0]).toBe(1);
+  expect(inPicture([[6, 905, 410]], undefined, across(6.4))[0]).toBe(2);
+});
+it("does not take a ball above or beside a player for one at him", () => {
+  expect(inPicture([[6, 905, 370]])[0]).toBe(1);
+  expect(inPicture([[6, 940, 450]])[0]).toBe(1);
+});
+it("does not give the goal to ours when one of theirs is nearer the ball in the picture", () => {
+  expect(inPicture([[6, 920, 450]], [person(1, 300), person(2, 900), person(11, 922)])[0]).toBe(1);
+});
+it("does not go by a doubtful sighting, one long before the goal or one after it", () => {
+  expect(inPicture([[6, 905, 410, 0.4]])[0]).toBe(1);
+  expect(inPicture([[6.7, 905, 410]])[0]).toBe(1);
+  expect(inPicture([[4.1, 905, 410]], undefined, ball(() => [60, 60]))[0]).toBeNull();
+});
+it("goes by the last sighting at one of ours, with the feet counting for more than the head", () => {
+  expect(inPicture([[5.6, 905, 410], [6, 305, 490]])[0]).toBe(1);
+  expect(inPicture([[6, 900, 480]], [person(1, 300), person(2, 915), person(3, 900, 570)])[0]).toBe(2);
+});
+it("leaves a shot that was not a goal, and the other side's goal, to the ground", () => {
+  expect(inPicture([[6, 905, 410]], undefined, lost, [shot()])).toEqual([1]);
+  expect(inPicture([[6, 905, 410]], undefined, lost, [goal({ team: "opponent" })])).toEqual([null]);
 });

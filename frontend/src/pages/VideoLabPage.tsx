@@ -432,8 +432,8 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
       : { rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline, shapes: boxShapes };
     const play = inputs && labPlay(inputs), reader = inputs ? labAnalytics(inputs, play) : [];
     // Spec 1630: the model names no shooter, so the last of ours on the ball is.
-    return matchMoments.data ? withoutReaderAttempts(withReaderPlay(withShooters(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), play), reader)) : reader;
-  }, [matchMoments.data, ownKit, opponentKit, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView, boxShapes]);
+    return matchMoments.data ? withoutReaderAttempts(withReaderPlay(withShooters(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), play, { chains, rows: allRows, frame }), reader)) : reader;
+  }, [matchMoments.data, ownKit, opponentKit, chains, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView, boxShapes]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
   // Owner, 14 December 2026: after a goal the next call is the kick-off (goalRestart.ts), placed by
