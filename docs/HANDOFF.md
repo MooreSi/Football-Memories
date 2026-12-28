@@ -10,6 +10,26 @@ credits were held back. The one that would have gone to the other side's keeper 
 182.7 s) is unclear on film, and refreshing that part from the page would name somebody.
 Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
+## 28 Dec: check a match and publish it from Video Lab (spec 2000)
+
+Owner: "build 1-6" (six accuracy items, specs 2000 to 2050). This is the first; the others are trials, each switched on only if it wins on unseen matches.
+- **Video Lab, "Ready for the library"** (admin): each Veo match with every part analysed. It works out the parts, shows six checks, and publishes on a press. Gateway
+  `publish_match.py`, `video_analytics_publish.py`; page `PublishMatch.tsx`, `publishChecks.ts`; worker `match_film.py` joins the video when idle.
+- **Checked:** all 42 published parts get the side and run their records have; the whole flow on a scratch copy of Stratford. **Not yet** used on a new match.
+- **Hudl matches cannot be published from here** (teams too often wrong; spec 2020 is the trial).
+Spec [2000](todo/football-memories/2000-check-and-publish.md). **State:** live 28 December 2026: gateway publish-3df1a70 (`images-publish.yaml`), admin library 5629e883 (families
+update themselves), worker 31698bc on both Macs (MacBook backup `src.aeeb10f`). The match video it built on the scratch copy has the length, bit rate and cuts of the hand-made one.
+
+## 28 Dec: passes named from the order of play (spec 2050); new-kit labels not built (spec 2040)
+
+- **2050:** the same person on the video taking our pass and playing the next is one boy, so one end names the other (`playerCredits.ts`). Small: 1,032 of 1,167 passes to 1,038 of
+  1,163. Read on film, 17 right, 1 unclear, 1 wrong. Between different people the order of play is no better than a coin, so no sequence model.
+- **2040:** macOS's own text reader names none of 65 people. The candidate left is a 3 GB download, waiting for the owner.
+- **2010 (ball stays with its player):** tried and **not** switched on. Better on labelled frames, but on fresh Veo film it lost 5 right balls of 6. Owner decision
+  [044](owner-decisions/044-no-ball-shown-instead-of-a-guess.md) is open: show nothing in place of the guess.
+**State:** 2050 live 28 December 2026 (80eb7b66): admin library, 8765, and the saved player counts redone; families update themselves.
+Specs [2010](todo/football-memories/2010-ball-with-its-player.md), [2040](todo/football-memories/2040-first-labels-for-a-new-kit.md), [2050](todo/football-memories/2050-who-had-the-ball-in-order.md).
+
 ## 28 Dec: a rebound goal goes to whoever put it in (spec 1970)
 
 Owner: "fix the rebound goal credits". The shot that was a goal belongs to the last of ours to have the ball by the goal (`shooters.ts`).

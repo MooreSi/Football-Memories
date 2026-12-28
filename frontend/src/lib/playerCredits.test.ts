@@ -74,3 +74,26 @@ describe("creditPlayers, in front of goal", () => {
     expect(line([save, at("save", 70, { team: "opponent", track_id: null })], "gk")).toMatchObject({ saves: [save] });
   });
 });
+
+/* Spec 2050: whoever takes a pass and plays the next one is one boy, so knowing him at one end names him at the other. */
+describe("creditPlayers, one boy from taking a pass to playing the next", () => {
+  // Track 9 is known only from 45 seconds on, track 8 only before; 1 and 2 as above.
+  const late: Who = (job, follow, t) => follow === 9 ? (t >= 45 ? { player: "9", sure: true } : null) : follow === 8 ? (t < 45 ? { player: "11", sure: true } : { player: "11", sure: false }) : who(job, follow, t);
+  const pass = (t: number, from: number, to: number, over: Partial<AppTag> = {}) => tag("pass", { time_s: t, end_s: t + 1, run_time_s: t, track_id: from, to_track_id: to, ...over });
+  const lines = (tags: AppTag[]) => Object.fromEntries(creditPlayers(tags, late).lines.map(l => [l.player, [l.passes.length, l.received.length]]));
+  it("names who took the pass from who played the next one", () => {
+    expect(lines([pass(42, 1, 9), pass(46, 9, 2)])).toEqual({ "4": [1, 0], "8": [0, 1], "9": [1, 1] });
+  });
+  it("names who played the pass from who took the one before", () => {
+    expect(lines([pass(42, 1, 8), pass(46, 8, 2)])).toEqual({ "4": [1, 0], "8": [0, 1], "11": [1, 1] });
+  });
+  it.each<[string, AppTag[]]>([
+    ["another person played the next one", [pass(42, 1, 9), pass(46, 2, 1)]],
+    ["the next one came too long after", [pass(36, 1, 9), pass(46, 9, 2)]],
+    ["the ball went dead between", [pass(42, 1, 9), tag("ball_out_of_play", { team: null, track_id: null, time_s: 44, end_s: 44, run_time_s: 44 }), pass(46, 9, 2)]],
+    ["the other side played it between", [pass(42, 1, 9), pass(44, 7, 7, { team: "opponent" }), pass(46, 9, 2)]],
+    ["it is another part of the match", [pass(42, 1, 9), pass(46, 9, 2, { job_id: "b" })]],
+  ])("names nobody when %s", (_, tags) => {
+    expect(creditPlayers(tags, late).lines.find(l => l.player === "9")?.received ?? []).toEqual([]);
+  });
+});

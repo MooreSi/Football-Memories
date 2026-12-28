@@ -23,6 +23,10 @@ const WON_S = 8;
 const TOUCHES = new Set<AppTag["type"]>(["pass", "cross"]);
 const STOPS = new Set<AppTag["type"]>(["throw", "goal_kick", "corner", "free_kick", "kick_off", "penalty", "ball_out_of_play", "foul", "goal", "shot"]);
 
+/** Spec 2050: from taking a pass to playing the next. Across the seven matches the two ends agreed in 554 of 555 where both were
+ *  known; between two different people on the video they agreed in 44 of 103, so nothing is said there. */
+const SAME_BOY_S = 8;
+
 const rank = (player: string) => player === "gk" ? 0 : Number(player) || 1000;
 
 export function creditPlayers(tags: AppTag[], who: Who): Credits {
@@ -37,12 +41,12 @@ export function creditPlayers(tags: AppTag[], who: Who): Credits {
     line[key].push(tag);
     lines.set(player, line);
   };
-  const won = tags.some(t => t.type === "ball_won");
+  const won = tags.some(t => t.type === "ball_won"), ends = passEnds(tags, sure);
   for (const tag of tags) {
     if (tag.team !== "own") continue;
-    const by = sure(tag, tag.track_id, tag.run_time_s);
+    const by = tag.type === "pass" ? ends.get(tag)!.by : sure(tag, tag.track_id, tag.run_time_s);
     if (tag.type === "pass") {
-      const to = sure(tag, tag.to_track_id, tag.run_time_s + tag.end_s - tag.time_s);
+      const { to } = ends.get(tag)!;
       if (by !== null && by === to) continue; // one player, his track broken: he kept the ball
       credit("passes", by, tag);
       credit("received", to, tag);
@@ -64,8 +68,21 @@ export function creditPlayers(tags: AppTag[], who: Who): Credits {
   return { lines: [...lines.values()].sort((a, b) => rank(a.player) - rank(b.player) || a.player.localeCompare(b.player)), ...cover };
 }
 
+type Sure = (tag: AppTag, track: number | null | undefined, t: number) => string | null;
+/** Who played and who took each of our passes; one end names the other where the same person on the video took a pass and played the next. */
+function passEnds(tags: AppTag[], sure: Sure): Map<AppTag, { by: string | null; to: string | null }> {
+  const ends = new Map(tags.filter(t => t.type === "pass" && t.team === "own").map(t => [t, { by: sure(t, t.track_id, t.run_time_s), to: sure(t, t.to_track_id, t.run_time_s + t.end_s - t.time_s) }]));
+  const play = tags.filter(t => (t.team !== null && TOUCHES.has(t.type)) || STOPS.has(t.type) || t.type === "ball_won" || t.type === "save").sort((a, b) => a.time_s - b.time_s);
+  play.forEach((pass, i) => {
+    const next = play[i + 1], a = ends.get(pass), b = next && ends.get(next);
+    if (!a || !b || next.job_id !== pass.job_id || typeof next.track_id !== "number" || next.track_id !== pass.to_track_id || next.time_s - pass.end_s >= SAME_BOY_S) return;
+    if (a.to === null) a.to = b.by; else if (b.by === null) b.by = a.to;
+  });
+  return ends;
+}
+
 type Give = (key: CreditKey, player: string | null, tag: AppTag) => void;
-function inFront(tags: AppTag[], sure: (tag: AppTag, track: number | null | undefined, t: number) => string | null, credit: Give, guessWon: boolean) {
+function inFront(tags: AppTag[], sure: Sure, credit: Give, guessWon: boolean) {
   const play = [...tags].sort((a, b) => a.time_s - b.time_s), shots = play.filter(t => t.type === "shot" && t.team === "own");
   const goalOf = new Map<AppTag, AppTag>(), saved = new Set(savedShots(tags, "own"));
   for (const goal of play) if (goal.type === "goal" && goal.team === "own") {
