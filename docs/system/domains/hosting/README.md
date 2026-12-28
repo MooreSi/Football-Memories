@@ -157,3 +157,12 @@ library's crest network as `commentary`. It counts 30 a day (UTC) in its own vol
 Since spec 1590 it keeps each answer, in codes, under `/commentary/shared` and gives it to every library with the same match
 (`commentary_share.py`); that costs nothing and is not counted. Raise `STYLE` in `commentary_writer.py` when the instructions change, or
 libraries keep being given ones in the old style. `POST /commentary` (no sharing) stays until every library is past that version.
+
+## The player numbers service (spec 1890, 28 December 2026)
+
+`player-numbers` (gateway repo `compose.player-numbers.yaml`; this backend's image, `python -m app.player_numbers_service`) works out each
+published match's player numbers once, so My Player does not. It has no network. It meets the gateway in `<runtime>/player-numbers/`:
+`wanted/<match>.json` is what to count, with a key of everything the counts depend on, `<match>.json` the answer. The gateway mounts the
+analysis folders at `/analytics` and `/analytics-archive`, and so must this container: the requests name files by path. The updater moves it
+to each new build after the crest service. To count a match again, delete its answer. It runs Playwright's own Node on
+`app/player_numbers/numbers.mjs`; a new bundle makes it count every match again by itself. A failed match waits ten minutes.

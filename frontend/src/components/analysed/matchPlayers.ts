@@ -35,16 +35,16 @@ export type MatchPlayers = { credits: Credits; share: number; learns: boolean; /
 export type ShotSpot = { tag: AppTag; player: string; at: [number, number]; result: "goal" | "target" | "off" };
 export type PassLink = { from: string; to: string; passes: AppTag[] };
 
-async function read(url: string): Promise<unknown> {
+export async function read(url: string): Promise<unknown> {
   const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
   if (!response.ok) throw new Error(`${response.status}`);
   return response.json();
 }
 
 const lab = (path: string) => read(`${VIDEO_LAB_BASE}${path}`);
-type Found = { run: string; doc: SquadTracks; squad: SquadReview };
+export type Found = { run: string; doc: SquadTracks; squad: SquadReview };
 /** Where a match's players are read from: their newest run, and each part's whole-pitch tracks. */
-type Files = { players: (match: TrialMatch) => Promise<Found | null>; pitch: (match: TrialMatch, job: string) => Promise<unknown> };
+export type Files = { players: (match: TrialMatch) => Promise<Found | null>; pitch: (match: TrialMatch, job: string) => Promise<unknown> };
 
 /** The owner's own runs, for Player Lab. */
 const LAB_FILES: Files = {
@@ -81,7 +81,7 @@ function carried(doc: SquadTracks, squad: SquadReview): Promise<Carry> {
 }
 
 /** The newest match players run made from this match's parts, and who did what by it; null when there is none. */
-async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlayers | null> {
+export async function matchPlayers(match: TrialMatch, files: Files): Promise<MatchPlayers | null> {
   const found = await files.players(match);
   if (!found) return null;
   const { run, doc, squad } = found, parts = match.record.windows.map(w => w.job_id);

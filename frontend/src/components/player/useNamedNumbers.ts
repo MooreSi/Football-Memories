@@ -3,9 +3,10 @@ import { useMemo } from "react";
 import { useTrialMatches, type TrialMatch } from "../../api/analysedMatches";
 import { fixtureDate } from "../../lib/hudlFixture";
 import { matchNamesQuery, nameKey } from "../../lib/matchPlayerNames";
-import { ownLine, ownTotals, sameName, type OwnLine } from "../../lib/namedPlayer";
+import { numbersOf, ownFrom, ownTotals, sameName, type OwnLine } from "../../lib/namedPlayer";
 import type { CreditKey } from "../../lib/playerCredits";
 import { ENOUGH, libraryPlayersQuery } from "../analysed/matchPlayers";
+import { missing, savedNumbersQuery } from "./savedNumbers";
 
 /** Working out a match's players takes a few seconds of this page's time, so the matches take turns. */
 let last: Promise<unknown> = Promise.resolve();
@@ -32,13 +33,16 @@ export function useNamedMatches(name: string): { matches: TrialMatch[]; mine: Mi
 }
 
 /** Spec 1680: the player's own numbers from the matches the app analysed, wherever a numbered player was given
- *  this name in the match's Player Stats. The counts are that tab's own. Read by the hub's panel and, since spec
- *  1730, its player card; both share one working-out of each match. */
+ *  this name in the match's Player Stats. The counts are that tab's own, worked out on the server (spec 1890), or
+ *  here for a match the server has none for. Read by the hub's panel and, since spec 1730, its player card. */
 export function useNamedNumbers(name: string): NamedNumbers {
   const { matches, mine, ready } = useNamedMatches(name);
-  const players = useQueries({ queries: mine.map(({ match }) => { const q = libraryPlayersQuery(match); return { ...q, queryFn: () => inTurn(q.queryFn) }; }) });
-  const rows = mine.flatMap(({ match, names, carried }, i) => { const found = players[i]?.data, line = found && found.share >= ENOUGH ? ownLine(found, names, name) : null;
-    const from = line?.players.map(p => carried[nameKey(p, found!.run)]);
-    return line ? [{ match, line, carried: from?.every(f => f !== undefined) ? from[0] : undefined }] : []; });
-  return { matches, rows, working: players.filter(q => q.isPending).length, ready, totals: ownTotals(rows.map(r => r.line)) };
+  const saved = useQueries({ queries: mine.map(({ match }) => savedNumbersQuery(match)) });
+  const here = useQueries({ queries: mine.map(({ match }, i) => { const q = libraryPlayersQuery(match); return { ...q, enabled: missing(saved[i]), queryFn: () => inTurn(q.queryFn) }; }) });
+  const found = mine.map((_, i) => { const kept = saved[i]?.data?.numbers, worked = here[i]?.data; return kept ?? (worked && { ...numbersOf(worked), share: worked.share }); });
+  const rows = mine.flatMap(({ match, names, carried }, i) => { const f = found[i], line = f && f.share >= ENOUGH ? ownFrom(f, names, name) : null;
+    const from = line?.players.map(p => carried[nameKey(p, f!.run)]);
+    return line ? [{ match, line, carried: from?.every(c => c !== undefined) ? from[0] : undefined }] : []; });
+  const working = mine.filter((_, i) => !found[i] && (missing(saved[i]) ? here[i]?.isPending : !saved[i]?.data?.current)).length;
+  return { matches, rows, working, ready, totals: ownTotals(rows.map(r => r.line)) };
 }

@@ -15,7 +15,10 @@ cd backend && uv run ruff check app tests && uv run ruff format --check app test
 cd backend && FM_DATABASE_URL=postgresql+psycopg://memories:memories@127.0.0.1:55432/memories uv run alembic check
 
 # frontend
-cd frontend && ../scripts/mac/on-macbook.sh --sync . -- /bin/zsh -c 'npm test && npm run typecheck && npm run build'
+cd frontend && ../scripts/mac/on-macbook.sh --sync . --sync ../backend/app/player_numbers -- /bin/zsh -c 'npm test && npm run typecheck && npm run build'
+
+# when `src/server/bundle.test.ts` says the server's counting code is old (spec 1890)
+cd frontend && npm run build:numbers    # then commit backend/app/player_numbers/numbers.mjs
 
 # when reel assembly, transitions, title cards or the crest overlay changed: build reels
 # with every style on the hosted image's own ffmpeg (the Mac's ffmpeg accepts more)

@@ -1,3 +1,9 @@
+## Spec 1890: a match's player numbers kept on the server (28 December 2026)
+
+- [x] Where the time went, traced on a real visit
+- [x] Service, gateway route and page; tests first; the seven real matches counted in a trial container
+- [ ] Live on the gateway and the admin library
+
 ## Spec 1880: the shirt reader learns from each match by itself (28 December 2026)
 
 - [x] The app's own examples checked against people read by eye, and shown to teach as well as by-eye ones

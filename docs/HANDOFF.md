@@ -11,6 +11,17 @@ Spec [1880](todo/football-memories/1880-the-shirt-reader-teaches-itself.md). **S
 Macs (MacBook backup `src.50e5960`), gateway reader-6af0b6e (override `images-reader.yaml`, before it `images-looks.yaml`). The first round
 started at 00:22; its result is on the card. TO FINISH if this line still stands: write that result here and in the spec.
 
+## 28 Dec: My Player opens with its numbers; a match is counted once, on the server (spec 1890)
+
+Owner: "why does clicking on my player in lambros account take so long to load?", then "Build it". The page worked out seven whole matches in
+the browser on every visit: 55 s, 164 MB.
+- **`player-numbers` container** (gateway repo `compose.player-numbers.yaml`, this app's backend image, no network): runs the page's own
+  counting code, bundled to `backend/app/player_numbers/numbers.mjs`. All seven in about a minute, then only what changed.
+- **Changed anything `matchPlayers` uses?** `npm run build:numbers` and commit the bundle; `bundle.test.ts` fails until then.
+- **Page:** reads `/players/numbers`; works a match out itself only if the gateway is older or the service is three minutes late.
+- Player Stats, the sidebar and Reel Studio still count in the browser: they need every moment.
+Spec [1890](todo/football-memories/1890-saved-player-numbers.md). **State:** see the note at the end of the spec.
+
 ## 27 Dec: numbers on the match video go by the person, never on somebody who is not ours (spec 1860)
 
 Owner, on Norton Lindsey v Studley: our 5 on a Studley player with an orange ring, two of ours with no number, a 7 on a spectator.

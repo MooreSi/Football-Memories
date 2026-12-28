@@ -89,7 +89,7 @@ async function loadTrials(): Promise<TrialMatch[]> {
   }));
 }
 
-const isLibraryVersion = (v: unknown): v is LibraryVersion => !!v && typeof v === "object" && Array.isArray((v as LibraryVersion).tags);
+export const isLibraryVersion = (v: unknown): v is LibraryVersion => !!v && typeof v === "object" && Array.isArray((v as LibraryVersion).tags);
 
 /** Published records alone (no window files), for the Video Lab to know which runs make a published
  *  match (the owner's own). */

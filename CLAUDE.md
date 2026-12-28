@@ -60,7 +60,7 @@ can only run on the mini starts with `nice -n 20 /usr/sbin/taskpolicy -b`, howev
 ```bash
 cd backend && uv run pytest && uv run ruff check app tests && uv run mypy app
 cd backend && TEST_DATABASE_URL=postgresql+psycopg://memories:memories@127.0.0.1:55432/memories_test uv run pytest
-cd frontend && ../scripts/mac/on-macbook.sh --sync . -- /bin/zsh -c 'npm test && npm run typecheck && npm run build'
+cd frontend && ../scripts/mac/on-macbook.sh --sync . --sync ../backend/app/player_numbers -- /bin/zsh -c 'npm test && npm run typecheck && npm run build'
 scripts/hosted/reel-smoke-in-image.sh   # when reel/transition/card/crest code changed
 ```
 

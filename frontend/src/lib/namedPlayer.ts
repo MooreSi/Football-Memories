@@ -17,15 +17,25 @@ const fold = (name: string) => name.normalize("NFKC").trim().split(/\s+/).join("
 export const sameName = (a: string, b: string): boolean => fold(a) !== "" && fold(a) === fold(b);
 const sum = (values: number[]) => values.reduce((all, v) => all + v, 0);
 
+/** Spec 1890: each number's time and counts in a match, which is all My Player needs and what the server keeps. No names. */
+export type PlayerNumbers = { run: string; players: Record<string, { seconds: number; counts: Record<CreditKey, number> }> };
+export function numbersOf(found: Counted): PlayerNumbers {
+  const lines = new Map(found.credits.lines.map(l => [l.player, l]));
+  return { run: found.run, players: Object.fromEntries([...found.tags.keys()].map(p => [p, { seconds: found.seconds.get(p) ?? 0,
+    counts: Object.fromEntries(OWN_KEYS.map(k => [k, lines.get(p)?.[k].length ?? 0])) as Record<CreditKey, number> }])) };
+}
+
 /** The named player's line in a match, or null when nobody in it carries the name. Two numbers given the
  *  same name (one player the app followed as two) are added together. */
-export function ownLine(found: Counted, names: Record<string, string>, name: string): OwnLine | null {
-  const players = [...found.tags.keys()].filter(p => sameName(names[nameKey(p, found.run)] ?? "", name));
+export function ownFrom(found: PlayerNumbers, names: Record<string, string>, name: string): OwnLine | null {
+  const players = Object.keys(found.players).filter(p => sameName(names[nameKey(p, found.run)] ?? "", name));
   if (!players.length) return null;
-  const lines = found.credits.lines.filter(l => players.includes(l.player));
-  return { players, seconds: sum(players.map(p => found.seconds.get(p) ?? 0)),
-    counts: Object.fromEntries(OWN_KEYS.map(k => [k, sum(lines.map(l => l[k].length))])) as Record<CreditKey, number> };
+  const theirs = players.map(p => found.players[p]);
+  return { players, seconds: sum(theirs.map(t => t.seconds)),
+    counts: Object.fromEntries(OWN_KEYS.map(k => [k, sum(theirs.map(t => t.counts[k]))])) as Record<CreditKey, number> };
 }
+
+export const ownLine = (found: Counted, names: Record<string, string>, name: string): OwnLine | null => ownFrom(numbersOf(found), names, name);
 
 export function ownTotals(lines: OwnLine[]): Record<CreditKey, number> {
   return Object.fromEntries(OWN_KEYS.map(k => [k, sum(lines.map(l => l.counts[k]))])) as Record<CreditKey, number>;
