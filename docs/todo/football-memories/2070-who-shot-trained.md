@@ -42,7 +42,18 @@ The network alone: 35 goals and 72 shots, so it is not used alone. Five variants
 | `7245` 524 s, `b460` 588 s | right, also when their match was left out |
 | `420d` 525 s, `a0a2` 588 s | the final weights, which were shown them, name the right player, but not by enough to overrule the rules. A lower weight for the rules would fix these two and lose about four goals on unseen matches. They carry `struck_by` |
 
+**What the library hands out now** (shirts, against the film): `7245` 5, `420d` 16, `a0a2` 7, `b460` 7. All right. For `420d` the first answer had the right boy's
+label at the kick, but a second earlier, at the shot's marked time, that label was on a team-mate, so the page had nobody. `struck_by` must be the
+label that was on him at the shot's own time.
+
 `f4b6` 1 s (nobody before) is named too. `8a8f` 563 s and `999b` 182 s still have no shot for their goal (`afterGoals`), so nobody.
+
+## On the published matches
+
+All 42 parts built again with the real Lab page: 40 shots change player and nothing else does. 41 were put live (one more had been held back by hand
+before; one is the same boy under two labels and was left). Goals 45 right, none wrong, 2 with nobody (40, 4, 3 before). Other shots read with
+certainty: 86 right, 13 wrong (67, 23, and 9 or 10 with nobody). **These matches taught the weights, so expect the figures above on a new one, not these.**
+Copies `*.before-2070.json` are beside each changed file.
 
 ## Tried and not used
 

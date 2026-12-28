@@ -1916,7 +1916,7 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
 - A network that knows who struck a ball by looking is worse alone than the rules on goals (35 of 47) and better with them: they err on different
   shots. Choose the weight between them on matches left out; on the training shots, less weight on the rules always looks better (spec 2070).
 - `code_digest()` does not cover `strikers.npz`: compare its hash on both Macs. `struck_by` in `match_moments.json` is a scorer checked on film by eye;
-  a re-run of the analysis does not keep it.
+  a re-run of the analysis does not keep it. It is the label on him at the shot's marked time, which can be a second before the kick.
 - Do not show a top speed or count sprints from the pitch tracks: slips make under-11s run at 24 to 32 km/h, even over two seconds (spec 1630).
 - A preference key holds 80 characters and only Postgres enforces it: a longer one passes on SQLite and fails live.
 - Readings also count, lightly, in deciding which stretches are one player (spec 1570): in shade, two players in dark sleeves look

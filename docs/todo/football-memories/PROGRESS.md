@@ -3,7 +3,8 @@
 - [x] 294 shots read blind from the film; the rules measured on ordinary shots for the first time (67 of 100)
 - [x] Weights trained, each match scored by networks that never saw it: 44 of 47 goals, 77 of 100 shots
 - [x] Worker writes `strikers`, app adds its rules; all 42 parts rebuilt with the real page: only shooters change
-- [ ] Live on both Macs and the admin library; the 42 parts' moments and saved statistics changed
+- [x] Live on both Macs and the admin library; the 42 parts' moments and 41 shooters changed; the four goals checked as served
+- [ ] The first new match analysed with it, looked at on film
 
 ## Spec 1300: the ball judged (28 December 2026)
 

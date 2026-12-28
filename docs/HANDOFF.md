@@ -27,7 +27,9 @@ reads everybody near each shot on film with networks trained on 252 shots of sev
 - **Matches left out:** 44 of 47 goals right (rules alone 40), 77 of 100 other shots (67).
 - **On the pages now:** all 45 goals of the 47 that have a shot are right, none wrong, two with nobody. These matches taught the weights, so that flatters them.
 - Two of the four (`420d` 525 s, `a0a2` 588 s) are held right by `struck_by`, a scorer checked on film. Analysing those parts again loses it.
-Spec [2070](todo/football-memories/2070-who-shot-trained.md). **State:** STATE2070
+Spec [2070](todo/football-memories/2070-who-shot-trained.md). **State:** live 28 Dec: app 237c3af3 (admin library and 8765; families update themselves), worker b89815f on
+both Macs. The deployed worker named 10 of 10 shots of one published part as before, with nothing cached (201 s); no new match has been analysed with it yet.
+41 shooters changed on the published parts, copies `*.before-2070.json` beside each file.
 
 ## 28 Dec: every team's crest on the Library's player card
 
