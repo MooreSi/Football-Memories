@@ -4,7 +4,7 @@ Owner, 27 December 2026, about Norton Lindsey v Studley: numbers were being lost
 fixed how a number is held on a person. What was left is the reader itself: when it reads a shirt wrongly the app shows a wrong
 number, however well the number is then held. The owner picked this up as its own task: "Stronger shirt reader for 6/16 and 7/17".
 
-Status: DONE and live, 27 December 2026: worker 5172b2e on both Macs, app in the commit that adds this file. All seven published matches' players run again: (to fill).
+Status: DONE and live, 27 December 2026: worker 5172b2e on both Macs, app in the commit that adds this file. All seven published matches' players were run again on it by 00:05 on 28 December.
 
 ## What is wrong with the reader today
 
@@ -148,15 +148,27 @@ Spec 1750 had measured the first of these and found it moved nothing; with one r
 - **A match the rule was not shaped on.** One part of Racing Club Warwick v Stratford (white shirts, another reader state: its
   players run was still the old one) read by eye after the rule was fixed: 27 people, right 94.6% to 98.0%, no number 5.4% to
   2.0%, nothing wrong before or after. `truth/121e.labels.json`.
+  On that match's new run, with the new reader: right 98.4%, no number 1.6%, nothing wrong.
 - **With a noisy reader it does no harm:** the old Studley run under the new rule, 91.9 / 3.6 / 4.5 to 92.5 / 3.4 / 4.2.
 - Tests first: two new ones in `followNumbersFilm.test.ts`, red before the change. No existing test was changed; "the one read
   as it more often" still holds when both are read around the same moment.
 - The five Studley parts chose the rule's two numbers (10 seconds; three readings, nine in ten), so their figure is kind. The
   Stratford part is the honest one.
 
-Found and left: on the Stratford part numbers are shown on four people who are not ours (two coaches in dark tops, the referee,
-one opponent) for about 480 moments, before and after alike. The reader reads a number on them and the kit check lets them
-through. Not looked into here.
+Found and left: on the Stratford part numbers were shown on four people who are not ours (two coaches in dark tops, the
+referee, one opponent) for about 480 moments, old rule and new alike. The reader read a number on them and the kit check let them
+through. On the new run it is two people and 159 moments (8 readings on them where there were 18). Not looked into further here.
+
+## All seven matches
+
+Run again on worker 5172b2e between 21:28 and 00:05, each shared between the two Macs (17 to 25 minutes): Studley `c2af2bb3`,
+Easington `7143186c`, Cropredy `8de88ce2`, Wolverhampton `f7d33d82`, Stratford `7bfe3288`, Birmingham `09af9409`, Leamington
+`60b34489`. Each has `film` for every part and its own look cards. Only Studley (five parts) and one part of Stratford are
+measured against shirts read by eye; the other five matches are not measured at all.
+
+The runs they replace are still on the mini, 51 GB: the seven from before spec 1750, the six from before this spec, and one
+that failed when the worker was restarted at 19:54 (lists in `runtime/match-players-before-1750` and `-before-1810`). They are
+the way back, and deleting them is the owner's call.
 
 ## Not done, and why
 

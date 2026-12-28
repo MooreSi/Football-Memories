@@ -30,7 +30,7 @@ Owner's task "Stronger shirt reader for 6/16 and 7/17" (Norton Lindsey v Studley
   whose own readings agree (three or more, nine in ten) is that player while in view, and no link votes. Studley, people read by
   eye: right 91.9% to 97.3% of the time in view, wrong 3.6% to 0.3%, no number 4.5% to 2.4% (reader and rule together). A part of
   RCW v Stratford read by eye afterwards: right 94.6% to 98.0%, nothing wrong.
-- **State:** worker live; app pushed and released to admin (families update themselves). Studley is on the new run. **TO FINISH:** the other six matches are running their players again (queue started 21:50, about 20 minutes each); then delete the replaced runs and tick PROGRESS.
+- **State:** all live. Worker 5172b2e on both Macs; app b8ce2c50 on admin and 8765 (families update themselves); all seven matches' players run again by 00:05 on 28 Dec (run ids in the spec). **TO FINISH (owner):** the 14 replaced players runs, 51 GB, are still on the mini (the mini is 97% full); delete them when the owner says so.
 - **Found, not fixed:** at RCW v Stratford numbers show on two coaches, the referee and one opponent (about 480 moments in one
   part, before and after alike).
 - Roll back the reader: coordinator `git checkout --detach cacf060`, copy `shirt_net.py` and `shirt_net.npz` from the MacBook's
