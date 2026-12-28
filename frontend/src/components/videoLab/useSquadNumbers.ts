@@ -7,7 +7,7 @@ import { canTeach } from "./squadTeach";
 import { type Kept, useKept } from "../playerTags/kept";
 import { useLabBase, useReview } from "./useLabData";
 import { filmOf } from "./filmReads";
-import { numbersInPicture, type Side } from "./filmPeople";
+import { numbersInPicture, type KeeperAt, type Side } from "./filmPeople";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
 type Run = { id: string; state: string; created_at?: string; artifacts?: string[] };
@@ -111,7 +111,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done, carried, doc, part, skipped]);
 
-  if (!doc || !carried || !tagAt || !here || !review) return { failed: found.isError, panel: null, tagOf: null, tagsOnFollow: null, film: undefined, pick: () => undefined, pickOnFollow: () => undefined, startAnswering };
+  if (!doc || !carried || !tagAt || !here || !review) return { failed: found.isError, panel: null, tagOf: null, tagHere: null, tagsOnFollow: null, film: undefined, pick: () => undefined, pickOnFollow: () => undefined, startAnswering };
   const asking = picked ? { ...picked, match_s: here.offset_s + picked.time_s, seconds: null, teaches: undefined, player: tagAt(here.job_id, picked.track, picked.time_s)?.player ?? null, options: carried.players.filter(p => p !== KEEPER) } : next ? { ...next } : null;
   const save = (change: (s: SquadReview) => SquadReview) => update(r => {
     const before = r.squad ?? NO_SQUAD;
@@ -131,12 +131,14 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   return {
     failed: false,
     /** The tag of a whole-pitch track of the open part, unless the numbers are off. */
+    /** Whether the numbers are shown or not: the keeper's ring goes by it. */
+    tagHere: (track: number, t: number): TagSeen | null => tagAt(here.job_id, track, t),
     tagOf: show === "off" ? null : (track: number, t: number): TagSeen | null => tagAt(here.job_id, track, t),
     /** The same on the follow-cam: tags by follow-cam person, through who is linked to whom at that moment. */
     film,
-    tagsOnFollow: show === "off" ? null : (t: number, side?: (follow: number) => Side) => {
+    tagsOnFollow: show === "off" ? null : (t: number, side?: (follow: number) => Side, keeper?: KeeperAt) => {
       const askedHere = asking ? [...linkedNow(people, t)].find(([, track]) => track === asking.track)?.[0] ?? null : null;
-      return { tags: onFilm?.(t, side) ?? new Map<number, TagSeen>(), asked: askedHere };
+      return { tags: onFilm?.(t, side, keeper) ?? new Map<number, TagSeen>(), asked: askedHere };
     },
     pick, pickOnFollow: (follow: number, t: number) => { const track = linkedNow(people, t).get(follow); if (track === undefined) setPicked(null); else pick(track, t); },
     startAnswering,

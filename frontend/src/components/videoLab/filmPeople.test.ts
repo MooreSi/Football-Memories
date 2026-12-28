@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filmPeople, handedOver, numbersInPicture, ringsWith, sideOf, stretchAt, strikerAt, wornAt, type Side } from "./filmPeople";
+import { filmPeople, handedOver, keepersOnFilm, numbersInPicture, ringsWith, sideOf, stretchAt, strikerAt, wornAt, type Side } from "./filmPeople";
 import { filmOf } from "./filmReads";
 import { KEEPER, type SquadTracks, type TagSeen } from "./squadNumbers";
 import type { PitchPerson } from "./veoPitch";
@@ -116,5 +116,83 @@ describe("whose ring it is", () => {
 
   it("is nobody's for a coach, and the other side's for a referee, who wears neither number", () => {
     expect([sideOf(undefined), sideOf({ team: "own", role: "player" }), sideOf({ team: "opponent", role: "player" }), sideOf({ team: null, role: "referee" }), sideOf({ team: null, role: "other" })]).toEqual([null, "ours", "theirs", "theirs", null]);
+  });
+});
+
+/** App spec 1900. Whole-pitch track 1 is our keeper's; 2 is nobody of ours. */
+const keeps = (track: number) => track === 1 ? tagOf(KEEPER) : null, theirs = { team: "opponent", role: "player", source: "kit", confidence: 0.7 } as const;
+describe("our goalkeeper on the match video", () => {
+  // The tracker loses him at 10 s and gives him number 4; the link is with him for the first stretch and part of the next.
+  const lost = film([[3, 0, 10, 42, -1, 0], [4, 10, 30, 42, -1, 0], [5, 0, 30, 43, -1, 0]]);
+  const links = [linked(1, [[3, 0, 10], [4, 10, 12]]), linked(2, [[5, 0, 28]])];
+
+  it("is the same person after the tracker lost him, and wears our ring there whatever his shirt looks like", () => {
+    const keeper = keepersOnFilm(links, keeps, lost), at = ringsWith(() => theirs, lost, keeper);
+    expect([keeper(3, 5), keeper(4, 25), keeper(5, 5)]).toEqual([true, true, false]);
+    expect(at(4, 25)).toMatchObject({ team: "own", role: "goalkeeper" });
+    expect(at(5, 5)).toEqual(theirs);
+    expect(ringsWith(() => undefined, lost, keeper)(4, 25)).toMatchObject({ team: "own", role: "goalkeeper" });
+    expect(ringsWith(() => ({ ...theirs, source: "you" }), lost, keeper)(4, 25)?.team).toBe("opponent"); // what you said stands
+  });
+
+  it("has the keeper's tag, and somebody the link strays to for a second does not", () => {
+    // Studley's striker, for a second on the track of our keeper as he ran past.
+    const strays = [linked(1, [[3, 0, 10], [4, 10, 12], [5, 28, 29]]), links[1]];
+    const at = numbersInPicture(strays, keeps, ours, lost);
+    expect([who(at(5), 3), who(at(25), 4), who(at(28.5), 5)]).toEqual([KEEPER, KEEPER, null]);
+    expect(who(at(25, () => "theirs"), 4)).toBeNull(); // the ring and the tag never disagree
+    expect(who(at(25, () => "off"), 4)).toBeNull();
+  });
+
+  it("is nobody whose own shirt number was read", () => {
+    const read = film([[3, 0, 10, 42, 5, 1]]);
+    expect(keepersOnFilm([linked(1, [[3, 0, 10]])], keeps, read)(3, 5)).toBe(false);
+  });
+
+  it("says nothing for a run that does not say who the people are", () => {
+    expect(keepersOnFilm(links, keeps, film())(3, 5)).toBe(false);
+  });
+
+  it("is whoever has our keeper's ring where no track of his was found, and never two people at once", () => {
+    // Part 1 at Birmingham: our keeper had the ring and no track, and a man by the goal had his track for some seconds.
+    const f = film([[3, 0, 60, 42, -1, 0], [5, 20, 30, 43, -1, 0], [6, 0, 60, 44, -1, 0]]), man = [linked(1, [[5, 20, 30]])];
+    const rings = (follow: number) => follow === 3 ? { ...theirs, team: "own", role: "goalkeeper" } as const : follow === 6 ? theirs : undefined;
+    const keeper = keepersOnFilm(man, keeps, f, rings);
+    expect([keeper(3, 25), keeper(5, 25), keeper(6, 25)]).toEqual([true, false, false]);
+    // Negative control: with no ring to go by, the track is all there is.
+    expect(keepersOnFilm(man, keeps, f)(5, 25)).toBe(true);
+  });
+});
+
+describe("two who could be our goalkeeper at one moment", () => {
+  it("is the one with his ring, though the other is taken for the same person", () => {
+    // Birmingham's 7 at 6:05: the tracker's number 5 was our keeper before, and he is number 3 by then.
+    const f = film([[5, 0, 30, 42, -1, 0], [5, 30, 34, 42, -1, 0], [3, 30, 60, 42, -1, 0]]), own = { team: "own", role: "goalkeeper", source: "model", confidence: 1 } as const;
+    const keeper = keepersOnFilm([], () => null, f, (follow, t) => (follow === 5 && t < 30) || follow === 3 ? own : { ...own, team: "opponent", role: "player" });
+    expect([keeper(5, 10), keeper(5, 32), keeper(3, 32), keeper(3, 50)]).toEqual([true, false, true, true]);
+    // His own ring gone for a look within the second is not another keeper.
+    const blink = keepersOnFilm([], () => null, f, (_, t) => t === 10.3 ? undefined : own);
+    expect(blink(5, 10.3)).toBe(true);
+  });
+});
+
+describe("a stretch nobody could join to our goalkeeper", () => {
+  it("is him while it has his ring and was on his track, and nobody known to be him is in view", () => {
+    // Person 43 is somebody else for most of their time, so by most of it they are not our keeper.
+    const f = film([[3, 0, 20, 42, -1, 0], [4, 30, 34, 43, -1, 0], [4, 34, 60, 43, -1, 0], [5, 10, 15, 44, -1, 0], [6, 70, 75, 45, -1, 0], [6, 75, 99, 45, -1, 0]]), own = { team: "own", role: "goalkeeper", source: "model", confidence: 1 } as const;
+    const keeper = keepersOnFilm([linked(1, [[3, 0, 20], [4, 30, 32]]), linked(2, [[4, 36, 58]])], keeps, f, (follow, t) => follow === 3 || (follow === 4 && t <= 34) || follow === 5 || (follow === 6 && t <= 75) ? own : theirs);
+    expect([keeper(4, 32), keeper(4, 50)]).toEqual([true, false]);
+    // Given a new number the moment the old one ends: he is not lost for the blink between.
+    const again = film([[3, 0, 20.1, 42, -1, 0], [4, 20.2, 21, 43, -1, 0]]);
+    expect(keepersOnFilm([linked(1, [[3, 0, 20], [4, 20.2, 20.6]])], keeps, again, () => own)(4, 20.3)).toBe(true);
+    expect(keeper(6, 72)).toBe(false); // a coach by the goal: the ring alone, never on our keeper's track
+  });
+});
+
+describe("the tag of our goalkeeper", () => {
+  it("goes by who the rings say he is, when they were asked", () => {
+    const at = numbersInPicture([linked(1, [[3, 0, 6]])], always(KEEPER), ours, film([[3, 0, 6, 42, -1, 0], [4, 0, 6, 43, -1, 0]]));
+    const shown = at(2, () => null, follow => follow === 4);
+    expect([who(shown, 3), who(shown, 4)]).toEqual([null, KEEPER]);
   });
 });

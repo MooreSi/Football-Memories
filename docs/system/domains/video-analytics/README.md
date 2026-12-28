@@ -1979,6 +1979,15 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - A shot is timed between looks, just as the defender arrives: `strikerAt` looks a second round it, and two for a read shirt of ours.
 - Changing only the worker's naming needs no players run: `cli film-people` on the finished runs, under a minute a match.
 
+## Which goalkeeper is ours (spec 1900, 28 December 2026)
+
+- **Never tell which goal is ours from ten minutes.** A team camped in the other half stands nearer that goal than the side defending it.
+  Told by whole halves, with parents outside the lines left out, it was right in every part of seven matches.
+- A keeper's shirt says little: turquoise in the shade is as blue as Studley, black is near dark blue. Being the last person back says a lot
+  (74 to 100% of the time against 39% at most for anybody else), once those behind the goal line are out: a spectator there is further back.
+- The GK tag comes from the players run (`pieces[].keeper`), the ring from the app's own rule (spec 1410). They can disagree, so
+  `keepersOnFilm` settles who he is for both. A check of the ring alone misses a wrong tag: look at people.
+
 ## The shirt reader teaches itself (spec 1880, 28 December 2026)
 
 - The version in use is `<runtime>/shirt-reader/active.json`, not the `shirt_net.npz` in the code: that one is only the first version. Both

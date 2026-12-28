@@ -1,3 +1,13 @@
+## 28 Dec: our goalkeeper has our ring and the GK tag, and nobody else does (spec 1900)
+
+Owner: "fix our goalkeeper sometimes getting the other side's ring colour".
+- **Cause:** his ring fell back to his shirt when the link to the pitch was lost; and the GK tag was often on the wrong person, because which
+  goal is ours was told ten minutes at a time.
+- **Worker (`squad_keepers.py`):** told by halves; last person back is a keeper whatever they wear; behind the line is a spectator.
+  `cli film-people` puts finished matches right, no film read.
+- **App (`keepersOnFilm`):** our keeper is a person in the picture, one at a time. Drawing only, no saved number changes.
+Spec [1900](todo/football-memories/1900-our-goalkeeper.md). **State:** pushed; going live next (both Macs, `film-people` on the seven players runs, admin library).
+
 ## 28 Dec: the shirt reader learns from each match by itself (spec 1880)
 
 Owner: "Build it", to a training loop in Video Lab for the shirt reader.

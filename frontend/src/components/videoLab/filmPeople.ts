@@ -65,15 +65,64 @@ const keyOf = (s: Stretch | null, follow: number) => s ? s.person * 2 + (s.numbe
 /** Whose kit the ring under somebody says it is; "off" for somebody who is not on the pitch, null where it cannot tell. */
 export type Side = "ours" | "theirs" | "off" | null;
 export const sideOf = (info: { team: string | null; role: string | null } | undefined, off = false): Side => off ? "off" : info?.role === "referee" ? "theirs" : info?.team === "own" ? "ours" : info?.team === "opponent" ? "theirs" : null;
-export type NumbersInPicture = (t: number, side?: (follow: number) => Side) => Map<number, TagSeen>;
+/** `keeper`: who our goalkeeper is, where the rings were asked too (spec 1900), so that he has the ring and the tag. */
+export type NumbersInPicture = (t: number, side?: (follow: number) => Side, keeper?: KeeperAt) => Map<number, TagSeen>;
 
 /** Whether a shirt of ours was read on whoever this is then. It says so better than the colour of the ring: at Norton
  *  Lindsey v Studley 9 in 10 of those under an orange ring were our own, side on with their blue sleeves showing. */
 export const wornAt = (film: Film | undefined, follow: number, t: number): boolean => { const s = film?.who && stretchAt(film.who, follow, t); return !!s && s.read && s.number > 0; };
 
-/** The rings as `at` has them, but ours under everybody a shirt of ours was read on, so ring and number agree. */
-export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined): TeamTimeline["at"] => !film?.who ? at : (follow, t) => {
+/** App spec 1900. Whether somebody in the picture is our goalkeeper then. The players run says which whole-pitch tracks
+ *  are our keeper's, and `rings` who stands in our goal in the picture; the person most of whose time either says so is
+ *  him, for as long as he is that person. The link to a track comes and goes, and without it his ring went by his shirt,
+ *  which is no team's or like theirs. Two people seen together are not both him: the one with more to say for it is. */
+export type KeeperAt = (follow: number, t: number) => boolean;
+export function keepersOnFilm(people: PitchPerson[], tagAt: (track: number, t: number) => TagSeen | null, film: Film | undefined, rings?: TeamTimeline["at"]): KeeperAt {
+  const who = film?.who;
+  if (!who) return () => false;
+  const hisRing = (follow: number, t: number) => { const ring = rings?.(follow, t); return ring?.team === "own" && ring.role === "goalkeeper"; };
+  const ringed = new Map<number, number[]>(); // who has his ring, by second
+  const seen = new Map<number, { seconds: Set<number>; ringed: number; linked: number; his: number }>();
+  const of = (key: number) => { let p = seen.get(key); if (!p) seen.set(key, p = { seconds: new Set(), ringed: 0, linked: 0, his: 0 }); return p; };
+  for (const [follow, line] of who) for (const s of line) if (s.number <= 0) {
+    const p = of(keyOf(s, follow));
+    for (let q = Math.ceil(s.from); q <= s.to; q++) { p.seconds.add(q); if (hisRing(follow, q)) { p.ringed++; const held = ringed.get(q); if (held) held.push(follow); else ringed.set(q, [follow]); } }
+  }
+  for (const p of people) for (const { t, follow } of p.samples) {
+    const s = follow === null ? null : stretchAt(who, follow, t);
+    if (!s || s.number > 0) continue;
+    const held = of(keyOf(s, follow!)); held.linked++;
+    if (tagAt(p.id, t)?.player === KEEPER) held.his++;
+  }
+  const most = (n: number, all: number) => n >= KEPT && n * 2 >= all, says = (p: { ringed: number; his: number }) => p.ringed + p.his / 3; // seconds, and three samples a second
+  const keepers = new Set<number>(), taken = new Set<number>();
+  for (const [key, p] of [...seen].filter(([, p]) => most(p.his, p.linked) || most(p.ringed, p.seconds.size)).sort((a, b) => says(b[1]) - says(a[1]))) {
+    let both = 0;
+    for (const q of p.seconds) if (taken.has(q)) both++;
+    if (both > TOGETHER_S) continue;
+    keepers.add(key);
+    for (const q of p.seconds) taken.add(q);
+  }
+  const inView = new Map<number, number[]>(); // the numbers the tracker gives him, by second
+  for (const [follow, line] of who) for (const s of line) if (s.number <= 0 && keepers.has(keyOf(s, follow))) for (let q = Math.floor(s.from); q <= s.to; q++) { const held = inView.get(q); if (held) held.push(follow); else inView.set(q, [follow]); }
+  const is = (follow: number, t: number, edge?: number) => { const s = stretchAt(who, follow, t, edge); return !!s && s.number <= 0 && keepers.has(keyOf(s, follow)); };
+  return (follow, t) => {
+    if (!is(follow, t)) { // a stretch joined to somebody else: his ring and his track say it together, with nobody known to be him in view
+      const s = hisRing(follow, t) && !inView.get(Math.floor(t))?.some(other => is(other, t, 0)) ? stretchAt(who, follow, t) : null;
+      return !!s && s.number <= 0 && (seen.get(keyOf(s, follow))?.his ?? 0) > 0;
+    }
+    const his = ringed.get(Math.round(t));
+    return !his || hisRing(follow, t) || !his.some(other => other !== follow && is(other, t, 0)); // two at one moment: the one with the ring
+  };
+}
+/** Seconds with his ring, or samples on his track, before somebody is our keeper; seconds two people may both be him, where one stretch goes over to the next. */
+const KEPT = 3, TOGETHER_S = 2;
+
+/** The rings as `at` has them, but ours under everybody a shirt of ours was read on, so ring and number agree, and our
+ *  goalkeeper's under him (`keeper`). What you said of somebody stands. */
+export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper?: KeeperAt): TeamTimeline["at"] => !film?.who ? at : (follow, t) => {
   const info = at(follow, t);
+  if (info?.source !== "you" && keeper?.(follow, t)) return { team: "own", role: "goalkeeper", source: "model", confidence: info?.confidence ?? 1 };
   return info?.team === "own" || info?.source === "you" || !wornAt(film, follow, t) ? info : { team: "own", role: "player", source: "model", confidence: info?.confidence ?? 1 };
 };
 
@@ -94,23 +143,26 @@ export function numbersInPicture(people: PitchPerson[], tagAt: (track: number, t
   }
   for (const line of reads.values()) line.sort((a, b) => a[0] - b[0]);
   const at = followNumbers(byPerson, tagAt, ours, { ...film, reads });
+  const linkedKeeper = keepersOnFilm(people, tagAt, film), gk: TagSeen = film.tagOf(KEEPER) ?? { player: KEEPER, tag: 1, sure: true, how: "read" };
   // Whose stretches cover each second, so that a frame looks at a handful of them.
   const seconds = new Map<number, [number, Stretch][]>();
   for (const [follow, line] of who) for (const s of line) for (let q = Math.floor(s.from - EDGE_S); q <= Math.floor(s.to + EDGE_S); q++) { const held = seconds.get(q); if (held) held.push([follow, s]); else seconds.set(q, [[follow, s]]); }
-  return (t, side) => {
+  return (t, side, keeper = linkedKeeper) => {
     const allowed = (follow: number, s: Stretch) => { if (s.read || !side) return true; const ring = side(follow); return ring === "ours" || (s.number > 0 && ring === null); };
     const shown = at(t), out = new Map<number, TagSeen>(), taken = new Set<string>(), here = new Map<number, Stretch>();
     for (const [follow] of seconds.get(Math.floor(t)) ?? []) { const s = here.has(follow) ? null : stretchAt(who, follow, t); if (s) here.set(follow, s); }
     const put = (follow: number, tag: TagSeen | null | undefined) => { if (tag && !out.has(follow) && !taken.has(tag.player)) { out.set(follow, tag); taken.add(tag.player); } };
-    const agreed = (follow: number, s: Stretch) => { const tag = shown.get(keyOf(s, follow)); return tag && (tag.player === KEEPER || s.number === 0 || (s.number > 0 && tag.player === String(s.number))) ? tag : null; };
+    const agreed = (follow: number, s: Stretch) => { const tag = shown.get(keyOf(s, follow)); return tag && tag.player !== KEEPER && (s.number === 0 || (s.number > 0 && tag.player === String(s.number))) ? tag : null; };
     const by = (s: Stretch): TagSeen | null => { const tag = s.number > 0 ? film.tagOf(String(s.number)) : null; return tag && (s.read ? { ...tag, how: "carried" } : { ...tag, sure: false, how: "look" }); };
-    const named = [...here].filter(([follow, s]) => allowed(follow, s) || shown.get(keyOf(s, follow))?.player === KEEPER);
+    const named = [...here].filter(([follow, s]) => allowed(follow, s));
+    // Our keeper's tag is on him and nobody else, and never where the ring says he is theirs.
+    for (const [follow] of here) if (keeper(follow, t)) { const ring = side?.(follow); if (ring !== "theirs" && ring !== "off") put(follow, gk); }
     // Whose shirt was read comes first, then looks (never sure: no shirt was read), then the link: a number is on one person.
     for (const [follow, s] of named) if (s.read) put(follow, agreed(follow, s));
     for (const [follow, s] of named) if (s.read) put(follow, by(s));
     for (const [follow, s] of named) if (s.number !== 0) put(follow, agreed(follow, s) ?? by(s));
     for (const [follow, s] of named) if (s.number === 0) put(follow, agreed(follow, s));
-    for (const [key, tag] of shown) if (key < 0) put(-1 - key, tag);
+    for (const [key, tag] of shown) if (key < 0 && !(tag.player === KEEPER && side?.(-1 - key) === "theirs")) put(-1 - key, tag);
     return out;
   };
 }

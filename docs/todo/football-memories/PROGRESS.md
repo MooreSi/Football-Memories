@@ -1,3 +1,10 @@
+## Spec 1900: our goalkeeper's ring and tag (28 December 2026)
+
+- [x] Every keeper-like moment of the seven matches looked at on film; tests seen red first in both repos
+- [x] Worker: our goal told by halves, last person back, spectators behind the goal out, finished matches put right
+- [x] App: one goalkeeper of ours in the picture, ring and tag together
+- [ ] Live on both Macs, seven matches refreshed, admin library, checked on the page
+
 ## Spec 1890: a match's player numbers kept on the server (28 December 2026)
 
 - [x] Where the time went, traced on a real visit
