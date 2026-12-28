@@ -18,7 +18,8 @@
 
 - [x] Cause found on film; tests seen red first; the rules in the app alone
 - [x] Seven matches before and after: by-eye people, goals, jumps, every change of two seconds or more
-- [ ] Live on the admin library and 8765, saved player counts redone
+- [x] Live on the admin library and 8765 (c2faf745), saved player counts redone; Stratford checked on the live page files
+- [ ] Ring colours: spectators with our ring, one of ours with theirs (Stratford 61:26)
 
 ## Spec 2000: check and publish from Video Lab (28 December 2026)
 

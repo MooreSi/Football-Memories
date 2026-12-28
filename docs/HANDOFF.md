@@ -26,7 +26,9 @@ Owner: "fix the wrong player numbers at Stratford". App only (`filmSettle.ts`, `
 - **Goals:** three credits change, all right on film: Stratford 29:35 (6 to 4) and 22:57 (nobody to 14), Studley 38:57 (nobody to 6).
 - **Checked:** by-eye people at Studley 12,478 right before, 12,475 after, 32 wrong both times. Every change of two seconds or more looked at on film.
 - **Left:** Stratford 37:44, our 4's number on our 8 for six seconds; the tracker changing person in the middle of a stretch.
-Spec [1990](todo/football-memories/1990-wrong-player-numbers.md). **State:** on main; not live yet.
+Spec [1990](todo/football-memories/1990-wrong-player-numbers.md). **State:** live 28 December 2026 (c2faf745): admin
+library, 8765 and the saved player counts of all seven matches; families update themselves. Stratford looked at on the live page files through a read-only stand-in,
+not signed in. **Seen there, not fixed:** some spectators have our blue ring, and one of our players had the orange one (61:26 on the match clock).
 
 ## 28 Dec: check a match and publish it from Video Lab (spec 2000)
 
