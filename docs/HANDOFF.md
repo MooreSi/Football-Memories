@@ -1,3 +1,11 @@
+## 28 Dec: the Library's player card counts the analysed matches and follows them (spec 1910)
+
+Owner: the card said "0 moments in 0 matches"; it "needs to update based on the app analytics", also for new and reanalysed matches.
+- **Card (`YourPlayerCard`):** adds the player's own moments from the server's kept numbers (spec 1890); looks again every two minutes
+  (`api/followTrials.ts`), and so does My Player. "New" is what was added since My Player was last opened, kept with the account.
+- **`followTrials.ts` is a file of its own on purpose:** `analysedMatches.ts` is in the server's counting bundle; a hook there changes it.
+Spec [1910](todo/football-memories/1910-player-card-from-app-analytics.md). **State:** Built and checked 28 December 2026; the admin library is moved with this release, families update themselves.
+
 ## 28 Dec: the network share reconnects by itself (spec 1170)
 
 Owner: "Add auto reconnect". LaunchAgent `com.footballmemories.share-keeper` on the mini (gateway repo, `updater/app/share_keeper.py`) connects

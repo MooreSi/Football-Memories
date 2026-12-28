@@ -569,6 +569,14 @@ class AlertsSeenIn(BaseModel):
     counts: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict, max_length=5000)
 
 
+class AnalysedSeen(BaseModel):
+    """Spec 1910: a player's moments in each analysed match when their page was last opened."""
+
+    counts: dict[
+        Annotated[str, Field(pattern=r"^analysed-[a-f0-9]{32}$")], Annotated[int, Field(ge=0)]
+    ] = Field(max_length=2000)
+
+
 class TournamentBatchIn(BaseModel):
     """Source-qualified IDs keep cached and imported games distinct."""
 

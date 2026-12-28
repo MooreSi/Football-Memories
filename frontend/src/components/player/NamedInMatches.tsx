@@ -7,6 +7,7 @@ import { ownByTeam, type OwnTeam } from "../../lib/ownByTeam";
 import { Figure } from "../match/statsUi";
 import { TeamBadge } from "../TeamBadge";
 import { CREDIT_LABEL } from "./CreditsTable";
+import { useMarkSeen } from "./analysedSeen";
 import { MINUTES, OwnMatchRow, type Scales, scalesOf } from "./OwnMatchRow";
 import { useNamedNumbers } from "./useNamedNumbers";
 
@@ -24,9 +25,10 @@ const each = (total: number, matches: number) => (matches > 1 ? `${Number((total
  *  given this name in the match's Player Stats. The counts are that tab's own. Spec 1840: split by the player's
  *  teams (`clubs`), each match with its final score. `hint`: with nobody named yet, say how (for a library
  *  whose player has nothing else of their own). */
-export function NamedInMatches({ name, hint = false, clubs = NO_CLUBS }: { name: string; hint?: boolean; clubs?: string[] }) {
+export function NamedInMatches({ name, hint = false, clubs = NO_CLUBS, playerId }: { name: string; hint?: boolean; clubs?: string[]; /** Whose page this is: what it shows is then no longer new (spec 1910). */ playerId?: number }) {
   const { matches, rows, working, ready, totals } = useNamedNumbers(name), first = name.trim().split(/\s+/)[0] || name;
   const corrections = useScoreCorrections();
+  useMarkSeen(playerId, rows);
   if (!matches.length || !ready) return null;
   if (!rows.length && !working) return hint ? <HowTo matches={matches.slice(0, HINT_MATCHES)} name={name} first={first} /> : null;
   const teams = ownByTeam(rows, clubs, corrections.data), scales = scalesOf(rows), played = rows.reduce((n, r) => n + r.line.seconds, 0);

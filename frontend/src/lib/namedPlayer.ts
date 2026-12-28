@@ -37,6 +37,10 @@ export function ownFrom(found: PlayerNumbers, names: Record<string, string>, nam
 
 export const ownLine = (found: Counted, names: Record<string, string>, name: string): OwnLine | null => ownFrom(numbersOf(found), names, name);
 
+/** Spec 1910: the player's own moments, each once. A pass received is the passer's moment and a shot on target is
+ *  already among the shots, as in the match page's list of players. */
+export const momentsIn = (line: OwnLine): number => sum(OWN_KEYS.filter(k => k !== "received" && k !== "onTarget").map(k => line.counts[k]));
+
 export function ownTotals(lines: OwnLine[]): Record<CreditKey, number> {
   return Object.fromEntries(OWN_KEYS.map(k => [k, sum(lines.map(l => l.counts[k]))])) as Record<CreditKey, number>;
 }

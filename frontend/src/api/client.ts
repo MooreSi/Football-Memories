@@ -30,6 +30,10 @@ export interface MatchQuery {
 export type HomeTeams = { hudl: string | null; veo: string | null };
 
 export const api = {
+  /** Spec 1910: the player's moments in each analysed match when their page was last opened. */
+  analysedSeen: (id: number) => request<{ counts: Record<string, number> }>(`/api/players/${id}/analysed-seen`),
+  saveAnalysedSeen: (id: number, counts: Record<string, number>) =>
+    request<{ counts: Record<string, number> }>(`/api/players/${id}/analysed-seen`, { method: "PUT", body: JSON.stringify({ counts }) }),
   homeTeams: () => request<HomeTeams>("/api/settings/home-teams"),
   saveHomeTeams: (body: Partial<Record<"hudl" | "veo", string>>) =>
     request<HomeTeams>("/api/settings/home-teams", { method: "PUT", body: JSON.stringify(body) }),

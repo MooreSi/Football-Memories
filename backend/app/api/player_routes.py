@@ -14,6 +14,7 @@ from app.api.deps import get_db, get_settings
 from app.config import Settings
 from app.models import Event, EventMark, Player, TagDefinition
 from app.schemas import (
+    AnalysedSeen,
     FavouriteIn,
     MatchCountOut,
     PlayerCreate,
@@ -107,6 +108,22 @@ def _profile_out(db: Session, player_id: int) -> PlayerProfileOut:
         first_match_date=p.first_match_date,
         latest_match_date=p.latest_match_date,
     )
+
+
+@router.get("/players/{player_id}/analysed-seen", response_model=AnalysedSeen)
+def get_analysed_seen(player_id: int, db: Db) -> AnalysedSeen:
+    try:
+        return AnalysedSeen(counts=players.analysed_seen(db, player_id))
+    except players.NotFound as exc:
+        raise _404(exc) from exc
+
+
+@router.put("/players/{player_id}/analysed-seen", response_model=AnalysedSeen)
+def put_analysed_seen(player_id: int, body: AnalysedSeen, db: Db) -> AnalysedSeen:
+    try:
+        return AnalysedSeen(counts=players.save_analysed_seen(db, player_id, body.counts))
+    except players.NotFound as exc:
+        raise _404(exc) from exc
 
 
 class TaggedPlayerIn(BaseModel):

@@ -1,5 +1,6 @@
 import type { Query, UseQueryResult } from "@tanstack/react-query";
 import { analysedBase, type TrialMatch } from "../../api/analysedMatches";
+import { LOOK_MS } from "../../api/followTrials";
 import type { PlayerNumbers } from "../../lib/namedPlayer";
 import { read } from "../analysed/matchPlayers";
 
@@ -16,6 +17,6 @@ async function load(match: TrialMatch): Promise<Kept> {
   return { current: data.current, overdue: data.overdue === true, numbers: data.numbers ?? null };
 }
 export const savedNumbersQuery = (match: TrialMatch) => ({ queryKey: ["player-numbers", match.id], queryFn: () => load(match), retry: false, staleTime: 30_000,
-  refetchInterval: ({ state: { data } }: Query<Kept>) => data && !data.current && !data.overdue ? LOOK_AGAIN_MS : false as const });
+  refetchInterval: ({ state: { data } }: Query<Kept>) => !data ? false as const : data.current || data.overdue ? LOOK_MS : LOOK_AGAIN_MS });
 /** The server has none and is not about to: an older gateway, or one whose service is not running. */
 export const missing = (saved: UseQueryResult<Kept> | undefined): boolean => !!saved && (saved.isError || (!!saved.data?.overdue && !saved.data.numbers));

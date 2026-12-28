@@ -38,7 +38,7 @@ export const analysedBase = (id: string) => `${ANALYSED_BASE}/${id}`;
 export const trialLink = (id: string) => `/analysed/${encodeURIComponent(id)}`;
 export const isTrialId = (id: string) => id.startsWith(TRIAL_PREFIX);
 
-async function getJson(url: string): Promise<unknown> {
+export async function getJson(url: string): Promise<unknown> {
   const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
   if (!response.ok) throw new Error(`${response.status}`);
   return response.json();

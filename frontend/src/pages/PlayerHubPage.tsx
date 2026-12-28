@@ -176,7 +176,7 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoSide | null }) {
           </div>
 
           {/* Spec 1680: the player's own numbers where a match's Player Stats carries their name. */}
-          <NamedInMatches name={p.display_name} hint={!!veo} clubs={clubs} />
+          <NamedInMatches name={p.display_name} hint={!!veo} clubs={clubs} playerId={p.id} />
           {veo ? veo.teams.map((t, i) => <VeoTeamMatches key={t.club ?? ""} team={t} name={p.display_name} of={veo.teams.length > 1 ? i : undefined} />) : <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />}
           <TopMoments playerId={p.id} name={p.display_name} library={remote.data} club={club} />
           <SeasonStory series={p.per_match} library={remote.data} name={p.display_name} position={p.position} club={club} />

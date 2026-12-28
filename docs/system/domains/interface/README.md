@@ -968,6 +968,14 @@ tags under a few hundred codes, so work per tag is what counts.
   with a throwaway Vite config inside `frontend/` that defines `VITE_FM_HOSTED` and proxies `/_portal` and `/helper` to it. The local
   helper on 8766 refuses a page that is not on 5173 or 8765, so read its cache file, do not dress the request up.
 
+### The Library's player card (spec 1910, 28 December 2026)
+
+- `YourPlayerCard` adds Hudl's tags, imported matches and the analysed matches (`useNamedNumbers(name, true)`: only what the server has
+  worked out). A moment is counted once by `momentsIn`; do not add `received` or `onTarget`, they are other moments seen again.
+- Names must be looked at again too, for every analysed match: a new match's carried names appear only after its players run.
+- Anything imported by `api/analysedMatches.ts` or `lib/namedPlayer.ts` can end up in the server's counting bundle. A React hook there
+  changes the bundle, and then every match is counted again for nothing.
+
 ## A player's teams (spec 1840, 27 December 2026)
 
 - One Veo account can film twenty clubs over five seasons, so "the club filmed most" says nothing about the player. `VeoHub` uses the saved

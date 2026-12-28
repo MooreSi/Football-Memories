@@ -1,3 +1,9 @@
+## Spec 1910: the Library's player card from the app's analytics (28 December 2026)
+
+- [x] Tests seen red first (9 frontend, 7 backend); card, "new" kept with the account, open pages follow new and redone matches
+- [x] Checked on the page over a read-only copy of one library's real data: 246 moments in 7 matches, the same as counted from the files
+- [ ] Live on the admin library
+
 ## Spec 1900: our goalkeeper's ring and tag (28 December 2026)
 
 - [x] Every keeper-like moment of the seven matches looked at on film; tests seen red first in both repos

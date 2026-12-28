@@ -6,6 +6,7 @@ played (brief section 11), and the UI labels them that way.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
@@ -107,6 +108,29 @@ class PlayerListRow:
     player: Player
     moments: int
     matches: int
+
+
+def analysed_seen(db: Session, player_id: int) -> dict[str, int]:
+    """Spec 1910: this player's moments in each analysed match when their page was last opened."""
+    get_player(db, player_id)
+    pref = db.get(Preference, f"analysed_seen:{player_id}")
+    try:
+        saved = json.loads(pref.value or "") if pref else None
+    except ValueError:
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
+def save_analysed_seen(db: Session, player_id: int, counts: dict[str, int]) -> dict[str, int]:
+    seen = analysed_seen(db, player_id) | counts
+    key, value = f"analysed_seen:{player_id}", json.dumps(seen)
+    pref = db.get(Preference, key)
+    if pref is None:
+        db.add(Preference(key=key, value=value))
+    else:
+        pref.value = value
+    db.commit()
+    return seen
 
 
 def list_players(db: Session) -> list[PlayerListRow]:
