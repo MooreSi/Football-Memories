@@ -4,6 +4,7 @@ import { Check, PlugZap, X } from "lucide-react";
 import { api } from "../api/client";
 import { HudlAccount } from "../components/settings/HudlAccount";
 import { HudlCapture } from "../components/settings/HudlCapture";
+import { InstallHint } from "../components/InstallHint";
 import { VeoAccount } from "../components/settings/VeoAccount";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -63,6 +64,7 @@ export function ConnectionsPage({ embedded = false }: { embedded?: boolean }) {
       ) : (
         <div className="space-y-4">
         {!HOSTED && <LanAddress />}
+        <InstallHint />
         <div className="flex flex-wrap gap-2" aria-label="Connections shown">
           <Toggle label="Show Hudl matches" on={shown("hudl")} onChange={(on) => show("hudl", on)} />
           <Toggle label="Show Veo matches" on={shown("veo")} onChange={(on) => show("veo", on)} />

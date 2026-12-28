@@ -34,6 +34,9 @@ export const api = {
   analysedSeen: (id: number) => request<{ counts: Record<string, number> }>(`/api/players/${id}/analysed-seen`),
   saveAnalysedSeen: (id: number, counts: Record<string, number>) =>
     request<{ counts: Record<string, number> }>(`/api/players/${id}/analysed-seen`, { method: "PUT", body: JSON.stringify({ counts }) }),
+  savesChecked: (id: number) => request<{ answers: Record<string, boolean> }>(`/api/players/${id}/saves-checked`),
+  checkSaves: (id: number, answers: Record<string, boolean>) =>
+    request<{ answers: Record<string, boolean> }>(`/api/players/${id}/saves-checked`, { method: "PUT", body: JSON.stringify({ answers }) }),
   homeTeams: () => request<HomeTeams>("/api/settings/home-teams"),
   saveHomeTeams: (body: Partial<Record<"hudl" | "veo", string>>) =>
     request<HomeTeams>("/api/settings/home-teams", { method: "PUT", body: JSON.stringify(body) }),

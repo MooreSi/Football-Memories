@@ -1339,6 +1339,13 @@ there is no account listing for those links. Account reset/forget clears both ca
 as before. No full video download occurs during either type of metadata refresh.
 
 
+## A Veo-only library's saved list (spec 1930, 28 December 2026)
+
+- The gateway forwards only `/helper/veo/...` to a library without Hudl permission. Anything its pages need must live there: the saved
+  list on `/downloads/index` answered 403 and the page span for ever. `_from_veo` decides what such a library may name, play or remove.
+- Saving by itself presses the ordinary Download action, one match at a time, three a day at most, with the page open. It adds no new kind
+  of request to Veo. Keep it so.
+
 ## Bounded Veo analysis windows (spec620)
 
 The existing serialized Veo action path accepts analysis with a cached match ID,

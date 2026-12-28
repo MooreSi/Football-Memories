@@ -24,6 +24,8 @@ it("keeps each number's minutes and counts, and no name", async () => {
   expect(saved.players["8"].counts).toMatchObject({ passes: 3, received: 0, goals: 0 });
   expect(saved.players["4"].counts).toMatchObject({ passes: 0, received: 2 });
   expect(ownFrom(saved, { "8": "Sam Example" }, "sam example")).toMatchObject({ players: ["8"], counts: { passes: 3 } });
+  // Spec 1920: the moments themselves, so that My Player can open them. The third pass went to nobody the app knows.
+  expect(saved.players["8"].moments).toEqual([{ k: "passes", t: 620, to: "4" }, { k: "passes", t: 650, to: "4" }, { k: "passes", t: 680 }]);
   expect(JSON.parse(JSON.stringify(saved))).toEqual(saved);
 });
 it("fails rather than count a part it cannot read as one where nothing happened", async () => {

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
 import type { Seen } from "./alerts";
+import type { VeoSaving, VeoSeen } from "./veoAlerts";
 
 /** Spec 230: notes, continue watching and the alerts snapshot (backend `preferences`). */
 /** One mark in 0..1 frame space. Arrow and line are spec 230's; the rest are the drawing
@@ -73,4 +74,35 @@ export function useSaveAlertsSeen() {
     mutationFn: (seen: Seen) => request<Seen>("/api/alerts/seen", { method: "PUT", body: JSON.stringify(seen) }),
     onSuccess: (data) => qc.setQueryData(["alerts-seen"], data),
   });
+}
+
+/** Spec 1930: what of Veo's was read in the bell, and which teams' matches are saved by themselves. Kept with the account. */
+export function useVeoAlertsSeen(on: boolean) {
+  return useQuery<VeoSeen | null>({ queryKey: ["veo-alerts-seen"], queryFn: () => request("/api/alerts/veo-seen"), enabled: on, retry: false,
+    select: (d: VeoSeen | null) => (d && [d.matches, d.analysed, d.leaving].every(Array.isArray) ? d : null) });
+}
+export function useSaveVeoAlertsSeen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (seen: VeoSeen) => request<VeoSeen>("/api/alerts/veo-seen", { method: "PUT", body: JSON.stringify(seen) }),
+    onSuccess: (data) => qc.setQueryData(["veo-alerts-seen"], data),
+  });
+}
+const SAVING = ["veo-saving"];
+export function useVeoSavingChoice(on = true) {
+  return useQuery<VeoSaving>({ queryKey: SAVING, queryFn: () => request("/api/settings/veo-saving"), enabled: on, retry: false });
+}
+export function useSaveVeoSaving() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (clubs: string[]) => request<VeoSaving>("/api/settings/veo-saving", { method: "PUT", body: JSON.stringify({ on: clubs.length > 0, clubs }) }),
+    onSuccess: (data) => qc.setQueryData(SAVING, data),
+  });
+}
+/** Says a match is being started, before it is: one that cannot be noted is not started. */
+export function useNoteVeoTried() {
+  const qc = useQueryClient();
+  return useCallback(async (match_id: string, at: number) => {
+    qc.setQueryData(SAVING, await request<VeoSaving>("/api/settings/veo-saving/tried", { method: "POST", body: JSON.stringify({ match_id, at }) }));
+  }, [qc]);
 }

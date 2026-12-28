@@ -11,6 +11,8 @@ import { watchedHudlMoments } from "../lib/hudlWatched";
 import { MomentsPerMatch } from "../components/player/Charts";
 import { MemoriesTimeline } from "../components/player/MemoriesTimeline";
 import { NamedInMatches } from "../components/player/NamedInMatches";
+import { ownMatchesOf } from "../components/player/ownMatches";
+import { OwnPanels } from "../components/player/OwnPanels";
 import { PlayerCard } from "../components/player/PlayerCard";
 import { TeamTiles } from "../components/player/TeamTiles";
 import { useNamedMatches, useNamedNumbers } from "../components/player/useNamedNumbers";
@@ -115,6 +117,7 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoSide | null }) {
   // Spec 1730: the panel's own numbers (spec 1680) also go on the card of a library with only Veo.
   const named = useNamedNumbers(p.display_name);
   const own = veo && named.rows.length > 0 ? { matches: named.rows.length, counts: named.totals } : undefined;
+  const ownMatches = veo ? ownMatchesOf(named.rows, clubs) : [];
   const href = (m: (typeof perMatch)[number]) => m.href ?? `/matches/${m.match_id}`;
   const first = perMatch[0];
   const latest = perMatch[perMatch.length - 1];
@@ -177,6 +180,8 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoSide | null }) {
 
           {/* Spec 1680: the player's own numbers where a match's Player Stats carries their name. */}
           <NamedInMatches name={p.display_name} hint={!!veo} clubs={clubs} playerId={p.id} />
+          {/* Spec 1920: with only Veo no tag names the player, so these come from the app's own analysis. */}
+          {veo && <OwnPanels playerId={p.id} name={p.display_name} clubs={clubs} />}
           {veo ? veo.teams.map((t, i) => <VeoTeamMatches key={t.club ?? ""} team={t} name={p.display_name} of={veo.teams.length > 1 ? i : undefined} />) : <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />}
           <TopMoments playerId={p.id} name={p.display_name} library={remote.data} club={club} />
           <SeasonStory series={p.per_match} library={remote.data} name={p.display_name} position={p.position} club={club} />
@@ -213,8 +218,8 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoSide | null }) {
 
       <PlayerInsights library={remote.data} name={p.display_name} club={p.club_name || home} />
 
-      {/* With only Veo there are no moments of the player's own unless a match was imported with them. */}
-      {(!veo || p.totals.moments > 0) && <MemoriesTimeline playerId={p.id} categories={p.categories.map((c) => c.name)} hudl={hudl} />}
+      {/* With only Veo the player's own moments are those of imported matches and of matches the app analysed. */}
+      {(!veo || p.totals.moments > 0 || ownMatches.some((m) => m.moments.length > 0)) && <MemoriesTimeline playerId={p.id} categories={p.categories.map((c) => c.name)} hudl={hudl} own={ownMatches} />}
     </div>
   );
 }

@@ -166,3 +166,14 @@ published match's player numbers once, so My Player does not. It has no network.
 analysis folders at `/analytics` and `/analytics-archive`, and so must this container: the requests name files by path. The updater moves it
 to each new build after the crest service. To count a match again, delete its answer. It runs Playwright's own Node on
 `app/player_numbers/numbers.mjs`; a new bundle makes it count every match again by itself. A failed match waits ten minutes.
+
+## Asking for an analysis (spec 1940, 28 December 2026)
+
+- `/_portal/api/analysis-requests`: the match is looked up in the family's own library by the gateway; the id in the browser's request is
+  only a question. One list for everybody in `<runtime>/analysis-requests.json`, under a file lock.
+- The admin's part is under `/_portal/.../all`, not `/_admin`: the public edge refuses `/_admin` away from home, and the Video Lab works there.
+
+## The home-screen app (spec 1950, 28 December 2026)
+
+- The manifest link has `crossorigin="use-credentials"`: without the cookie the sign-in page answers for it and the app cannot install.
+- No service worker, on purpose: a kept copy could serve an old version after an update.

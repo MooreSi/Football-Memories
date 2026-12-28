@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Spec 1950: the home-screen app. The gateway answers only signed-in people, so the manifest is asked for with the session. -->
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0b1222" />
+    <meta name="apple-mobile-web-app-title" content="Football" />
     <title>Football Memories</title>
     <script>
       /* Settings > Themes: apply the saved theme before the first paint (lib/theme.ts). */

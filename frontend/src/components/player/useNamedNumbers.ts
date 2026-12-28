@@ -4,7 +4,7 @@ import { useTrialMatches, type TrialMatch } from "../../api/analysedMatches";
 import { LOOK_MS, useFollowTrials } from "../../api/followTrials";
 import { fixtureDate } from "../../lib/hudlFixture";
 import { matchNamesQuery, nameKey } from "../../lib/matchPlayerNames";
-import { numbersOf, ownFrom, ownTotals, sameName, type OwnLine } from "../../lib/namedPlayer";
+import { type KeptMoment, keptMoments, numbersOf, ownFrom, ownTotals, sameName, type OwnLine } from "../../lib/namedPlayer";
 import type { CreditKey } from "../../lib/playerCredits";
 import { ENOUGH, libraryPlayersQuery } from "../analysed/matchPlayers";
 import { missing, savedNumbersQuery } from "./savedNumbers";
@@ -17,7 +17,8 @@ const when = (m: TrialMatch) => fixtureDate(m.title)?.getTime() ?? Date.parse(m.
 
 /** `matches`: the analysed matches that could carry the name, newest first. `rows`: those where a numbered player
  *  does, with their own counts. `working`: matches still being worked out. `ready`: the names are in. */
-export type NamedNumbers = { matches: TrialMatch[]; rows: { match: TrialMatch; line: OwnLine; /** Spec 1780: the name was typed in this other match, not here. */ carried?: string }[]; working: number; ready: boolean; /** Not known yet which matches carry the name. */ asking: boolean; totals: Record<CreditKey, number> };
+export type NamedNumbers = { matches: TrialMatch[]; rows: { match: TrialMatch; line: OwnLine; /** Spec 1780: the name was typed in this other match, not here. */ carried?: string;
+  /** Spec 1920: their moments, null where the numbers were kept without them; and the names and run that say who a pass went to. */ moments: KeptMoment[] | null; names: Record<string, string>; run: string }[]; working: number; ready: boolean; /** Not known yet which matches carry the name. */ asking: boolean; totals: Record<CreditKey, number> };
 
 type Mine = { match: TrialMatch; names: Record<string, string>; carried: Record<string, string> };
 /** The analysed matches that could carry the name, newest first, and those where a player does: small requests only.
@@ -46,7 +47,7 @@ export function useNamedNumbers(name: string, savedOnly = false): NamedNumbers {
   const found = mine.map((_, i) => { const kept = saved[i]?.data?.numbers, worked = here[i]?.data; return kept ?? (worked && { ...numbersOf(worked), share: worked.share }); });
   const rows = mine.flatMap(({ match, names, carried }, i) => { const f = found[i], line = f && f.share >= ENOUGH ? ownFrom(f, names, name) : null;
     const from = line?.players.map(p => carried[nameKey(p, f!.run)]);
-    return line ? [{ match, line, carried: from?.every(c => c !== undefined) ? from[0] : undefined }] : []; });
+    return line ? [{ match, line, moments: keptMoments(f!, names, name), names, run: f!.run, carried: from?.every(c => c !== undefined) ? from[0] : undefined }] : []; });
   const working = mine.filter((_, i) => !found[i] && (missing(saved[i]) ? !savedOnly && here[i]?.isPending : !saved[i]?.data?.current)).length;
   return { matches, rows, working, ready, asking, totals: ownTotals(rows.map(r => r.line)) };
 }

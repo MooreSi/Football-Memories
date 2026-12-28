@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { type VeoStatus, veoRequest } from "../../api/veo";
 import { Button } from "../ui/Button";
 import { ForgetAccount } from "./ForgetAccount";
+import { VeoSavingChoice } from "./VeoSavingChoice";
 import { VeoSharedLinks } from "./VeoSharedLinks";
 import { FILL_CLASS } from "../match/statsUi";
 
@@ -67,6 +68,7 @@ export function VeoAccount({ onConnectionChange }: { onConnectionChange?: (state
       {s.moments !== undefined && <li className="tile p-3"><span className="block text-lg font-semibold tabular-nums">{s.moments}</span> highlights</li>}
     </ul>}
     {(save.isError || action.isError || forget.isError) && <p role="alert" className="text-sm text-danger">{(save.error ?? action.error ?? forget.error)?.message}</p>}
+    <VeoSavingChoice />
     <VeoSharedLinks disabled={q.data.busy} />
   </section>;
 }

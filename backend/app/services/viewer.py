@@ -3,6 +3,8 @@
 - `note:<hash>`  a note and drawing on one tagged moment
 - `watch:<hash>` how far into a match the owner has watched
 - `alerts_seen`  the library as it was when the owner last read the alerts
+- `veo_alerts_seen`, `veo_saving`  the same for Veo, and what is saved by itself (spec 1930)
+- `saves_checked:<player>`  the goalkeeper's saves somebody watched (spec 1920)
 
 Preferences are in every backup and need no schema change. Hudl ids are hashed
 into the key (moment ids are longer than a key allows); the raw id is kept in the
@@ -22,6 +24,8 @@ from sqlalchemy.orm import Session
 from app.models import Preference
 
 NOTE, WATCH, ALERTS = "note:", "watch:", "alerts_seen"
+VEO_ALERTS, VEO_SAVING = "veo_alerts_seen", "veo_saving"
+SAVES = "saves_checked:"
 KEEP_WATCHING = 50
 
 
@@ -93,8 +97,8 @@ def save_watching(db: Session, match_id: str, position_s: float, duration_s: flo
     db.commit()
 
 
-def alerts_seen(db: Session) -> dict[str, Any] | None:
-    row = db.get(Preference, ALERTS)
+def _get(db: Session, key: str) -> dict[str, Any] | None:
+    row = db.get(Preference, key)
     try:
         value = json.loads(row.value or "") if row else None
     except ValueError:
@@ -102,6 +106,47 @@ def alerts_seen(db: Session) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def alerts_seen(db: Session) -> dict[str, Any] | None:
+    return _get(db, ALERTS)
+
+
 def save_alerts_seen(db: Session, seen: dict[str, Any]) -> None:
     _put(db, ALERTS, seen)
     db.commit()
+
+
+def veo_alerts_seen(db: Session) -> dict[str, Any] | None:
+    return _get(db, VEO_ALERTS)
+
+
+def save_veo_alerts_seen(db: Session, seen: dict[str, Any]) -> None:
+    _put(db, VEO_ALERTS, seen)
+    db.commit()
+
+
+def veo_saving(db: Session) -> dict[str, Any]:
+    return {"on": False, "clubs": [], "tried": {}} | (_get(db, VEO_SAVING) or {})
+
+
+def save_veo_saving(db: Session, on: bool, clubs: list[str]) -> dict[str, Any]:
+    """What to save. The matches already tried stay on record, so none is started twice a day."""
+    _put(db, VEO_SAVING, veo_saving(db) | {"on": on, "clubs": clubs})
+    db.commit()
+    return veo_saving(db)
+
+
+def tried_veo_saving(db: Session, match_id: str, at: int) -> dict[str, Any]:
+    saved = veo_saving(db)
+    _put(db, VEO_SAVING, saved | {"tried": saved["tried"] | {match_id: at}})
+    db.commit()
+    return veo_saving(db)
+
+
+def saves_checked(db: Session, player_id: int) -> dict[str, bool]:
+    return _get(db, f"{SAVES}{player_id}") or {}
+
+
+def save_saves_checked(db: Session, player_id: int, answers: dict[str, bool]) -> dict[str, bool]:
+    _put(db, f"{SAVES}{player_id}", saves_checked(db, player_id) | answers)
+    db.commit()
+    return saves_checked(db, player_id)

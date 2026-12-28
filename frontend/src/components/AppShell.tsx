@@ -3,6 +3,7 @@ import { VideoLabLink } from "./VideoLabAccess";
 import { PlayerTagsLink } from "./playerTags/PlayerTagsAccess";
 import { useHudlAutoCheck } from "./hudl/useHudlAutoCheck";
 import { useVeoAutoCheck } from "./veo/useVeoAutoCheck";
+import { useVeoSaving } from "./veo/useVeoSaving";
 import { useCommentaryKeeper } from "./match/useCommentaryKeeper";
 import { ChartColumn, Clapperboard, HardDriveDownload, Library, Search, Settings, UserRound } from "lucide-react";
 import { Fragment, type FormEvent, useState } from "react";
@@ -90,6 +91,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   useHudlAutoCheck();
   useVeoAutoCheck();
+  useVeoSaving();
   useCommentaryKeeper();
   // Player Tags (spec 1720) is a workspace like the Video Lab, not a profile page.
   const screen = pathname.startsWith("/player") && !pathname.startsWith("/player-tags") ? "profile"

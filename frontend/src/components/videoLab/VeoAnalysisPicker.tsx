@@ -7,23 +7,10 @@ import { BASE, csrfToken } from "./useLabData";
 import { AnalysisProgress } from "./AnalysisProgress";
 import { scanPlan } from "./preAnalysis";
 import { wholeMatchPlan, type PlanWindow } from "./matchIdentities";
+import { WHOLE_ACTIVE, WHOLE_KEY, wholeRequest } from "./wholeMatch";
 
-/** App spec 1230: a whole match analysed window by window by the server, with no page open.
- *  Spec 1400: Hudl matches too (`source: "hudl"`); the server reconnects after a dropped transfer. */
-type WholeQueue = { match_id: string; title: string; windows: PlanWindow[]; next: number; phase: string; stop: boolean; message: string };
-const WHOLE_ACTIVE = ["waiting", "preparing", "analysing"];
 /** Spec 1220's page-driven queue; removed so no page drives a match the server now runs. */
 const OLD_WHOLE_KEY = "video-lab-whole-match";
-async function wholeRequest(path: string, body?: unknown): Promise<WholeQueue | null> {
-  const init: RequestInit = { credentials: "same-origin", cache: "no-store" };
-  if (body !== undefined) Object.assign(init, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": await csrfToken() }, body: JSON.stringify(body) });
-  const response = await fetch(BASE + path, init);
-  const data = await response.json().catch(() => ({})) as WholeQueue | { detail?: string } | null;
-  if (!response.ok) throw new Error((data as { detail?: string } | null)?.detail || "The whole match could not be started.");
-  const q = data as WholeQueue | null;
-  return q && Array.isArray(q.windows) && typeof q.phase === "string" && typeof q.title === "string" ? q : null;
-}
-
 type Status = (VeoStatus | HudlStatus) & { analysis_ticket?: string | null; progress?: { fraction?: number } | null };
 type Source = "veo" | "hudl";
 type Choice = { id: string; title: string; available: boolean; duration_s?: number | null; halves?: number[][] };
@@ -62,7 +49,7 @@ export function VeoAnalysisPicker({busy,onQueued}:{busy:boolean;onQueued:(id:str
   const plan=chosen?.available ? scanPlan(chosen.duration_s, chosen.halves) : null;
   const clock=(s:number)=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
   useEffect(()=>{localStorage.removeItem(OLD_WHOLE_KEY);},[]);
-  const wholeState=useQuery({queryKey:["video-lab-whole-match"],retry:false,queryFn:()=>wholeRequest("/whole-match"),refetchInterval:q=>WHOLE_ACTIVE.includes(q.state.data?.phase??"")?5000:false,refetchIntervalInBackground:true});
+  const wholeState=useQuery({queryKey:WHOLE_KEY,retry:false,queryFn:()=>wholeRequest("/whole-match"),refetchInterval:q=>WHOLE_ACTIVE.includes(q.state.data?.phase??"")?5000:false,refetchIntervalInBackground:true});
   const whole=wholeState.data??null, wholeActive=!!whole&&WHOLE_ACTIVE.includes(whole.phase);
   const wholeStart=useMutation({mutationFn:(plan:{match_id:string;title:string;source?:Source;windows:PlanWindow[]})=>wholeRequest("/whole-match",plan),onSuccess:q=>{wholeState.refetch();if(q)setError("");},onError:e=>setError(e.message)});
   const wholeStop=useMutation({mutationFn:()=>wholeRequest("/whole-match/stop",{}),onSuccess:()=>wholeState.refetch(),onError:e=>setError(e.message)});

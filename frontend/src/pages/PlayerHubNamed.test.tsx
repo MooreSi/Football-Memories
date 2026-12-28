@@ -90,3 +90,22 @@ it("leaves a card of Hudl tag counts as it was", async () => {
   expect(ownOnCard()).toBeNull();
   expect(screen.getByRole("figure", { name: "Sam Example player card" })).toHaveTextContent("Tag counts, not ratings");
 });
+
+// Spec 1920: the panels Hudl's tags fill are filled from the app's own analysis where there is only Veo.
+it("lists every moment of the player's own on the timeline of a library with only Veo", async () => {
+  setHostedPermissions({ hudl: false, veo: true });
+  renderHub({ "8": "Sam Example" });
+  const timeline = within(await screen.findByRole("region", { name: "Memories timeline" }));
+  const moments = within(await timeline.findByRole("list", { name: "Moments vs Northgate CB" }));
+  expect(moments.getAllByRole("link").map(l => [l.getAttribute("aria-label"), l.getAttribute("href")])).toEqual([
+    ["10:20 Pass", `/analysed/${RECORD}?t=620`], ["10:50 Pass", `/analysed/${RECORD}?t=650`], ["11:20 Pass", `/analysed/${RECORD}?t=680`]]);
+  expect(timeline.getByText("3 moments")).toBeInTheDocument(); // and no "3 unwatched": nothing records that for these
+  expect(screen.getByRole("region", { name: "Season so far" })).toHaveTextContent("Sam has 3 passes in 1 match the app analysed.");
+});
+it("leaves a hub with Hudl without them", async () => {
+  setHostedPermissions({ hudl: true, veo: true });
+  renderHub({ "8": "Sam Example" });
+  await screen.findByRole("row", { name: /Northgate CB/ });
+  expect(screen.queryByRole("region", { name: "Season so far" })).toBeNull();
+  expect(screen.queryByRole("list", { name: "Moments vs Northgate CB" })).toBeNull();
+});

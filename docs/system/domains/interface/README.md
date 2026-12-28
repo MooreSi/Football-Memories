@@ -968,6 +968,20 @@ tags under a few hundred codes, so work per tag is what counts.
   with a throwaway Vite config inside `frontend/` that defines `VITE_FM_HOSTED` and proxies `/_portal` and `/helper` to it. The local
   helper on 8766 refuses a page that is not on 5173 or 8765, so read its cache file, do not dress the request up.
 
+### The full page for a Veo player (spec 1920, 28 December 2026)
+
+- The panels read `moments` in the server's kept numbers (`savedNumbers`), made by the same code as the counts. A kept file from before has
+  none: the panels wait. A new `numbers.mjs` makes the service count every match again by itself (hosting README).
+- Saves are right about 6 times in 10, so a save enters Best bits or a saves reel only once watched and ticked (`saves-checked`).
+- "Only Veo" here is `useVeoOnly()`, the saved logins, never `veoOnly()`, the permissions: a family can have both ticked and use one.
+
+### Veo in the alerts bell (spec 1930, 28 December 2026)
+
+- The first look records matches and analyses as seen, but not the expiry warnings: those are true whenever they are first shown. A warning
+  is read per stage (`<match>:60`, `<match>:30`), so the second comes back once.
+- The bell's Hudl half and Veo half are independent: either may be missing, and the bell shows when one is ready.
+- Expiry lives in the bell only. The owner took the list of unsaved matches off the Downloaded page (20 November 2026).
+
 ### The Library's player card (spec 1910, 28 December 2026)
 
 - `YourPlayerCard` adds Hudl's tags, imported matches and the analysed matches (`useNamedNumbers(name, true)`: only what the server has

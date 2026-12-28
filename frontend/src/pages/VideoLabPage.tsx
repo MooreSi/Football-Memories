@@ -21,6 +21,7 @@ import { MomentRail } from "../components/videoLab/MomentRail";
 import type { Live } from "../components/videoLab/LiveAnalytics";
 import { Inspector, decide } from "../components/videoLab/Inspector";
 import { PrepareGrouping, TeamSummary } from "../components/videoLab/TeamSetup";
+import { AnalysisRequests } from "../components/videoLab/AnalysisRequests";
 import { VeoAnalysisPicker } from "../components/videoLab/VeoAnalysisPicker";
 import { AnalysisProgress } from "../components/videoLab/AnalysisProgress";
 import { PreAnalysisCheck } from "../components/videoLab/PreAnalysisCheck";
@@ -721,6 +722,7 @@ function AnalysisTab({ run, onRun }: { run: string | null; onRun: (id: string) =
   const running = active && ["queued", "running"].includes(active.state);
   const error = samples.error || jobs.error || job.error;
   return <>
+    <AnalysisRequests />
     <VeoAnalysisPicker busy={!!running || !!jobs.data?.some(j=>["queued","running"].includes(j.state))} onQueued={queued} />
     {error && <p role="alert" className="panel p-4 text-warn">{error.message}</p>}
     {!!jobs.data?.length && <nav className="panel space-y-2 p-3" aria-label="Previous runs"><label className="block text-sm">Analysis run<select className="mt-1 block w-full rounded-lg border border-line bg-ink-900 p-2" value={selected ?? ""} onChange={e=>setSelected(e.target.value)}>

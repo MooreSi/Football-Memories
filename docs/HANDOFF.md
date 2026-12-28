@@ -1,3 +1,16 @@
+## 28 Dec: Veo users: full My Player, alerts, saving before expiry, asking for an analysis, home screen (specs 1920 to 1950)
+
+Owner: "what else can be done to the app to improve it for veo users", then "build all".
+- **1920** My Player in a Veo-only library: best bits reel a match, top moments, season and progress, milestones, passes to, saves to check,
+  timeline. All from `moments` in the server's kept numbers.
+- **1930** Bell for Veo (new match, analysed, new moments, leaving in 60 and 30 days). Saving chosen teams before Veo deletes: off until chosen.
+  A Veo-only library's Downloaded page works (it never loaded).
+- **1940** "Analyse this match" for families; the admin approves in Video Lab. Gateway `analysis_requests.py`.
+- **1950** Installs to a phone's home screen. Stratford checked again: no adult numbered, 2 to 3 in 100 are opponents. Crosses and balls won
+  have **no accuracy figure**: no match is hand-tagged for them.
+- **Only run in tests so far:** the automatic Veo download, and Approve starting a whole-match run.
+Specs 1920, 1930, 1940, 1950 in `docs/todo/football-memories/`. **State:** built and checked 28 December 2026; going live (see PROGRESS for the last step).
+
 ## 28 Dec: the Library's player card counts the analysed matches and follows them (spec 1910)
 
 Owner: the card said "0 moments in 0 matches"; it "needs to update based on the app analytics", also for new and reanalysed matches.

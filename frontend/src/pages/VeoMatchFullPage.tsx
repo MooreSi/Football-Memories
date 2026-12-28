@@ -32,6 +32,7 @@ import { keepingOf, withKeepingRows } from "../lib/keeping";
 import { broadcastCallAt, broadcastGraphic, kickOffOf, matchClock, scoreAt, veoBroadcastTags, veoPeriods } from "../lib/broadcast";
 import { BroadcastOverlay, useMatchGraphics } from "../components/match/BroadcastOverlay";
 import { trialLink, useTrialMatches } from "../api/analysedMatches";
+import { AskForAnalysis } from "../components/veo/AskForAnalysis";
 import { AppRail } from "../components/analysed/AppRail";
 import { useFreshPlayers } from "../components/analysed/RailGroup";
 import { useMatchNames } from "../lib/matchPlayerNames";
@@ -325,6 +326,7 @@ export function VeoMatchFull({ id }: { id: string }) {
         : <div className="panel grid aspect-video place-items-center"><div className="space-y-3 p-4 text-center">
             <p className="text-sm">{own && status.data?.message ? status.data.message : "Preparing the Veo video…"}</p>
             {!busy && <Button onClick={() => action.mutate({ name: "watch" })}><Play size={14} /> Watch match</Button>}</div></div>}</div>
+      {!trial && match.available && <AskForAnalysis matchId={id} />}
       {trial && stream && pitch2d && <AppPitch trial={trial} now={now} videoRef={video} players={players} />}
       {current && <div role="status" aria-label="Tagged playback" className="panel flex flex-wrap items-center gap-3 p-3 text-sm">
         <ListVideo size={16} className="text-accent" aria-hidden />

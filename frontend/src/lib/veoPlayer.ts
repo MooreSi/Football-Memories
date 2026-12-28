@@ -19,13 +19,13 @@ export type VeoTeam = { club: string | null; /** Fixtures, newest first. */ game
 // Hub series ids: imported matches are positive and Hudl ones count down from -1, so Veo's start far below.
 const SERIES_BASE = -1_000_000;
 
-function iso(date: Date | null): string | null {
+export function iso(date: Date | null): string | null {
   if (!date) return null;
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 /** A Veo match's season: its label, else worked out from its date (a season starts in July). */
-function seasonOf(label: string | undefined, date: string | null): string {
+export function seasonOf(label: string | undefined, date: string | null): string {
   if (label && /^\d{4}/.test(label)) return label;
   if (!date) return label || "Unclassified";
   const [year, month] = date.split("-").map(Number), start = month >= 7 ? year : year - 1;

@@ -577,6 +577,38 @@ class AnalysedSeen(BaseModel):
     ] = Field(max_length=2000)
 
 
+MatchId = Annotated[str, Field(min_length=1, max_length=300)]
+
+
+class VeoAlertsSeen(BaseModel):
+    """Spec 1930: Veo matches, analysed matches and expiry warnings already read."""
+
+    matches: list[MatchId] = Field(max_length=5000)
+    analysed: list[MatchId] = Field(max_length=5000)
+    leaving: list[MatchId] = Field(max_length=5000)
+
+
+class VeoSaving(BaseModel):
+    """Spec 1930: saving matches before Veo deletes them. `tried`: when each was last started."""
+
+    on: bool = False
+    clubs: list[Annotated[str, Field(min_length=1, max_length=160)]] = Field(
+        default_factory=list, max_length=100
+    )
+    tried: dict[MatchId, Annotated[int, Field(ge=0)]] = Field(default_factory=dict, max_length=5000)
+
+
+class VeoSavingTried(BaseModel):
+    match_id: MatchId
+    at: int = Field(ge=0)
+
+
+class SavesChecked(BaseModel):
+    """Spec 1920: the saves the app counted for a player that somebody watched, right or not."""
+
+    answers: dict[MatchId, bool] = Field(max_length=5000)
+
+
 class TournamentBatchIn(BaseModel):
     """Source-qualified IDs keep cached and imported games distinct."""
 

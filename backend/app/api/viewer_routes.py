@@ -4,12 +4,20 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
-from app.schemas import AlertsSeenIn, MomentNoteIn, WatchingIn
-from app.services import viewer
+from app.schemas import (
+    AlertsSeenIn,
+    MomentNoteIn,
+    SavesChecked,
+    VeoAlertsSeen,
+    VeoSaving,
+    VeoSavingTried,
+    WatchingIn,
+)
+from app.services import players, viewer
 
 router = APIRouter(prefix="/api")
 Db = Annotated[Session, Depends(get_db)]
@@ -46,3 +54,48 @@ def get_alerts_seen(db: Db) -> dict[str, Any] | None:
 def put_alerts_seen(body: AlertsSeenIn, db: Db) -> dict[str, Any] | None:
     viewer.save_alerts_seen(db, body.model_dump())
     return viewer.alerts_seen(db)
+
+
+@router.get("/alerts/veo-seen")
+def get_veo_alerts_seen(db: Db) -> dict[str, Any] | None:
+    return viewer.veo_alerts_seen(db)
+
+
+@router.put("/alerts/veo-seen")
+def put_veo_alerts_seen(body: VeoAlertsSeen, db: Db) -> dict[str, Any] | None:
+    viewer.save_veo_alerts_seen(db, body.model_dump())
+    return viewer.veo_alerts_seen(db)
+
+
+@router.get("/settings/veo-saving")
+def get_veo_saving(db: Db) -> dict[str, Any]:
+    return viewer.veo_saving(db)
+
+
+@router.put("/settings/veo-saving")
+def put_veo_saving(body: VeoSaving, db: Db) -> dict[str, Any]:
+    return viewer.save_veo_saving(db, body.on, body.clubs)
+
+
+@router.post("/settings/veo-saving/tried")
+def post_veo_saving_tried(body: VeoSavingTried, db: Db) -> dict[str, Any]:
+    return viewer.tried_veo_saving(db, body.match_id, body.at)
+
+
+def _known(db: Session, player_id: int) -> None:
+    try:
+        players.get_player(db, player_id)
+    except players.NotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("/players/{player_id}/saves-checked")
+def get_saves_checked(player_id: int, db: Db) -> SavesChecked:
+    _known(db, player_id)
+    return SavesChecked(answers=viewer.saves_checked(db, player_id))
+
+
+@router.put("/players/{player_id}/saves-checked")
+def put_saves_checked(player_id: int, body: SavesChecked, db: Db) -> SavesChecked:
+    _known(db, player_id)
+    return SavesChecked(answers=viewer.save_saves_checked(db, player_id, body.answers))

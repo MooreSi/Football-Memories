@@ -42,7 +42,7 @@ export function VeoTeamMatches({ team, name, of }: { team: VeoTeam; name: string
       </div>
       {!of && <p className="max-w-3xl text-sm text-fg-muted">
         Veo does not say which player a moment belongs to, so nothing here is counted for {first} alone: these are the team&rsquo;s matches,
-        results and moments. Telling the players apart on Veo is being worked on.
+        results and moments. What {first} did is counted separately, in the matches the app has analysed.
       </p>}
       {form && <Form form={form} club={team.club ?? "Team"} />}
       {team.games.length === 0 ? (

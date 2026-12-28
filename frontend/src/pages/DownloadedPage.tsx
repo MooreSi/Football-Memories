@@ -4,7 +4,7 @@ import { Overlay } from "../components/ui/Overlay";
 import { Button } from "../components/ui/Button";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { type DownloadEntry, hudlAgeGroups, hudlRequest, useDownloadIndex, useHudlLibrary, useHudlStatus } from "../api/hudl";
+import { type DownloadEntry, hudlAgeGroups, hudlRequest, useDownloadIndex, useDownloadsPath, useHudlLibrary, useHudlStatus } from "../api/hudl";
 import { TeamBadge } from "../components/TeamBadge";
 import { MediaLibraryPanel } from "../components/downloads/MediaLibraryPanel";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -39,9 +39,9 @@ export function DownloadedPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [playing, setPlaying] = useState<DownloadEntry | null>(null);
   const [deleting, setDeleting] = useState<DownloadEntry | null>(null);
-  const qc = useQueryClient();
+  const qc = useQueryClient(), downloads = useDownloadsPath();
   const remove = useMutation({
-    mutationFn: (file: string) => hudlRequest<{ trashed_as: string }>("/downloads/remove", { file }),
+    mutationFn: (file: string) => hudlRequest<{ trashed_as: string }>(`${downloads}/remove`, { file }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["hudl-download-index"] }),
   });
   const entries = (index.data ?? []).filter((e) => filter === "all" || (filter === "match" ? e.kind === "match" : e.kind !== "match"));
@@ -179,9 +179,10 @@ function DeleteDialog({ entry, onClose, onConfirm }: { entry: DownloadEntry; onC
  *  animated opening, match and closing cards built in; a moments ZIP plays clip by clip. */
 function PlayDialog({ entry, onClose }: { entry: DownloadEntry; onClose: () => void }) {
   const zip = entry.file.toLowerCase().endsWith(".zip");
+  const downloads = useDownloadsPath();
   const members = useQuery({
     queryKey: ["download-members", entry.file],
-    queryFn: () => hudlRequest<{ name: string; url: string }[]>(`/downloads/members?file=${encodeURIComponent(entry.file)}`),
+    queryFn: () => hudlRequest<{ name: string; url: string }[]>(`${downloads}/members?file=${encodeURIComponent(entry.file)}`),
     enabled: zip,
   });
   const [index, setIndex] = useState(0);

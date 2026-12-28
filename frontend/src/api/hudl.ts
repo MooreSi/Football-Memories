@@ -59,7 +59,9 @@ export function useDownloadFolder(){return useQuery<DownloadFolderInfo>({enabled
 /** Spec 190: one completed download recorded by the helper. */
 export type DownloadEntry = {kind:"match"|"moments"|"reel"; match_id:string|null; matches:string[]; title:string|null; file:string; url:string;
  moment_count:number; codes:string[]; combined:boolean; created:number; size:number; modified:number};
-export function useDownloadIndex(){return useQuery<DownloadEntry[]>({enabled:useHelperEnabled('hudl'),queryKey:['hudl-download-index'],queryFn:()=>hudlRequest('/downloads/index'),retry:false,refetchInterval:30000});}
+/** Spec 1930: a hosted library with only Veo permission reaches only the helper's /veo routes, so its downloads have their own there. */
+export function useDownloadsPath():string{const hudl=useHelperEnabled('hudl'),veo=useHelperEnabled('veo');return !hudl&&veo?'/veo/downloads':'/downloads';}
+export function useDownloadIndex(){const hudl=useHelperEnabled('hudl'),veo=useHelperEnabled('veo'),path=useDownloadsPath();return useQuery<DownloadEntry[]>({enabled:hudl||veo,queryKey:['hudl-download-index'],queryFn:()=>hudlRequest(`${path}/index`),retry:false,refetchInterval:30000});}
 export type DownloadState = {match:boolean; moments:boolean};
 /** Per match: is the full match downloaded, are any of its moments. */
 export function downloadState(entries: DownloadEntry[] | undefined): Map<string, DownloadState> {

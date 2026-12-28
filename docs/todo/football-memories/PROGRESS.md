@@ -1,3 +1,9 @@
+## Specs 1920 to 1950: the app for Veo users (28 December 2026)
+
+Built: full My Player from analysed matches, Veo alerts, saving before Veo deletes, asking for an analysis, home-screen install. Checked:
+numbers at Stratford. Open: crosses and balls won need a hand-tagged match before any accuracy is claimed; the automatic download and
+Approve have only run in tests.
+
 ## Spec 1910: the Library's player card from the app's analytics (28 December 2026)
 
 - [x] Tests seen red first (9 frontend, 7 backend); card, "new" kept with the account, open pages follow new and redone matches

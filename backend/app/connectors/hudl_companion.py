@@ -674,25 +674,71 @@ def create_companion(output: Path) -> FastAPI:
         attachment = status.get("download_name") if status.get("filename") == filename else None
         return FileResponse(path, filename=attachment or parts[-1])
 
+    def _from_veo(request: Request) -> list[dict[str, object]]:
+        """Finished downloads made only of Veo matches. A reel with a Hudl match in it is not."""
+        found = request.app.state.account.index.entries(request.app.state.downloads.folder)
+        return [
+            e
+            for e in found
+            if e["matches"] and all(str(m).startswith("veo-") for m in e["matches"])
+        ]
+
+    @app.get("/veo/downloads/index")
+    def veo_download_index(request: Request) -> list[dict[str, object]]:
+        """Spec 1930: a hosted library with only Veo permission is refused `/downloads/index`."""
+        base = f"http://127.0.0.1:8766/veo/files/{app.state.file_scope}/"
+        return [{**e, "url": base + quote(str(e["file"]), safe="/")} for e in _from_veo(request)]
+
+    @app.get("/veo/downloads/members")
+    def veo_download_members(file: str, request: Request) -> list[dict[str, str]]:
+        """Spec 1930: `/downloads/members` for what the list above names."""
+        if file not in {e["file"] for e in _from_veo(request)}:
+            raise CaptureError("Select a completed moments download.")
+        return [
+            {**m, "url": m["url"].replace("/files/", "/veo/files/", 1)}
+            for m in download_members(file, request)
+        ]
+
+    @app.post("/veo/downloads/remove")
+    def remove_veo_download(body: RemoveDownload, request: Request) -> dict[str, object]:
+        """Spec 1930: Downloaded > Delete for the same: to the Trash, after a confirmation."""
+        listed = [str(e["file"]) for e in _from_veo(request)]
+        if body.file not in listed:
+            raise CaptureError("Select a completed download.")
+        if request.app.state.veo.status().get("busy"):
+            raise CaptureError("Wait for the active download or export to finish first.")
+        with request.app.state.hudl_gate:
+            idle_for_files(request)
+            moved = request.app.state.downloads.trash_download(body.file, listed)
+            return {"trashed_as": moved, "media_folder": _trash_media_folder(request, body.file)}
+
     @app.get("/veo/files/{scope}/{filename:path}")
-    def made_from_veo(scope: str, filename: str, request: Request) -> FileResponse:
-        """Spec 1850: the reel or moments Veo's last action made, and no other file."""
+    def made_from_veo(
+        scope: str, filename: str, request: Request, member: str | None = None
+    ) -> FileResponse:
+        """Spec 1850: the reel or moments Veo's last action made. Spec 1930: and what was saved
+        from Veo before, as `/veo/downloads/index` lists it. No other file."""
         if scope != app.state.file_scope:
             raise CaptureError("This download link has expired.")
         status = request.app.state.veo.status()
         parts = filename.split("/")
-        if (
-            status.get("state") != "done"
-            or filename != status.get("filename")
-            or len(parts) != 2
-            or parts[0] not in {"moments", "reels"}
-            or Path(parts[1]).name != parts[1]
-        ):
+        just_made = (
+            status.get("state") == "done"
+            and filename == status.get("filename")
+            and len(parts) == 2
+            and parts[0] in {"moments", "reels"}
+            and Path(parts[1]).name == parts[1]
+        )
+        if not just_made and filename not in {e["file"] for e in _from_veo(request)}:
             raise CaptureError("Select a completed download.")
         path = request.app.state.downloads.folder.joinpath(*parts)
         if not path.is_file() or path.is_symlink() or path.parent.is_symlink():
             raise CaptureError("Capture is not available.")
-        return FileResponse(path, filename=parts[1])
+        if member is not None:
+            if path.suffix.lower() != ".zip":
+                raise CaptureError("Choose a video from this download.")
+            return FileResponse(_zip_member(path, member), media_type="video/mp4")
+        return FileResponse(path, filename=parts[-1])
 
     @app.post("/account/credentials")
     def save_credentials(body: AccountCredentials, request: Request) -> dict[str, bool]:
