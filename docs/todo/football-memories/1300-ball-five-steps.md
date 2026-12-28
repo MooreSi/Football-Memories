@@ -238,7 +238,14 @@ tell a spot that shows a "ball" all match. Rule 80's gap, open: give Hudl runs `
 
 **What it does to the seven published matches** (the real page over saved parts, `t1300/gaps-stats`): goals, shots, corners, fouls, free kicks
 and every restart identical. Passes 1,830 to 1,864 (64 gone, 98 new), balls won 782 to 761, box entries 302 to 312, possession moves 2.4 points at most
-(Cropredy 61.6 to 59.2). Whether those passes are better was not judged. **The saved statistics are not refreshed**: that waits for the owner.
+(Cropredy 61.6 to 59.2). Whether those passes are better was not judged.
+
+**Refreshed 28 December 2026** on the owner's "Refresh them": 41 of 42 parts (one had no change), `library_analytics.before-1300.json` beside each.
+Live totals: passes 1,831 to 1,865, balls won 782 to 761, crosses 65 to 64, box entries 302 to 312; 56 goals, 288 shots and every restart as they were.
+**Two shot credits were kept as they were, not refreshed** (Studley): `a36e` at 188.7 s would have gone from the right player to Studley's keeper (read on
+film), and `8f30` at 182.7 s from nobody to a player too unclear to confirm. **Open:** a shot of ours must never be credited to the other keeper
+(`shooters.ts`); a refresh of those parts by the page would bring both back. Use `research/kicks-1960/go.sh` to rebuild parts: it matches the
+live files, while spec 1520's old page loses tags in a part's first second. Script: `t1300/gaps-stats/refresh.py`.
 
 **Next:** (1) "Ball stays with its player" is now the largest fault: 14% of match time in the wrong place, right on 23 of 108 guesses where a ball
 was visible. (2) The balls the detector never sees: training on yellow balls, never these 360.

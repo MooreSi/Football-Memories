@@ -5,7 +5,8 @@ Owner: "yes, rewrite the test and then fix the 43 lost balls" (360 frames read b
 - **Hudl:** a moving ball outside the pitch outline is kept; its old test is rewritten. Gap filling stays off there: about half was wrong.
 - **Corrected:** "29% of the time not shown" was wrong. Drawn right about 68% of the time, now 70%; nothing drawn 6%, now 4%; wrong place 20%, mostly the
   "Ball stays with its player" guess. That guess is the next thing to fix.
-**Waiting on the owner:** refreshing the seven matches' saved statistics (goals, shots and restarts identical; passes, entries, balls won and possession move a little).
+**Refreshed on the owner's yes, 28 Dec:** the seven matches' saved statistics (41 parts, backups `before-1300`; goals, shots and restarts identical). Two Studley shot
+credits were held back: one would have gone to the other side's keeper. **Do not refresh those two parts from the page** until `shooters.ts` rules that out.
 Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and then lost". **State:** live as 74f074ac in the admin library and on 8765, 28 Dec; families update themselves.
 
 ## 28 Dec: a rebound goal goes to whoever put it in (spec 1970)
