@@ -18,7 +18,7 @@ team, else the teams of the analysed matches the player is named in (as My Playe
 Seen in a browser with a made-up player and one, two and four teams; the found teams are covered by tests, not looked at signed in.
 All 3,055 frontend tests pass. `LabPermissions.test.tsx` ("opens a granted user's video lab") waits one second for a page that loads slowly, so it
 fails on a busy Mac, with or without this change; it passes with a longer wait.
-**State:** on main 28 December 2026; see the git log for whether a later entry says it is live.
+**State:** live 28 December 2026 (a4db3658) in the admin library and on 8765; families update themselves.
 
 ## 28 Dec: a goal in the air goes to whoever the ball was at in the picture (spec 1980)
 
