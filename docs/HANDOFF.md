@@ -17,9 +17,10 @@ Owner: "Build it", to a training loop in Video Lab for the shirt reader.
 - **Gateway (`video_analytics_shirt_reader.py`), app (`training/ShirtReader.tsx`):** the Training tab's Shirt reader card, admin only.
 - **Go back:** Use this one on the version that came with the app. By hand: `reader_store.use(root, "built-in-...")` between jobs.
 - **Scratch:** workspace `research/learn-1880` (`byeye.py` makes the by-eye files).
-Spec [1880](todo/football-memories/1880-the-shirt-reader-teaches-itself.md). **State (28 Dec):** worker 9df55b4 on both
-Macs (MacBook backup `src.50e5960`), gateway reader-6af0b6e (override `images-reader.yaml`, before it `images-looks.yaml`). The first round
-started at 00:22; its result is on the card. TO FINISH if this line still stands: write that result here and in the spec.
+Spec [1880](todo/football-memories/1880-the-shirt-reader-teaches-itself.md). **State (28 Dec, 03:02):** done. Worker aeeb10f on
+both Macs (MacBook backup `src.9da0cbf`), gateway reader-6af0b6e (override `images-reader.yaml`, before it `images-looks.yaml`). The reader in
+use is `taught-b059e1a0d775`, the loop's own: on unseen pictures 3,507 right and 42 wrong, from 3,324 and 59. The seven matches keep the
+readings they have. `status.json` says idle for seconds between steps: before a deploy, switch learning off and wait for `off`.
 
 ## 28 Dec: My Player opens with its numbers; a match is counted once, on the server (spec 1890)
 

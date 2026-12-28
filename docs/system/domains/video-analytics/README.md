@@ -1995,8 +1995,10 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - An example is a person whose own shirt was read three times or more, nine in ten the same. Asking for agreement matters while the reader is
   weak: 0.7% wrong with it, 4.4% without. With today's reader none of 11,013 was wrong.
 - The parts named in `by-eye/exam.json` never teach. Add a part there before it is read by eye for judging, never after it has taught.
-- The newest match is unseen by the new version only: the version in use may have learnt from it, which makes the exam a little harder, never
-  easier.
+- The match kept out must be one the version in use never learnt from (`knows` on its card, `taught` in `exam.json` for the built-in). The first
+  round kept out Studley, which it had learnt from, and lost for that alone.
+- One digit may be half of two: a 14 or 16 seen from the side reads 4 or 6 many times in a row. Raise `reader_lessons.RULES` with any
+  change to what teaches.
 - Whatever starts or stops a players run, never write `active.json` by hand while one is going: use a `reader-use` request.
 
 ## Teaching the shirt reader from the match video (spec 1810, 27 December 2026)

@@ -16,7 +16,7 @@
 - [x] The app's own examples checked against people read by eye, and shown to teach as well as by-eye ones
 - [x] Worker: examples, a round on the MacBook, the exam, versions kept, the switch and the way back; tests first where the rule decides
 - [x] Gateway and the Training tab's Shirt reader card
-- [ ] Live on both Macs, the gateway and the admin library; the first round run and its result noted
+- [x] Live on both Macs, the gateway and the admin library; round 1 lost, round 2 won and is in use (3,507 right, 42 wrong, from 3,324 and 59)
 
 ## Spec 1860: numbers on the match video by person (27 December 2026)
 
