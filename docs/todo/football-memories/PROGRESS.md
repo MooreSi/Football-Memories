@@ -21,7 +21,7 @@
 - [x] App: who a number goes to when two people claim it, and no link vote where a person's readings agree; tests first
 - [x] The rule checked on a part of RCW v Stratford read by eye afterwards
 - [x] The other six matches' players run again (all seven in by 00:05, 28 December)
-- [ ] The 14 replaced players runs (51 GB) deleted: waits for the owner
+- [x] The 14 replaced players runs deleted at the owner's word (28 December; 38 to 61 GB free)
 - [ ] Numbers shown on coaches and the referee at RCW v Stratford: found, not looked into
 
 ## Spec 1850: Veo in Reel Studio and Stats, Player Tags as one game (27 December 2026)

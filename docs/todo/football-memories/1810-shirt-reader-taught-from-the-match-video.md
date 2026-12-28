@@ -166,9 +166,13 @@ Easington `7143186c`, Cropredy `8de88ce2`, Wolverhampton `f7d33d82`, Stratford `
 `60b34489`. Each has `film` for every part and its own look cards. Only Studley (five parts) and one part of Stratford are
 measured against shirts read by eye; the other five matches are not measured at all.
 
-The runs they replace are still on the mini, 51 GB: the seven from before spec 1750, the six from before this spec, and one
-that failed when the worker was restarted at 19:54 (lists in `runtime/match-players-before-1750` and `-before-1810`). They are
-the way back, and deleting them is the owner's call.
+The 14 runs they replace (the seven from before spec 1750, the six from before this spec, and one that failed when the worker
+was restarted at 19:54) were deleted from the mini on 28 December at the owner's word: 23 GB came back at once (38 to 61 GB
+free). Before deleting: no current pointer named any of them, nothing else in the runtime referred to them, and the owner's
+answers in four of them (`review.json`) were byte for byte the same as in the runs that replaced them. The pointer backups in
+`runtime/match-players-before-1750` and `-before-1810` now name runs that are gone, so the way back to the old numbering is the
+old weights and a new players run (see the handoff), not those files. Eleven small look cards of the deleted runs are still in
+`runtime/player-cards`; nothing reads a card but by its run.
 
 ## Not done, and why
 
