@@ -2011,6 +2011,13 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - The GK tag comes from the players run (`pieces[].keeper`), the ring from the app's own rule (spec 1410). They can disagree, so
   `keepersOnFilm` settles who he is for both. A check of the ring alone misses a wrong tag: look at people.
 
+## One label handed from player to player (spec 2060, 28 December 2026)
+
+A shirt names a stretch of the tracker's label before its first reading, so where the label came off one of ours just before, that player was named as the
+other. The worker's `squad_relay.py` cuts such stretches at the end of a players run. Do not loosen it to "a label where he was lost and where he is found
+is him": that was wrong most of the time, because he is usually lost behind somebody. The same stretches taught the shirt reader wrongly; they no
+longer do. `cli film-people` gives a finished run the rule in under a minute and the gateway has its counts done again by itself.
+
 ## A number on the wrong person (spec 1990, 28 December 2026)
 
 - A shirt read on one stretch names every stretch joined to that person, so one wrong join puts a number on a team-mate for half a minute.

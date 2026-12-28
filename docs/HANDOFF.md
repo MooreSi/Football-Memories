@@ -1,3 +1,13 @@
+## 28 Dec: Cropredy's goal has its scorer; one label handed between players (spec 2060)
+
+Owner: "fix the Cropredy goal so it shows the scorer and ensure the logic, weights and model are developed so this improves for the next match".
+The tracker's label on the scorer went on to our 16, who was being read a few metres away, so the goal was nobody's. The worker now settles two such
+things at the end of every players run (`squad_relay.py`): a player lost and found again, with one label on him between, is him there; and a stretch is not
+a number that somebody else's shirt says just then. **Cropredy 29:35 is shirt 7**, as on film. No count was lost in the seven matches; eleven others are new.
+The second rule also takes wrong pictures out of the shirt reader's lessons (`RULES` 3), so it is taking all examples again and teaching a new round.
+**State:** live 28 December 2026: worker a09c669 on both Macs (MacBook backup `src.31698bc`), the seven runs renamed with `film-people` (copies
+`squad_tracks.json.before-2060`), counts redone. No app release was needed. Spec [2060](todo/football-memories/2060-one-label-handed-between-players.md).
+
 ## 28 Dec: balls seen and then lost, and high balls on Hudl film (spec 1300)
 
 Owner: "yes, rewrite the test and then fix the 43 lost balls" (360 frames read blind by the assistant, not the owner's labels).
@@ -36,7 +46,7 @@ matched to people in the picture (`ballInPicture.ts`). Of 45 separate goals judg
 **Open:** in the four wrong ones the ball is hardly seen at the scorer. Reading every picture round a goal would fix one, for a new worker stage.
 Spec [1980](todo/football-memories/1980-goals-in-the-air.md). **State:** live on the admin library and 8765, 28 December 2026 (2e9253a2); families
 update themselves. The four saved shots are changed (copies `library_analytics.before-1980.json` beside them). What the server hands out now: Stratford's goal is
-shirt 14 and Studley's shirt 6, as on film; Cropredy's still shows nobody, because one tracker label covers three people there and the app is not sure.
+shirt 14 and Studley's shirt 6, as on film; Cropredy's showed nobody until spec 2060.
 
 ## 28 Dec: wrong player numbers at Stratford (spec 1990)
 

@@ -52,3 +52,5 @@ the app is not sure who it is and still shows nobody. The table above counts tra
   both, so they stay with nobody.
 
 Tools: workspace `research/ball-1980` (`cv45.py` the settings, `conf.py`), film answers in `research/rebounds-1970/truth.py`.
+
+**28 December, later:** Cropredy 29:35 shows shirt 7 since spec [2060](2060-one-label-handed-between-players.md).
