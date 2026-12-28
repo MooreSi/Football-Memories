@@ -27,3 +27,18 @@ it("leaves the other side's shots and every other tag alone", () => {
   expect(who(shot({ team: "opponent" }), [[1, still(20, 20)]], b)).toBeNull();
   expect(withShooters([pass], { paths: new Map([[1, still(20, 20)]]), ball: b, teamAt })[0]).toBe(pass);
 });
+/* Spec 1960: a free kick at Easington. The ball lay still at the kicker's feet, and the next place the tracker had for it,
+ * a fraction of a second later, was beside a team-mate in front of him, who got the goal. */
+it("names who struck a ball lying still, not a team-mate it was beside an instant later", () => {
+  expect(who(shot(), [[1, still(20, 20)], [2, still(26, 22)]], ball(t => t < 4.85 ? [20.5, 20] : [26, 21]))).toBe(1);
+});
+it("still names whoever a free kick was rolled to when he had time to shoot", () => {
+  expect(who(shot(), [[1, still(20, 20)], [2, still(26, 22)]], ball(t => t < 3.8 ? [20.5, 20] : [Math.min(26, 20.5 + (t - 3.8) * 6), 21]))).toBe(2);
+});
+it("does not take a ball kept moving at somebody's feet for one lying still", () => {
+  expect(who(shot(), [[1, [{ time_s: 0, x: 0, y: 20 }, { time_s: 1, x: 4, y: 20 }, { time_s: 2, x: 8, y: 20 }, { time_s: 3, x: 12, y: 20 }, { time_s: 4, x: 16, y: 20 }, { time_s: 5, x: 20, y: 20 }]], [2, still(23, 20)]],
+    ball(t => t < 4.85 ? [t * 4, 20] : [23, 20]))).toBe(2);
+});
+it("keeps the last on the ball when nobody of ours was at the ball lying still", () => {
+  expect(who(shot(), [[1, still(10, 20)], [2, still(26, 22)]], ball(t => t < 4.85 ? [20.5, 20] : [26, 21]))).toBe(2);
+});

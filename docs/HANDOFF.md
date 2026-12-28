@@ -5,6 +5,12 @@ Owner: "yes" to labelling the 360 "Ball check" frames and testing the outside-th
 Keeping a moving ball outside the outline helps Hudl matches (10 runs better, none worse) and cannot touch Veo ones. **No app code changed.**
 **Waiting on the owner:** that change needs an existing test rewritten. Next: win back the balls seen and then lost. Spec
 [1300](todo/football-memories/1300-ball-five-steps.md), "Results (28 December 2026)".
+## 28 Dec: a free-kick shot goes to whoever struck it (spec 1960)
+
+Owner: yes to "Shall I fix the free-kick credits?". A ball lying still until just before a shot was struck by whoever stood at it (`shooters.ts`).
+Of 198 shots in seven matches it changes one, Easington's free-kick goal, from a team-mate in front of the ball to shirt 8, checked on film.
+**Open:** a goal from a rebound still goes to the shot that was blocked (Stratford, shirt 14's goal), so Stratford is on its earlier players run.
+Spec [1960](todo/football-memories/1960-who-took-a-free-kick.md).
 
 ## 28 Dec: Veo users: full My Player, alerts, saving before expiry, asking for an analysis, home screen (specs 1920 to 1950)
 

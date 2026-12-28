@@ -1898,6 +1898,8 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
 - A right number that is only a guess is credited with nothing. Look at how many moments are right but unsure before looking for a better
   model (spec 1870).
 - A shot belongs to the last of ours on the ball just before it (`shooters.ts`, spec 1630): right for 30 of 37 judged on film.
+  A ball lying still until just before was struck by whoever stood at it (spec 1960, free kicks). A goal from a rebound still goes to the
+  shot that was blocked.
 - Do not show a top speed or count sprints from the pitch tracks: slips make under-11s run at 24 to 32 km/h, even over two seconds (spec 1630).
 - A preference key holds 80 characters and only Postgres enforces it: a longer one passes on SQLite and fails live.
 - Readings also count, lightly, in deciding which stretches are one player (spec 1570): in shade, two players in dark sleeves look
