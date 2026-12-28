@@ -126,6 +126,9 @@ export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper
   return info?.team === "own" || info?.source === "you" || !wornAt(film, follow, t) ? info : { team: "own", role: "player", source: "model", confidence: info?.confidence ?? 1 };
 };
 
+/** Seconds either side of a moment the whole-pitch view is asked over. */
+const ABOUT_S = 1.5;
+
 /** Followed as `followNumbers` does, person by person. `side`: the ring under somebody. Only a shirt read on them puts
  *  our number on somebody in the other kit, and somebody neither shirt nor looks name has the number of the track they
  *  are linked to only in our kit: a coach on the touchline had our 7. Off the pitch looks count for nothing either:
@@ -147,6 +150,10 @@ export function numbersInPicture(people: PitchPerson[], tagAt: (track: number, t
   // Whose stretches cover each second, so that a frame looks at a handful of them.
   const seconds = new Map<number, [number, Stretch][]>();
   for (const [follow, line] of who) for (const s of line) for (let q = Math.floor(s.from - EDGE_S); q <= Math.floor(s.to + EDGE_S); q++) { const held = seconds.get(q); if (held) held.push([follow, s]); else seconds.set(q, [[follow, s]]); }
+  // Who the whole-pitch view has somebody as, by the looks about a moment: one look strays, and a number would jump with it.
+  const looks = new Map<number, [number, string | undefined][]>();
+  for (const p of people) for (const s of p.samples) if (s.follow !== null) { const line = looks.get(s.follow), look: [number, string | undefined] = [s.t, tagAt(p.id, s.t)?.player]; if (line) line.push(look); else looks.set(s.follow, [look]); }
+  const says = (follow: number, t: number, player: string) => { let is = 0, all = 0; for (const [at, who] of looks.get(follow) ?? []) if (Math.abs(at - t) <= ABOUT_S) { all++; if (who === player) is++; } return is * 2 > all; };
   return (t, side, keeper = linkedKeeper) => {
     const allowed = (follow: number, s: Stretch) => { if (s.read || !side) return true; const ring = side(follow); return ring === "ours" || (s.number > 0 && ring === null); };
     const shown = at(t), out = new Map<number, TagSeen>(), taken = new Set<string>(), here = new Map<number, Stretch>();
@@ -158,6 +165,8 @@ export function numbersInPicture(people: PitchPerson[], tagAt: (track: number, t
     // Our keeper's tag is on him and nobody else, and never where the ring says he is theirs.
     for (const [follow] of here) if (keeper(follow, t)) { const ring = side?.(follow); if (ring !== "theirs" && ring !== "off") put(follow, gk); }
     // Whose shirt was read comes first, then looks (never sure: no shirt was read), then the link: a number is on one person.
+    // Of two it was read on, it is the one the whole-pitch view has as that player as well (spec 1990).
+    for (const [follow, s] of named) if (s.read && s.number > 0 && t >= s.from && t <= s.to && says(follow, t, String(s.number))) put(follow, agreed(follow, s) ?? by(s));
     for (const [follow, s] of named) if (s.read) put(follow, agreed(follow, s));
     for (const [follow, s] of named) if (s.read) put(follow, by(s));
     for (const [follow, s] of named) if (s.number !== 0) put(follow, agreed(follow, s) ?? by(s));

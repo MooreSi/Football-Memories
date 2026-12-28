@@ -19,6 +19,15 @@ Spec [1980](todo/football-memories/1980-goals-in-the-air.md). **State:** live on
 update themselves. The four saved shots are changed (copies `library_analytics.before-1980.json` beside them). What the server hands out now: Stratford's goal is
 shirt 14 and Studley's shirt 6, as on film; Cropredy's still shows nobody, because one tracker label covers three people there and the app is not sure.
 
+## 28 Dec: wrong player numbers at Stratford (spec 1990)
+
+Owner: "fix the wrong player numbers at Stratford". App only (`filmSettle.ts`, `filmPeople.ts`), so every finished match has it with no new run.
+- **Fixed:** the man in the pale coat who was our 4; our 4 shown as 6 and 14; our 14 read as 4; numbers on the wrong one of two people; half-second flashes.
+- **Goals:** three credits change, all right on film: Stratford 29:35 (6 to 4) and 22:57 (nobody to 14), Studley 38:57 (nobody to 6).
+- **Checked:** by-eye people at Studley 12,478 right before, 12,475 after, 32 wrong both times. Every change of two seconds or more looked at on film.
+- **Left:** Stratford 37:44, our 4's number on our 8 for six seconds; the tracker changing person in the middle of a stretch.
+Spec [1990](todo/football-memories/1990-wrong-player-numbers.md). **State:** on main; not live yet.
+
 ## 28 Dec: check a match and publish it from Video Lab (spec 2000)
 
 Owner: "build 1-6" (six accuracy items, specs 2000 to 2050). This is the first; the others are trials, each switched on only if it wins on unseen matches.
