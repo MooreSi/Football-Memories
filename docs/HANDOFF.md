@@ -12,7 +12,8 @@ Spec [1300](todo/football-memories/1300-ball-five-steps.md), "The balls seen and
 
 Owner: "fix the rebound goal credits". The shot that was a goal belongs to the last of ours to have the ball by the goal (`shooters.ts`).
 On all 47 goals that could be judged on film: 36 right and 6 wrong, before 30 and 12; the same on the ball path before and after spec 1300. **Open:** goals where the ball is lost before the scorer.
-Spec [1970](todo/football-memories/1970-rebound-goals.md). **State:** on main; not yet live.
+Spec [1970](todo/football-memories/1970-rebound-goals.md). **State:** live on the admin library and 8765, 28 December 2026 (340b8362); families
+update themselves. The five changed parts are refreshed (copies `library_analytics.before-1970.json` beside them). Checked in what the server hands out, not signed in.
 
 ## 28 Dec: a free-kick shot goes to whoever struck it (spec 1960)
 

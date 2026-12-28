@@ -11,7 +11,7 @@
 
 - [x] All 50 goals of ours read on film first; rule chosen on them; tests seen red, each guard switched off and seen to fail
 - [x] All 42 parts built again: seven shots change, six for the better, none for the worse
-- [ ] Live on the admin library, the changed matches refreshed
+- [x] Live on the admin library (340b8362), the changed matches refreshed and each changed goal's shirt compared with the film
 
 ## Specs 1920 to 1950: the app for Veo users (28 December 2026)
 
