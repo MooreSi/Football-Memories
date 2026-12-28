@@ -14,6 +14,14 @@
 - [x] Rule in the picture, measured on 45 separate goals: 39 right, 4 wrong, 2 nobody (36, 5 and 4 before)
 - [x] Live (2e9253a2), the four parts refreshed, shirts compared with the film: Stratford and Studley right, Cropredy still shows nobody
 
+## Spec 2060: one label handed between players (28 December 2026)
+
+- [x] Cropredy 29:35 traced: the scorer is 7 on film, his label had become 16's
+- [x] Rule tried on all seven matches, every change of player looked at on film, tightened twice
+- [x] Built test-first in the worker (`squad_relay.py`), full worker suite green, live on both Macs (a09c669)
+- [x] Seven finished matches renamed and their counts checked against the measured ones
+- [x] Shirt lessons taken again without the wrong stretches (`RULES` 3)
+
 ## Spec 1990: wrong player numbers (28 December 2026)
 
 - [x] Cause found on film; tests seen red first; the rules in the app alone
