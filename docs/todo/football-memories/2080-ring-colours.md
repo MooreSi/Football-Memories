@@ -1,6 +1,6 @@
 # 2080: the ring's colour on the wrong people
 
-**Status:** built and tested 28 December 2026; state in [HANDOFF](../../HANDOFF.md)
+**Status:** live 28 December 2026 (737d0673); state in [HANDOFF](../../HANDOFF.md)
 **Sensitive:** no
 
 Owner, 28 December 2026: "Yes and ensure this correction builds into the model for other games" (after: spectators with our blue
@@ -52,5 +52,6 @@ redone for that: a part takes the new figures the next time it is opened in Vide
 
 ## Not covered
 
+- Referee rings are left alone. Both views have our own player under one for 410 looks at Studley and a handful elsewhere, and a parent sometimes has one.
 - Hudl matches have no whole-pitch tracks, so rules 1 and 2 have nothing to go by there.
 - These are rules, not trained weights: nothing was retrained.

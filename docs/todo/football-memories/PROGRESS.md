@@ -3,7 +3,7 @@
 - [x] Wrong rings measured in all seven matches and looked at on film
 - [x] Rules by standing still, by two views together, and what keeps our ring; tests first
 - [x] A fresh sample of 264 looks judged on film; numbers, goals, possession and events compared
-- [ ] Live in the admin library and on 8765; Stratford checked there
+- [x] Live in the admin library and on 8765 (737d0673); Stratford looked at on the live build at the start, 38:04 and 61:26
 
 ## Spec 2070: who shot, trained (28 December 2026)
 
