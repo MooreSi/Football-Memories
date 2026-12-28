@@ -164,3 +164,42 @@ Lab's Label frames page; then, in `~/fm-eval/t1300/tools` with the worker's Pyth
 `PYTHONPATH=~/Football-Video-Coordinator-730/src`: `score.py ~/fm-eval/t1300/sets base hide` and
 `score.py ~/fm-eval/t1300/sets base pin` (labels are read from the live label sets), and `retrain.sh`.
 A trial whose result says GO is switched on in `labBall` (the Lab and `appAnalytics`) with its tests.
+
+## Results (28 December 2026): the truth sets read, and the outline rule judged
+
+**The 360 frames were read by eye by the assistant, not the owner**, without seeing any detector's or path's answer (six readers, close-ups with the
+moments 0.4 s either side). 335 settled, 25 doubtful; 48 were read twice: 44 agree, and 40 of 40 where both were sure. Answers in
+`t1300/assistant/answers*.jsonl`; the live `labels.json` files are untouched. Scorer `t1300/assistant/score_assistant.py`.
+
+| Today's path (with spec 1520), 335 frames | right | wrong | missed | false | quiet |
+|---|---|---|---|---|---|
+| all (gaps over-sampled on purpose) | 132 | 9 | 160 | 2 | 32 |
+| weighted to the time in the three matches (estimate) | 64% | 2% | 29% | 1% | 4% |
+
+The 25 doubtful frames do not change any conclusion. **The ball shown is right; the fault is the ball not shown.**
+
+- **Where the 160 missed go** (the live detector run again on the frames): it sees nothing on 113, also with the place enlarged twice; faint on 4;
+  clear (0.4 or more) on 43. Of those 43, 15 are in no saved chain (seen once), 28 are in one: 9 on the chosen chain where it counts for
+  nothing, 19 rejected, mostly a ball that hardly moves (a wait before a restart read as a spare).
+- **"Ball stays with its player" (spec 1080) is often far out:** of 36 frames where only its guess is shown, 19 are 59 px or more from the ball.
+- **Hidden ball (`hide`) and restarts (`pin`): no go.** Not one of the 335 frames changes. Both stay off.
+- **Outside model (gegen, 1024) on the same frames:** clear on 10 and faint on 33 of the 113. The frames were picked where the live path had
+  gaps, which flatters any other model; it lost on whole paths in spec 1510.
+
+**The outline rule** (`OUTLINE_SHARE`, a chain four fifths outside the outline is a spare, moving or not) **never runs on a whole-pitch Veo match**: the
+page gives those no camera. None of the 56 runs on disk uses it, so the 360 frames could not judge it. Judged on the 40 Hudl runs of spec
+1380 instead (95,885 sightings), on every changed stretch of 3 or more sightings and 30 of the 108 shorter ones, marks unlabelled as to version (26 of 27
+shared marks agree). Sightings, the short ones scaled up:
+
+| Trial | new, right | new, wrong | wrong to right | wrong removed | right lost | runs better / worse |
+|---|---|---|---|---|---|---|
+| keep a moving ball outside the outline | 466 | 81 | 70 | 40 | 0 | 10 / 0 |
+| the same, and past the far touchline too (`FAR_SHARE`) | 485 | 230 | 74 | 93 | 65 | 12 / 7 |
+
+The first is a clear gain (net 566, 90% range 300 to 874 by run), about 0.6% of sightings, on Hudl film only. The far-touchline rule stays.
+**Not applied:** `ballChains.test.ts` "a ball that stays outside the pitch outline is a spare" uses a moving ball, so the change needs the owner's yes to
+rewrite that test. The change is `t1300/outline/trial.patch` (trial `moving`).
+
+**Next, in order of what it could win back:** (1) the 43 seen and lost: keep a waiting ball that play left there, and single clear sightings between two
+stretches of the path; no new model. (2) the 113 unseen: training on these matches' yellow balls, from other matches' frames, never these 360.
+

@@ -1,3 +1,10 @@
+## Spec 1300: the ball judged (28 December 2026)
+
+- [x] 360 truth frames read blind; today's path, the hidden-ball and restart trials scored (both no go)
+- [x] The outline rule judged on 40 Hudl runs: keeping a moving ball is a clear gain
+- [ ] That change, after the owner's yes to rewriting its old test
+- [ ] Balls the detector sees and the app loses (43 of 160 missed); then training on yellow balls (113)
+
 ## Specs 1920 to 1950: the app for Veo users (28 December 2026)
 
 Live on the admin library (b49574e1). Full My Player from analysed matches, Veo alerts, saving before Veo deletes, asking for an analysis, home-screen install. Checked:

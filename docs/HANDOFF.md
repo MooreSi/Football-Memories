@@ -1,3 +1,11 @@
+## 28 Dec: the ball judged on 360 frames, and the outline rule on Hudl film (spec 1300)
+
+Owner: "yes" to labelling the 360 "Ball check" frames and testing the outside-the-pitch rule. Read blind by the assistant (not the owner's labels).
+**Found:** the ball shown is right, but about 29% of the time a visible ball is not shown. Hidden-ball and restart trials: no go, stay off.
+Keeping a moving ball outside the outline helps Hudl matches (10 runs better, none worse) and cannot touch Veo ones. **No app code changed.**
+**Waiting on the owner:** that change needs an existing test rewritten. Next: win back the balls seen and then lost. Spec
+[1300](todo/football-memories/1300-ball-five-steps.md), "Results (28 December 2026)".
+
 ## 28 Dec: Veo users: full My Player, alerts, saving before expiry, asking for an analysis, home screen (specs 1920 to 1950)
 
 Owner: "what else can be done to the app to improve it for veo users", then "build all".

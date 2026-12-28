@@ -1759,6 +1759,10 @@ kit taught again (or a per-window check like the publish step's) before its team
 - Two Lab trials exist, off: `ChainContext.hide` (a played ball hidden among players) and
   `ChainContext.restarts` (Veo's restarts pin the ball). `scripts/lab-ball-path.mjs --hide --restarts`
   runs them. Truth sets "Ball check (spec 1300)" judge them; never train on those sets.
+- **Judged 28 December 2026: both no go, off.** The shown ball is nearly always right (132 of 141); about 29% of match time has a visible ball the app
+  does not show. Seven in ten of those the detector never sees, a quarter it sees clearly and the chains or the choice lose. Figures: spec 1300.
+- **The outline and far-touchline rules never run on a whole-pitch Veo match** (no camera is given to `labBallWho`). Judge them on Hudl runs.
+- **The shown ball on a player who "has it" (spec 1080) is a guess, often far out:** 19 of 36 were 59 px or more from the ball.
 
 ## A Veo match with no half-time: sides flip at the break (spec 1320, 15 December 2026)
 
