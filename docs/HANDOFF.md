@@ -36,7 +36,7 @@ signed in. If the updater says "GitHub could not be read": this address had used
 Owner: "re-read the seven matches with the new version". Kept for Easington, Wolverhampton and Cropredy; Stratford, Studley, Birmingham and
 Leamington are back on their earlier players runs, because the new ones gave wrong or fewer credits. No code changed. Learning was off
 meanwhile and is on again. The free-kick fault it showed is put right (spec 1960).
-The four replaced runs wait in `<runtime>/reread-1228-set-aside/`; delete only on the owner's yes. Figures: spec
+The four replaced runs were deleted at the owner's request, 28 December 2026. Figures: spec
 [1880](todo/football-memories/1880-the-shirt-reader-teaches-itself.md).
 
 ## 28 Dec: the Library's player card counts the analysed matches and follows them (spec 1910)
