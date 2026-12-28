@@ -41,4 +41,5 @@ video but not on the 2D map: his pitch track there wanders to a spectator.
 
 ## State
 
-Worker and app pushed 28 December; see HANDOFF for what is live.
+Live 28 December 2026: worker 9da0cbf on both Macs (MacBook backup `src.30042d8`), the seven players runs refreshed (`film-people`, hashes and keepers as measured), admin library and 8765 on db8d0797; families update themselves.
+Seen on the real page (read-only copy of the live build): Studley 1:03:55 and Birmingham 14:08, tag and ring on our keeper.

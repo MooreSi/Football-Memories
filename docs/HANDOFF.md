@@ -6,7 +6,7 @@ Owner: "fix our goalkeeper sometimes getting the other side's ring colour".
 - **Worker (`squad_keepers.py`):** told by halves; last person back is a keeper whatever they wear; behind the line is a spectator.
   `cli film-people` puts finished matches right, no film read.
 - **App (`keepersOnFilm`):** our keeper is a person in the picture, one at a time. Drawing only, no saved number changes.
-Spec [1900](todo/football-memories/1900-our-goalkeeper.md). **State:** pushed; going live next (both Macs, `film-people` on the seven players runs, admin library).
+Spec [1900](todo/football-memories/1900-our-goalkeeper.md). **State:** live 28 December 2026: worker 9da0cbf on both Macs (MacBook backup `src.30042d8`), the seven players runs refreshed (`film-people`, hashes and keepers as measured), admin library and 8765 on db8d0797; families update themselves.
 
 ## 28 Dec: the shirt reader learns from each match by itself (spec 1880)
 
