@@ -5,7 +5,7 @@ as the opposition correctly by the orange tag but you add a player tag as number
 applies to all games", "why have the other two players ... not have a player shirt number", "retrospectively apply the shirt numbers
 so they are tracked across the whole game", and "why did a spectator on another pitch get allocated a player number".
 
-**Status:** Building
+**Status:** Live 28 December 2026
 **Sensitive:** no. No login, session, Hudl or Veo account request or library file handling changes.
 
 ## Why it happened
@@ -44,7 +44,17 @@ so they are tracked across the whole game", and "why did a spectator on another 
 
 What is left under the other side's ring is goalkeepers, whose tag goes by where they stand. Of 110 people who are not ours, judged by
 eye at Studley, 40 had a number and 4 do now. Against shirts read by eye there: right 10,873 to 12,354 moments, wrong 46 to 31.
-Not measured: Birmingham, whose run had no shirts read on the match video.
+
+**As it went live**, every match on its rebuilt run, the same shirts read, without and with this. "Other ring" here includes goalkeepers, and all
+that is left there is them:
+
+| | Studley | Birmingham | Stratford | Easington | Leamington | Wolverhampton | Cropredy |
+|---|---|---|---|---|---|---|---|
+| Our number under the other side's ring | 5,584 to 158 | 4,064 to 726 | 8,301 to 596 | 4,378 to 234 | 2,295 to 1 | 2,796 to 156 | 2,840 to 13 |
+| Our players with a number | 72.6% to 77.2% | 85.2% to 90.0% | 57.9% to 65.2% | 71.9% to 74.6% | 89.1% to 91.2% | 87.8% to 90.2% | 89.5% to 92.8% |
+| Goals with a scorer | 3 to 3 | 3 to 5 | 3 to 4 | 9 to 9 | 14 to 14 | 2 to 2 | 3 to 3 |
+
+Numbers under a referee's ring (Studley 811) are our own players with their shirt read, wrongly ringed; the ring is put right too.
 
 **Seen only on the live page:** the counts above are of people with a ring, so they missed children in yellow bibs on the next pitch, who
 had our 9, 5 and 4 by looks with no ring at all. Tracks the page already knows are off the pitch (`labOffPitch`) now have a number only when
@@ -58,6 +68,7 @@ their shirt was read. Moments: Studley 388 to 13, Easington 1,161 to 69, Wolverh
 
 ## Rules for the next change
 
+- A 4 read after a 14 on one tracker's number is a real 4 or a 14 side on. Looks decide it (`_hidden`), never the readings alone.
 - Count people with no ring too, and look at the first seconds of the real page: a measure of ringed people cannot see a spectator.
 - Test on the pictures, not only the counts: `research/teams-1860` has the sheets, the by-eye answers and the scripts (never commit).
 - Do not name more people by lowering the 95%: who is left blank is mostly side on or far off, and a wrong number is worse.

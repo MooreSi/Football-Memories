@@ -19,8 +19,9 @@ Owner, on Norton Lindsey v Studley: our 5 on a Studley player with an orange rin
 - **Worker (`squad_people.py`):** `film[].people` in `squad_tracks.json`: who each stretch is, ours or not, which of ours.
 - **App (`filmPeople.ts`):** numbers, rings, passes, shots and goals go by it. A run without it is as before.
 - **Refresh a finished run** (under a minute, no film read, originals kept as `*.before-people`): `cli film-people`, see the worker's handoff.
-- **State:** pushed. Live state is in the note at the end of this section once done. TO FINISH if there is none: deploy the worker to both
-  Macs with no job running, `film-people` on every run in `runtime/match-players/`, move the admin library.
+- **State:** live 28 December: app b46d200 on the admin library and 8765 (families update themselves), worker a10e738 on both Macs (MacBook
+  backups `src.5172b2e`, `src.50e5960`, `src.9df55b4`), all seven published matches refreshed. Roll back a match: put its `*.before-people` files back.
+- **Left as it is:** our goalkeeper's ring can still be the other side's colour; some of ours are blank or dashed until they are known.
 Spec [1860](todo/football-memories/1860-numbers-by-person-on-the-match-video.md). Scratch (pictures of children, never commit): workspace
 `research/teams-1860`.
 
