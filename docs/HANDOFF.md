@@ -10,7 +10,8 @@ Keeping a moving ball outside the outline helps Hudl matches (10 runs better, no
 Owner: yes to "Shall I fix the free-kick credits?". A ball lying still until just before a shot was struck by whoever stood at it (`shooters.ts`).
 Of 198 shots in seven matches it changes one, Easington's free-kick goal, from a team-mate in front of the ball to shirt 8, checked on film.
 **Open:** a goal from a rebound still goes to the shot that was blocked (Stratford, shirt 14's goal), so Stratford is on its earlier players run.
-Spec [1960](todo/football-memories/1960-who-took-a-free-kick.md).
+Spec [1960](todo/football-memories/1960-who-took-a-free-kick.md). **State:** live on the admin library 28 December 2026 (7c74bc63); families update
+themselves. Easington is on its new players run again. Checked in what the server hands out, not signed in.
 
 ## 28 Dec: Veo users: full My Player, alerts, saving before expiry, asking for an analysis, home screen (specs 1920 to 1950)
 
@@ -29,9 +30,9 @@ signed in. If the updater says "GitHub could not be read": this address had used
 
 ## 28 Dec: the seven matches read again with the new shirt reader (spec 1880)
 
-Owner: "re-read the seven matches with the new version". Kept for Stratford, Wolverhampton and Cropredy; Easington, Studley, Birmingham and
+Owner: "re-read the seven matches with the new version". Kept for Easington, Wolverhampton and Cropredy; Stratford, Studley, Birmingham and
 Leamington are back on their earlier players runs, because the new ones gave wrong or fewer credits. No code changed. Learning was off
-meanwhile and is on again. **Open:** at a free kick the shot can be tied to a player standing near the ball, not the kicker (Easington, a goal).
+meanwhile and is on again. The free-kick fault it showed is put right (spec 1960).
 The four replaced runs wait in `<runtime>/reread-1228-set-aside/`; delete only on the owner's yes. Figures: spec
 [1880](todo/football-memories/1880-the-shirt-reader-teaches-itself.md).
 

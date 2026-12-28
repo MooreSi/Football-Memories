@@ -59,10 +59,10 @@ Owner: "re-read the seven matches with the new version". Passes, shots and balls
 
 | Match | Before | New reading | In use |
 |---|---|---|---|
-| Stratford | 165/192 | 170/192, one goal more (right on film) | new |
+| Stratford | 165/192 | 170/192, one goal more to the **wrong** player (a rebound) | old since spec 1960 |
 | Wolverhampton | 214/240 | 216/240 | new |
 | Cropredy | 253/293 | 254/293 | new |
-| Easington | 302/349 | 308/349, one goal more to the **wrong** player | old |
+| Easington | 302/349 | 308/349, one goal more, right since spec 1960 | new since spec 1960 |
 | Studley | 94/145 | 102/145; labelled parts: no more right, 2 more wrong (1 to 3 of 85) | old |
 | Birmingham | 180/205 | 181/205, one goal's scorer no longer sure | old |
 | Leamington | 263/283 | 259/283 | old |
@@ -70,9 +70,9 @@ Owner: "re-read the seven matches with the new version". Passes, shots and balls
 - **Better at reading is not the same as better credits.** 5% more numbers read gave a handful more moments, and four of seven were not worth
   taking. Measure the credits and look at every goal that changed before taking a new reading.
 - **Easington's goal:** a free kick (run `0a340a8a`, 223 s). The shot is tied to a player standing in front of the ball, not to the one
-  who takes it. The tie was there before; the old reading was unsure who he was, which hid it. **Open:** choose the kicker at a free kick.
+  who takes it. The tie was there before; the old reading was unsure who he was, which hid it. Put right the same day (spec 1960).
 - **Putting a match back:** the library shows the newest finished players run, so restore `<runtime>/match-players/<record>.json` first, then
-  move the new run out of `jobs/`. The four are in `<runtime>/reread-1228-set-aside/` (14 GB). Tools: workspace `research/reread-1228`.
+  move the new run out of `jobs/`. The four are in `<runtime>/reread-1228-set-aside/` (11 GB). Tools: workspace `research/reread-1228`.
 
 ## What it does not do
 
