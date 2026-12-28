@@ -12,7 +12,7 @@
 
 - [x] Tests seen red first (gateway, worker, page); replayed on the seven matches: 42 of 42 parts as their records
 - [x] The whole flow on a scratch copy of a real match, in the browser
-- [ ] Live: gateway, app, worker
+- [x] Live: gateway publish-3df1a70, admin library 5629e883, worker 31698bc
 - [ ] Used on a match nobody has published
 
 ## Spec 1970: rebound goals (28 December 2026)
@@ -531,6 +531,13 @@ Not checked on a hosted library or signed in as a family.
 | Transitions: stinger, flash, dip, slide, cut | Done. `reel_transitions.py`, `assemble_reel(transition=)`, `cut_from_segments`, helper request models; tests `test_reel_transitions.py` (real ffmpeg, seen red), `test_reel_transition_wiring.py` (seen red) |
 | Stinger artwork | Done. `lib/reelStinger.ts`; recorded in the browser and rendered through the helper's join (contact sheet checked) |
 | Checks | Backend SQLite and Postgres 17 (exit 0), ruff, format, mypy; frontend 2,188 tests, typecheck, build |
+
+## Specs 2010, 2040 and 2050 (28 December 2026)
+
+- [x] 2050 measured first, rule built test-first, all 19 places read on film; numbers bundle rebuilt
+- [x] 2010 tried on labelled and fresh film: no win, nothing changed; decision 044 open
+- [x] 2040: the free reader tried and failed
+- [ ] 2040: the 3 GB model, if the owner allows the download
 
 ## Spec 1300: the ball, five steps (15 December 2026)
 
