@@ -32,8 +32,11 @@ What the owner says of somebody stands above all of it, and so does a shirt read
 |---|---|---|
 | Stratford, looks with our ring and no number | 20,536 | 2,438 |
 | Stratford 61:26, our player | orange | blue |
-| Goal credits, all seven | 45 | the same 45 |
-| Studley, numbers read by eye | 12,459 right, 59 wrong | 12,470 right, 67 wrong |
+| Goals with a scorer, all seven | 44 | the same 44 |
+| Studley, numbers read by eye | 12,410 right, 48 wrong | 12,421 right, 56 wrong |
+
+The Studley row was rescored on 28 December after one by-eye label (`40fd` 316) was found to run on over two other boys; it read 12,459/59 and
+12,470/67 before.
 
 Judged on film by the assistant, not the owner, on 264 single looks drawn at random after the rules were settled:
 
