@@ -26,6 +26,7 @@ update themselves), worker 31698bc on both Macs (MacBook backup `src.aeeb10f`). 
 - **2040:** macOS's own text reader names none of 65 people. The candidate left is a 3 GB download, waiting for the owner.
 - **2010 (ball stays with its player):** tried and **not** switched on. Better on labelled frames, but on fresh Veo film it lost 5 right balls of 6. Owner decision
   [044](owner-decisions/044-no-ball-shown-instead-of-a-guess.md) is open: show nothing in place of the guess.
+**State:** 2050 live 28 December 2026 (80eb7b66): admin library, 8765, and the saved player counts redone; families update themselves.
 Specs [2010](todo/football-memories/2010-ball-with-its-player.md), [2040](todo/football-memories/2040-first-labels-for-a-new-kit.md), [2050](todo/football-memories/2050-who-had-the-ball-in-order.md).
 
 ## 28 Dec: a rebound goal goes to whoever put it in (spec 1970)
