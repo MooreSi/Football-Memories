@@ -23,3 +23,15 @@ Not changed: a match's Player Stats, the sidebar and Reel Studio still work it o
 
 - The bundle must match the source: `src/server/bundle.test.ts` fails until `npm run build:numbers` is run and its result committed.
 - A new bundle makes every match be worked out again (the service compares the bundle's hash).
+
+## State
+
+Live 28 December 2026: gateway 0fa069f (override `~/fm-archive-gateway/images-numbers.yaml`), the `player-numbers` container, admin library
+on d676f3f. Families update themselves.
+
+- Lambro's own page in a browser, through a read-only stand-in on the mini: the seven matches were up at 5.2 s, no tracking read. With the
+  saved numbers blocked the same page took 49.5 s, and all 7 rows by every count were the same. The seven saved answers read in 0.3 s; the
+  rest is the page's other requests, slower through the stand-in than live (2 s in the traced visit).
+- Counting: 4 to 12 s a match in the container, 140 MB at most when looked at. The seven answers are 12 KB.
+- Go back: recreate the gateway with `images-reader.yaml` and stop `fm-gateway-player-numbers-1`; the page then counts by itself.
+- Not looked at signed in as Lambro.

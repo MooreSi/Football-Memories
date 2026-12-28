@@ -2,7 +2,7 @@
 
 - [x] Where the time went, traced on a real visit
 - [x] Service, gateway route and page; tests first; the seven real matches counted in a trial container
-- [ ] Live on the gateway and the admin library
+- [x] Live on the gateway and the admin library (d676f3f); same figures as the page works out, 49.5 s to 5.2 s
 
 ## Spec 1880: the shirt reader learns from each match by itself (28 December 2026)
 

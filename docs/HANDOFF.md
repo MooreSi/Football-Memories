@@ -20,7 +20,7 @@ the browser on every visit: 55 s, 164 MB.
 - **Changed anything `matchPlayers` uses?** `npm run build:numbers` and commit the bundle; `bundle.test.ts` fails until then.
 - **Page:** reads `/players/numbers`; works a match out itself only if the gateway is older or the service is three minutes late.
 - Player Stats, the sidebar and Reel Studio still count in the browser: they need every moment.
-Spec [1890](todo/football-memories/1890-saved-player-numbers.md). **State:** see the note at the end of the spec.
+Spec [1890](todo/football-memories/1890-saved-player-numbers.md). **State:** live 28 December (gateway 0fa069f, admin on d676f3f; families update themselves). Not looked at signed in as Lambro.
 
 ## 27 Dec: numbers on the match video go by the person, never on somebody who is not ours (spec 1860)
 
