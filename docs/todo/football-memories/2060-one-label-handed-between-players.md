@@ -1,6 +1,6 @@
 # 2060: one label handed from player to player
 
-**Status:** live 28 December 2026 (worker a09c669); state in [HANDOFF](../../HANDOFF.md)
+**Status:** live 28 December 2026 (worker a09c669, corrected by f6c6bf0); state in [HANDOFF](../../HANDOFF.md)
 **Sensitive:** no
 
 Owner, 28 December 2026: "fix the Cropredy goal so it shows the scorer and ensure the logic, weights and model are developed so
@@ -49,3 +49,19 @@ at Cropredy were lessons for 16. They are left out now, in every match (`reader_
 match's examples again and teaches a new round by itself, and goes over to it only if it beats the one in use.
 
 This spec itself is a rule, not trained weights: 13 examples are far too few to train on.
+
+## Afterwards: the numbers drawn on the video (28 December 2026, late)
+
+The first check counted credits only. A number is also drawn on everybody in the match video, so those were compared too, before and after, in all seven matches
+(`research/drawn-2060`). About 2,300 looks at somebody gained a number and about 250 lost one. The 26 largest changes were looked at on film: most are right,
+some cannot be told, and a few of about a second are probably wrong.
+
+- **One real fault, corrected in f6c6bf0:** at Studley our 6 was read as 16 once and then as 6, and the real 16 lost his number for four seconds while the 6 wore it.
+  A player is elsewhere now only by readings of the number itself, not a 6 for a 16. Counting such readings over the whole stretch was tried first and was
+  wrong: at Birmingham the 6 and the 16 do change labels.
+- The by-eye labels had one wrong player as well (Studley part 2, label 316); they were corrected by the session that keeps them.
+- The correction changes no credit in any match. Four runs were renamed again (copies `squad_tracks.json.before-2060b`).
+- **Known and open:** Studley part 2, label 316, 185 to 206 s: the label goes from our 16 to another boy of ours and the 16 stays on him. Nobody else
+  is read as 16 just then, so this rule cannot see it.
+- The shirt reader took its lessons again and taught itself a new version (`taught-3f974fe6a8e0`): more shirts read right on both unseen parts (693 to 712 and
+  658 to 679) but more wrong too (8 to 13 and 7 to 10), so it stayed with the one it had.

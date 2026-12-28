@@ -13,8 +13,8 @@ Owner: "fix the Cropredy goal so it shows the scorer and ensure the logic, weigh
 The tracker's label on the scorer went on to our 16, who was being read a few metres away, so the goal was nobody's. The worker now settles two such
 things at the end of every players run (`squad_relay.py`): a player lost and found again, with one label on him between, is him there; and a stretch is not
 a number that somebody else's shirt says just then. **Cropredy 29:35 is shirt 7**, as on film. No count was lost in the seven matches; eleven others are new.
-The second rule also takes wrong pictures out of the shirt reader's lessons (`RULES` 3), so it is taking all examples again and teaching a new round.
-**State:** live 28 December 2026: worker a09c669 on both Macs (MacBook backup `src.31698bc`), the seven runs renamed with `film-people` (copies
+The second rule also takes wrong pictures out of the shirt reader's lessons (`RULES` 3), so it took all examples again and taught a new round: not better, not taken on.
+**State:** live 28 December 2026: worker a09c669, corrected late that evening by f6c6bf0, on both Macs (MacBook backup `src.b89815f`), the seven runs renamed with `film-people` (copies
 `squad_tracks.json.before-2060`), counts redone. No app release was needed. Spec [2060](todo/football-memories/2060-one-label-handed-between-players.md).
 
 ## 28 Dec: balls seen and then lost, and high balls on Hudl film (spec 1300)

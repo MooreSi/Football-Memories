@@ -36,6 +36,8 @@
 - [x] Built test-first in the worker (`squad_relay.py`), full worker suite green, live on both Macs (a09c669)
 - [x] Seven finished matches renamed and their counts checked against the measured ones
 - [x] Shirt lessons taken again without the wrong stretches (`RULES` 3)
+- [x] Drawn numbers checked as well: one fault found (Studley's 16 and 6) and corrected (worker f6c6bf0)
+- [ ] Studley part 2, label 316: the 16 stays on another boy from 185 to 206 s
 
 ## Spec 1990: wrong player numbers (28 December 2026)
 
