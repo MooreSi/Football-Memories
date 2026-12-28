@@ -1,3 +1,16 @@
+## 28 Dec: the shirt reader learns from each match by itself (spec 1880)
+
+Owner: "Build it", to a training loop in Video Lab for the shirt reader.
+- **Worker (`reader_store`, `reader_lessons`, `reader_training`, `reader_loop`):** when idle, takes examples from each published match's
+  players run, teaches a round on the MacBook, puts the new version in use only if it wins on unseen pictures. All kept under
+  `<runtime>/shirt-reader/` (pictures of children, never commit); `by-eye/exam.npz` must be there or nothing is taught.
+- **Gateway (`video_analytics_shirt_reader.py`), app (`training/ShirtReader.tsx`):** the Training tab's Shirt reader card, admin only.
+- **Go back:** Use this one on the version that came with the app. By hand: `reader_store.use(root, "built-in-...")` between jobs.
+- **Scratch:** workspace `research/learn-1880` (`byeye.py` makes the by-eye files).
+Spec [1880](todo/football-memories/1880-the-shirt-reader-teaches-itself.md). **State (28 Dec):** worker 9df55b4 on both
+Macs (MacBook backup `src.50e5960`), gateway reader-6af0b6e (override `images-reader.yaml`, before it `images-looks.yaml`). The first round
+started at 00:22; its result is on the card. TO FINISH if this line still stands: write that result here and in the spec.
+
 ## 27 Dec: numbers on the match video go by the person, never on somebody who is not ours (spec 1860)
 
 Owner, on Norton Lindsey v Studley: our 5 on a Studley player with an orange ring, two of ours with no number, a 7 on a spectator.

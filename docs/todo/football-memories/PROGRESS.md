@@ -1,3 +1,10 @@
+## Spec 1880: the shirt reader learns from each match by itself (28 December 2026)
+
+- [x] The app's own examples checked against people read by eye, and shown to teach as well as by-eye ones
+- [x] Worker: examples, a round on the MacBook, the exam, versions kept, the switch and the way back; tests first where the rule decides
+- [x] Gateway and the Training tab's Shirt reader card
+- [ ] Live on both Macs, the gateway and the admin library; the first round run and its result noted
+
 ## Spec 1860: numbers on the match video by person (27 December 2026)
 
 - [x] Why the 5 was on Studley's player and the 7 on a spectator, found on the film

@@ -1979,6 +1979,17 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - A shot is timed between looks, just as the defender arrives: `strikerAt` looks a second round it, and two for a read shirt of ours.
 - Changing only the worker's naming needs no players run: `cli film-people` on the finished runs, under a minute a match.
 
+## The shirt reader teaches itself (spec 1880, 28 December 2026)
+
+- The version in use is `<runtime>/shirt-reader/active.json`, not the `shirt_net.npz` in the code: that one is only the first version. Both
+  Macs get it by `model_sync` (role `shirt_reader`), so a players run never mixes two readers.
+- An example is a person whose own shirt was read three times or more, nine in ten the same. Asking for agreement matters while the reader is
+  weak: 0.7% wrong with it, 4.4% without. With today's reader none of 11,013 was wrong.
+- The parts named in `by-eye/exam.json` never teach. Add a part there before it is read by eye for judging, never after it has taught.
+- The newest match is unseen by the new version only: the version in use may have learnt from it, which makes the exam a little harder, never
+  easier.
+- Whatever starts or stops a players run, never write `active.json` by hand while one is going: use a `reader-use` request.
+
 ## Teaching the shirt reader from the match video (spec 1810, 27 December 2026)
 
 - Read people by eye, not pictures: give each follow track near the camera the shirt on its back, then teach every picture of

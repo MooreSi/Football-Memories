@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../ui/Button";
 import { BallLabeller } from "./BallLabeller";
+import { ShirtReader } from "./ShirtReader";
 import { TeamTraining } from "./TeamTraining";
 import { runTitle, type Run } from "./runs";
 import { getJson, MIN_EACH, send, sides, type BallLabels, type BallSet, type BallSetSummary, type Training, type TrainingRequest } from "./trainingApi";
@@ -45,6 +46,7 @@ export function TrainingTab({ selectedRun = null, onSelectRun = () => undefined 
   return <div className="space-y-4">
     {error && <p role="alert" className="panel p-4 text-warn">{error.message}</p>}
     {runs.data && <TeamTraining runs={runs.data} selected={selectedRun} onSelect={onSelectRun} />}
+    <ShirtReader />
     <section className="panel space-y-3 p-4" aria-label="Ball model">
       <h2 className="font-semibold">Ball model</h2>
       <p className="text-sm text-fg-muted">The detector calls cones, spare balls and heads "ball" as often as the match ball. Label crops below; the model learns the match ball from your labels only. A trained model is not used for analysis until it is checked against Hudl and Veo tags.</p>
