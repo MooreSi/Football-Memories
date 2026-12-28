@@ -1,3 +1,11 @@
+## 28 Dec: rings on the right people (spec 2080)
+
+Owner: "Yes and ensure this correction builds into the model for other games" (spectators with our ring at Stratford, one of ours with theirs).
+Shirt colour no longer decides alone. Parents who stand by the line have no ring, and where the players run and the whole-pitch view agree against the shirt,
+they win. App rules, so every whole-pitch Veo match has them; Hudl matches cannot. At Stratford our ring with no number fell from 20,536 looks to 2,438 and
+61:26 is ours. The 45 goal credits are the same. About 8 in 100 of the rings taken away were ours. Spec [2080](todo/football-memories/2080-ring-colours.md).
+**State:** on main, going live in the admin library and on 8765; no worker change.
+
 ## 28 Dec: Cropredy's goal has its scorer; one label handed between players (spec 2060)
 
 Owner: "fix the Cropredy goal so it shows the scorer and ensure the logic, weights and model are developed so this improves for the next match".

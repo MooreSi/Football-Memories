@@ -270,6 +270,48 @@ export function sidelineByPitch(doc: PeopleDoc, pitch: PitchLink[], size: { leng
   return new Set([...tally].filter(([, [seen, out]]) => seen >= SIDE_SEEN && out / seen >= SIDE_SHARE).map(([key]) => key));
 }
 
+const STOOD_S = 12, STOOD_M = 1.2, LINE_M = 0.5, STOOD_SHARE = 0.7, GAP_S = 3, STRAY = 3;
+
+/** Which samples of a pitch track belong to a spell of STOOD_S or more spent within STOOD_M of one place by the
+ *  lines (LINE_M inside them, or beyond). STRAY samples in a row away from the place, or GAP_S unseen, end a spell. */
+function stood(samples: { t: number; x: number; y: number }[], size: { length_m: number; width_m: number }): boolean[] {
+  const out = samples.map(() => false), beyond = (s: { x: number; y: number }) => Math.max(-s.x, s.x - size.length_m, -s.y, s.y - size.width_m);
+  for (let i = 0; i < samples.length;) {
+    let x = samples[i].x, y = samples[i].y, n = 1, last = i, stray = 0;
+    for (let j = i + 1; j < samples.length && samples[j].t - samples[last].t <= GAP_S && stray <= STRAY; j++) {
+      if (Math.hypot(samples[j].x - x, samples[j].y - y) > STOOD_M) { stray++; continue; }
+      n++; x += (samples[j].x - x) / n; y += (samples[j].y - y) / n; last = j; stray = 0;
+    }
+    if (samples[last].t - samples[i].t < STOOD_S) { i++; continue; }
+    const off = samples.slice(i, last + 1).map(beyond).sort((a, b) => a - b);
+    if (off[off.length >> 1] > -LINE_M) out.fill(true, i, last + 1);
+    i = last + 1;
+  }
+  return out;
+}
+
+/**
+ * Whole-pitch runs (spec 2080): people who stand still by the lines, on them or beyond. `sidelineByPitch` asks for a
+ * metre outside, and parents stand closer than that: at Stratford a row of them in dark coats, the colour of our white
+ * shirts in the shade, had our ring all match. No player stands within STOOD_M of one place by a line for STOOD_S;
+ * parents, coaches and substitutes do. Somebody is one of them when STOOD_SHARE of the moments they are linked at are
+ * in such a spell. Two people the follow-cam's number passes between are judged apart.
+ */
+export function standingByPitch(doc: PeopleDoc, pitch: PitchLink[], size: { length_m: number; width_m: number }): Set<number> {
+  const index = identityIndex(doc), tally = new Map<number, [number, number]>();
+  for (const track of pitch) {
+    const samples = track.samples.filter((s): s is typeof s & { x: number; y: number } => num(s.x) && num(s.y)), still = stood(samples, size);
+    samples.forEach((s, i) => {
+      if (s.follow === null) return;
+      const key = index.key(s.follow, s.t);
+      if (key < IDENTITY_KEY) return;
+      const [seen, stands] = tally.get(key) ?? [0, 0];
+      tally.set(key, [seen + 1, stands + (still[i] ? 1 : 0)]);
+    });
+  }
+  return new Set([...tally].filter(([, [seen, stands]]) => seen >= SIDE_SEEN && stands / seen >= STOOD_SHARE).map(([key]) => key));
+}
+
 const BAND_M = 4, STILL_M = 4, STAND_S = 8;
 
 /**

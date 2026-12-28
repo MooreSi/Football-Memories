@@ -63,6 +63,8 @@ export type Film = {
   who?: FilmPeople;
   /** Spec 1990: the lines, to tell who is off the pitch. */
   pitch?: { length_m: number; width_m: number };
+  /** Spec 2080: whose side somebody is on, where the players run and the whole-pitch view agree (`withSides`). */
+  sides?: (follow: number, t: number) => "ours" | "not ours" | null;
 };
 
 /** Whether enough shirts were read on a person of the match video to go by them. */

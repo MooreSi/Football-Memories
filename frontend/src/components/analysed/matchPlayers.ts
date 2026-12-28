@@ -13,6 +13,7 @@ import { steady } from "../videoLab/steady";
 import { isPitchTracks, pitchPeople, type PitchPerson } from "../videoLab/veoPitch";
 import { filmOf } from "../videoLab/filmReads";
 import { settleFilm } from "../videoLab/filmSettle";
+import { withSides } from "../videoLab/filmSides";
 import { handedOver, numbersInPicture, strikerAt, wornAt } from "../videoLab/filmPeople";
 import { readOnFilm, type Film } from "../videoLab/followNumbers";
 import { readAsStruck, whoByPerson, whoFollowed, whoOnFilm } from "./whoFollowed";
@@ -95,7 +96,7 @@ export async function matchPlayers(match: TrialMatch, files: Files): Promise<Mat
   }));
   // Spec 1750: somebody whose own shirt was read on the match video is that player, whatever track the link is on.
   const oursAt = oursIndex(c.doc), films = new Map<string, Film | undefined>(), shown = new Map<string, (t: number) => Map<number, TagSeen>>();
-  const filmAt = (job: string) => { if (!films.has(job)) films.set(job, settleFilm(filmOf(doc, job, tags), people.get(job) ?? [], (track, t) => tagAt(job, track, t))); return films.get(job); };
+  const filmAt = (job: string) => { if (!films.has(job)) films.set(job, withSides(settleFilm(filmOf(doc, job, tags), people.get(job) ?? [], (track, t) => tagAt(job, track, t)), people.get(job) ?? [], (track, t) => oursAt(job, track, t))); return films.get(job); };
   const onFilm = (job: string) => { let at = shown.get(job); if (!at) { at = numbersInPicture(people.get(job) ?? [], (track, t) => tagAt(job, track, t), (track, t) => oursAt(job, track, t), filmAt(job)); shown.set(job, at); } return at; };
   const followed = (job: string, follow: number, t: number) => {
     const linked = whoFollowed(people.get(job) ?? [], follow, t, (track, at) => tagAt(job, track, at)), film = filmAt(job);

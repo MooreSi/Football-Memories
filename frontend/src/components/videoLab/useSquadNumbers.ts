@@ -8,6 +8,7 @@ import { type Kept, useKept } from "../playerTags/kept";
 import { useLabBase, useReview } from "./useLabData";
 import { filmOf } from "./filmReads";
 import { settleFilm } from "./filmSettle";
+import { withSides } from "./filmSides";
 import { numbersInPicture, type KeeperAt, type Side } from "./filmPeople";
 import { linkedNow, type PitchPerson } from "./veoPitch";
 
@@ -81,8 +82,9 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   // The match players run is a copy of its first window.
   // (A part the match's players were not worked out from has no numbers, rather than the first part's.)
   const here = doc ? doc.windows.find(w => w.job_id === job.id) ?? (shared ? null : doc.windows[0]) : null, part = here?.job_id;
-  const film = useMemo(() => doc && part && tagAt ? settleFilm(filmOf(doc, part, tags), people, (track, t) => tagAt(part, track, t)) : undefined, [doc, part, tags, tagAt, people]);
-  const onFilm = useMemo(() => { if (!carried || !tagAt || !part) return null; const ours = oursIndex(carried.doc); return numbersInPicture(people, (track, t) => tagAt(part, track, t), (track, t) => ours(part, track, t), film); }, [carried, tagAt, part, people, film]);
+  const oursAt = useMemo(() => carried ? oursIndex(carried.doc) : null, [carried]);
+  const film = useMemo(() => doc && part && tagAt && oursAt ? withSides(settleFilm(filmOf(doc, part, tags), people, (track, t) => tagAt(part, track, t)), people, (track, t) => oursAt(part, track, t)) : undefined, [doc, part, tags, tagAt, oursAt, people]);
+  const onFilm = useMemo(() => tagAt && oursAt && part ? numbersInPicture(people, (track, t) => tagAt(part, track, t), (track, t) => oursAt(part, track, t), film) : null, [tagAt, oursAt, part, people, film]);
   const asked = useMemo(() => carried ? questions(carried, undefined, part) : [], [carried, part]);
 
   const [chosen, setShowState] = useState<Show>(savedShow), show = shownAs(chosen, tags.keys()), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);

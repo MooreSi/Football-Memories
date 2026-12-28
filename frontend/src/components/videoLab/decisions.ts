@@ -9,7 +9,7 @@ import { marksBox } from "./penaltyBox";
 import { shapedAt, type BoxShape } from "./boxShapes";
 import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
-import { cleanAnchors, kitTimeline, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
+import { cleanAnchors, kitTimeline, plainlyOurs, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
 import { denseBalls, parseBalls, trackBall, type BallPoint } from "./ball";
 import { carryBall } from "./ballCarrier";
 import { chainBall, readChains, type BallChains, type BallPerson, type ChainContext, type ChainReading } from "./ballChains";
@@ -23,7 +23,7 @@ import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } fro
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
 import { officialsTimeline, pitchOfficials } from "./officials";
-import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, type PeopleDoc, type PitchLink } from "./identityLayer";
+import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, standingByPitch, type PeopleDoc, type PitchLink } from "./identityLayer";
 
 /**
  * The Video Lab's own decisions as plain functions: the page calls them inside its memos, and the
@@ -212,7 +212,8 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   // Someone you labelled is never dropped for standing outside the outline: your label must show.
   const named = new Set(labels.map(l => l.track_id));
   const shown = (rows ?? []).filter(o => !offPitch.has(o.track_id) || named.has(o.track_id));
-  if (!i.people) return withOfficials(kitTimeline(inSpace(shown, space), kits, labels, fallback, onPitch), i, kits, track => track, labels);
+  const plain = plainlyOurs(inSpace(shown, space), kits);
+  if (!i.people) return { ...withOfficials(kitTimeline(inSpace(shown, space), kits, labels, fallback, onPitch), i, kits, track => track, labels), plain };
   // Spec 930: decide on people. Rows take their person's key, your labels become labels on people,
   // and the look-alike model compares people (its verdicts fill what colour leaves open; a look-alike
   // of your sideline people or referee is never given a team by colour).
@@ -223,7 +224,7 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
     const key = layer.index.main(track);
     if (value.source === "group" && key >= IDENTITY_KEY && !verdicts.has(key) && !layer.byKey.has(key)) verdicts.set(key, value);
   }
-  if (i.pitch?.length && i.pitchSize) for (const key of sidelineByPitch(i.people, i.pitch, i.pitchSize)) {
+  if (i.pitch?.length && i.pitchSize) for (const key of [...sidelineByPitch(i.people, i.pitch, i.pitchSize), ...standingByPitch(i.people, i.pitch, i.pitchSize)]) {
     if (!layer.byKey.has(key)) verdicts.set(key, { team: null, role: "other", source: "model", confidence: 0.85 });
   }
   // Follow-cam runs with a pitch on the ground: people who stand by a touchline for many seconds.
@@ -233,7 +234,7 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   }
   const labelled = layer.labels.map(l => ({ ...l, moments: layer.momentsOf.get(l.track_id) }));
   const inner = kitTimeline(inSpace(rekeyRows(shown, layer.index), space), kits, labelled, verdicts, onPitch);
-  return withOfficials(identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people), i, kits, layer.index.key, layer.labels);
+  return { ...withOfficials(identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people), i, kits, layer.index.key, layer.labels), plain };
 }
 
 /** Spec 1410: the keepers and the referee by where they stand and how they move, at each moment (runs

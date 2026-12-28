@@ -1,3 +1,10 @@
+## Spec 2080: ring colours (28 December 2026)
+
+- [x] Wrong rings measured in all seven matches and looked at on film
+- [x] Rules by standing still, by two views together, and what keeps our ring; tests first
+- [x] A fresh sample of 264 looks judged on film; numbers, goals, possession and events compared
+- [ ] Live in the admin library and on 8765; Stratford checked there
+
 ## Spec 2070: who shot, trained (28 December 2026)
 
 - [x] 294 shots read blind from the film; the rules measured on ordinary shots for the first time (67 of 100)

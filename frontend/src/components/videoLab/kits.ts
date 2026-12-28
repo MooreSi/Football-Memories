@@ -17,7 +17,8 @@ export type KitObservation = Observation & { colour_lab?: number[] | null };
 /** `spread`: how far your labelled players' readings of this kit lie from `lab`, per channel (L, a, b). */
 export type KitPrototype = { team: Team | null; role: Role; lab: number[]; examples: number; spread?: number[] };
 /** `officials` (spec 1410): the keepers and the referee found on a whole-pitch run's pitch tracks. */
-export type TeamTimeline = { at: (track_id: number, time_s: number) => Assignment | undefined; tracks: Map<number, Assignment>; officials?: Map<number, Official[]> };
+export type TeamTimeline = { at: (track_id: number, time_s: number) => Assignment | undefined; tracks: Map<number, Assignment>; officials?: Map<number, Official[]>;
+  /** Spec 2080: whether a follow-cam track's shirt is plainly ours at a moment (`plainlyOurs`). */ plain?: (track_id: number, time_s: number) => boolean };
 
 const RADIUS = 20;      // how far a sample may sit from a kit (Lab units, brightness weighted down)
 const MARGIN = 6;       // and how much nearer it must be than the next kit
@@ -401,6 +402,33 @@ export function kitTimeline(rows: KitObservation[], kits: KitPrototype[], labels
     return line.values[i];
   };
   return { at, tracks };
+}
+
+const STRONG_KIT = 40, PLAIN_SHARE = 0.6, PLAIN_WITHIN = 0.45, PLAIN_NEAR_S = 0.2;
+
+/**
+ * Spec 2080: whether a look at somebody plainly shows our shirt. Only a kit of strong colour (orange, bright yellow) can
+ * say so: a coat, a referee's kit or grass showing through takes our ring by being nearest to it, but is much paler. A
+ * white shirt in the shade is the dark blue of a coat, and a yellow one in low sun no stronger than grass, so there the
+ * shirt settles nothing.
+ */
+export function plainlyOurs(rows: KitObservation[], kits: KitPrototype[]): (track_id: number, time_s: number) => boolean {
+  const ours = kits.filter(k => k.team === "own" && k.role === "player");
+  if (!ours.length || ours.some(k => chroma(k.lab) < STRONG_KIT)) return () => false;
+  const is = (c: number[]) => ours.some(k => {
+    const a = k.lab[1] - 128, b = k.lab[2] - 128, full = a * a + b * b;
+    return ((c[1] - 128) * a + (c[2] - 128) * b) / full >= PLAIN_SHARE && Math.hypot(c[1] - k.lab[1], c[2] - k.lab[2]) <= PLAIN_WITHIN * Math.sqrt(full);
+  });
+  const plain = new Map<number, number[]>();
+  for (const r of rows) if (valid(r.colour_lab) && is(r.colour_lab)) { const held = plain.get(r.track_id); if (held) held.push(r.time_s); else plain.set(r.track_id, [r.time_s]); }
+  for (const times of plain.values()) times.sort((a, b) => a - b);
+  return (track, t) => {
+    const times = plain.get(track);
+    if (!times) return false;
+    let lo = 0, hi = times.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] < t - PLAIN_NEAR_S) lo = mid + 1; else hi = mid; }
+    return lo < times.length && times[lo] <= t + PLAIN_NEAR_S;
+  };
 }
 
 /** A saved human-only learned model of another run (gateway `review/learned-model`), with its match title. */

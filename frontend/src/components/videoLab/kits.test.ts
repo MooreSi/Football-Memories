@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAnchors, kitTimeline, learnKits, rememberKits, kitColour, type KitObservation } from "./kits";
+import { cleanAnchors, kitTimeline, learnKits, plainlyOurs, rememberKits, kitColour, type KitObservation } from "./kits";
 import type { Assignment, TrackLabel } from "./labTypes";
 
 // OpenCV Lab (0-255, a*/b* centred on 128), as the worker writes colour_lab.
@@ -424,5 +424,25 @@ describe("one referee, on the pitch (f2ab96a2: sideline people in the referee's 
     const rows = [...refRows, ...run(20, 10, 14, YELLOW)];
     const teams = kitTimeline(rows, refKits, refLabels, none, onPitch);
     expect(teams.at(20, 12)).toMatchObject({ team: "own", source: "kit" });
+  });
+});
+
+describe("plainlyOurs (spec 2080)", () => {
+  const kit = (team: "own" | "opponent", lab: number[]) => ({ team, role: "player" as const, lab, examples: 50 });
+  const at = (colour: number[], ...kits: ReturnType<typeof kit>[]) => plainlyOurs([row(7, 3, colour)], kits)(7, 3);
+  // Readings from the film: our orange, a team-mate of his in the shade, a coach in black, their grey shirt.
+  const orange = kit("own", [116, 148, 169]), blue = kit("opponent", [43, 139, 99]);
+
+  it("knows our orange shirt, in the shade too, from a coach's black and the other side's", () => {
+    expect([at([102, 142, 160], orange, blue), at([97, 141, 157], orange, blue)]).toEqual([true, true]);
+    expect([at([33, 129, 119], orange, blue), at([83, 144, 139], orange, blue), at([43, 139, 99], orange, blue)]).toEqual([false, false, false]);
+  });
+  it("never says so of a kit of weak colour, which coats and grass come near", () => {
+    expect(at([59, 136, 110], kit("own", [59, 136, 110]), kit("own", [246, 130, 127]))).toBe(false); // Stratford's white, in the shade
+    expect(at([98, 118, 148], kit("own", [92, 123, 156]))).toBe(false); // grass, against yellow in low sun
+  });
+  it("speaks only of the moments it saw", () => {
+    const plain = plainlyOurs([row(7, 3, orange.lab), row(7, 1, [33, 129, 119])], [orange]);
+    expect([plain(7, 3.1), plain(7, 1), plain(7, 6), plain(8, 3)]).toEqual([true, false, false, false]);
   });
 });

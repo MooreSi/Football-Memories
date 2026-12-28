@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, isPeopleDoc, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, type PeopleDoc } from "./identityLayer";
+import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, isPeopleDoc, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, standingByPitch, type PeopleDoc } from "./identityLayer";
 import type { Assignment, TrackLabel } from "./labTypes";
 import type { TeamTimeline } from "./kits";
 
@@ -202,6 +202,38 @@ describe("sidelineByPitch (whole-pitch runs)", () => {
   });
   it("says nothing about a person the panorama barely linked", () => {
     expect(sidelineByPitch(base, [{ id: 41, samples: [at(1, 8, 30, 49), at(2, 8, 30, 49)] }], size).size).toBe(0);
+  });
+});
+
+describe("standingByPitch (whole-pitch runs, spec 2080)", () => {
+  const size = { length_m: 68, width_m: 46 }, one = doc([person(1, [[7, 0, 60]], RED)]);
+  /** One whole-pitch track, three samples a second, linked to follow-cam track 7. */
+  const track = (seconds: number, place: (t: number) => [number, number], follow: number | null = 7) =>
+    ({ id: 40, samples: Array.from({ length: seconds * 3 + 1 }, (_, i) => { const [x, y] = place(i / 3); return { t: i / 3, x, y, follow }; }) });
+  const stands = (...pitch: ReturnType<typeof track>[]) => [...standingByPitch(one, pitch, size)];
+  const sways = (t: number) => (Math.round(t * 3) % 2) * 0.4;
+
+  it("somebody who stands still by the line is no player, on it or just inside as well as beyond", () => {
+    expect(stands(track(20, t => [30 + sways(t), 46.8]))).toEqual([IDENTITY_KEY + 1]);
+    expect(stands(track(20, t => [30 + sways(t), 45.8]))).toEqual([IDENTITY_KEY + 1]);
+    expect(stands(track(20, t => [30 + sways(t), -0.6]))).toEqual([IDENTITY_KEY + 1]);
+  });
+  it("a player is: one who stands in midfield, runs down the line, or waits there for a throw-in", () => {
+    expect(stands(track(20, t => [30 + sways(t), 40]))).toEqual([]);
+    expect(stands(track(20, t => [10 + t * 2, 46.2]))).toEqual([]);
+    expect(stands(track(8, t => [30 + sways(t), 46.5]))).toEqual([]);
+  });
+  it("a substitute who comes on is judged by most of what was seen of him", () => {
+    expect(stands(track(60, t => t < 20 ? [30 + sways(t), 46.8] : [30 + (t - 20), 30]))).toEqual([]);
+  });
+  it("a look or two astray does not end a spell, and time unseen does", () => {
+    expect(stands(track(20, t => Math.round(t * 3) === 30 ? [36, 44] : [30 + sways(t), 46.8]))).toEqual([IDENTITY_KEY + 1]);
+    const broken = track(20, t => [30 + sways(t), 46.8]); broken.samples = broken.samples.filter(s => s.t < 8 || s.t > 12);
+    expect(stands(broken)).toEqual([]);
+  });
+  it("two people the follow-cam's number passes between are judged apart", () => {
+    const two = doc([person(1, [[7, 0, 20]], COAT), person(2, [[7, 20.1, 30]], RED)]);
+    expect([...standingByPitch(two, [track(20, t => [30 + sways(t), 46.8]), { ...track(0, () => [0, 0]), samples: Array.from({ length: 27 }, (_, i) => ({ t: 20.5 + i / 3, x: 30 + i, y: 40, follow: 7 })) }], size)]).toEqual([IDENTITY_KEY + 1]);
   });
 });
 

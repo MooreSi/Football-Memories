@@ -1,5 +1,6 @@
 import { followNumbers, type Film } from "./followNumbers";
 import type { TeamTimeline } from "./kits";
+import type { Assignment } from "./labTypes";
 import { KEEPER, type SquadTracks, type TagSeen } from "./squadNumbers";
 import type { PitchPerson } from "./veoPitch";
 
@@ -62,9 +63,10 @@ export function handedOver(who: FilmPeople, follow: number, t: number): [string,
 /** One key for a person of ours through every stretch, another for a stretch that is not ours; the tracker's own number, apart, where nothing is known. */
 const keyOf = (s: Stretch | null, follow: number) => s ? s.person * 2 + (s.number < 0 ? 1 : 0) : -1 - follow;
 
-/** Whose kit the ring under somebody says it is; "off" for somebody who is not on the pitch, null where it cannot tell. */
-export type Side = "ours" | "theirs" | "off" | null;
-export const sideOf = (info: { team: string | null; role: string | null } | undefined, off = false): Side => off ? "off" : info?.role === "referee" ? "theirs" : info?.team === "own" ? "ours" : info?.team === "opponent" ? "theirs" : null;
+/** Whose kit the ring under somebody says it is; "off" for somebody who is not on the pitch, null where it cannot tell,
+ *  "turned" for ours by the two views against his shirt's colour. */
+export type Side = "ours" | "turned" | "theirs" | "off" | null;
+export const sideOf = (info: { team: string | null; role: string | null; turned?: true } | undefined, off = false): Side => off ? "off" : info?.role === "referee" ? "theirs" : info?.team === "own" ? info.turned ? "turned" : "ours" : info?.team === "opponent" ? "theirs" : null;
 /** `keeper`: who our goalkeeper is, where the rings were asked too (spec 1900), so that he has the ring and the tag. */
 export type NumbersInPicture = (t: number, side?: (follow: number) => Side, keeper?: KeeperAt) => Map<number, TagSeen>;
 
@@ -119,12 +121,38 @@ export function keepersOnFilm(people: PitchPerson[], tagAt: (track: number, t: n
 const KEPT = 3, TOGETHER_S = 2;
 
 /** The rings as `at` has them, but ours under everybody a shirt of ours was read on, so ring and number agree, and our
- *  goalkeeper's under him (`keeper`). What you said of somebody stands. */
-export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper?: KeeperAt): TeamTimeline["at"] => !film?.who ? at : (follow, t) => {
-  const info = at(follow, t);
-  if (info?.source !== "you" && keeper?.(follow, t)) return { team: "own", role: "goalkeeper", source: "model", confidence: info?.confidence ?? 1 };
-  return info?.team === "own" || info?.source === "you" || !wornAt(film, follow, t) ? info : { team: "own", role: "player", source: "model", confidence: info?.confidence ?? 1 };
+ *  goalkeeper's under him (`keeper`). Shirt colour gives way too where the players run and the whole-pitch view both say
+ *  otherwise (`Film.sides`, spec 2080): a player of ours in their ring has ours, and somebody who is not ours in our ring
+ *  has theirs, if it is the one he mostly has, or none (a referee, a coach), unless his shirt is plainly ours then
+ *  (`plain`). What you said of somebody stands. */
+export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper?: KeeperAt, plain?: TeamTimeline["plain"]): TeamTimeline["at"] => {
+  const who = film?.who;
+  if (!who) return at;
+  const mostly = new Map<Stretch, "opponent" | null>();
+  const usual = (follow: number, s: Stretch) => {
+    let is = mostly.get(s);
+    if (is === undefined) {
+      let own = 0, theirs = 0;
+      for (let t = s.from; t <= s.to; t += LOOK_S) { const team = at(follow, t)?.team; if (team === "own") own++; else if (team === "opponent") theirs++; }
+      mostly.set(s, is = theirs > 0 && theirs >= own ? "opponent" : null);
+    }
+    return is;
+  };
+  return (follow, t) => {
+    const info = at(follow, t), player: Assignment = { team: "own", role: "player", source: "model", confidence: info?.confidence ?? 1 };
+    if (info?.source === "you") return info;
+    if (keeper?.(follow, t)) return { ...player, role: "goalkeeper" };
+    if (wornAt(film, follow, t)) return info?.team === "own" ? info : player;
+    if (info?.role !== "player") return info;
+    const side = film.sides?.(follow, t);
+    if (side === "ours" && info.team === "opponent") return { ...player, turned: true };
+    if (side === "not ours" && info.team === "own" && !plain?.(follow, t))
+      return usual(follow, stretchAt(who, follow, t)!) ? { ...player, team: "opponent" } : { team: null, role: null, source: "none", confidence: 0 };
+    return info;
+  };
 };
+/** Seconds between the looks a stretch's usual ring is counted over: three a second, as people are sampled. */
+const LOOK_S = 1 / 3;
 
 /** Seconds either side of a moment the whole-pitch view is asked over. */
 const ABOUT_S = 1.5;
@@ -155,7 +183,7 @@ export function numbersInPicture(people: PitchPerson[], tagAt: (track: number, t
   for (const p of people) for (const s of p.samples) if (s.follow !== null) { const line = looks.get(s.follow), look: [number, string | undefined] = [s.t, tagAt(p.id, s.t)?.player]; if (line) line.push(look); else looks.set(s.follow, [look]); }
   const says = (follow: number, t: number, player: string) => { let is = 0, all = 0; for (const [at, who] of looks.get(follow) ?? []) if (Math.abs(at - t) <= ABOUT_S) { all++; if (who === player) is++; } return is * 2 > all; };
   return (t, side, keeper = linkedKeeper) => {
-    const allowed = (follow: number, s: Stretch) => { if (s.read || !side) return true; const ring = side(follow); return ring === "ours" || (s.number > 0 && ring === null); };
+    const allowed = (follow: number, s: Stretch) => { if (s.read || !side) return true; const ring = side(follow); return ring === "ours" || ring === "turned" || (s.number > 0 && ring === null); };
     const shown = at(t), out = new Map<number, TagSeen>(), taken = new Set<string>(), here = new Map<number, Stretch>();
     for (const [follow] of seconds.get(Math.floor(t)) ?? []) { const s = here.has(follow) ? null : stretchAt(who, follow, t); if (s) here.set(follow, s); }
     const put = (follow: number, tag: TagSeen | null | undefined) => { if (tag && !out.has(follow) && !taken.has(tag.player)) { out.set(follow, tag); taken.add(tag.player); } };
@@ -170,7 +198,9 @@ export function numbersInPicture(people: PitchPerson[], tagAt: (track: number, t
     for (const [follow, s] of named) if (s.read) put(follow, agreed(follow, s));
     for (const [follow, s] of named) if (s.read) put(follow, by(s));
     for (const [follow, s] of named) if (s.number !== 0) put(follow, agreed(follow, s) ?? by(s));
-    for (const [follow, s] of named) if (s.number === 0) put(follow, agreed(follow, s));
+    // On one of ours whose shirt read as theirs, a link the players run cannot name him by says a number only when sure: of
+    // the unsure ones looked at, none of 20 was right (spec 2080).
+    for (const [follow, s] of named) if (s.number === 0) { const tag = agreed(follow, s); if (tag?.sure || side?.(follow) !== "turned") put(follow, tag); }
     for (const [key, tag] of shown) if (key < 0 && !(tag.player === KEEPER && side?.(-1 - key) === "theirs")) put(-1 - key, tag);
     return out;
   };
