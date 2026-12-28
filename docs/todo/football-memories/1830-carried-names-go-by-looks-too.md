@@ -80,4 +80,10 @@ Naming somebody by looks alone; following a child who changes shirt; Hudl matche
 - Live on both Macs with worker cacf060. Studley's re-run (c2af2bb3, by then with the spec 1810 shirt reader) wrote its own card file: shirts
   4, 5, 6, 7, 16 and 17. Its 9 had only four looks in the hand-made file and is not in this one. Norton Lindsey's 6 is still the only one
   held back between their two matches (-3.5, from -4.3); 4, 16 and 17 now count as alike.
-- Not checked: signed in on the live site, or with a real name.
+- All seven matches re-run by 00:05 on 28 December with the spec 1810 reader; each wrote its own card file. Compared again: Norton
+  Lindsey's 6 is the only shirt held back (-3.1). Racing Club Warwick's 14 is no longer held against Stratford, but not because it now
+  looks right: Stratford's new file has too few clear pictures of 14 (six before), so there the shirt number alone would carry a name.
+  The same goes for Norton Lindsey's 9 against Studley. Neither shirt has a name saved in any match, so nothing is wrong on screen today.
+- Two shirts have real names saved, through the live rule on the real files: Racing Club Warwick's 4 carries to their other four matches
+  (-0.8 to 1.5) and Norton Lindsey's 5 to the Birmingham match (-0.1). Whether those are the right children was not checked.
+- Not checked: signed in on the live site.
