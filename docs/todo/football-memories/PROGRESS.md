@@ -1,3 +1,11 @@
+## Spec 2110: a number stays with its player when the tracker's label leaps (29 December 2026)
+
+| Task | Status |
+|---|---|
+| Leaps measured with the camera taken out, 105 looked at on film | done |
+| Worker rule, tests first, suite green | done (2619eb2) |
+| Live on both Macs, seven matches refreshed, counts redone | done |
+
 ## Spec 2100: Veo games, moments and players in Reel Studio; broadcast transitions (29 December 2026)
 
 - [x] Veo matches from a drop-down, their players by name or shirt, moments narrowed by either; All and None for each match

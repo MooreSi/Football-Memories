@@ -2037,6 +2037,14 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - `people` on the page keeps 24 looks of each person; the weights need all of them (`looks`).
 - A comparison script that imports the main checkout compares nothing. Identical files after a real change mean the script, not the change, needs a look.
 
+## A label that leaps to somebody else (spec 2110, 29 December 2026)
+
+- The tracker works in the picture and does not know the camera turns. Take the camera out with `veo_geometry.json` before asking whether somebody
+  moved too far. The worker's `squad_leaps.py` cuts and hands on; the app needs nothing.
+- Believe a leap only with another label at one end of it. With none, it is a long step or a run misjudged.
+- By-eye labels that name a whole tracker label once cannot judge this: look at the film of what changed, beside pictures of both players.
+- Two players who cross can change labels with no leap at all. That is another fault, and this rule does not see it.
+
 ## Whose ring it is (spec 2080, 28 December 2026)
 
 - Shirt colour alone cannot tell white in the shade from a dark coat. The players run and the whole-pitch view overrule it, but only together (`withSides`).

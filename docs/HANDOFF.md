@@ -1,3 +1,12 @@
+## 29 Dec: a number stays with its player when the tracker's label leaps (spec 2110)
+
+Owner: "yes fix the numbers and keep on fixing anything else that comes up ... act on your own". In a camera swing the tracker puts a player's label on whoever is
+now where he was, and his number went with it, about 100 times a match. The worker now cuts the stretch there and hands the number on with him (`squad_leaps.py`).
+57 changes drawn at random: about 48 right, 3 worse, the rest unclear. Goals, assists and shots keep their players. Spec [2110](todo/football-memories/2110-numbers-when-a-label-leaps.md).
+**State:** live 29 December 2026, worker 2619eb2 on both Macs (MacBook backup `src.8b30ac6`), which brings spec 2020 with it; the seven runs refreshed (`*.before-2110`
+kept beside them) and their counts redone. No app change. Scripts: `~/Football-Memories-Workspace/research/swap-2110`.
+**In hand:** labels that change player where two cross, with no leap (Studley part 2, label 316, from about 172 s).
+
 ## 29 Dec: Veo games and players in Reel Studio; broadcast transitions (spec 2100)
 
 Owner: "in reel studio for a veo account/login i also need the ability to select games from a drop-down and then moments from that game and/or players.
@@ -18,7 +27,7 @@ sightings hidden from it (42 Veo parts, 40 Hudl runs): a lost player's ring more
 a tracked player's across a doubled gap, 6.3% to 2.7% and 8.2% to 2.6%. In a swing the tracker also hands numbers to neighbours; a ring then stays on
 people instead of gliding over the grass between them. In fast swings, rings on nobody: Veo 21.5% to 9.4%, Hudl 38.5% to 11.6%. Scripts: `~/Football-Memories-Workspace/research/lag-2100`.
 **State:** live 29 December 2026 in the admin library and on 8765 (0764e49a); the Studley swing looked at on this code; families update themselves; no worker change.
-Left: the handed-over number itself is the tracker's (Studley video time 21:41, our 6 is on an opponent for under half a second).
+The handed-over number itself: spec 2110 above.
 
 ## 29 Dec: rings after a jump while paused
 
