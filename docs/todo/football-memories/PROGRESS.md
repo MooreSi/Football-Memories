@@ -1,6 +1,6 @@
 ## Spec 2180: numbers the other side wears (29 December 2026)
 
-Built and measured, deploy queued. Specs 2160 and 2170 are live.
+Live (worker 1a9fd5f), as are specs 2160 and 2170.
 
 ## Specs 2160 and 2170: kit bags, and where the light fools the colours (29 December 2026)
 

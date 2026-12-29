@@ -1,6 +1,6 @@
 # 2180: numbers the other side wears
 
-**Status:** built and measured, 29 December 2026; deploy queued behind the shirt reader's learning
+**Status:** live, 29 December 2026 (worker 1a9fd5f, Easington refreshed as measured)
 
 ## Problem
 At Easington the shirt reader read a 15 331 times. It is an opponent's. The page never showed it, but in the worker anybody with a number counts as ours, so looks could not say otherwise and red shirts kept our ring.
