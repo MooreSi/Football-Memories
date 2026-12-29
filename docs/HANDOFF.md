@@ -1,3 +1,15 @@
+## 29 Dec: the app learns a new kit by itself (spec 2040)
+
+Owner: "keep going and build the winner into video lab", and always number, looks and movement together. When nothing waits, a number model on the MacBook
+(Qwen3.5-4B, 3.6 GB in `~/Football-Video-Node/number-model`, never online) reads a few pictures of each player in a kit nobody taught, one part at a time; who is
+who is settled by the three together; the small shirt reader learns from that. Sealed test on people never used: 75 right, 1 wrong of 83. After one round the
+small reader read 872 right, 24 wrong of 4,283 pictures in two new kits, was 491 and 53; older kits neither better nor worse.
+Spec [2040](todo/football-memories/2040-first-labels-for-a-new-kit.md). **State:** live 29 December 2026: worker 0a36230 on both Macs (MacBook backup `src.ccc7d26`,
+`models/node.json.before-2040`); no app or gateway change. The reader's exam has the two new kits read by eye added (`by-eye/exam.*.before-2040` are the old ones).
+**Going on by itself:** the seven other sides' kits, about 36 parts at a quarter to half an hour, then a round and its exam; a new version is used only if it wins.
+Watch `runtime/shirt-reader/status.json`, `kits/*/card.json`, `last-round.json`. A worker restart loses the part being read, nothing else. Published matches keep their numbers.
+Left: our own kit when it is new is tested on made-up runs only, since none of the seven matches has one. Scripts: `~/Football-Memories-Workspace/research/kitlabels-2040`.
+
 ## 29 Dec: a number stays with its player when two of ours cross (spec 2120)
 
 Where two of ours cross, the tracker's label can go on with the other one and take the number with it (Studley: our 5 was 16 for 16 seconds). The worker now cuts a label
@@ -56,7 +68,7 @@ Corners and throw-ins did not win and stay as they were. Shots and goals do not 
 **2020:** a Hudl kit finder that knows black, white and dark shirts: team right on 64% of agreed moments, was 40% (three matches, our shirt given).
 On worker main, not deployed by itself: no live path runs moments on Hudl, so nothing shows. No new moments model.
 Specs [2030](todo/football-memories/2030-restarts-judged-on-film.md), [2020](todo/football-memories/2020-hudl-kits-by-brightness.md).
-Waiting on the owner: decision 044 (no ball marker instead of a guess) and the 3 GB model for spec 2040.
+Waiting on the owner: decision 044 (no ball marker instead of a guess).
 
 ## 29 Dec: the referee by trained weights (spec 2090)
 
@@ -154,7 +166,7 @@ update themselves), worker 31698bc on both Macs (MacBook backup `src.aeeb10f`). 
 
 - **2050:** the same person on the video taking our pass and playing the next is one boy, so one end names the other (`playerCredits.ts`). Small: 1,032 of 1,167 passes to 1,038 of
   1,163. Read on film, 17 right, 1 unclear, 1 wrong. Between different people the order of play is no better than a coin, so no sequence model.
-- **2040:** macOS's own text reader names none of 65 people. The candidate left is a 3 GB download, waiting for the owner.
+- **2040:** macOS's own text reader names none of 65 people. Since built with a downloaded model: see 29 December.
 - **2010 (ball stays with its player):** tried and **not** switched on. Better on labelled frames, but on fresh Veo film it lost 5 right balls of 6. Owner decision
   [044](owner-decisions/044-no-ball-shown-instead-of-a-guess.md) is open: show nothing in place of the guess.
 **State:** 2050 live 28 December 2026 (80eb7b66): admin library, 8765, and the saved player counts redone; families update themselves.

@@ -615,7 +615,9 @@ Not checked on a hosted library or signed in as a family.
 - [x] 2050 measured first, rule built test-first, all 19 places read on film; numbers bundle rebuilt
 - [x] 2010 tried on labelled and fresh film: no win, nothing changed; decision 044 open
 - [x] 2040: the free reader tried and failed
-- [ ] 2040: the 3 GB model, if the owner allows the download
+- [x] 2040: the 3 GB model downloaded and tried with the owner's yes (29 December): sealed test 75 right, 1 wrong of 83
+- [x] 2040: built into the worker, full worker suite green, live (0a36230)
+- [ ] 2040: the seven other sides' kits learnt and a new reader version judged by the app itself (it goes on by itself)
 
 ## Spec 1300: the ball, five steps (15 December 2026)
 

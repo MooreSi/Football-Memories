@@ -2072,6 +2072,17 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 - Ask it over a second and a half either side, never at one look: a number jumped between two people each time the link blinked.
 - Off the pitch looks prove nothing, and two reads can both be wrong: a man in a pale coat was our 4.
 
+## A kit nobody has taught the shirt reader (spec 2040, 29 December 2026)
+
+- **The number alone is not enough, and one picture never is.** The number model is wrong about once in five on a single picture. By player, from the number only,
+  it named 59 of 64 right; with how he looks and where he is and can have got to as well, 75 of 76. Owner: always all three.
+- A shirt half turned away reads as 1 or 11. Ask for looks and movement to agree before a 1 or 11 teaches.
+- The model only teaches, on the MacBook, when nothing waits. It never numbers a match.
+- A side's usual colour comes from the passes the app saved for it. Two kits closer than 15 are left alone.
+- When an exam picture and the reader disagree, look at the picture: some are the tracker having changed person, and the reader is right.
+- A script started over plain ssh on the MacBook has no ffmpeg on its PATH; graphics memory can run out when two jobs read at once, and the script that
+  started them may still say "done". Count the answers.
+
 ## The shirt reader teaches itself (spec 1880, 28 December 2026)
 
 - The version in use is `<runtime>/shirt-reader/active.json`, not the `shirt_net.npz` in the code: that one is only the first version. Both
