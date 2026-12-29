@@ -1588,6 +1588,10 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 
 ### A match in the library is edited in the Lab (spec 1280 revision 2, 14 Dec 2026)
 
+- **Between two looks a ring moves with the camera** (29 December 2026, `ringCarry.ts`): each look's feet are carried to the picture of this moment, then
+  blended; somebody lost runs on for at most half a second, and goes once out of the picture. Camera readings can be wrong for a frame, so a move of
+  over half the picture is ignored. In a swing the tracker hands numbers to neighbours, so the labels that survive one are no measure of how the camera
+  moved: Veo's ground record looked wrong in 3,769 gaps by them, and was right when everybody was matched without labels. Judge a change by hiding real sightings and scoring `boxesAt`, not by eye on one swing.
 - The library's player keeps the time of the part it is in, not the match video's. When the page moves to another part, that time
   must be worked out again from the video: playing, every frame does it; after a jump while paused only the change of part can
   (fixed 29 December 2026; before that the rings were another moment's until play was pressed).

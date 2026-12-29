@@ -1,3 +1,14 @@
+## 29 Dec: rings stay with their players while the camera swings
+
+Owner: "Fix the lagging rings". People are looked at about three times a second; between looks a ring slid across the picture in a straight line, and a player
+the tracker lost kept his where it was. Both now move as the camera moved, and a lost player runs on as he was (`ringCarry.ts`, `boxesAt`). In the app, so
+every analysed match has it: whole-pitch Veo by its frame-by-frame ground record, other runs by `camera_motion.json`. Scored with the app's own code on real
+sightings hidden from it (42 Veo parts, 40 Hudl runs): a lost player's ring more than a ring's width off just before the next look, Veo 46.0% to 6.1%, Hudl 30.1% to 6.3%;
+a tracked player's across a doubled gap, 6.3% to 2.7% and 8.2% to 2.6%. In a swing the tracker also hands numbers to neighbours; a ring then stays on
+people instead of gliding over the grass between them. In fast swings, rings on nobody: Veo 21.5% to 9.4%, Hudl 38.5% to 11.6%. Scripts: `~/Football-Memories-Workspace/research/lag-2100`.
+**State:** on main; going live in the admin library and on 8765. No worker change.
+Left: the handed-over number itself is the tracker's (Studley video time 21:41, our 6 is on an opponent for under half a second).
+
 ## 29 Dec: rings after a jump while paused
 
 Owner: "Yes, fix the rings after a paused jump". On an analysed match's page a jump while paused into another part drew the rings of the wrong moment, or none,
@@ -5,7 +16,6 @@ until play was pressed: the playhead stayed in the old part's time. It is now wo
 test `AnalysedPagePausedJump.test.tsx` (seen failing first).
 **State:** live 29 December 2026 in the admin library and on 8765 (7096b6f2); paused jumps at Stratford and Studley looked at on that build; families update
 themselves; no worker change.
-Left (older): while the camera swings fast, a player the tracker loses keeps the old ring for up to half a second, beside them (Studley video time 21:41, part 3 at 125 s).
 
 ## 29 Dec: goal kicks judged on the film (spec 2030); Hudl kits by brightness (spec 2020)
 

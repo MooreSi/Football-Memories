@@ -18,6 +18,7 @@ import { marksBox, type BoxShare } from "./penaltyBox";
 import { boxLines, boxSides, defaultQuads, quadsAt, SIDES, type BoxShape } from "./boxShapes";
 import { unitPitchAt } from "./pitchPlace";
 import type { PitchSize } from "./metres";
+import type { Carry } from "./ringCarry";
 import { pitchToImage, sceneAt, type Scene } from "./analyticsGraphic";
 import { NumberTag } from "./NumberTag";
 import type { TagSeen } from "./squadNumbers";
@@ -39,17 +40,31 @@ export function shortLabel(info: Assignment | undefined) {
   return `${side}${info.role === "goalkeeper" ? " GK" : ""}${info.source === "you" ? "" : info.source === "kit" ? " (kit)" : " (suggested)"}`;
 }
 
-export type ObservationIndex = { times: number[]; rows: Map<number, Observation[]> };
+/** `carry`: how the camera moved, so rings move with it between looks (ringCarry.ts). */
+export type ObservationIndex = { times: number[]; rows: Map<number, Observation[]>; carry?: Carry };
 const HOLD_S = 0.5, BRIDGE_S = 0.75;
 const usable = (r: Observation) => r.image_box?.length === 4 && r.image_box.every(n => Number.isFinite(n) && n >= 0 && n <= 1);
 
-export function indexObservations(observations: Observation[]): ObservationIndex {
+export function indexObservations(observations: Observation[], carry?: Carry): ObservationIndex {
   const rows = new Map<number, Observation[]>();
   for (const row of observations) if (usable(row)) { const list = rows.get(row.time_s) ?? []; list.push(row); rows.set(row.time_s, list); }
-  return { times: [...rows.keys()].sort((a, b) => a - b), rows };
+  return { times: [...rows.keys()].sort((a, b) => a - b), rows, carry };
 }
 
-/** People at the playhead: each box glides between neighbouring detection samples; a person missing from the next sample is held for half a second only. */
+/** The box with its feet moved to where the camera has them now, the same size; null when the camera cannot say. */
+function carried(box: number[], move: ReturnType<Carry>): number[] | null {
+  const x = (box[0] + box[2]) / 2, to = move([x, box[3]]);
+  return to && box.map((n, i) => n + (i % 2 ? to[1] - box[3] : to[0] - x));
+}
+const between = (a: number[], b: number[], f: number) => a.map((n, i) => n + (b[i] - n) * f);
+/** Feet this low are cut off by the picture's edge, so how he ran cannot be read from them. */
+const CUT_OFF = 0.985;
+/** In a swing the tracker can hand a number to a neighbour. A look this many of his own widths from where he would have run to
+ *  is somebody else: the ring stays on each of them for half the time, not on the grass between. More when his run is not known. */
+const JUMP = 3.5, JUMP_UNKNOWN = 5;
+
+/** People at the playhead: each box glides between neighbouring detection samples; a person missing from the next sample is
+ *  held for half a second only. With the camera's motion known both move with it, and a held person runs on as he was. */
 export function boxesAt(index: ObservationIndex, at: number): Observation[] {
   let lo = 0, hi = index.times.length - 1, found = -1;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (index.times[mid] <= at) { found = mid; lo = mid + 1; } else hi = mid - 1; }
@@ -59,10 +74,22 @@ export function boxesAt(index: ObservationIndex, at: number): Observation[] {
   const next = new Map(bridge ? (index.rows.get(t1) ?? []).map(r => [r.track_id, r]) : []);
   const f = bridge ? Math.min(1, (at - t0) / (t1 - t0)) : 0;
   const out: Observation[] = [];
-  for (const row of index.rows.get(t0) ?? []) {
-    const later = next.get(row.track_id);
-    if (later) out.push({ ...row, image_box: row.image_box!.map((n, i) => n + (later.image_box![i] - n) * f) });
-    else if (at - t0 <= HOLD_S) out.push(row);
+  const here = index.rows.get(t0) ?? [], moving = index.carry && at > t0 ? index.carry : undefined;
+  const from0 = moving?.(t0, at), from1 = bridge ? moving?.(t1, at) : undefined;
+  const tb = index.times[found - 1], back = moving && tb !== undefined && t0 - tb <= HOLD_S ? { move: moving(tb, at), rows: new Map((index.rows.get(tb) ?? []).map(r => [r.track_id, r])) } : null;
+  for (const row of here) {
+    const box = row.image_box!, later = next.get(row.track_id), now = from0 && carried(box, from0);
+    const before = back?.rows.get(row.track_id)?.image_box, was = now && before && box[3] < CUT_OFF && before[3] < CUT_OFF ? carried(before, back!.move) : null;
+    const runOn = (t: number) => was ? between(was, now!, 1 + (t - t0) / (t0 - tb)) : now!;
+    if (later) {
+      const then = now && from1 && carried(later.image_box!, from1);
+      const due = then && runOn(t1), swapped = !!then && !!due && Math.abs(due[0] + due[2] - then[0] - then[2]) / 2 > (was ? JUMP : JUMP_UNKNOWN) * Math.max(box[2] - box[0], 1 / 200);
+      out.push({ ...row, image_box: !then ? between(box, later.image_box!, f) : !swapped ? between(now!, then, f) : f < 0.5 ? runOn(at) : then });
+    } else if (at - t0 <= HOLD_S) {
+      if (!now) { out.push(row); continue; }
+      const held = runOn(at), x = (held[0] + held[2]) / 2;
+      if (x >= 0 && x <= 1 && held[1] < 1 && held[3] > 0) out.push({ ...row, image_box: held });
+    }
   }
   return out;
 }
@@ -163,6 +190,8 @@ type Props = {
   controls?: boolean;
   assignments?: Assignments; teams: Map<number, Assignment>; selected: number | null; onSelect: (track: number) => void; showBoxes: boolean;
   dense?: DenseTracks; everyone?: boolean;
+  /** How the camera moved between looks, for the rings to move with it (ringCarry.ts). */
+  carry?: Carry;
   /** Team at a moment (spec 660: the kit can change on one tracklet when the tracker swaps people). */
   teamAt?: (track: number, time: number) => Assignment | undefined;
   ball?: BallPoint[]; showBall?: boolean; fill?: BallFill; showGuess?: boolean;
@@ -186,9 +215,9 @@ type Props = {
   numbers?: { at: (now: number) => { tags: Map<number, TagSeen>; asked: number | null }; shirts: boolean };
 };
 
-export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, shapes = [], boxEdit = null, live, shift = 0, callouts = true, numbers, controls = true }: Props) {
+export function LabVideo({ src, videoRef, at, onTime, assignments, teams, selected, onSelect, showBoxes, dense, carry, everyone = false, teamAt, ball, showBall = true, fill, showGuess = false, whole, camera, marks = [], size, showOutline = true, marking = null, onMarking, markLandmarks, onMarkLandmarks, boundaries=[], automaticBoundaries=[], boundaryEditing=null, onBoundaryEditing, boundarySelected=0, onBoundarySelect, lines = null, shapes = [], boxEdit = null, live, shift = 0, callouts = true, numbers, controls = true }: Props) {
   const [hover, setHover] = useState<number | null>(null);
-  const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense)), [assignments, dense]);
+  const index = useMemo(() => indexObservations(mergeDense(assignments?.observations ?? [], dense), carry), [assignments, dense, carry]);
   const now = useFrameTime(videoRef, at, shift);
   const w = assignments?.image_width ?? 1920, h = assignments?.image_height ?? 1080;
   // Spec 1140: the Lab's own out-of-play reading (never Hudl's or Veo's) keeps guesses off stoppages.
