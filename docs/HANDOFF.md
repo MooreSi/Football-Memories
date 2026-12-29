@@ -4,8 +4,10 @@ Owner: "Yes and build this into the model weights for future games" (our players
 Weights trained on seven matches read by eye choose the referee, in the app, so every whole-pitch Veo match has them. On matches they never saw they have
 him 91% of the time (the old rule 69%) and ring somebody else 38 times in 2,176 moments (167). Studley: 281 of 306, from 19. Goals, scorers and saved player
 counts are the same. Spec [2090](todo/football-memories/2090-referee-by-weights.md).
-**State:** on main; going live in the admin library and on 8765. No worker change.
-Left: a coach on the pitch can be taken for a referee who is never seen in a part; seven referees is few.
+**State:** live 29 December 2026 in the admin library and on 8765 (426d2aa2); three Studley moments and Stratford 25:02 looked at on the live build;
+families update themselves; no worker change.
+Left: on the match page a jump while paused into another part shows the rings of the wrong moment, or none, until play is pressed (older than this change).
+Also a coach on the pitch can be taken for a referee who is never seen in a part; seven referees is few.
 
 ## 28 Dec: rings on the right people (spec 2080)
 

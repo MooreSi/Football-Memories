@@ -3,7 +3,7 @@
 - [x] Every key frame of the seven matches read for the referee
 - [x] Weights trained and scored with each match left out; parts with the referee taken out tried too
 - [x] Built into the app, tests first; matches the training to 0.002; rings, numbers, goals and events compared
-- [ ] Live in the admin library and on 8765; Studley and Stratford looked at on the live build
+- [x] Live in the admin library and on 8765 (426d2aa2); three Studley moments and Stratford 25:02 looked at on the live build
 
 ## Spec 2080: ring colours (28 December 2026)
 

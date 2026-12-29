@@ -1,6 +1,6 @@
 # 2090: the referee by trained weights
 
-**Status:** built 29 December 2026; state in [HANDOFF](../../HANDOFF.md)
+**Status:** live 29 December 2026 (426d2aa2); state in [HANDOFF](../../HANDOFF.md)
 **Sensitive:** no
 
 Owner, 28 December 2026: "Yes and build this into the model weights for future games" (after: our players at Studley, and some parents, with the
