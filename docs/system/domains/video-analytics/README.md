@@ -2011,6 +2011,16 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - The GK tag comes from the players run (`pieces[].keeper`), the ring from the app's own rule (spec 1410). They can disagree, so
   `keepersOnFilm` settles who he is for both. A check of the ring alone misses a wrong tag: look at people.
 
+## Who the referee is (spec 2090, 29 December 2026)
+
+- Trained weights in the app (`refereeModel.ts`), not a rule: colour and pace alone chose our own players in low sun. The position rule in `officials.ts` answers
+  only where the weights cannot (no Veo camera, no fingerprints, one kit unknown).
+- `refereeLooks.ts` is what the weights were trained on. Change a measurement and they must be trained again.
+- **Whoever is seen at the same moment as the referee is not him.** That taught the second weights more than anything else.
+- Always try it with the referee taken out of the match: the first good version named a player in his place.
+- `people` on the page keeps 24 looks of each person; the weights need all of them (`looks`).
+- A comparison script that imports the main checkout compares nothing. Identical files after a real change mean the script, not the change, needs a look.
+
 ## Whose ring it is (spec 2080, 28 December 2026)
 
 - Shirt colour alone cannot tell white in the shade from a dark coat. The players run and the whole-pitch view overrule it, but only together (`withSides`).

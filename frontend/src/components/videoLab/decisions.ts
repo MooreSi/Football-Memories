@@ -22,7 +22,10 @@ import { ballPath, pitchSource, sidelineTracks, trackPaths, type PitchSource } f
 import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } from "./analyticsTags";
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
-import { officialsTimeline, pitchOfficials } from "./officials";
+import { officialsTimeline, pitchOfficials, stretches, type Stretch } from "./officials";
+import type { Eye } from "./refereeLooks";
+import { refereeByWeights } from "./refereeModel";
+import type { PitchPerson, PitchSample } from "./veoPitch";
 import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, standingByPitch, type PeopleDoc, type PitchLink } from "./identityLayer";
 
 /**
@@ -144,6 +147,8 @@ export type TeamInputs = {
   people?: PeopleDoc;
   /** A whole-pitch run's pitch tracks and Veo's pitch size: people who stay beyond the lines are sideline. */
   pitch?: PitchLink[]; pitchSize?: { length_m: number; width_m: number };
+  /** Spec 2090, for the referee's weights: where Veo's camera stands (they judge height), and identities.json as the worker wrote it (`people` keeps only some looks of each person). */
+  eye?: Eye; looks?: PeopleDoc;
 };
 
 /** The run's people document, only when it was made from this run's footage. On a whole-pitch run
@@ -237,13 +242,30 @@ export function labTimeline(i: TeamInputs, rows: KitObservation[] | undefined, k
   return { ...withOfficials(identityTimeline(inner, layer.index, verdicts, new Set(layer.byKey.keys()), i.people), i, kits, layer.index.key, layer.labels), plain };
 }
 
+const cuts = new WeakMap<PitchLink[], { seen: PitchPerson[]; cut: Stretch[] }>();
+/** The pitch tracks that have a place, and the stretches they are cut into; the same for every label you give. */
+function cutPitch(pitch: PitchLink[]) {
+  const held = cuts.get(pitch);
+  if (held) return held;
+  const seen: PitchPerson[] = pitch.map(p => ({ id: p.id, samples: p.samples.flatMap(s => s.x === undefined || s.y === undefined ? [] : [{ vx: 0, vy: 0, lab: null, ...s, x: s.x, y: s.y }]) }));
+  const made = { seen, cut: seen.flatMap(stretches) };
+  cuts.set(pitch, made);
+  return made;
+}
+
 /** Spec 1410: the keepers and the referee by where they stand and how they move, at each moment (runs
  *  with whole-pitch tracks). `key` names a follow-cam track's person as `labels` do. */
 function withOfficials(timeline: TeamTimeline, i: TeamInputs, kits: KitPrototype[], key: (track: number, t: number) => number, labels: TrackLabel[]): TeamTimeline {
   if (!i.pitch?.length || !i.pitchSize) return timeline;
-  const pitch = i.pitch.map(p => ({ id: p.id, samples: p.samples.flatMap(s => s.x === undefined || s.y === undefined ? []
-    : [{ vx: 0, vy: 0, lab: null, ...s, x: s.x, y: s.y, follow: s.follow === null ? null : key(s.follow, s.t) }]) }));
-  return officialsTimeline(timeline, key, pitch, pitchOfficials(pitch, i.pitchSize, kits, labels), new Set(labels.map(l => l.track_id)));
+  const { seen, cut } = cutPitch(i.pitch), named = (v: PitchSample) => ({ ...v, follow: v.follow === null ? null : key(v.follow, v.t) });
+  const pitch = seen.map(p => ({ ...p, samples: p.samples.map(named) })), parts = cut.map(p => ({ ...p, samples: p.samples.map(named) }));
+  const size = i.pitchSize, { eye, looks, assignments } = i, said = new Map(labels.map(l => [l.track_id, l.role]));
+  // Spec 2090: the weights read each person's own tracks (`cut`), the same stretches as `parts`; your labels count for a stretch they cover most of.
+  const weighed = eye && looks && assignments ? (_: Stretch[], keepers: ReadonlySet<number>) => refereeByWeights(cut, keepers, size, kits, { rows: assignments.observations, people: looks, eye }, k => {
+    const roles = parts[k].samples.flatMap(s => s.follow === null ? [] : [said.get(s.follow)]), named = roles.filter(r => r), ref = named.filter(r => r === "referee").length;
+    return named.length <= roles.length / 2 ? 0 : ref > named.length / 2 ? 1 : -1;
+  }) : undefined;
+  return officialsTimeline(timeline, key, pitch, pitchOfficials(pitch, size, kits, labels, weighed, parts), new Set(labels.map(l => l.track_id)));
 }
 
 /** Spec 940: what the chain ball needs to know about the people and the pitch. */
@@ -354,7 +376,7 @@ export type RunFiles = {
   sourceSha: string; assignments: Assignments; review: Review | null; appearance?: Appearance; dense?: DenseTracks;
   motion?: CameraMotion; panorama?: Panorama; detections?: string; remembered?: KitPrototype[];
   /** Spec 930: identities.json, and a whole-pitch run's pitch tracks (as `pitchPeople` reads them). */
-  people?: PeopleDoc; pitch?: PitchLink[]; pitchSize?: { length_m: number; width_m: number };
+  people?: PeopleDoc; pitch?: PitchLink[]; pitchSize?: { length_m: number; width_m: number }; eye?: Eye;
   /** Spec 940: ball_chains.json. */
   ballChains?: BallChains;
   /** Ask for balanced colour (benchmark candidates); raw otherwise. */
@@ -381,7 +403,7 @@ export function labPlace(f: RunFiles) {
 export function labTeams(f: RunFiles, place: ReturnType<typeof labPlace> = labPlace(f)) {
   const { camera, automaticBoundaries, offPitch } = place;
   const people = labPeople(f.people, f.sourceSha, f.pitch);
-  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [], people, pitch: f.pitch, pitchSize: f.pitchSize };
+  const inputs: TeamInputs = { assignments: f.assignments, dense: f.dense, appearance: f.appearance, review: f.review, camera, automaticBoundaries, remembered: f.remembered ?? [], people, pitch: f.pitch, pitchSize: f.pitchSize, eye: f.eye, looks: labPeople(f.people, f.sourceSha) };
   const rows = labRows(f.assignments, f.dense);
   const space = labSpace(rows, f.colour);
   const kits = labKits(rows, f.review, inputs.remembered, space, people);

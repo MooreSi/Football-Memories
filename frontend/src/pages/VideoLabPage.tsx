@@ -72,6 +72,7 @@ import { isBallChains } from "../components/videoLab/ballChains";
 import { DROP_FIXED, playedChains, veoGaps } from "../components/videoLab/ballFixed";
 import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../components/videoLab/ballWhole";
 import { steady } from "../components/videoLab/steady";
+import { cameraEye } from "../components/videoLab/refereeLooks";
 import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
 import { officialsView, type PitchSeen } from "../components/videoLab/officials";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
@@ -223,6 +224,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const steadyPeople = useMemo(() => steady(people, assignments.data?.observations), [people, assignments.data]);
   const { tagAt: libraryTag, oursAt: libraryOurs, filmAt: libraryFilm, tags: libraryTags } = bare ?? viewer?.pitch?.players ?? {};
   const numbersInFilm = useMemo(() => libraryTag && libraryOurs ? numbersInPicture(steadyPeople, (track, t) => libraryTag(job.id, track, t), (track, t) => libraryOurs(job.id, track, t), libraryFilm?.(job.id)) : null, [steadyPeople, libraryTag, libraryOurs, libraryFilm, job.id]);
+  const looks = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256), [peopleFile.data, job.summary?.source_sha256]);
   const persons = useMemo(() => labPeople(peopleFile.data, job.summary?.source_sha256, people), [peopleFile.data, job.summary?.source_sha256, people]);
   const wholePitch = has("veo_geometry.json") && has("pitch_tracks.json");
   const [videoView, setVideoView] = useKept<"follow" | "whole">(kept, "view", "follow");
@@ -266,7 +268,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const peopleDense = dense.data?.balls ? undefined : dense.data;
   const allRows = useMemo(() => mergeDense(assignments.data?.observations ?? [], peopleDense), [assignments.data, peopleDense]);
   // Spec 760: the team and ball decisions live in decisions.ts, so a benchmark exporter scores exactly what this page shows.
-  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [], people: persons, pitch: people, pitchSize: pitchTracks.data?.pitch ?? geometry.data?.pitch }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries, persons, people, pitchTracks.data, geometry.data]);
+  const teamInputs = useMemo(() => ({ assignments: assignments.data, dense: dense.data, appearance: appearance.data, review, camera, automaticBoundaries, remembered: [], people: persons, pitch: people, pitchSize: pitchTracks.data?.pitch ?? geometry.data?.pitch, looks, eye: cameraEye(geometry.data) }), [assignments.data, dense.data, appearance.data, review, camera, automaticBoundaries, persons, looks, people, pitchTracks.data, geometry.data]);
   const offPitch = useMemo(() => labOffPitch(teamInputs), [camera, marks, boundaries, automaticBoundaries, assignments.data]);
   // Spec 660: shirt colours learned from your labels decide teams moment by moment; the appearance
   // model settles only what colour cannot (dark kits). Kits you taught in related runs are reused.
@@ -283,7 +285,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const taughtElsewhere = published?.taught;
   const kitSeed = useMemo(() => published ? publishedSeed(fromWindow, taughtElsewhere ?? [], remembered) : remembered, [published ? 1 : 0, fromWindow, taughtElsewhere, remembered]);
   const kits = useMemo(() => labKits(rows, review, kitSeed, undefined, persons), [rows, review?.track_labels, kitSeed, persons]);
-  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, people, pitchTracks.data, geometry.data]);
+  const timeline = useMemo(() => labTimeline(teamInputs, rows, kits, offPitch), [appearance.data, rows, kits, review?.track_labels, review?.group_labels, offPitch, camera, marks, boundaries, automaticBoundaries, persons, looks, people, pitchTracks.data, geometry.data]);
   const teams = timeline.tracks;
   // Specs 1260 and 1410: the keepers and the referee found on the pitch, the same ones the video shows.
   const officials = useMemo(() => timeline.officials ? officialsView(timeline.officials) : undefined, [timeline]);

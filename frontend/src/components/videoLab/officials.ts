@@ -1,6 +1,7 @@
 import { type GoalEnd, pitchKeepers, spanOf } from "./keepers";
 import type { KitPrototype, TeamTimeline } from "./kits";
 import type { Assignment, Team, TrackLabel } from "./labTypes";
+import type { RefereePiece } from "./refereeModel";
 import type { PitchPerson, PitchSample } from "./veoPitch";
 
 /* App spec 1410: the goalkeepers and the referee, moment by moment, with no label needed.
@@ -15,7 +16,7 @@ import type { PitchPerson, PitchSample } from "./veoPitch";
 
 export type Official = { role: "goalkeeper" | "referee"; team: Team | null; from: number; to: number; end?: GoalEnd };
 type Size = { length_m: number; width_m: number };
-type Stretch = { track: number; samples: PitchSample[]; lab: number[] | null };
+export type Stretch = { track: number; samples: PitchSample[]; lab: number[] | null };
 
 /** Shirt colour change: medians over CUT_S either side further apart than CUT_LAB. */
 const CUT_S = 4, CUT_LAB = 15, CUT_MIN = 4;
@@ -84,8 +85,9 @@ export function stretches(person: PitchPerson): Stretch[] {
 }
 
 /** The keepers and the referee among a run's pitch tracks: for each track, when it is one of them. */
-export function pitchOfficials(people: PitchPerson[], size: Size, kits: KitPrototype[], labels: TrackLabel[]): Map<number, Official[]> {
-  const parts = people.flatMap(stretches);
+/** `weighed`: the referee by trained weights (spec 2090); null from it, or none given, leaves him to the position rule. `parts`: `people` already cut, when the caller has them. */
+export function pitchOfficials(people: PitchPerson[], size: Size, kits: KitPrototype[], labels: TrackLabel[],
+  weighed?: (parts: Stretch[], keepers: ReadonlySet<number>) => RefereePiece[] | null, parts: Stretch[] = people.flatMap(stretches)): Map<number, Official[]> {
   const out = new Map<number, Official[]>();
   const say = (part: Stretch, o: Omit<Official, "from" | "to">) => {
     const [from, to] = spanOf(part.samples);
@@ -93,7 +95,11 @@ export function pitchOfficials(people: PitchPerson[], size: Size, kits: KitProto
   };
   const keepers = pitchKeepers(parts.map((p, id) => ({ id, samples: p.samples })), size, kits, labels);
   for (const [i, k] of keepers) say(parts[i], { role: "goalkeeper", team: k.team, end: k.end });
-  for (const part of refereeParts(parts.filter((_, i) => !keepers.has(i)), size, kits, labels)) say(part, { role: "referee", team: null });
+  const pieces = weighed?.(parts, new Set(keepers.keys())) ?? null;
+  if (pieces) {
+    judged.add(out);
+    for (const p of pieces) out.set(parts[p.stretch].track, [...(out.get(parts[p.stretch].track) ?? []), { role: "referee", team: null, from: p.from, to: p.to }]);
+  } else for (const part of refereeParts(parts.filter((_, i) => !keepers.has(i)), size, kits, labels)) say(part, { role: "referee", team: null });
   for (const list of out.values()) list.sort((a, b) => a.from - b.from);
   return out;
 }
@@ -161,12 +167,15 @@ function refereeParts(parts: Stretch[], size: Size, kits: KitPrototype[], labels
  * up to HOLD_S apart the person is still them. */
 const NEAR_S = 0.4, HOLD_S = 4;
 
+/** Runs whose referee the trained weights chose: there, nobody else is suggested as one at any moment. */
+const judged = new WeakSet<Map<number, Official[]>>();
+
 /** Whether someone suggested as referee or goalkeeper is one too many: the referee, that team's keeper
  * or, for a keeper of no known team, both keepers are already found at this moment. */
-function taken(spans: Official[], a: Assignment, t: number): boolean {
+function taken(spans: Official[], a: Assignment, t: number, weighed: boolean): boolean {
   if (a.role !== "referee" && a.role !== "goalkeeper") return false;
   const now = spans.filter(o => o.role === a.role && o.from - NEAR_S <= t && t <= o.to + NEAR_S);
-  if (a.role === "referee") return now.length > 0;
+  if (a.role === "referee") return weighed || now.length > 0;
   return now.some(o => o.team !== null && o.team === a.team) || new Set(now.map(o => o.end)).size === 2;
 }
 
@@ -175,7 +184,7 @@ function taken(spans: Official[], a: Assignment, t: number): boolean {
  * a coat); and while an official is known, nobody else is suggested for that place. `pitch` names
  * follow-cam people by the same `key`. */
 export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: number) => number, pitch: PitchPerson[], found: Map<number, Official[]>, labelled: ReadonlySet<number>): TeamTimeline {
-  if (!found.size) return { ...inner, officials: found };
+  if (!found.size && !judged.has(found)) return { ...inner, officials: found };
   const links = new Map<number, { t: number; o: Official | null }[]>();
   for (const p of pitch) for (const s of p.samples) {
     if (s.follow === null) continue;
@@ -201,7 +210,7 @@ export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: n
     if (said?.source === "you" || labelled.has(person)) return said;
     const o = officialAt(person, t);
     if (o) return { team: o.team, role: o.role, source: "model", confidence: 0.8 };
-    return said && taken(spans, said, t) ? undefined : said;
+    return said && taken(spans, said, t, judged.has(found)) ? undefined : said;
   };
   return { at, tracks: inner.tracks, officials: found };
 }
@@ -218,6 +227,6 @@ export function officialsView(found: Map<number, Official[]>): (id: number, t: n
     if (seen.info?.source === "you") return seen;
     const o = found.get(id)?.find(x => x.from - NEAR_S <= t && t <= x.to + NEAR_S);
     if (o) return { info: { team: o.team ?? (o.role === "goalkeeper" && seen.info?.role === "goalkeeper" ? seen.info.team : null), role: o.role, source: "model", confidence: 0.8 }, basis: o.role === "referee" ? "referee" : "keeper" };
-    return seen.info && taken(spans, seen.info, t) ? { basis: null } : seen;
+    return seen.info && taken(spans, seen.info, t, judged.has(found)) ? { basis: null } : seen;
   };
 }

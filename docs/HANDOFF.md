@@ -1,3 +1,12 @@
+## 29 Dec: the referee by trained weights (spec 2090)
+
+Owner: "Yes and build this into the model weights for future games" (our players and some parents with the referee's yellow ring).
+Weights trained on seven matches read by eye choose the referee, in the app, so every whole-pitch Veo match has them. On matches they never saw they have
+him 91% of the time (the old rule 69%) and ring somebody else 38 times in 2,176 moments (167). Studley: 281 of 306, from 19. Goals, scorers and saved player
+counts are the same. Spec [2090](todo/football-memories/2090-referee-by-weights.md).
+**State:** on main; going live in the admin library and on 8765. No worker change.
+Left: a coach on the pitch can be taken for a referee who is never seen in a part; seven referees is few.
+
 ## 28 Dec: rings on the right people (spec 2080)
 
 Owner: "Yes and ensure this correction builds into the model for other games" (spectators with our ring at Stratford, one of ours with theirs).

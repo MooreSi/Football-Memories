@@ -1,3 +1,10 @@
+## Spec 2090: the referee by trained weights (29 December 2026)
+
+- [x] Every key frame of the seven matches read for the referee
+- [x] Weights trained and scored with each match left out; parts with the referee taken out tried too
+- [x] Built into the app, tests first; matches the training to 0.002; rings, numbers, goals and events compared
+- [ ] Live in the admin library and on 8765; Studley and Stratford looked at on the live build
+
 ## Spec 2080: ring colours (28 December 2026)
 
 - [x] Wrong rings measured in all seven matches and looked at on film
