@@ -1,3 +1,7 @@
+## Specs 2160 and 2170: kit bags, and where the light fools the colours (29 December 2026)
+
+Built and measured on seven matches. Spec 2130 is live since 15:09 the same day: both Macs hold worker cf7e2b7 and all seven matches came out as measured.
+
 ## Spec 2150: goalkeepers keep their ring (29 December 2026)
 
 Built and measured on seven matches; frontend tests, typecheck and build passed. No backend or worker code changed.

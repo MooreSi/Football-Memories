@@ -1,3 +1,8 @@
+## 29 Dec: where the light fools the colours (spec 2170), no ring on kit bags (spec 2160)
+
+At Easington their red shone orange, and their players, coaches and the referee had our ring. In a part where shirts cannot be trusted the worker now lets somebody's pictures over eight seconds decide,
+together, that he is not ours. Specs [2170](todo/football-memories/2170-colours-the-light-fools.md) and [2160](todo/football-memories/2160-no-ring-on-kit-bags.md).
+
 ## 29 Dec: goalkeepers keep their ring (spec 2150)
 
 Wolves' part 5 had two keepers with no team, and Birmingham's keeper lost his ring in one picture in seven. Who is last back now settles which goal a team defends when the averages do not, and a keeper

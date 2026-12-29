@@ -122,9 +122,13 @@ export type OverlayInput = {
 export type OverlayPerson = { row: Observation; info: Assignment | undefined; colour: string };
 export type OverlayFrame = { w: number; h: number; outline: Corners | null; halfway: Corners | null; people: OverlayPerson[]; ball: BallPoint | null; guess?: BallGuess | null; boxes?: Corners[] };
 
+/** Spec 2160: something this many times wider than tall is a pile of kit bags. Somebody lying down or diving is up to about three and a half. */
+const BAGS_WIDE = 4;
+const kitBags = ({ image_box: b }: Observation, w: number, h: number) => !!b && (b[2] - b[0]) * w > BAGS_WIDE * (b[3] - b[1]) * h;
+
 /** Everything the player draws at one moment. The analysed video export paints the same frame. */
 export function overlayAt({ w, h, index, teams, teamAt, selected, showBoxes, everyone, ball, showBall, fill, showGuess = false, outOfPlay = [], camera, marks = [], boundaries = [], automaticBoundaries = [], size, shapes = [] }: OverlayInput, now: number): OverlayFrame {
-  const here = showBoxes ? boxesAt(index, now) : [];
+  const here = showBoxes ? boxesAt(index, now).filter(o => !kitBags(o, w, h)) : [];
   const frameTeams = new Map<number, Assignment>();
   for (const o of here) {
     const moment = teamAt?.(o.track_id, now), whole = teams.get(o.track_id);
