@@ -1,3 +1,10 @@
+## 29 Dec: rings after a jump while paused
+
+Owner: "Yes, fix the rings after a paused jump". On an analysed match's page a jump while paused into another part drew the rings of the wrong moment, or none,
+until play was pressed: the playhead stayed in the old part's time. It is now worked out again when the part changes. One effect in `VideoLabPage.tsx`,
+test `AnalysedPagePausedJump.test.tsx` (seen failing first).
+**State:** on main; going live in the admin library and on 8765. No worker change.
+
 ## 29 Dec: goal kicks judged on the film (spec 2030); Hudl kits by brightness (spec 2020)
 
 Owner: "build 1-6", items 4 and 3. **2030:** goal kicks on new Veo runs are read off the follow-cam: F1 0.851 to 0.879 on 23 matches the weights never saw.
@@ -16,8 +23,7 @@ him 91% of the time (the old rule 69%) and ring somebody else 38 times in 2,176 
 counts are the same. Spec [2090](todo/football-memories/2090-referee-by-weights.md).
 **State:** live 29 December 2026 in the admin library and on 8765 (426d2aa2); three Studley moments and Stratford 25:02 looked at on the live build;
 families update themselves; no worker change.
-Left: on the match page a jump while paused into another part shows the rings of the wrong moment, or none, until play is pressed (older than this change).
-Also a coach on the pitch can be taken for a referee who is never seen in a part; seven referees is few.
+Left: a coach on the pitch can be taken for a referee who is never seen in a part; seven referees is few.
 
 ## 28 Dec: rings on the right people (spec 2080)
 

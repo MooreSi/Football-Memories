@@ -5,7 +5,7 @@ import {CalibrationBenchmarkPanel,isCalibrationBenchmark} from "../components/vi
 import {PanoramaPanel} from "../components/videoLab/PanoramaPanel";
 import { DeleteRun } from "../components/videoLab/DeleteRun";
 import {isPanorama,panoramaBoundaryAt} from "../components/videoLab/panorama";
-import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Film, FlaskConical, Pause, Play } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -416,6 +416,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // App spec 1280: the viewer's page follows the run time and asks for moments.
   const onViewerTime = viewer?.onTime;
   useEffect(() => { onViewerTime?.(at); }, [at, onViewerTime]);
+  // The match video plays every part in turn: into another part, the same playhead is another run time.
+  // Playing, each frame says it; after a jump while paused nothing would, and the old part's time drew the wrong rings.
+  const bareShift = bare?.shift;
+  useLayoutEffect(() => { if (bareShift !== undefined && video.current) setAt(video.current.currentTime - bareShift); }, [bareShift]);
   const pitchOnly = viewer?.pitch;
   useEffect(() => { if (pitchOnly) setAt(pitchOnly.at); }, [pitchOnly?.at]);
   const seekRequest = viewer?.seek;

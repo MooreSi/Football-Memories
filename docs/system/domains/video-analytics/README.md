@@ -1588,6 +1588,9 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 
 ### A match in the library is edited in the Lab (spec 1280 revision 2, 14 Dec 2026)
 
+- The library's player keeps the time of the part it is in, not the match video's. When the page moves to another part, that time
+  must be worked out again from the video: playing, every frame does it; after a jump while paused only the change of part can
+  (fixed 29 December 2026; before that the rings were another moment's until play was pressed).
 - The library plays a published match from one whole-match video built beside its record and
   lists each window's **library version** (`jobs/<id>/library_analytics.json`), which the owner's
   Lab saves whenever what it shows for that window changes. Edit a part in the Lab (Analysis run:
