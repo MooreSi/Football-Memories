@@ -24,6 +24,7 @@ import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
 import { officialsTimeline, pitchOfficials, stretches, type Stretch } from "./officials";
 import type { Eye } from "./refereeLooks";
+import { awayByWeights } from "./bystanderModel";
 import { refereeByWeights } from "./refereeModel";
 import type { PitchPerson, PitchSample } from "./veoPitch";
 import { IDENTITY_KEY, exemplarVerdicts, identityIndex, identityLabels, identityTimeline, joinByPitchTracks, rekeyRows, sidelineByPitch, sidelineByStillness, standingByPitch, type PeopleDoc, type PitchLink } from "./identityLayer";
@@ -261,10 +262,14 @@ function withOfficials(timeline: TeamTimeline, i: TeamInputs, kits: KitPrototype
   const pitch = seen.map(p => ({ ...p, samples: p.samples.map(named) })), parts = cut.map(p => ({ ...p, samples: p.samples.map(named) }));
   const size = i.pitchSize, { eye, looks, assignments } = i, said = new Map(labels.map(l => [l.track_id, l.role]));
   // Spec 2090: the weights read each person's own tracks (`cut`), the same stretches as `parts`; your labels count for a stretch they cover most of.
-  const weighed = eye && looks && assignments ? (_: Stretch[], keepers: ReadonlySet<number>) => refereeByWeights(cut, keepers, size, kits, { rows: assignments.observations, people: looks, eye }, k => {
+  const told = (k: number) => {
     const roles = parts[k].samples.flatMap(s => s.follow === null ? [] : [said.get(s.follow)]), named = roles.filter(r => r), ref = named.filter(r => r === "referee").length;
     return named.length <= roles.length / 2 ? 0 : ref > named.length / 2 ? 1 : -1;
-  }) : undefined;
+  };
+  const weighed = eye && looks && assignments ? (_: Stretch[], keepers: ReadonlySet<number>) => {
+    const inputs = { rows: assignments.observations, people: looks, eye }, referee = refereeByWeights(cut, keepers, size, kits, inputs, told);
+    return referee && [...referee, ...awayByWeights(cut, keepers, size, kits, inputs, told)];
+  } : undefined;
   return officialsTimeline(timeline, key, pitch, pitchOfficials(pitch, size, kits, labels, weighed, parts), new Set(labels.map(l => l.track_id)));
 }
 

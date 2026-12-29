@@ -14,7 +14,7 @@ import type { PitchPerson, PitchSample } from "./veoPitch";
  *
  * Only positions decide who may be one: a coat on the touchline has the referee's colour. */
 
-export type Official = { role: "goalkeeper" | "referee"; team: Team | null; from: number; to: number; end?: GoalEnd };
+export type Official = { role: "goalkeeper" | "referee" | "other"; team: Team | null; from: number; to: number; end?: GoalEnd };
 type Size = { length_m: number; width_m: number };
 export type Stretch = { track: number; samples: PitchSample[]; lab: number[] | null };
 
@@ -98,7 +98,15 @@ export function pitchOfficials(people: PitchPerson[], size: Size, kits: KitProto
   const pieces = weighed?.(parts, new Set(keepers.keys())) ?? null;
   if (pieces) {
     judged.add(out);
-    for (const p of pieces) out.set(parts[p.stretch].track, [...(out.get(parts[p.stretch].track) ?? []), { role: "referee", team: null, from: p.from, to: p.to }]);
+    const add = (p: RefereePiece, role: "referee" | "other", from = p.from, to = p.to) => { const track = parts[p.stretch].track; out.set(track, [...(out.get(track) ?? []), { role, team: null, from, to }]); };
+    const referee = pieces.filter(p => !p.role);
+    for (const p of referee) add(p, "referee");
+    // Spec 2140: somebody not playing, for as long as he is not the referee.
+    for (const p of pieces) if (p.role) {
+      let free: [number, number][] = [[p.from, p.to]];
+      for (const r of referee) if (r.stretch === p.stretch) free = free.flatMap(([a, b]) => r.to <= a || r.from >= b ? [[a, b] as [number, number]] : ([[a, r.from], [r.to, b]] as [number, number][]).filter(([x, y]) => y > x));
+      for (const [from, to] of free) add(p, "other", from, to);
+    }
   } else for (const part of refereeParts(parts.filter((_, i) => !keepers.has(i)), size, kits, labels)) say(part, { role: "referee", team: null });
   for (const list of out.values()) list.sort((a, b) => a.from - b.from);
   return out;
@@ -179,6 +187,9 @@ function taken(spans: Official[], a: Assignment, t: number, weighed: boolean): b
   return now.some(o => o.team !== null && o.team === a.team) || new Set(now.map(o => o.end)).size === 2;
 }
 
+/** Somebody not playing (spec 2140) loses the other side's ring, never ours: on film ours were nearly all players beside a grown-up. */
+const ourPlayer = (a: Assignment | undefined) => a?.team === "own" && a.role === "player";
+
 /** The team timeline with the keepers and the referee found on the pitch. Your own label wins; an
  * official overrules shirt colour and look-alikes (neither knows a keeper in black from a referee from
  * a coat); and while an official is known, nobody else is suggested for that place. `pitch` names
@@ -209,6 +220,7 @@ export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: n
     const said = inner.at(track, t), person = key(track, t);
     if (said?.source === "you" || labelled.has(person)) return said;
     const o = officialAt(person, t);
+    if (o?.role === "other" && ourPlayer(said)) return said;
     if (o) return { team: o.team, role: o.role, source: "model", confidence: 0.8 };
     return said && taken(spans, said, t, judged.has(found)) ? undefined : said;
   };
@@ -226,7 +238,8 @@ export function officialsView(found: Map<number, Official[]>): (id: number, t: n
   return (id, t, seen) => {
     if (seen.info?.source === "you") return seen;
     const o = found.get(id)?.find(x => x.from - NEAR_S <= t && t <= x.to + NEAR_S);
-    if (o) return { info: { team: o.team ?? (o.role === "goalkeeper" && seen.info?.role === "goalkeeper" ? seen.info.team : null), role: o.role, source: "model", confidence: 0.8 }, basis: o.role === "referee" ? "referee" : "keeper" };
+    if (o?.role === "other" && ourPlayer(seen.info)) return seen;
+    if (o) return { info: { team: o.team ?? (o.role === "goalkeeper" && seen.info?.role === "goalkeeper" ? seen.info.team : null), role: o.role, source: "model", confidence: 0.8 }, basis: o.role === "referee" ? "referee" : o.role === "other" ? "kit" : "keeper" };
     return seen.info && taken(spans, seen.info, t, judged.has(found)) ? { basis: null } : seen;
   };
 }

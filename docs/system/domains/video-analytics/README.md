@@ -2052,6 +2052,9 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - The players run and the whole-pitch view both go by shirt colour, so in low sun they are wrong together. The worker's `squad_whose.py` goes by the whole look instead.
 - A picture says who somebody is at that moment, not for the stretch: a label goes over to somebody else within a second. It holds while the shirt colour stays what it was.
 - Held-out scores by stretch said 99.7% where film said half. Draw random CHANGES and look at them, every time the rule moves.
+- Who is not playing (spec 2140): trained weights in the app (`bystanderModel.ts`), on the referee's measurements plus the fingerprint. They take the other side's ring only, never ours. The
+  measurements (`refereeLooks.ts`) feed both sets of weights: change one and both must be trained again.
+- To find faults, draw whole frames as the page shows them (`research/swap-2110/full.py`), not crops of what changed. Feed experiments today's ring answers, not ones saved before the last ring change.
 - Somebody of ours with no number is not a random one of ours: often his number was never read in that match. Do not name him by elimination (tried, wrong on film).
 - One witness is not enough against two: looks alone never take a number away, nor turn a shirt that read as theirs.
 - A stretch counts for 0.4 s past its ends (`EDGE_S`). Anything given to one person only must go to whoever is in view first, or an ended label keeps it.

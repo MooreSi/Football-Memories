@@ -1,3 +1,7 @@
+## Spec 2140: grown-ups at the side wear no team ring (29 December 2026)
+
+Built, measured on seven matches (each by weights that never saw it), 3,165 frontend tests, typecheck and build passed. No backend or worker code changed, so those suites were not run again.
+
 ## Spec 2130: whose side somebody is on, by their whole look (29 December 2026)
 
 | Task | Status |

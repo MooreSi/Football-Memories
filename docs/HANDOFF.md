@@ -1,3 +1,9 @@
+## 29 Dec: grown-ups at the side wear no team ring (spec 2140)
+
+Coaches, subs in coats and parents wore the other side's red ring, three or four in every Studley frame. Trained weights in the app (`bystanderModel.ts`, beside the referee's) now tell who is
+not playing: more than nine reds at once went from 27.7% of Studley's moments to 1.2%. They never take our own ring. Every whole-pitch Veo match has it without being analysed again.
+Spec [2140](todo/football-memories/2140-grown-ups-without-a-ring.md); retrain from `research/bystanders-2140`.
+
 ## 29 Dec: whose side somebody is on, by their whole look (spec 2130)
 
 In low sun and shade shirt colour gives the wrong side: at Easington one in ten of our rings had no number, most of them on their red shirts. The worker now learns in each match

@@ -12,11 +12,12 @@ import weights from "./refereeWeights.json";
  * then show what this match's referee looks like (against everybody seen at the same moment as him, who cannot be him),
  * and the second weights judge everybody again with that. One referee at a time, and none when nobody is sure enough. */
 
-type Net = { mu: number[]; sd: number[]; a: number[][]; b: number[]; c: number[]; d: number };
+export type Net = { mu: number[]; sd: number[]; a: number[][]; b: number[]; c: number[]; d: number };
 type Size = { length_m: number; width_m: number };
 type Rows = Pick<Observation, "track_id" | "time_s" | "image_box">[];
 export type RefereeInputs = { rows: Rows; people: PeopleDoc; eye: Eye };
-export type RefereePiece = { stretch: number; from: number; to: number; score: number };
+/** `role` "other": somebody not playing (spec 2140); the referee without one. */
+export type RefereePiece = { stretch: number; from: number; to: number; score: number; role?: "other" };
 
 /** The score somebody needs: at this one, held-out matches had their referee 91% of the time and 38 wrong rings in 2,176 moments. */
 export const SURE = 2;
@@ -100,7 +101,7 @@ function likeHim(pieces: Piece[], first: number[], print: (Float32Array | null)[
 
 const measured = new WeakMap<Stretch[], { made: string; doc: PeopleDoc; rows: Rows; all: Piece[]; print: (Float32Array | null)[] }>();
 /** Everybody's pieces and fingerprints: slow to measure and the same whatever you label, so kept for these stretches until the kits change. */
-function measure(parts: Stretch[], size: Size, kits: KitPrototype[], { rows, people: doc, eye }: RefereeInputs) {
+export function measure(parts: Stretch[], size: Size, kits: KitPrototype[], { rows, people: doc, eye }: RefereeInputs) {
   const made = JSON.stringify([size, eye, kits.map(k => [k.team, k.role, k.lab])]), held = measured.get(parts);
   if (held && held.made === made && held.doc === doc && held.rows === rows) return held;
   const all = refereeLooks(parts, size, kits, heights(parts, rows, eye)), now = { made, doc, rows, all, print: prints(parts, all, doc) };
