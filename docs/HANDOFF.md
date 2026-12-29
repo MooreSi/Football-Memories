@@ -2,8 +2,13 @@
 
 Where two of ours cross, the tracker's label can go on with the other one and take the number with it (Studley: our 5 was 16 for 16 seconds). The worker now cuts a label
 at each crossing and names every piece with no shirt of its own by who it plainly looks like (`squad_cross.py`). The page credits a shot where the label has only just come on
-to its player. Spec [2120](todo/football-memories/2120-numbers-when-two-of-ours-cross.md). Easington's goal at 20:40 needs its `struck_by` note moved from label 12 to 15 with the new numbers.
-**State:** app and worker on main; going live 29 December 2026.
+to its player. Spec [2120](todo/football-memories/2120-numbers-when-two-of-ours-cross.md). Easington's goal at 20:40 had its `struck_by` note moved from label 12 to 15 with the new numbers, so 16 keeps it. 126 numbered moments drawn at random over the
+seven matches and looked at on film: two plainly wrong, about four more hidden, cut off or with somebody else in one look of five, the rest right.
+**State:** live 29 December 2026: worker ccc7d26 on both Macs (MacBook backup `src.2619eb2`), app 97f4b15d in the admin library and on 8765, families update themselves;
+the seven runs refreshed (`*.before-2120` kept beside them), equal to what was measured, and their counts redone. Scripts: `~/Football-Memories-Workspace/research/swap-2110`.
+Left: where a label goes from one read number to another, the change is put halfway between the two shirts read, which can be some seconds from the crossing
+(about 108 changes over the seven matches). Putting
+it at the crossing the looks point to was tried on 16 changes whose moment is known: 1.7 s off on average against 1.5 s for halfway, so it was not built. A ring round a numbered player is the wrong colour in 0.1% to 0.7% of looks.
 
 ## 29 Dec: a number stays with its player when the tracker's label leaps (spec 2110)
 

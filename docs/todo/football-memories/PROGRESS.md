@@ -4,7 +4,8 @@
 |---|---|
 | Looks measured against shirts read, piece by piece | done |
 | Worker rule and page credit, tests first, suites green | done (worker ccc7d26) |
-| Live, seven matches refreshed, counts redone | in hand |
+| Live, seven matches refreshed, counts redone | done |
+| Changes between two read numbers put at the crossing | tried, dropped: no better than halfway |
 
 ## Spec 2110: a number stays with its player when the tracker's label leaps (29 December 2026)
 
