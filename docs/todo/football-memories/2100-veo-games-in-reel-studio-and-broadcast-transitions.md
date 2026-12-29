@@ -43,7 +43,7 @@ the same videos; reels are still published without replacing a file.
   also run against the old code; those about rate, colour and the drawn stinger fail there.
 - Frames of real reels, both sources, looked at on the Mac's ffmpeg and the hosted one.
 - The picker on the real library with real analysed matches (Stratford Town, Studley), desktop and phone width.
-- Hosted ffmpeg, 2 CPUs, three joins and two cards: stinger 26 s, was 27 s with the recorded one.
+- Hosted ffmpeg, 2 CPUs, three moments and two cards: stinger 26 s, was 27 s with the recorded one.
 
 ## Left
 

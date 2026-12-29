@@ -5,7 +5,9 @@ you also need to improve the transitions for both hudl and veo games and ensure 
 Veo matches are picked from a drop-down; the players of those the app analysed are listed by name or shirt; players and kinds of moment narrow each other.
 The stinger is now a plate in the crest's colours moved frame by frame, slide a blurred whip, flash and dip eased. Every reel also had two faults: an odd
 frame rate (24.3 for 25), so it juddered throughout, and title cards in another colour range. Both are fixed for new reels; saved reels are as they were.
-Spec [2100](todo/football-memories/2100-veo-games-in-reel-studio-and-broadcast-transitions.md). **State:** on main, release under way.
+Spec [2100](todo/football-memories/2100-veo-games-in-reel-studio-and-broadcast-transitions.md). **State:** live 29 December 2026 in the admin library and on 8765
+(829dd602), desktop helper restarted; every style built on the released image; families update themselves; no worker change.
+Left: no whole reel has been made through the live page yet. 8765 has no analysed matches, so it lists no Veo players; the hosted library does.
 
 ## 29 Dec: rings stay with their players while the camera swings
 

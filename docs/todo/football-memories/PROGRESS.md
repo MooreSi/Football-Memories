@@ -4,7 +4,7 @@
 - [x] One game by name in the Player reel, Hudl and Veo
 - [x] Transitions rebuilt; the reel's frame rate and colour put right; judged on real frames of both sources
 - [x] Every style built on the hosted ffmpeg; both suites green
-- [ ] Live in the admin library and on 8765
+- [x] Live in the admin library and on 8765 (829dd602)
 - [ ] A reel made on the live build by the owner
 
 ## Specs 2030 and 2020: goal kicks on the film; Hudl kits by brightness (29 December 2026)
