@@ -1,3 +1,12 @@
+## 29 Dec: Veo games and players in Reel Studio; broadcast transitions (spec 2100)
+
+Owner: "in reel studio for a veo account/login i also need the ability to select games from a drop-down and then moments from that game and/or players.
+you also need to improve the transitions for both hudl and veo games and ensure they are broadcast quality".
+Veo matches are picked from a drop-down; the players of those the app analysed are listed by name or shirt; players and kinds of moment narrow each other.
+The stinger is now a plate in the crest's colours moved frame by frame, slide a blurred whip, flash and dip eased. Every reel also had two faults: an odd
+frame rate (24.3 for 25), so it juddered throughout, and title cards in another colour range. Both are fixed for new reels; saved reels are as they were.
+Spec [2100](todo/football-memories/2100-veo-games-in-reel-studio-and-broadcast-transitions.md). **State:** on main, release under way.
+
 ## 29 Dec: rings stay with their players while the camera swings
 
 Owner: "Fix the lagging rings". People are looked at about three times a second; between looks a ring slid across the picture in a straight line, and a player

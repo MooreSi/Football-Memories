@@ -11,7 +11,7 @@ import { FONT, H, type Palette, W, backOut, rand, span } from "./reelDraw";
 import { boxingday, festive, frost, snowfall } from "./reelChristmas";
 import { cinematic, heist, ledboard, primetime, starnight, studio } from "./reelThemes";
 import type { ReelTeams } from "./reelTeams";
-import { STINGER_SECONDS, drawStinger } from "./reelStinger";
+import { STINGER_SECONDS, stingerImage } from "./reelStinger";
 
 export { H, W };
 
@@ -32,6 +32,8 @@ export interface CardSpec {
   stats?: { label: string; own: number; opponent: number }[];
   /** Spec 1340: opening and closing cards: the club whose crest sits above the title. */
   crest?: string;
+  /** Spec 2100: a transition joins the card to what comes before or after it, so it does not fade to black there. */
+  joined?: { before: boolean; after: boolean };
 }
 export type ThemeId = "floodlights" | "kickoff" | "gold" | "neon" | "matchday" | "minimal"
   | "primetime" | "studio" | "starnight" | "cinematic" | "ledboard" | "heist"
@@ -65,10 +67,10 @@ export const CARD_SECONDS: Record<CardKind, number> = { opening: 4, match: 3.5, 
 /** Spec 1310: how a reel's parts join. The stinger is the broadcast style's own card. */
 export type TransitionStyle = "stinger" | "dip" | "flash" | "slide" | "cut";
 export const TRANSITIONS: { id: TransitionStyle; label: string; blurb: string }[] = [
-  { id: "stinger", label: "Broadcast stinger", blurb: "Bands wipe across, your crest turns in, a soft whoosh" },
-  { id: "flash", label: "Replay flash", blurb: "Snaps to white, then clears on the next moment" },
-  { id: "dip", label: "Dip to black", blurb: "Fades down to black and back up" },
-  { id: "slide", label: "Slide", blurb: "The next moment pushes the last one off" },
+  { id: "stinger", label: "Broadcast stinger", blurb: "A plate in your crest's colours sweeps across, with a soft whoosh" },
+  { id: "flash", label: "Replay flash", blurb: "Burns out to white, then settles on the next moment" },
+  { id: "dip", label: "Dip to black", blurb: "Eases down to black and back up" },
+  { id: "slide", label: "Slide", blurb: "The next moment whips the last one off" },
   { id: "cut", label: "Straight cut", blurb: "No transition" },
 ];
 
@@ -346,10 +348,6 @@ function line(ctx: CanvasRenderingContext2D, text: string, y: number, size: numb
 /** Draws one frame. `t` runs 0..1 across the card; returns false without a 2D context. */
 export function drawCard(ctx: CanvasRenderingContext2D | null, card: CardSpec, theme: ThemeId, t: number, crests: Crests = {}): boolean {
   if (!ctx) return false;
-  if (card.kind === "stinger") {
-    drawStinger(ctx, t, card.title, card.home ? crests[card.home] : null);
-    return true;
-  }
   ctx.save();
   ctx.clearRect(0, 0, W, H);
   const palette = (BACKGROUNDS[theme] ?? minimal)(ctx, t);
@@ -399,8 +397,9 @@ export function drawCard(ctx: CanvasRenderingContext2D | null, card: CardSpec, t
     ctx.restore();
   }
   palette.overlay?.(ctx, t, card.kind);
-  // Fade from black in, and to black out, so cards cut smoothly into the footage.
-  const fade = Math.max(1 - span(t, 0, 0.08), span(t, 0.92, 1));
+  // Fade from black in, and to black out, so cards cut smoothly into the footage. Not where a transition joins the
+  // card (spec 2100): it would play from, or into, a black frame.
+  const fade = Math.max(card.joined?.before ? 0 : 1 - span(t, 0, 0.08), card.joined?.after ? 0 : span(t, 0.92, 1));
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
   return true;
@@ -440,6 +439,8 @@ function drawStats(ctx: CanvasRenderingContext2D, card: CardSpec, palette: Palet
 /** Records one card's animation in real time. Resolves to a WebM (or MP4 on Safari).
  *  `seconds` overrides the card's usual length (the team stats card, owner request 2026-11-15). */
 export async function recordCard(card: CardSpec, theme: ThemeId, crests: Crests, seconds = CARD_SECONDS[card.kind]): Promise<Blob> {
+  // Spec 2100: the stinger is not recorded. It is one picture, which the helper moves.
+  if (card.kind === "stinger") return stingerImage(card.title, card.home ? crests[card.home] : null);
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   canvas.style.cssText = "position:fixed;left:-99999px;top:0;width:480px;height:270px;";

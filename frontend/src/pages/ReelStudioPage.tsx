@@ -261,7 +261,7 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
     return teams[i]?.ours === "away" ? own.map((row) => ({ ...row, own: row.opponent, opponent: row.own })) : own;
   });
 
-  const defaultSubtitle = [seasons.join(" & "), `${rows.length} ${rows.length === 1 ? "match" : "matches"}`, `${totalMoments} moments`].filter(Boolean).join(" · ");
+  const defaultSubtitle = [seasons.join(" & "), `${rows.length} ${rows.length === 1 ? "match" : "matches"}`, `${totalMoments} ${totalMoments === 1 ? "moment" : "moments"}`].filter(Boolean).join(" · ");
   const openingCard: CardSpec = { kind: "opening", title: openingTitle ?? name, subtitle: subtitle ?? defaultSubtitle, ...(openingCrest && club ? { crest: club } : {}) };
   // Spec 1370: a reel of several Veo matches names each match's own club (they may differ).
   const clubFor = (m: NonNullable<(typeof rows)[number]["match"]>) => isVeo ? veoClubOf(m as { title: string; team?: unknown }) : ourTeam;
@@ -278,7 +278,7 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
     ...(perMatch ? matchCards.map((c, i) => ({ card: c, theme: matchTheme, label: `Match ${i + 1}` })) : []),
     ...statsCards.flatMap((c, i) => c ? [{ card: c, theme: matchTheme, label: `Stats ${i + 1}` }] : []),
     ...(closing ? [{ card: closingCard, theme: closingTheme, label: "Closing" }] : []),
-    ...(transition === "stinger" ? [{ card: stinger, theme: matchTheme, label: "Transition" }] : transition !== "cut" ? [{ label: "Transition", joins: transition }] : []),
+    ...(transition !== "cut" ? [{ label: "Transition", joins: transition }] : []),
   ], [opening, perMatch, closing, openingCard.title, openingCard.subtitle, openingTheme, matchTheme, closingTheme, closingText, club, library.data, trials.data, teamNames, showScore, statsOn, corrections.data, transition, openingCrest, closingCrest]);
   const shown = cards[Math.min(preview, cards.length - 1)];
 
@@ -298,15 +298,17 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
       const withStinger = transition === "stinger";
       const count = (opening ? 1 : 0) + (perMatch ? rows.length : 0) + statsCards.filter(Boolean).length + (closing ? 1 : 0) + (withStinger ? 1 : 0);
       let n = 0;
+      // Spec 2100: a card fades from and to black only where nothing joins it: at the reel's own start and end, or on straight cuts.
+      const joined = (before: boolean, after: boolean) => transition === "cut" ? {} : { joined: { before, after } };
       const step = () => setPhase(`Recording title card ${++n} of ${count}…`);
       if (opening) step();
-      const openingId = opening ? await upload(openingCard, openingTheme) : null;
+      const openingId = opening ? await upload({ ...openingCard, ...joined(false, true) }, openingTheme) : null;
       const ids: (string | null)[] = [];
-      for (const card of matchCards) { if (perMatch) { step(); ids.push(await upload(card, matchTheme)); } else ids.push(null); }
+      for (const [i, card] of matchCards.entries()) { if (perMatch) { step(); ids.push(await upload({ ...card, ...joined(!separate && (opening || i > 0), true) }, matchTheme)); } else ids.push(null); }
       const statsIds: (string | null)[] = [];
-      for (const card of statsCards) { if (card) { step(); statsIds.push(await upload(card, matchTheme, statsSeconds)); } else statsIds.push(null); }
+      for (const [i, card] of statsCards.entries()) { if (card) { step(); statsIds.push(await upload({ ...card, ...joined(true, closing || (!separate && i < rows.length - 1)) }, matchTheme, statsSeconds)); } else statsIds.push(null); }
       if (closing) step();
-      const closingId = closing ? await upload(closingCard, closingTheme) : null;
+      const closingId = closing ? await upload({ ...closingCard, ...joined(true, false) }, closingTheme) : null;
       if (withStinger) step();
       const stingerId = withStinger ? await upload(stinger, matchTheme) : null;
       // A straight cut sends nothing, so a helper from before spec 1310 still takes the reel.
@@ -365,7 +367,7 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-72">
           <span className="flex flex-wrap items-center gap-4 text-sm">
             {isVeo && !selection.picked && rows.length === 1 ? <Link to={isTrialId(rows[0].item.match_id) ? trialLink(rows[0].item.match_id) : `/veo/${encodeURIComponent(rows[0].item.match_id)}`} className="text-fg-muted hover:text-fg">← {isTrialId(rows[0].item.match_id) ? "Match" : "Veo match"}</Link>
               : !isVeo && <Link to="/clips" className="text-fg-muted hover:text-fg">← Clips</Link>}
@@ -373,7 +375,7 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
           <p className="screen-eyebrow mt-3">HIGHLIGHT REEL STUDIO</p>
           <input aria-label="Reel name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
             className="mt-1 block w-full max-w-2xl bg-transparent text-3xl font-semibold tracking-tight outline-none focus:ring-1 focus:ring-accent/50" />
-          <p className="mt-1 text-sm text-fg-muted">{totalMoments} moments from {rows.length} {rows.length === 1 ? "match" : "matches"} · encoded at the best source quality</p>
+          <p className="mt-1 text-sm text-fg-muted">{totalMoments} {totalMoments === 1 ? "moment" : "moments"} from {rows.length} {rows.length === 1 ? "match" : "matches"} · encoded at the best source quality</p>
           {totalMoments > 150 && !separate && <p className="mt-1 text-sm text-warn">That is a long reel. Pick a player or code, or tick the moments you want, for a shorter one.</p>}
         </div>
         <Button variant="primary" disabled={make.isPending || blocked || totalMoments === 0} onClick={() => make.mutate()}>
@@ -400,9 +402,9 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
         </section>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-label="Card preview" className="space-y-3">
-          {shown?.joins ? <TransitionPreview style={shown.joins} /> : shown?.card ? <CardPreview card={shown.card} theme={shown.theme} crests={crests} /> : <div className="panel grid aspect-video place-items-center text-sm text-fg-muted">No title cards: the reel is moments only.</div>}
+          {shown?.joins ? <TransitionPreview style={shown.joins} name={stinger.title} crest={stinger.home ? crests[stinger.home] : null} /> : shown?.card ? <CardPreview card={shown.card} theme={shown.theme} crests={crests} /> : <div className="panel grid aspect-video place-items-center text-sm text-fg-muted">No title cards: the reel is moments only.</div>}
           <div role="tablist" aria-label="Cards" className="flex flex-wrap gap-1.5">
             {cards.map((c, i) => (
               <button key={`${c.label}-${i}`} role="tab" aria-selected={c === shown} type="button" onClick={() => setPreview(i)}
@@ -416,7 +418,7 @@ function Studio({ selection, onChangeFootage }: { selection: ReelSelection; onCh
                 {matchCards[i].away && <span className="flex -space-x-2"><TeamBadge name={badge(matchCards[i].home!)} size="sm" /><TeamBadge name={badge(matchCards[i].away!)} size="sm" tone="away" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{matchCards[i].title}</span>
-                  <span className="block truncate text-xs text-fg-subtle">{[matchCards[i].date, `${r.moments.length} moments`, r.trial && "App analytics"].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-xs text-fg-subtle">{[matchCards[i].date, `${r.moments.length} ${r.moments.length === 1 ? "moment" : "moments"}`, r.trial && "App analytics"].filter(Boolean).join(" · ")}</span>
                 </span>
               </li>
             ))}

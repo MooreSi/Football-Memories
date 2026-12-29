@@ -79,7 +79,7 @@ export function playerReelMoments(rows: ReelRow[], name: string, games: number):
     .filter((k) => k.count > 0);
 }
 
-export function playerReel(rows: ReelRow[], name: string, kind: string, games: number): PlayerReel {
+export function playerReel(rows: ReelRow[], name: string, kind: string, games: number, /** For one game picked by name. */ only?: string): PlayerReel {
   const chosen = window(rows, games);
   const items: PlayerReel["items"] = [];
   let unclipped = 0;
@@ -89,6 +89,6 @@ export function playerReel(rows: ReelRow[], name: string, kind: string, games: n
     if (found.ids.length) items.push({ match_id: row.match.id, moment_ids: found.ids });
   }
   const label = (KINDS.find((k) => k.key === kind)?.label ?? kind).toLowerCase();
-  const scope = games === 1 ? "last game" : games > 1 ? `last ${games} games` : "every game";
+  const scope = only ?? (games === 1 ? "last game" : games > 1 ? `last ${games} games` : "every game");
   return { items, name: `${name}: ${kind === ALL_TAGGED ? "highlights" : label}, ${scope}`, moments: items.reduce((n, i) => n + i.moment_ids.length, 0), games: chosen.length, unclipped };
 }

@@ -17,6 +17,8 @@ import subprocess
 import tempfile
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 
 from app.connectors import reel_transitions
@@ -38,6 +40,11 @@ _VIDEO_INTERMEDIATE = [
     "-pix_fmt",
     "yuv420p",
 ]
+# Spec 2100: every part says what its colours are, so no player has to guess at a join.
+_COLOUR = [
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+    "-color_range", "tv",
+]  # fmt: skip
 _AUDIO = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 _CARD_ID = re.compile(r"[A-Za-z0-9_-]{16,64}")
 _VIDEO_SUFFIXES = (".webm", ".mp4")
@@ -81,6 +88,10 @@ class CardStore:
     def image(self, card_id: str) -> Path:
         """Spec 1350: the crest image laid over the footage; never a video."""
         return self._find(card_id, (".png",))
+
+    def stinger(self, card_id: str) -> Path:
+        """Spec 2100: the transition's still artwork, or a recorded one from an older page."""
+        return self._find(card_id, (".png", *_VIDEO_SUFFIXES))
 
     def _find(self, card_id: str, suffixes: tuple[str, ...]) -> Path:
         if not _CARD_ID.fullmatch(card_id):
@@ -153,6 +164,68 @@ def _card_info(path: Path) -> MediaInfo:
     )
 
 
+# The rates cameras and browsers record at.
+_RATES = (24000 / 1001, 24.0, 25.0, 30000 / 1001, 30.0, 50.0, 60000 / 1001, 60.0)
+
+
+@dataclass(frozen=True)
+class _Picture:
+    rate: float | None
+    coloured: bool
+
+
+def _picture(path: Path) -> _Picture:
+    """How a part's picture is timed and coloured; `coloured`: it says which colours.
+
+    Spec 2100: a cut clip's *average* rate is its frame count over a length that includes
+    a part of a frame at each end (24.3 for 25), and a reel made at that rate judders all
+    through. The stream's own base rate is the camera's; failing that, the nearest rate
+    anything records at."""
+    import json
+
+    try:
+        done = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-show_entries", "stream=r_frame_rate,avg_frame_rate,color_space",
+                "-print_format", "json", str(path),
+            ],
+            capture_output=True, text=True, timeout=60, check=False,
+        )  # fmt: skip
+        stream = (json.loads(done.stdout or "{}").get("streams") or [{}])[0]
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return _Picture(None, False)
+
+    def rate(key: str) -> float | None:
+        try:
+            return float(Fraction(stream.get(key) or "0"))
+        except (ValueError, ZeroDivisionError):
+            return None
+
+    base, average = rate("r_frame_rate"), rate("avg_frame_rate")
+    return _Picture(
+        _standard(base, 0.002) or _standard(average, 0.2),
+        stream.get("color_space") not in (None, "unknown", "reserved", "gbr"),
+    )
+
+
+def _standard(rate: float | None, tolerance: float) -> float | None:
+    """The recording rate nearest `rate`, or None when none is within `tolerance` of it."""
+    if not rate:
+        return None
+    near = min(_RATES, key=lambda r: abs(r - rate))
+    return near if abs(near - rate) <= tolerance * rate else None
+
+
+def _reel_rate(rates: list[float | None]) -> float:
+    """The rate most of the moments were filmed at (the first of them when they tie)."""
+    known = [r for r in rates if r]
+    if not known:
+        return 25.0
+    most: float = max(known, key=known.count)
+    return round(most, 3)
+
+
 def _video_seconds(path: Path) -> float:
     """The video stream's own length (the container's can include trailing audio)."""
     import json
@@ -180,18 +253,28 @@ def _transitioned(
     transition: reel_transitions.Transition,
     scratch: Path,
     fps: float,
+    size: tuple[int, int],
     workers: int,
     report: Callable[[int], None],
 ) -> list[Path]:
     """Spec 1310: the normalised parts as bodies and joins, encoded at the same time."""
-    stinger = normalised.pop() if transition.stinger is not None else None
-    if stinger is not None:
+    stinger = transition.art
+    recorded = transition.stinger is not None and stinger is None
+    if recorded:
+        stinger = normalised.pop()
         cards = cards[:-1]
     durations = [_video_seconds(p) for p in normalised]
-    stinger_s = _video_seconds(stinger) if stinger is not None else 0.0
+    stinger_s = _video_seconds(stinger) if recorded and stinger is not None else 0.0
     joins = reel_transitions.plan(durations, cards, transition, stinger_s, fps)
+    if transition.art is not None and any(j.kind == "art" for j in joins):
+        # Spec 2100: its movement is the same at every join, so it is made once.
+        stinger = scratch / "stinger.mkv"
+        length = next(j.stinger_s for j in joins if j.kind == "art")
+        moving = reel_transitions.art_arguments(transition.art, length, fps, size)
+        if not _ffmpeg([*moving, str(stinger)]) or not stinger.is_file():
+            raise CaptureError("The transition could not be read; nothing was saved.")
     jobs = reel_transitions.pieces(
-        normalised, durations, joins, stinger, scratch, [*_VIDEO, *_AUDIO], fps
+        normalised, durations, joins, stinger, scratch, [*_VIDEO, *_COLOUR, *_AUDIO], fps, size
     )
     _encode_all(
         jobs,
@@ -264,7 +347,11 @@ def assemble_reel(
     if not parts:
         raise CaptureError("Nothing to put in the reel.")
     card_set = {Path(c) for c in cards}
-    stinger = transition.stinger if transition is not None else None
+    # A drawn stinger is laid over the joins; only a recorded one is a part of its own.
+    drawn = transition is not None and transition.art is not None
+    if drawn and transition is not None and not Path(transition.stinger or "").is_file():
+        raise CaptureError("The transition could not be read; nothing was saved.")
+    stinger = transition.stinger if transition is not None and not drawn else None
     if stinger is not None:
         card_set.add(Path(stinger))
     try:
@@ -273,10 +360,12 @@ def assemble_reel(
         infos = [_card_info(p) if p in card_set else probe(p) for p in parts]
     except MediaError as error:
         raise CaptureError("A reel part could not be read; nothing was saved.") from error
+    pictures = {p: _picture(p) for p in {*parts}}
     clips = [i for p, i in zip(parts, infos, strict=True) if p not in card_set] or infos
     biggest = max(clips, key=lambda i: (i.width or 0) * (i.height or 0))
     width, height = (biggest.width or 1280) // 2 * 2, (biggest.height or 720) // 2 * 2
-    fps = round(next((i.fps for i in clips if i.fps), 25.0), 3)
+    filmed = [pictures[p].rate for p in parts if p not in card_set]
+    fps = _reel_rate(filmed or [pictures[p].rate for p in parts])
     report = progress or (lambda done, total: None)
     total = len(parts) + 1 + (len(parts) if transition is not None else 0)
     video = _VIDEO_INTERMEDIATE if transition is not None else _VIDEO
@@ -296,8 +385,13 @@ def assemble_reel(
         for number, (part, info) in enumerate(zip(sources, infos, strict=True), start=1):
             target = scratch / f"part-{number:04}.mp4"
             silent = info.audio_codec is None
+            picture = pictures.get(part) or _picture(part)
+            # HD footage that does not say how it is coloured is BT.709, not ffmpeg's guess of
+            # BT.601. Cards recorded by a browser are full range; footage is not.
             fit = (
-                f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+                f"scale={width}:{height}:force_original_aspect_ratio=decrease"
+                f":flags=lanczos:in_color_matrix={'auto' if picture.coloured else 'bt709'}"
+                f":out_color_matrix=bt709:out_range=tv,format=yuv420p,"
                 f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={fps}"
             )
             crest = bug is not None and part not in card_set
@@ -316,6 +410,7 @@ def assemble_reel(
                     else ["-vf", fit]
                 ),
                 *video,
+                *_COLOUR,
                 *_AUDIO,
                 *(["-shortest"] if silent else []),
                 str(target),
@@ -334,7 +429,8 @@ def assemble_reel(
         normalised = [target for target, _ in jobs]
         if transition is not None:
             normalised = _transitioned(
-                normalised, [p in card_set for p in sources], transition, scratch, fps, workers,
+                normalised, [p in card_set for p in sources], transition, scratch, fps,
+                (width, height), workers,
                 lambda done: report(len(sources) + done, total),
             )  # fmt: skip
         listing = scratch / "list.txt"

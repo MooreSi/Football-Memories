@@ -16,7 +16,7 @@ export type ReelSource = { matches: string[]; players: string[]; kinds: string[]
 export const VEO_MATCH_LIMIT = 150;
 export const EMPTY_SOURCE: ReelSource = { matches: [], players: [], kinds: [], left_out: [] };
 
-export type KindChoice = { key: string; label: string; count: number };
+export type KindChoice = { key: string; label: string; count: number; /** Spec 2100: the heading it is listed under, when there is one. */ group?: string };
 export type SourceGroup = { match: HudlMatch; moments: HudlMoment[] };
 
 export const leftOutKey = (matchId: string, momentId: string) => `${matchId}/${momentId}`;
@@ -96,7 +96,7 @@ export function sourceItems(groups: SourceGroup[], source: ReelSource): { match_
 
 /** "Sam Example & Alex Sample: goals, last 5 games" style names. */
 export function sourceName(source: ReelSource, kinds: KindChoice[], games: number): string {
-  const who = source.players.length ? source.players.join(" & ") : "Highlights";
+  const who = source.players.length ? [...new Set(source.players)].join(" & ") : "Highlights";
   const what = source.kinds.map((k) => kinds.find((c) => c.key === k)?.label ?? k).join(", ").toLowerCase();
   const scope = source.matches.length ? `${games} ${games === 1 ? "match" : "matches"}` : "every match";
   return [who, [what, scope].filter(Boolean).join(", ")].join(": ");

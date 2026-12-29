@@ -68,6 +68,76 @@ it("offers the match as the app analysed it beside its Veo one, and cuts its mom
   expect(vi.mocked(recordCard).mock.calls.map(c => c[0]).find(c => c.kind === "match")).toMatchObject({ home: "Racing Club Warwick", away: "Northgate CB" });
 });
 
+// Spec 2100 (owner request 29 December 2026): games from a drop-down, then their moments, players, or both.
+const matchMenu = async () => within(await screen.findByRole("group", { name: "Matches" })).getByText("Choose matches").closest("details")!;
+it("picks Veo matches from a drop-down that stays open for several and closes when done", async () => {
+  show();
+  const menu = await matchMenu();
+  expect(menu.open).toBe(false);
+  await userEvent.click(within(menu).getByText("Choose matches"));
+  expect(menu.open).toBe(true);
+  await userEvent.click(within(menu).getByRole("checkbox", { name: /^RCW vs Northgate CB 8/ }));
+  expect(menu.open).toBe(true);
+  await userEvent.click(within(menu).getByRole("checkbox", { name: /app analytics/ }));
+  expect(menu.querySelector("summary")).toHaveTextContent("2 matches");
+  await userEvent.click(within(menu).getByRole("button", { name: "Done" }));
+  expect(menu.open).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "Remove RCW vs Northgate CB, app analytics" }));
+  expect(menu.querySelector("summary")).toHaveTextContent("RCW vs Northgate CB, 8 November 2026");
+  await userEvent.click(menu.querySelector("summary")!);
+  await userEvent.keyboard("{Escape}");
+  expect(menu.open).toBe(false);
+  await userEvent.click(menu.querySelector("summary")!);
+  await userEvent.click(screen.getByText("Review"));
+  expect(menu.open).toBe(false);
+});
+
+it("lists the players of a picked Veo match, by name or shirt, and cuts what one of them did", async () => {
+  show({ names: { "8": "Alex Sample" } });
+  const players = await screen.findByRole("group", { name: "Players" });
+  expect(within(players).getByText(/Choose a match first/)).toBeInTheDocument();
+  const box = screen.getByRole("group", { name: "Matches" });
+  await userEvent.click(await within(box).findByRole("checkbox", { name: /^RCW vs Northgate CB 8/ })); // the plain Veo one
+  await userEvent.click(await within(players).findByRole("button", { name: /^Alex Sample/ }));
+  expect(within(players).queryByRole("button", { name: /^Shirt 8/ })).toBeNull();
+  await userEvent.click(within(screen.getByRole("group", { name: "Moments" })).getByRole("button", { name: /^Passes 1|^Passes1/ }));
+  expect(screen.getByText("Alex Sample: passes, 1 match")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /Style the reel/ }));
+  const body = await sent();
+  expect(body).toMatchObject({ action: "reel", match_id: "veo-a", moment_ids: [], name: "Alex Sample: passes, 1 match" });
+  expect(body.clips).toMatchObject([{ id: "aaaaaaaa-p1", time_s: 617, duration_s: 8 }]);
+});
+
+it("lists a shirt nobody has named by its number", async () => {
+  show();
+  await userEvent.click(await within(await screen.findByRole("group", { name: "Matches" })).findByRole("checkbox", { name: /app analytics/ }));
+  expect(await within(screen.getByRole("group", { name: "Players" })).findByRole("button", { name: /^Shirt 8/ })).toBeInTheDocument();
+});
+
+it("takes none of a match's moments and then the ones ticked, or all of them again", async () => {
+  show();
+  await userEvent.click(await within(await screen.findByRole("group", { name: "Matches" })).findByRole("checkbox", { name: /app analytics/ }));
+  const review = within(screen.getByRole("region", { name: "Moments in this reel" })), boxes = () => review.getAllByRole("checkbox") as HTMLInputElement[];
+  await userEvent.click(review.getByRole("button", { name: /^None of/ }));
+  expect(boxes().some((b) => b.checked)).toBe(false);
+  expect(screen.getByRole("button", { name: /Style the reel/ })).toBeDisabled();
+  await userEvent.click(boxes()[0]);
+  expect(screen.getByRole("status", { name: "Reel summary" })).toHaveTextContent(/^1 moment/);
+  await userEvent.click(review.getByRole("button", { name: /^All of/ }));
+  expect(boxes().every((b) => b.checked)).toBe(true);
+});
+
+it("makes a player reel from one game picked by name", async () => {
+  show({ names: { "8": "sam example" } });
+  const reel = within(await screen.findByRole("region", { name: "Player reel" }));
+  await reel.findByText(/from the last game .* played/i);
+  await userEvent.selectOptions(reel.getByRole("combobox", { name: "Games" }), "RCW vs Northgate CB, 8 November 2026");
+  await userEvent.selectOptions(reel.getByRole("combobox", { name: "Moment" }), "passes");
+  expect(reel.getByText(/1 passe? from RCW vs Northgate CB, 8 November 2026/i)).toBeInTheDocument();
+  await userEvent.click(reel.getByRole("button", { name: /Open in Reel Studio/ }));
+  expect((await sent()).name).toBe("sam example: passes, RCW vs Northgate CB, 8 November 2026");
+});
+
 it("leaves out an analysed match whose Veo video is not in the library", async () => {
   show({ veo: [{ ...veoMatch, id: "veo-other", title: "261101 RCW vs Southgate" }] });
   const box = await screen.findByRole("group", { name: "Matches" });

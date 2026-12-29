@@ -1388,5 +1388,16 @@ native worker. Source credentials/login/pacing remain unchanged.
   folder per match (segment names repeat across matches) instead of the combined export, so
   transitions fall between moments. A straight cut keeps the old path, and the page sends no
   `transition` then, so a helper from before spec 1310 still takes the reel.
+- Spec 2100 (29 December 2026), what made reels look home-made:
+  - **Frame rate.** A cut clip's `avg_frame_rate` is its frames over a length with part of a frame at each end: 24.3 for 25. Reels took it, so
+    a frame was dropped or repeated all through. `_picture` reads `r_frame_rate` and `_standard` allows only rates a camera records at.
+  - **Colour.** Chrome records cards in full range, footage is limited. Every part is brought to BT.709 limited and tagged. To check, read
+    planar YUV: `format=gray` and `extractplanes` change the range on the way out and give false numbers.
+  - **`overlay` darkens film in planar RGB.** With `format=gbrp` and premultiplied alpha it takes about 16 levels off under a layer, clear parts
+    too, which shows as upright seams. Use packed `format=rgb`.
+  - The stinger's movement is rendered once a reel (`art_arguments`, ffv1 with alpha) and laid over every join; both moments play on beneath it.
+    A `.webm` or `.mp4` stinger from a page opened before this still takes the old path.
+  - Slide is a cubic ease with blur by speed; dip and flash are eased; sound crosses at equal power.
+  - Number the frames by brightness to prove a join repeats or skips none (`test_reel_broadcast.py`).
 - The helper's request models forbid unknown fields: a new reel option must be added to
   `ReelSpec` (Hudl) and `VeoAction` (Veo) or the helper answers 400.

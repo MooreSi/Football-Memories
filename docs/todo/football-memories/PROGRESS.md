@@ -1,3 +1,12 @@
+## Spec 2100: Veo games, moments and players in Reel Studio; broadcast transitions (29 December 2026)
+
+- [x] Veo matches from a drop-down, their players by name or shirt, moments narrowed by either; All and None for each match
+- [x] One game by name in the Player reel, Hudl and Veo
+- [x] Transitions rebuilt; the reel's frame rate and colour put right; judged on real frames of both sources
+- [x] Every style built on the hosted ffmpeg; both suites green
+- [ ] Live in the admin library and on 8765
+- [ ] A reel made on the live build by the owner
+
 ## Specs 2030 and 2020: goal kicks on the film; Hudl kits by brightness (29 December 2026)
 
 - [x] Corners, goal kicks and throw-ins judged on the film of 23 matches; throw-ins read by eye twice

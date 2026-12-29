@@ -153,7 +153,7 @@ def _run_batch(
         transition = (
             transition_from(
                 reel.get("transition"),
-                connection.cards.path(stinger_id) if stinger_id else None,
+                connection.cards.stinger(stinger_id) if stinger_id else None,
             )
             if reel
             else None

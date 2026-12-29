@@ -12,10 +12,11 @@ from __future__ import annotations
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from app.connectors.hudl_batch import assemble_reel
-from app.connectors.reel_transitions import STYLES, Transition
+from app.connectors.reel_transitions import ART_SIZE, STYLES, Transition
 from app.services.media import probe
 
 
@@ -41,13 +42,27 @@ def main() -> int:
         "-c:v", "libvpx", "-b:v", "1M", str(card),
     ])  # fmt: skip
     _make(["-f", "lavfi", "-i", "color=c=red:size=160x160", "-frames:v", "1", str(bug)])
+    # Spec 2100: the stinger as the page draws it now, one picture with its three pieces laid out.
+    art = work / "art.png"
+    width, height = ART_SIZE
+    _make([
+        "-f", "lavfi", "-i", f"color=black@0:s={width}x{height},format=rgba",
+        "-vf", "drawbox=x=330:y=0:w=3040:h=1080:color=navy@1:t=fill:replace=1,"
+        "drawbox=x=600:y=1300:w=400:h=400:color=white@1:t=fill:replace=1",
+        "-frames:v", "1", str(art),
+    ])  # fmt: skip
     failures = []
-    cases = [(style, None) for style in STYLES] + [("stinger", None), ("dip", bug)]
+    cases = [(style, None) for style in STYLES]
+    cases += [("stinger", None), ("dip", bug), ("stinger", art)]
     for number, (style, crest) in enumerate(cases):
-        transition = Transition(style, card if style == "stinger" and number >= len(STYLES) else None)
+        drawn = crest is art
+        recorded = style == "stinger" and number >= len(STYLES) and not drawn
+        transition = Transition(style, art if drawn else card if recorded else None)
+        crest = None if drawn else crest
         output = work / f"reel-{number}-{style}.mp4"
-        label = f"{style}{' + stinger card' if transition and transition.stinger else ''}"
+        label = f"{style}{' + artwork' if drawn else ' + stinger card' if recorded else ''}"
         label += " + crest" if crest else ""
+        started = time.monotonic()
         try:
             assemble_reel(
                 [card, clip, other, clip, card],
@@ -57,7 +72,8 @@ def main() -> int:
                 **({"bug": crest} if crest else {}),
             )
             info = probe(output)
-            print(f"ok   {label}: {info.duration_s:.2f}s {info.width}x{info.height}")
+            print(f"ok   {label}: {info.duration_s:.2f}s {info.width}x{info.height} "
+                  f"in {time.monotonic() - started:.0f} s")
         except Exception as error:  # report every style, then fail
             failures.append(label)
             print(f"FAIL {label}: {error}")

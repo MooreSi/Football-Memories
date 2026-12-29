@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { H, TRANSITIONS, type TransitionStyle, W } from "../../lib/reelCards";
+import { stingerArt } from "../../lib/reelStinger";
 import { TRANSITION_PREVIEW_SECONDS, drawTransition } from "../../lib/transitionPreview";
 
 /** Spec 1310: how the reel's parts join. */
@@ -18,28 +19,28 @@ export function TransitionPicker({ value, onChange }: { value: TransitionStyle; 
           </label>
         ))}
       </div>
-      {value === "stinger" ? <p className="text-xs text-fg-muted">Between every two moments. Next to a title card the reel crossfades, as the cards fade to black themselves.</p>
+      {value === "stinger" ? <p className="text-xs text-fg-muted">Between every two moments. Into and out of a title card the reel dissolves.</p>
         : value !== "cut" && <p className="text-xs text-fg-muted">Between every two moments, and into and out of the title cards.</p>}
     </fieldset>
   );
 }
 
 /** Spec 1850: two made-up moments joined in the chosen style, looping, as the reel will join them. */
-export function TransitionPreview({ style }: { style: TransitionStyle }) {
+export function TransitionPreview({ style, name = "Highlights", crest }: { style: TransitionStyle; /** For the stinger: whose name and crest it carries. */ name?: string; crest?: HTMLImageElement | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let ctx: CanvasRenderingContext2D | null = null;
     try { ctx = ref.current?.getContext("2d") ?? null; } catch { ctx = null; }
     if (!ctx) return;
-    const canvas = ctx, start = performance.now();
+    const canvas = ctx, start = performance.now(), art = style === "stinger" ? stingerArt(name, crest) : null;
     let frame = 0;
     const tick = () => {
-      drawTransition(canvas, style, ((performance.now() - start) / 1000) % TRANSITION_PREVIEW_SECONDS);
+      drawTransition(canvas, style, ((performance.now() - start) / 1000) % TRANSITION_PREVIEW_SECONDS, art);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [style]);
+  }, [style, name, crest]);
   const label = TRANSITIONS.find((t) => t.id === style)?.label ?? style;
   return <canvas ref={ref} width={W} height={H} role="img" aria-label={`${label} preview`} className="aspect-video w-full rounded-xl border border-white/10 bg-black" />;
 }

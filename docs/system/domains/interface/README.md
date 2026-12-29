@@ -885,6 +885,16 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   Hudl permission on every other helper route.
 - `lib/trialStats.ts` gives an analysed game's stats to the Stats page in the shape Hudl's take.
 
+### Games, players and moments of a Veo reel (spec 2100, 29 December 2026)
+
+- `ReelSourcePicker` shows Veo's matches in a drop-down made of `<details>`: it takes several, so it stays open until Done, Escape or a click
+  elsewhere. The Matches panel is `relative z-20`, or the panels after it paint over the open list. Hudl keeps its plain list.
+- Players (`lib/veoSource.ts`) are those of the picked games the app analysed, and picking the plain Veo match offers its analysis too. A
+  name joins that player's games whatever the shirt; an unnamed shirt belongs to one game (`<match>#<player>`) and goes when that game does.
+- Working a match out takes seconds of the page's thread, so nothing is worked out until a game is picked, and one at a time (`inTurn`).
+- "Everything they did" leaves out passes received (the passer's moment). Only moments `trialFootage` lists are counted, because only those
+  can be cut.
+
 ## Player reel and reel transitions (spec 1310, owner request 2026-12-15)
 
 - `/clips/reel/player` and the empty Reel Studio show `PlayerReelPicker`: player, moment
@@ -894,8 +904,13 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
   of them when the owner named the one keeper); a tag holding two saves plays once.
 - The Reel Studio's Transitions panel: Broadcast stinger, Replay flash, Dip to black, Slide,
   Straight cut. The choice is remembered in `localStorage` (`fm.reel.transition`), Straight cut
-  until one is picked. The stinger (`lib/reelStinger.ts`, card kind `stinger`, 1.2 s) is recorded
-  like a title card; its bands sit on the helper's wipe edge in its first and last quarter.
+  until one is picked.
+- Since spec 2100 the stinger is one PNG drawn by `lib/reelStinger.ts` (plate, crest and name, streak of light), not a recording: a recording
+  made in real time drops frames. Its sizes and movement are written twice, there and in `reel_transitions.py` (`ART_*`): change both.
+- The plate takes the crest's colour. White words sit on it, so a glaring crest colour (yellow) becomes the accent and the darker one the plate.
+- Many crests are pictures on a white square, some with a watermark in one corner: `plainBackground` trims them on to a disc.
+- A card fades from and to black only where no transition joins it (`CardSpec.joined`).
+- `lib/transitionPreview.ts` draws every style as the helper moves it, without the motion blur.
 
 ## Numbered players ask nothing (spec 1550, 24 December 2026)
 

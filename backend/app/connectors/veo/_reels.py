@@ -287,7 +287,9 @@ def _make_several(connection: VeoConnection, name: str | None, reel: dict[str, A
                 output,
                 cards=card_files,
                 metadata=["-metadata", f"title={label}"],
-                transition=transition_from(chosen_transition, card(stinger_id)),
+                transition=transition_from(
+                    chosen_transition, cards.stinger(stinger_id) if stinger_id and cards else None
+                ),
                 bug=cards.image(str(reel["bug_card"])) if reel.get("bug_card") and cards else None,
             )
         every = [m for _, _, chosen in plans for m in chosen]
@@ -345,7 +347,7 @@ def make_reel(
             connection._report(message="Assembling the highlight reel…", progress=None)
             # Spec 1310: the transition between the parts, and its stinger.
             transition = transition_from(
-                chosen_transition, cards.path(stinger_id) if stinger_id and cards else None
+                chosen_transition, cards.stinger(stinger_id) if stinger_id and cards else None
             )
             assemble_reel(
                 parts,
