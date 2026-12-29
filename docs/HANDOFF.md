@@ -6,7 +6,7 @@ every analysed match has it: whole-pitch Veo by its frame-by-frame ground record
 sightings hidden from it (42 Veo parts, 40 Hudl runs): a lost player's ring more than a ring's width off just before the next look, Veo 46.0% to 6.1%, Hudl 30.1% to 6.3%;
 a tracked player's across a doubled gap, 6.3% to 2.7% and 8.2% to 2.6%. In a swing the tracker also hands numbers to neighbours; a ring then stays on
 people instead of gliding over the grass between them. In fast swings, rings on nobody: Veo 21.5% to 9.4%, Hudl 38.5% to 11.6%. Scripts: `~/Football-Memories-Workspace/research/lag-2100`.
-**State:** on main; going live in the admin library and on 8765. No worker change.
+**State:** live 29 December 2026 in the admin library and on 8765 (0764e49a); the Studley swing looked at on this code; families update themselves; no worker change.
 Left: the handed-over number itself is the tracker's (Studley video time 21:41, our 6 is on an opponent for under half a second).
 
 ## 29 Dec: rings after a jump while paused
