@@ -1,3 +1,8 @@
+## 29 Dec: numbers the other side wears (spec 2180)
+
+A 15 read at Easington was an opponent's, and red players kept our ring because of it. The worker now tells whose number it is by the looks of who wears it. Worker 1a9fd5f, deploying by
+`research/swap-2110/finish.sh`; the state before is 453ef74. Spec [2180](todo/football-memories/2180-numbers-the-other-side-wears.md). Spec 2170 is live since 16:10 (453ef74), three matches refreshed as measured.
+
 ## 29 Dec: where the light fools the colours (spec 2170), no ring on kit bags (spec 2160)
 
 At Easington their red shone orange, and their players, coaches and the referee had our ring. In a part where shirts cannot be trusted the worker now lets somebody's pictures over eight seconds decide,

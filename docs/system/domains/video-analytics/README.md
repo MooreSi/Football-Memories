@@ -2052,6 +2052,7 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - The players run and the whole-pitch view both go by shirt colour, so in low sun they are wrong together. The worker's `squad_whose.py` goes by the whole look instead.
 - A picture says who somebody is at that moment, not for the stretch: a label goes over to somebody else within a second. It holds while the shirt colour stays what it was.
 - Held-out scores by stretch said 99.7% where film said half. Draw random CHANGES and look at them, every time the rule moves.
+- A number read is not always one of ours: the reader reads the other side's too. The share of pictures of its wearers that look like the other side tells: 0 to 5% for ours, 67% for theirs (spec 2180).
 - Whether shirt colour can be trusted differs by match and light. The worker asks each part: do more than one in ten of the others' shirts read as ours (spec 2170)? A rule that was right 17 times in 17 at
   Easington was wrong half the time at Studley.
 - Which goal a team defends: the last player back at each end is right in all 41 parts of seven matches, the teams' average places in 40 (spec 2150). A dark or blue shirt alone never makes a keeper: coaches,

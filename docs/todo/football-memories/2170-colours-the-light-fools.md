@@ -1,6 +1,6 @@
 # 2170: where the light fools the colours
 
-**Status:** built and measured, 29 December 2026
+**Status:** live, 29 December 2026 (worker 453ef74)
 
 ## Problem
 At Racing Club Warwick v Easington 8.8% of our blue rings had no number. A third of those looked at were not ours: Easington's red shone orange in the low sun, and coaches and the referee had our ring too. The
