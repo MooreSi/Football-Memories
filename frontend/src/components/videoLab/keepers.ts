@@ -26,7 +26,7 @@ const REAR_CROWD = 6, SPREAD = 0.08, PAST_HALF = 0.05;
 const LAST_BACK = 0.70, LAST_AREA = 0.50, LAST_S = 30;
 const MIN_S = 20, PIECE_S = 3, PIECE_SHARE = 0.90, OVERLAP_S = 3;
 const LABEL_SHARE = 0.05, LABEL_MIN = 9, VETO_SHARE = 0.50, LABEL_WEIGHT = 3;
-const VOTE_MIN = 30, VOTE_SHARE = 0.60, TICK = 3;
+const VOTE_MIN = 30, VOTE_SHARE = 0.60, BACK_SHARE = 0.55, TICK = 3;
 /** Only someone inside the lines this share of the time votes on which goal a team defends: coats by the
  * touchline match a kit too (spec 1410). */
 const PLAY_SHARE = 0.80;
@@ -131,7 +131,9 @@ function scoredTracks(tracks: Map<number, PitchSample[]>, size: Size): Map<numbe
   return out;
 }
 
-/** Who stands nearer each goal line, moment by moment, between two outfield teams. */
+/** Who stands nearer each goal line, moment by moment, between two outfield teams. When the teams' average places do not settle it, whose
+ * player is last back at each end does (spec 2150: right in all 41 parts of seven matches, where the averages left one part's keepers
+ * without a team). Not in the worker's copy. */
 function defending(tracks: Map<number, PitchSample[]>, teams: Map<number, string>): Partial<Record<GoalEnd, string>> {
   const names = [...new Set(teams.values())].sort();
   if (names.length !== 2) return {};
@@ -143,16 +145,22 @@ function defending(tracks: Map<number, PitchSample[]>, teams: Map<number, string
     if (!here.has(team)) here.set(team, []);
     here.get(team)!.push(p.x);
   }
-  const votes = [0, 0];
+  const votes = [0, 0], back = [0, 0];
   for (const here of at.values()) {
     if (names.some(n => (here.get(n)?.length ?? 0) < 2)) continue;
     const [a, b] = names.map(n => here.get(n)!.reduce((s, x) => s + x, 0) / here.get(n)!.length);
     if (a !== b) votes[a < b ? 0 : 1] += 1;
+    const [p, q] = names.map(n => here.get(n)!), low = Math.min(...p) - Math.min(...q), high = Math.max(...p) - Math.max(...q);
+    if (low) back[low < 0 ? 0 : 1] += 1;
+    if (high) back[high < 0 ? 0 : 1] += 1;
   }
   const total = votes[0] + votes[1];
   if (total < VOTE_MIN) return {};
-  const low = votes[0] >= votes[1] ? 0 : 1;
-  if (votes[low] < VOTE_SHARE * total) return {};
+  let low = votes[0] >= votes[1] ? 0 : 1;
+  if (votes[low] < VOTE_SHARE * total) {
+    low = back[0] >= back[1] ? 0 : 1;
+    if (back[low] < BACK_SHARE * (back[0] + back[1]) || back[low] < VOTE_MIN) return {};
+  }
   return { low: names[low], high: names[1 - low] };
 }
 

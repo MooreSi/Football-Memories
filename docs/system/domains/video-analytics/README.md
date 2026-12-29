@@ -2052,6 +2052,8 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - The players run and the whole-pitch view both go by shirt colour, so in low sun they are wrong together. The worker's `squad_whose.py` goes by the whole look instead.
 - A picture says who somebody is at that moment, not for the stretch: a label goes over to somebody else within a second. It holds while the shirt colour stays what it was.
 - Held-out scores by stretch said 99.7% where film said half. Draw random CHANGES and look at them, every time the rule moves.
+- Which goal a team defends: the last player back at each end is right in all 41 parts of seven matches, the teams' average places in 40 (spec 2150). A dark or blue shirt alone never makes a keeper: coaches,
+  the referee and spectators match them.
 - Who is not playing (spec 2140): trained weights in the app (`bystanderModel.ts`), on the referee's measurements plus the fingerprint. They take the other side's ring only, never ours. The
   measurements (`refereeLooks.ts`) feed both sets of weights: change one and both must be trained again.
 - To find faults, draw whole frames as the page shows them (`research/swap-2110/full.py`), not crops of what changed. Feed experiments today's ring answers, not ones saved before the last ring change.

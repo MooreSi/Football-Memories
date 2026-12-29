@@ -1,3 +1,7 @@
+## Spec 2150: goalkeepers keep their ring (29 December 2026)
+
+Built and measured on seven matches; frontend tests, typecheck and build passed. No backend or worker code changed.
+
 ## Spec 2140: grown-ups at the side wear no team ring (29 December 2026)
 
 Built, measured on seven matches (each by weights that never saw it), 3,165 frontend tests, typecheck and build passed. No backend or worker code changed, so those suites were not run again.

@@ -1,3 +1,8 @@
+## 29 Dec: goalkeepers keep their ring (spec 2150)
+
+Wolves' part 5 had two keepers with no team, and Birmingham's keeper lost his ring in one picture in seven. Who is last back now settles which goal a team defends when the averages do not, and a keeper
+keeps his ring while his whole-pitch track has lost him. Spec [2150](todo/football-memories/2150-keepers-keep-their-ring.md).
+
 ## 29 Dec: grown-ups at the side wear no team ring (spec 2140)
 
 Coaches, subs in coats and parents wore the other side's red ring, three or four in every Studley frame. Trained weights in the app (`bystanderModel.ts`, beside the referee's) now tell who is

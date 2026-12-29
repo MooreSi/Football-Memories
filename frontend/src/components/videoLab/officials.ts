@@ -174,6 +174,8 @@ function refereeParts(parts: Stretch[], size: Size, kits: KitPrototype[], labels
 /** Follow-cam samples meet the pitch tracks this close in time; between two links to the same official
  * up to HOLD_S apart the person is still them. */
 const NEAR_S = 0.4, HOLD_S = 4;
+/** A keeper seen in his own shirt this long before or after his whole-pitch track was joined to him is still him. */
+const LOST_S = 10;
 
 /** Runs whose referee the trained weights chose: there, nobody else is suggested as one at any moment. */
 const judged = new WeakSet<Map<number, Official[]>>();
@@ -216,12 +218,16 @@ export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: n
     return before && after && after.t - before.t <= HOLD_S && same(before.o, after.o) ? before.o : null;
   };
   const spans = [...found.values()].flat();
+  // Spec 2150: a keeper whose whole-pitch track has lost its link keeps his ring when he was joined to it moments before or after.
+  // His shirt alone is not enough: a coach and the referee in black matched our keeper's at Easington.
+  const wasHim = (person: number, said: Assignment, t: number) => !!links.get(person)?.some(l => l.o?.role === "goalkeeper" && l.o.team === said.team && Math.abs(l.t - t) <= LOST_S);
   const at = (track: number, t: number): Assignment | undefined => {
     const said = inner.at(track, t), person = key(track, t);
     if (said?.source === "you" || labelled.has(person)) return said;
     const o = officialAt(person, t);
     if (o?.role === "other" && ourPlayer(said)) return said;
     if (o) return { team: o.team, role: o.role, source: "model", confidence: 0.8 };
+    if (said?.role === "goalkeeper" && said.team && wasHim(person, said, t)) return said;
     return said && taken(spans, said, t, judged.has(found)) ? undefined : said;
   };
   return { at, tracks: inner.tracks, officials: found };

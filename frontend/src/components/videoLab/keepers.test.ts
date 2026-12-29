@@ -58,6 +58,13 @@ describe("pitchKeepers", () => {
     const level = pitchKeepers([still(1, 2, 20, 60, GREEN), ...outfield(RED, 30, 100), ...outfield(BLUE, 30, 200)], SIZE, KITS, []);
     expect(level.get(1)!.team).toBeNull();
   });
+  it("asks whose player is last back when the two teams stand level on average (spec 2150)", () => {
+    // Wolves, part 5: neither keeper had a team for ten minutes.
+    const own = [8, 30, 40.1].map((x, i) => still(100 + i, x, 12 + 8 * i, 60, RED)), theirs = [12, 14, 52].map((x, i) => still(200 + i, x, 12 + 8 * i, 60, BLUE));
+    const found = pitchKeepers([still(1, 2, 20, 60, GREEN), still(2, 58, 20, 60, PINK), ...own, ...theirs], SIZE, KITS, []);
+    expect(found.get(1)!.team).toBe("own");
+    expect(found.get(2)!.team).toBe("opponent");
+  });
   it("lets your keeper label win, give the team, and name the other goal's keeper", () => {
     const labels: TrackLabel[] = [{ track_id: 77, team: "own", role: "goalkeeper" }];
     const found = pitchKeepers([still(1, 2, 20, 60, GREEN, 0, () => 77), still(2, 58, 20, 60, PINK)], SIZE, KITS, labels);

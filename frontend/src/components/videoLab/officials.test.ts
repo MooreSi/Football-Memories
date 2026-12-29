@@ -79,6 +79,26 @@ describe("officialsTimeline", () => {
   });
 });
 
+describe("a keeper found on the pitch and joined to nobody else in the picture (spec 2150)", () => {
+  // Birmingham: their keeper was known by his green shirt, and his whole-pitch track lost its link to him for a second or more.
+  const lost = person(1, stand(2, 20), GREEN, 0, 60, 50), samples = lost.samples.map(s => ({ ...s, follow: s.t > 15 && s.t < 25 ? null : 50 }));
+  const people = [...teams, { ...lost, samples }, keepers[1], referee], found = pitchOfficials(people, SIZE, KITS, []);
+  const green: Assignment = { team: "own", role: "goalkeeper", source: "kit", confidence: 0.6 };
+  const inner: TeamTimeline = { at: track => track === 50 || track === 52 ? green : track === 51 ? { ...green, team: "opponent" } : undefined, tracks: new Map() };
+  const t = officialsTimeline(inner, track => track, people, found, new Set());
+  it("leaves his ring on him through the gap", () => {
+    expect(t.at(50, 18)).toEqual(green);
+    expect(t.at(50, 23)).toEqual(green);
+  });
+  it("gives it to nobody else in his colour: a coach or a referee in black is no keeper", () => {
+    expect(t.at(52, 18)).toBeUndefined();
+  });
+  it("still takes it off a second one while the keeper himself is in the picture", () => {
+    expect(t.at(51, 20)).toBeUndefined();
+    expect(t.at(52, 40)).toBeUndefined();
+  });
+});
+
 describe("officialsView", () => {
   const view = officialsView(pitchOfficials([...teams, ...keepers, referee], SIZE, KITS, []));
   const byKit: Assignment = { team: "own", role: "player", source: "kit", confidence: 0.5 };
