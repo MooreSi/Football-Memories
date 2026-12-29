@@ -21,6 +21,8 @@ export type FilmPeople = Map<number, Stretch[]>;
 
 /** A moment this far outside a stretch is still its. */
 const EDGE_S = 0.4;
+/** Stretches are written to a hundredth of a second, and looks are not. */
+const ROUNDED_S = 0.02;
 
 export function filmPeople(film: NonNullable<SquadTracks["film"]>[number]): FilmPeople | undefined {
   const kept = film.people;
@@ -131,12 +133,14 @@ const KEPT = 3, TOGETHER_S = 2;
  *  goalkeeper's under him (`keeper`). Shirt colour gives way too where the players run and the whole-pitch view both say
  *  otherwise (`Film.sides`, spec 2080): a player of ours in their ring has ours, and somebody who is not ours in our ring
  *  has theirs, if it is the one he mostly has, or none (a referee, a coach), unless his shirt is plainly ours then
- *  (`plain`). What you said of somebody stands. */
+ *  (`plain`). A whole look that plainly says whose side somebody is on (`Film.looks`, spec 2130) needs neither view, and
+ *  gives ours a ring where colour gave none. What you said of somebody stands. */
 export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper?: KeeperAt, plain?: TeamTimeline["plain"]): TeamTimeline["at"] => {
   const who = film?.who;
   if (!who) return at;
   const mostly = new Map<Stretch, "opponent" | null>();
-  const usual = (follow: number, s: Stretch) => {
+  const usual = (follow: number, s: Stretch | null) => {
+    if (!s) return null;
     let is = mostly.get(s);
     if (is === undefined) {
       let own = 0, theirs = 0;
@@ -150,11 +154,13 @@ export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper
     if (info?.source === "you") return info;
     if (keeper?.(follow, t)) return { ...player, role: "goalkeeper" };
     if (wornAt(film, follow, t)) return info?.team === "own" ? info : player;
+    const looks = film.looks?.(follow, t);
+    if (looks === "ours" && !info?.team && !info?.role) return { ...player, turned: true };
     if (info?.role !== "player") return info;
     const side = film.sides?.(follow, t);
     if (side === "ours" && info.team === "opponent") return { ...player, turned: true };
     if (side === "not ours" && info.team === "own" && !plain?.(follow, t))
-      return usual(follow, stretchAt(who, follow, t)!) ? { ...player, team: "opponent" } : { team: null, role: null, source: "none", confidence: 0 };
+      return usual(follow, stretchAt(who, follow, t)) || (looks && film.playing?.(follow, t)) ? { ...player, team: "opponent" } : { team: null, role: null, source: "none", confidence: 0 };
     return info;
   };
 };
@@ -199,15 +205,20 @@ export function numbersInPicture(people: PitchPerson[], tagAt: (track: number, t
     const named = [...here].filter(([follow, s]) => allowed(follow, s));
     // Our keeper's tag is on him and nobody else, and never where the ring says he is theirs.
     for (const [follow] of here) if (keeper(follow, t)) { const ring = side?.(follow); if (ring !== "theirs" && ring !== "off") put(follow, gk); }
-    // Whose shirt was read comes first, then looks (never sure: no shirt was read), then the link: a number is on one person.
-    // Of two it was read on, it is the one the whole-pitch view has as that player as well (spec 1990).
-    for (const [follow, s] of named) if (s.read && s.number > 0 && t >= s.from && t <= s.to && says(follow, t, String(s.number))) put(follow, agreed(follow, s) ?? by(s));
-    for (const [follow, s] of named) if (s.read) put(follow, agreed(follow, s));
-    for (const [follow, s] of named) if (s.read) put(follow, by(s));
-    for (const [follow, s] of named) if (s.number !== 0) put(follow, agreed(follow, s) ?? by(s));
-    // On one of ours whose shirt read as theirs, a link the players run cannot name him by says a number only when sure: of
-    // the unsure ones looked at, none of 20 was right (spec 2080).
-    for (const [follow, s] of named) if (s.number === 0) { const tag = agreed(follow, s); if (tag?.sure || side?.(follow) !== "turned") put(follow, tag); }
+    // Whoever is in view comes before a label that has just ended, or not yet begun: the old label of a player who has a
+    // new one kept his number for a look, and he had none.
+    const inView = (s: Stretch) => t >= s.from - ROUNDED_S && t <= s.to + ROUNDED_S;
+    for (const those of [named.filter(([, s]) => inView(s)), named.filter(([, s]) => !inView(s))]) {
+      // Whose shirt was read comes first, then looks (never sure: no shirt was read), then the link: a number is on one person.
+      // Of two it was read on, it is the one the whole-pitch view has as that player as well (spec 1990).
+      for (const [follow, s] of those) if (s.read && s.number > 0 && t >= s.from && t <= s.to && says(follow, t, String(s.number))) put(follow, agreed(follow, s) ?? by(s));
+      for (const [follow, s] of those) if (s.read) put(follow, agreed(follow, s));
+      for (const [follow, s] of those) if (s.read) put(follow, by(s));
+      for (const [follow, s] of those) if (s.number !== 0) put(follow, agreed(follow, s) ?? by(s));
+      // On one of ours whose shirt read as theirs, a link the players run cannot name him by says a number only when sure: of
+      // the unsure ones looked at, none of 20 was right (spec 2080).
+      for (const [follow, s] of those) if (s.number === 0) { const tag = agreed(follow, s); if (tag?.sure || side?.(follow) !== "turned") put(follow, tag); }
+    }
     for (const [key, tag] of shown) if (key < 0 && !(tag.player === KEEPER && side?.(-1 - key) === "theirs")) put(-1 - key, tag);
     return out;
   };

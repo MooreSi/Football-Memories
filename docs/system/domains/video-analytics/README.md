@@ -2047,6 +2047,16 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   pictures 60 pixels tall or more; small ones are used where there is nothing better.
 - A checked scorer (`struck_by`) names a tracker label. When a label's number is put right the note can become wrong: compare every scorer after a change to numbers.
 
+## Whose side by the whole look (spec 2130, 29 December 2026)
+
+- The players run and the whole-pitch view both go by shirt colour, so in low sun they are wrong together. The worker's `squad_whose.py` goes by the whole look instead.
+- A picture says who somebody is at that moment, not for the stretch: a label goes over to somebody else within a second. It holds while the shirt colour stays what it was.
+- Held-out scores by stretch said 99.7% where film said half. Draw random CHANGES and look at them, every time the rule moves.
+- Somebody of ours with no number is not a random one of ours: often his number was never read in that match. Do not name him by elimination (tried, wrong on film).
+- One witness is not enough against two: looks alone never take a number away, nor turn a shirt that read as theirs.
+- A stretch counts for 0.4 s past its ends (`EDGE_S`). Anything given to one person only must go to whoever is in view first, or an ended label keeps it.
+- A stretch seen in one look has no length (`from` equals `to`): never drop it as empty.
+
 ## Whose ring it is (spec 2080, 28 December 2026)
 
 - Shirt colour alone cannot tell white in the shade from a dark coat. The players run and the whole-pitch view overrule it, but only together (`withSides`).

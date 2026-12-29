@@ -72,6 +72,13 @@ describe("numbers on the match video by person", () => {
     expect([...at(10.2)].map(([follow, tag]) => [follow, tag.player])).toEqual([[2, "5"]]);
   });
 
+  it("is on whoever is in view before a label that has ended, whatever says so", () => {
+    // Three looks in a thousand were a player blank for the first look of a new label: the old one, empty, still held his number.
+    const at = numbersInPicture([], () => null, ours, film([[1, 0, 10, 40, 9, 1], [2, 10.3, 20, 41, 9, 0]], reads(1, 9, 2, 4, 6)));
+    expect([...at(10.299)].map(([follow, tag]) => [follow, tag.player])).toEqual([[2, "9"]]);
+    expect([...at(9)].map(([follow, tag]) => [follow, tag.player])).toEqual([[1, "9"]]);
+  });
+
   it("goes by the ring for a number no shirt says, and by the shirt where one was read", () => {
     const rows = [[1, 0, 6, 40, 9, 0], [2, 0, 6, 41, 5, 1], [3, 0, 6, 42, 0, 0]];
     const at = numbersInPicture([linked(1, [[3, 0, 6]])], always("5"), ours, film(rows, reads(2, 5, 1, 2, 3)));

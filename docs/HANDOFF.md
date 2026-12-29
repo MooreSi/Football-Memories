@@ -1,3 +1,12 @@
+## 29 Dec: whose side somebody is on, by their whole look (spec 2130)
+
+In low sun and shade shirt colour gives the wrong side: at Easington one in ten of our rings had no number, most of them on their red shirts. The worker now learns in each match
+what ours look like and says for each picture whose side somebody is on (`squad_whose.py`, `film[].sides`); the page uses it for the ring (`filmSides.ts`), never alone against a shirt that
+read as theirs, and never to take a number away. Spec [2130](todo/football-memories/2130-whose-side-by-the-whole-look.md). Scorers are the same, no credit is lost, ten are new.
+A player given a new tracker label also had no number for its first look, because the old label still held it: whoever is in view is asked first now (2,854 looks gain a number, none loses one).
+Left: at Studley "not ours" is right only about half the time (343 looks).
+**State:** app and worker on main; going live 29 December 2026.
+
 ## 29 Dec: the app learns a new kit by itself (spec 2040)
 
 Owner: "keep going and build the winner into video lab", and always number, looks and movement together. When nothing waits, a number model on the MacBook

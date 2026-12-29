@@ -70,3 +70,57 @@ describe("the ring where shirt and person disagree", () => {
     expect(ringsWith(() => kit("own"), f)(5, 5)).toEqual(kit("own"));
   });
 });
+
+/** App spec 2130. `sides`: [follow, from, to, ours], what somebody's whole look says where it is plain. */
+describe("the ring where the whole look says whose side somebody is on", () => {
+  const seen = (people: number[][], sides: number[][]) => filmOf({ windows: [{ job_id: "a" }], pitch: { length_m: 80, width_m: 50 }, film: [{ w: 0, fields: ["track", "follow", "t", "number"], reads: [],
+    people: { fields: ["follow", "from", "to", "person", "number", "read"], rows: people }, sides: { fields: ["follow", "from", "to", "ours"], rows: sides } }] } as unknown as SquadTracks, "a", new Map([["9", 9]]))!;
+  const beside = (id: number, follow: number): PitchPerson => ({ id, samples: Array.from({ length: 30 }, (_, i) => ({ t: i / 3, x: 30, y: 49.5, follow })) }) as unknown as PitchPerson;
+
+  it("is theirs under a player of theirs in our colour, though the whole-pitch view has him as ours", () => {
+    // Easington: red shirts in low sun read orange, on the video and on the whole-pitch view alike.
+    const f = withSides(seen([[5, 0, 10, 40, -1, 0]], [[5, 0, 10, 0]]), [track(OURS, [5, 0, 10])], ours);
+    expect(ringsWith(() => kit("own"), f)(5, 5)?.team).toBe("opponent");
+  });
+
+  it("is nobody's under a coach by the line in our colour", () => {
+    const f = withSides(seen([[5, 0, 10, 40, -1, 0]], [[5, 0, 10, 0]]), [beside(OURS, 5)], ours);
+    expect(ringsWith(() => kit("own"), f)(5, 5)?.team).toBeNull();
+  });
+
+  it("is still nobody's under a referee or a coach on the pitch, whom neither view had as ours", () => {
+    const f = withSides(seen([[5, 0, 10, 40, -1, 0]], [[5, 0, 10, 0]]), [track(THEIRS, [5, 0, 10])], ours);
+    expect(ringsWith(() => kit("own"), f)(5, 5)?.team).toBeNull();
+  });
+
+  it("is ours under somebody no shirt colour was read on", () => {
+    const f = withSides(seen([[5, 0, 10, 40, 0, 0]], [[5, 0, 10, 1]]), [], ours), none: Assignment = { team: null, role: null, source: "none", confidence: 0 };
+    expect([none, undefined].map(info => ringsWith(() => info, f)(5, 5)?.team)).toEqual(["own", "own"]);
+  });
+
+  it("is ours in their colour only where his number or the whole-pitch view says so too", () => {
+    const at = (number: number, linked: boolean) => ringsWith(() => kit("opponent"), withSides(seen([[5, 0, 10, 40, number, 0]], [[5, 0, 10, 1]]), linked ? [track(OURS, [5, 0, 10])] : [], ours))(5, 5)?.team;
+    expect([at(7, false), at(0, true), at(0, false)]).toEqual(["own", "own", "opponent"]);
+  });
+
+  it("leaves a referee, somebody on the touchline and what you said", () => {
+    const f = withSides(seen([[5, 0, 10, 40, 0, 0]], [[5, 0, 10, 1]]), [track(THEIRS, [5, 0, 10])], ours);
+    for (const info of [{ team: null, role: "referee", source: "kit", confidence: 1 }, { team: null, role: "other", source: "model", confidence: 1 }, { ...kit("opponent"), source: "you" }] as Assignment[])
+      expect(ringsWith(() => info, f)(5, 5)).toEqual(info);
+  });
+
+  it("goes by the two views where looks do not say", () => {
+    const f = withSides(seen([[5, 0, 20, 40, -1, 0]], [[5, 0, 10, 0]]), [track(OURS, [5, 0, 20])], ours);
+    expect([ringsWith(() => kit("own"), f)(5, 5)?.team, ringsWith(() => kit("own"), f)(5, 15)?.team]).toEqual(["opponent", "own"]);
+  });
+
+  it("is nobody's where looks say he is not ours and no stretch of his covers the moment", () => {
+    const f = withSides(seen([[5, 0, 3, 40, -1, 0]], [[5, 0, 10, 0]]), [], ours);
+    expect(ringsWith(() => kit("own"), f)(5, 8)?.team).toBeNull();
+  });
+
+  it("stays ours for the moment his shirt plainly is", () => {
+    const f = withSides(seen([[5, 0, 10, 40, -1, 0]], [[5, 0, 10, 0]]), [track(THEIRS, [5, 0, 10])], ours);
+    expect(ringsWith(() => kit("own"), f, undefined, () => true)(5, 5)?.team).toBe("own");
+  });
+});

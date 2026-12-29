@@ -65,6 +65,11 @@ export type Film = {
   pitch?: { length_m: number; width_m: number };
   /** Spec 2080: whose side somebody is on, where the players run and the whole-pitch view agree (`withSides`). */
   sides?: (follow: number, t: number) => "ours" | "not ours" | null;
+  /** Spec 2130: whose side their whole look says they are on, where it is plain (`filmLooks`). */
+  looks?: (follow: number, t: number) => "ours" | "not ours" | null;
+  /** Whether somebody is well inside the lines for most of their stretch, and one of the two views had them as ours: a
+   *  player, not a referee or a coach (`withSides`). */
+  playing?: (follow: number, t: number) => boolean;
 };
 
 /** Whether enough shirts were read on a person of the match video to go by them. */

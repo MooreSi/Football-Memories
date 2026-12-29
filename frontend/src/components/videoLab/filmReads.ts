@@ -1,4 +1,5 @@
 import { filmPeople } from "./filmPeople";
+import { filmLooks } from "./filmSides";
 import type { Film } from "./followNumbers";
 import type { SquadTracks } from "./squadNumbers";
 
@@ -16,5 +17,5 @@ export function filmOf(doc: SquadTracks, job: string, tags: Map<string, number>)
     const line = reads.get(row[follow]);
     if (line) line.push([row[t], player]); else reads.set(row[follow], [[row[t], player]]);
   }
-  return { reads, who: filmPeople(kept), pitch: doc.pitch, tagOf: player => tags.has(player) ? { player, tag: tags.get(player)!, sure: true, how: "read" } : null };
+  return { reads, who: filmPeople(kept), looks: filmLooks(kept), pitch: doc.pitch, tagOf: player => tags.has(player) ? { player, tag: tags.get(player)!, sure: true, how: "read" } : null };
 }

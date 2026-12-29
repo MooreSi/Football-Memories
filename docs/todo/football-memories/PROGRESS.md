@@ -1,3 +1,11 @@
+## Spec 2130: whose side somebody is on, by their whole look (29 December 2026)
+
+| Task | Status |
+|---|---|
+| Rings of ours with no number sorted into kinds, looked at on film | done |
+| Worker and page rules, tests first, five draws of changes looked at on film | done |
+| Live, seven matches refreshed, counts redone | in hand |
+
 ## Spec 2120: a number stays with its player when two of ours cross (29 December 2026)
 
 | Task | Status |
