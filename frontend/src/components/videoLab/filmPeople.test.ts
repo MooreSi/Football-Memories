@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filmPeople, handedOver, keepersOnFilm, numbersInPicture, ringsWith, sideOf, stretchAt, strikerAt, wornAt, type Side } from "./filmPeople";
+import { filmPeople, handedOver, keepersOnFilm, momentIn, numbersInPicture, ringsWith, sideOf, stretchAt, strikerAt, wornAt, type Side } from "./filmPeople";
 import { filmOf } from "./filmReads";
 import { KEEPER, type SquadTracks, type TagSeen } from "./squadNumbers";
 import type { PitchPerson } from "./veoPitch";
@@ -106,6 +106,25 @@ describe("who somebody is at a moment", () => {
     const slid = film([[1, 0, 10, 40, 5, 1], [1, 10, 20, 41, -1, 0], [1, 20, 30, 42, 0, 0]]).who!;
     expect([strikerAt(slid, 1, 9)?.number, strikerAt(slid, 1, 11.5)?.number, strikerAt(slid, 1, 15)?.number, strikerAt(slid, 1, 25)?.number]).toEqual([5, 5, -1, 0]);
     expect([stretchAt(who, 1, 30.3)?.number, stretchAt(who, 1, 30.7), stretchAt(who, 1, 30.7, 1)?.number, stretchAt(who, 1, 14)?.number]).toEqual([5, null, 5, -1]);
+  });
+});
+
+describe("a shot as the tracker's number comes on to its player", () => {
+  // Easington, 20:40: the number was on a defender, then a look at 16 nobody named, and his shirt was read at the next.
+  const rows = (unnamed: number) => [[15, 0, 39.04, 15, -1, 0], [15, 39.37, 39.37 + unnamed, 2204, 0, 0], [15, 39.37 + unnamed, 47.05, 2244, 16, 1], [15, 47.05, 60, 9, 0, 0]];
+  it("is his whose shirt is read as soon as that look is over", () => {
+    expect(strikerAt(film(rows(0.17)).who!, 15, 39.333)?.number).toBe(16);
+  });
+  it("is looked at inside his own stretch, not where the one before ends", () => {
+    const who = film(rows(0.17)).who!, his = strikerAt(who, 15, 39.333)!;
+    expect(stretchAt(who, 15, momentIn(his, 39.333))?.number).toBe(16);
+    expect([momentIn(his, 42), momentIn({ ...his, from: 5, to: 5 }, 9)]).toEqual([42, 5]);
+  });
+  it("is nobody's where the look is a stretch of its own, or no shirt was read next to it", () => {
+    expect(strikerAt(film(rows(1.5)).who!, 15, 39.333)?.number).toBe(0);
+    expect(strikerAt(film(rows(0.17)).who!, 15, 50)?.number).toBe(0);
+    expect(strikerAt(film([[15, 39.37, 39.54, 2204, 0, 0], [15, 39.54, 47, 1, 16, 0]]).who!, 15, 39.4)?.number).toBe(0);
+    expect(strikerAt(film([[15, 39.37, 39.54, 2204, 0, 0], [15, 41, 47, 1, 16, 1]]).who!, 15, 39.4)?.number).toBe(0);
   });
 });
 

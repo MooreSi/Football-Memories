@@ -2043,7 +2043,9 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   moved too far. The worker's `squad_leaps.py` cuts and hands on; the app needs nothing.
 - Believe a leap only with another label at one end of it. With none, it is a long step or a run misjudged.
 - By-eye labels that name a whole tracker label once cannot judge this: look at the film of what changed, beside pictures of both players.
-- Two players who cross can change labels with no leap at all. That is another fault, and this rule does not see it.
+- Two players who cross can change labels with no leap at all: spec 2120, the worker's `squad_cross.py`. Looks name a piece of a label well (88 to 97 in 100), but only from
+  pictures 60 pixels tall or more; small ones are used where there is nothing better.
+- A checked scorer (`struck_by`) names a tracker label. When a label's number is put right the note can become wrong: compare every scorer after a change to numbers.
 
 ## Whose ring it is (spec 2080, 28 December 2026)
 

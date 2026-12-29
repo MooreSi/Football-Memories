@@ -1,3 +1,10 @@
+## 29 Dec: a number stays with its player when two of ours cross (spec 2120)
+
+Where two of ours cross, the tracker's label can go on with the other one and take the number with it (Studley: our 5 was 16 for 16 seconds). The worker now cuts a label
+at each crossing and names every piece with no shirt of its own by who it plainly looks like (`squad_cross.py`). The page credits a shot where the label has only just come on
+to its player. Spec [2120](todo/football-memories/2120-numbers-when-two-of-ours-cross.md). Easington's goal at 20:40 needs its `struck_by` note moved from label 12 to 15 with the new numbers.
+**State:** app and worker on main; going live 29 December 2026.
+
 ## 29 Dec: a number stays with its player when the tracker's label leaps (spec 2110)
 
 Owner: "yes fix the numbers and keep on fixing anything else that comes up ... act on your own". In a camera swing the tracker puts a player's label on whoever is
@@ -5,7 +12,6 @@ now where he was, and his number went with it, about 100 times a match. The work
 57 changes drawn at random: about 48 right, 3 worse, the rest unclear. Goals, assists and shots keep their players. Spec [2110](todo/football-memories/2110-numbers-when-a-label-leaps.md).
 **State:** live 29 December 2026, worker 2619eb2 on both Macs (MacBook backup `src.8b30ac6`), which brings spec 2020 with it; the seven runs refreshed (`*.before-2110`
 kept beside them) and their counts redone. No app change. Scripts: `~/Football-Memories-Workspace/research/swap-2110`.
-**In hand:** labels that change player where two cross, with no leap (Studley part 2, label 316, from about 172 s).
 
 ## 29 Dec: Veo games and players in Reel Studio; broadcast transitions (spec 2100)
 

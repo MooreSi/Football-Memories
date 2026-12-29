@@ -14,9 +14,9 @@ import { isPitchTracks, pitchPeople, type PitchPerson } from "../videoLab/veoPit
 import { filmOf } from "../videoLab/filmReads";
 import { settleFilm } from "../videoLab/filmSettle";
 import { withSides } from "../videoLab/filmSides";
-import { handedOver, numbersInPicture, strikerAt, wornAt } from "../videoLab/filmPeople";
+import { handedOver, momentIn, numbersInPicture, strikerAt, wornAt } from "../videoLab/filmPeople";
 import { readOnFilm, type Film } from "../videoLab/followNumbers";
-import { readAsStruck, whoByPerson, whoFollowed, whoOnFilm } from "./whoFollowed";
+import { readAsStruck, sureSoon, whoByPerson, whoFollowed, whoOnFilm } from "./whoFollowed";
 
 /* Specs 1540 and 1600: a match's numbered players and what each did, for Player Lab and the library. */
 
@@ -101,12 +101,13 @@ export async function matchPlayers(match: TrialMatch, files: Files): Promise<Mat
   const followed = (job: string, follow: number, t: number) => {
     const linked = whoFollowed(people.get(job) ?? [], follow, t, (track, at) => tagAt(job, track, at)), film = filmAt(job);
     if (film?.who) {
-      const person = strikerAt(film.who, follow, t), at = person ? Math.min(Math.max(t, person.from), person.to) : t;
+      const person = strikerAt(film.who, follow, t), at = person ? momentIn(person, t) : t;
       const either = handedOver(film.who, follow, t);
       if (either) return linked && { track: linked.track, who: linked.who && either.includes(linked.who.player) ? linked.who : null };
       const struck = person && person.number >= 0 ? readAsStruck(film, follow, t) : null;
       if (struck) return { track: linked?.track ?? null, who: struck };
-      return whoByPerson(linked, follow, onFilm(job)(at), person, other => wornAt(film, other, at));
+      const by = whoByPerson(linked, follow, onFilm(job)(at), person, other => wornAt(film, other, at));
+      return by && { track: by.track, who: sureSoon(by.who, follow, at, person, onFilm(job)) };
     }
     return film ? whoOnFilm(linked, follow, onFilm(job)(t), person => readOnFilm(film, person)) : linked;
   };

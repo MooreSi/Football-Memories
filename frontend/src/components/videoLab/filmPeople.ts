@@ -43,14 +43,21 @@ export function stretchAt(who: FilmPeople, follow: number, t: number, edge = EDG
 
 /** Who struck a ball of ours. It is struck between two looks at a player, or just after the last, so the nearest within a
  *  second is who it was; and where that is somebody of theirs, our player whose shirt was read on the same number of the
- *  tracker's moments before or after: it goes over to the defender as he closes in. */
+ *  tracker's moments before or after: it goes over to the defender as he closes in. A look nobody named, with one of ours
+ *  read straight after or before it, is him too. */
 export function strikerAt(who: FilmPeople, follow: number, t: number): Stretch | null {
   const now = stretchAt(who, follow, t, 1);
-  if (!now || now.number >= 0) return now;
+  if (!now || now.number > 0) return now;
+  if (now.number === 0) return now.to - now.from > GLANCE_S ? now
+    : (who.get(follow) ?? []).filter(s => s.read && s.number > 0 && Math.max(s.from - now.to, now.from - s.to) <= GLANCE_S)
+      .sort((a, b) => Math.max(a.from - t, t - a.to) - Math.max(b.from - t, t - b.to))[0] ?? now;
   const ours = (who.get(follow) ?? []).filter(s => s.read && s.number > 0).map(s => ({ s, gap: Math.max(s.from - t, t - s.to, 0) })).sort((a, b) => a.gap - b.gap)[0];
   return ours && ours.gap <= SLID_S ? ours.s : now;
 }
-const SLID_S = 2;
+const SLID_S = 2, GLANCE_S = 0.4;
+
+/** The moment of a stretch nearest `t`, inside it: its very end is the next one's start. */
+export const momentIn = (s: Stretch, t: number): number => { const e = Math.min(0.01, (s.to - s.from) / 2); return Math.min(Math.max(t, s.from + e), s.to - e); };
 
 /** The two of ours a tracker's number goes from and to within a second of a moment, or null. The change is only known to
  *  lie between two shirts read, so what was done just then may be either's. */

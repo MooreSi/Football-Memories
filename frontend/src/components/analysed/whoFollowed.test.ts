@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Film } from "../videoLab/followNumbers";
 import { KEEPER, type TagSeen } from "../videoLab/squadNumbers";
 import type { PitchPerson } from "../videoLab/veoPitch";
-import { whoFollowed, readAsStruck, whoByPerson } from "./whoFollowed";
+import { whoFollowed, readAsStruck, sureSoon, whoByPerson } from "./whoFollowed";
 
 /** Follow-cam people a pitch track is linked to, three times a second. */
 const person = (id: number, links: (number | null)[]): PitchPerson => ({ id, samples: links.map((follow, i) => ({ t: i / 3, x: 10, y: 10, vx: 0, vy: 0, follow, lab: null })) });
@@ -66,5 +66,25 @@ describe("who did it, by the person in the picture (spec 1860)", () => {
   it("is as before where nothing is known of the person", () => {
     expect(whoByPerson(link, 1, none, null, nobody)).toEqual(link);
     expect(whoByPerson(link, 1, none, person(0), nobody)).toEqual(link);
+  });
+});
+
+describe("sureSoon (spec 2120)", () => {
+  // Easington, 20:40: 16 tapped in half a second after the tracker's number came on to him, and was sure at the next look but one.
+  const his = { from: 39.54, to: 47, person: 1, number: 16, read: true };
+  const at = (rows: [number, TagSeen][]) => (t: number) => { const now = [...rows].reverse().find(([from]) => from <= t); return new Map(now ? [[15, now[1]]] : []); };
+  const soon = at([[39, seen("16", false)], [40, seen("16", true)]]);
+  it("is sure of him where the page is, of the same number, within a second of the same stretch", () => {
+    expect(sureSoon(seen("16", false), 15, 39.55, his, soon)).toEqual(seen("16", true));
+  });
+  it("never makes him somebody else, nor looks past his stretch or for longer", () => {
+    expect(sureSoon(seen("16", false), 15, 39.55, his, at([[39, seen("16", false)], [40, seen("6", true)]]))).toEqual(seen("16", false));
+    expect(sureSoon(seen("16", false), 15, 39.55, { ...his, to: 39.8 }, soon)).toEqual(seen("16", false));
+    expect(sureSoon(seen("16", false), 15, 39.55, his, at([[39, seen("16", false)], [42, seen("16", true)]]))).toEqual(seen("16", false));
+  });
+  it("leaves alone nobody, somebody sure, and a stretch no shirt was read in", () => {
+    expect(sureSoon(null, 15, 39.55, his, soon)).toBeNull();
+    expect(sureSoon(seen("4", true), 15, 39.55, his, soon)).toEqual(seen("4", true));
+    expect(sureSoon(seen("16", false), 15, 39.55, { ...his, read: false }, soon)).toEqual(seen("16", false));
   });
 });

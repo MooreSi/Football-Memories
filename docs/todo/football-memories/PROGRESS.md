@@ -1,3 +1,11 @@
+## Spec 2120: a number stays with its player when two of ours cross (29 December 2026)
+
+| Task | Status |
+|---|---|
+| Looks measured against shirts read, piece by piece | done |
+| Worker rule and page credit, tests first, suites green | done (worker ccc7d26) |
+| Live, seven matches refreshed, counts redone | in hand |
+
 ## Spec 2110: a number stays with its player when the tracker's label leaps (29 December 2026)
 
 | Task | Status |

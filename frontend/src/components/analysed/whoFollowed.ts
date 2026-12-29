@@ -42,3 +42,14 @@ export function readAsStruck(film: Film, follow: number, t: number): TagSeen | n
   const most = [...new Set(near)].map(p => ({ p, n: near.filter(q => q === p).length })).sort((a, b) => b.n - a.n)[0];
   return most && most.n > 1 && most.n >= STRUCK_AGREED * near.length ? film.tagOf(most.p) : null;
 }
+
+/** Spec 2120: somebody the page names but is not sure of, where within a second it is sure of the same number on him in the
+ *  same stretch, his own shirt read in it. That says how sure to be, never who he is. */
+export function sureSoon(seen: TagSeen | null, follow: number, t: number, person: Stretch | null, shown: (t: number) => Map<number, TagSeen>): TagSeen | null {
+  if (!seen || seen.sure || !person?.read) return seen;
+  for (const off of [1, -1, 2, -2, 3, -3]) {
+    const at = t + off / 3, then = at > person.from && at < person.to ? shown(at).get(follow) : undefined;
+    if (then?.sure && then.player === seen.player) return then;
+  }
+  return seen;
+}
