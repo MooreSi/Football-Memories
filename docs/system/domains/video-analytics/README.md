@@ -1685,6 +1685,15 @@ kit taught again (or a per-window check like the publish step's) before its team
 - **T-DEED sees saves, the outside models do not** (UniSoccer at chance, V-JEPA 2 a little). See the spec before trying more.
 - Hudl film is a poor test of saves: the strike is often 0.5 to 2.5 s after the tag and the goal is out of the crop.
 
+## Goal kicks on the film, and Hudl kits by brightness (specs 2030 and 2020, 29 December 2026)
+
+- **The shot recipe works for goal kicks (0.851 to 0.879), not for corners (inside the noise) or throw-ins.** Throw-ins gained against
+  Veo's list, but read blind the added calls were right no more often than the dropped ones: Veo's list holds only 7 of 23 real ones.
+- The place of a throw-in comes from the ball path and was wrong in at least 3 of 12 looked at, so a crop there can miss it.
+- **A Hudl kit needs its brightness.** Colour alone cannot learn black against white, and black shirts on dark turf come back with no colour.
+  With brightness the team is right on 64% of agreed moments, was 40%, under the same models. Training again added almost nothing.
+- No live path runs moments on Hudl: a kit finder there changes nothing on screen.
+
 ## Shots judged on the film (spec 1430, 22 December 2026)
 
 - **The position model finds nearly every shot; it can't tell one from a cross.** More position or ball features added

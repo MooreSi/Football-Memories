@@ -1,3 +1,13 @@
+## 29 Dec: goal kicks judged on the film (spec 2030); Hudl kits by brightness (spec 2020)
+
+Owner: "build 1-6", items 4 and 3. **2030:** goal kicks on new Veo runs are read off the follow-cam: F1 0.851 to 0.879 on 23 matches the weights never saw.
+Corners and throw-ins did not win and stay as they were. Shots and goals do not move. Published matches keep their goal kicks until rebuilt.
+**State:** live 29 December 2026, worker 8b30ac6 on both Macs (MacBook backup `src.f6c6bf0`). `restart_judge.npz` is not covered by `code_digest()`.
+**2020:** a Hudl kit finder that knows black, white and dark shirts: team right on 64% of agreed moments, was 40% (three matches, our shirt given).
+On worker main, not deployed by itself: no live path runs moments on Hudl, so nothing shows. No new moments model.
+Specs [2030](todo/football-memories/2030-restarts-judged-on-film.md), [2020](todo/football-memories/2020-hudl-kits-by-brightness.md).
+Waiting on the owner: decision 044 (no ball marker instead of a guess) and the 3 GB model for spec 2040.
+
 ## 29 Dec: the referee by trained weights (spec 2090)
 
 Owner: "Yes and build this into the model weights for future games" (our players and some parents with the referee's yellow ring).

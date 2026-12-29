@@ -1,3 +1,10 @@
+## Specs 2030 and 2020: goal kicks on the film; Hudl kits by brightness (29 December 2026)
+
+- [x] Corners, goal kicks and throw-ins judged on the film of 23 matches; throw-ins read by eye twice
+- [x] Goal kicks live on both Macs (worker 8b30ac6); one published part run through the live code, nothing written
+- [x] Hudl kit finder built and scored apart from the new models: it is the whole gain
+- [ ] A taught kit for each Hudl match, and moments good enough to show there
+
 ## Spec 2090: the referee by trained weights (29 December 2026)
 
 - [x] Every key frame of the seven matches read for the referee
