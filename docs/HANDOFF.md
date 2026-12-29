@@ -3,7 +3,9 @@
 Owner: "Yes, fix the rings after a paused jump". On an analysed match's page a jump while paused into another part drew the rings of the wrong moment, or none,
 until play was pressed: the playhead stayed in the old part's time. It is now worked out again when the part changes. One effect in `VideoLabPage.tsx`,
 test `AnalysedPagePausedJump.test.tsx` (seen failing first).
-**State:** on main; going live in the admin library and on 8765. No worker change.
+**State:** live 29 December 2026 in the admin library and on 8765 (7096b6f2); paused jumps at Stratford and Studley looked at on that build; families update
+themselves; no worker change.
+Left (older): while the camera swings fast, a player the tracker loses keeps the old ring for up to half a second, beside them (Studley video time 21:41, part 3 at 125 s).
 
 ## 29 Dec: goal kicks judged on the film (spec 2030); Hudl kits by brightness (spec 2020)
 
