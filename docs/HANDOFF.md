@@ -4,7 +4,7 @@ Owner: few assists registered, and chances look wrong. The rule was there (spec 
 tracker's numbers, and at corners and throw-ins. `leadUp.ts` and `playerCredits.ts` now look past those, for both teams. Eight matches: our assists credited to a player 17 to 21 of 51 goals
 (33 have one in the match, was 30), chances made 91 to 107, nothing lost. Guessing that an unseen receiver was the scorer was tried and dropped (one of five wrong on film). What is left is
 not the rule: 18 goals have no pass seen before them, 12 a passer or receiver nobody can name. Spec [2430](todo/football-memories/2430-the-pass-to-the-scorer.md). The counting bundle is rebuilt.
-**State:** on main, going live 30 December 2026.
+**State:** live since 20:47 on the admin library and 8765 (16a3cb49); the counting service worked the eight matches out again (21 assists saved, as measured). Families follow by themselves. The live page was not looked at signed in.
 
 ## 30 Dec: no numbers until a shirt is read (spec 2410, owner decision 045)
 
