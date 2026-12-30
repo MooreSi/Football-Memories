@@ -62,6 +62,8 @@ const THEIRS: Assignment = { team: "opponent", role: "player", source: "kit", co
 /** One look: when, where on the pitch, his colour there, and his ring ("" for none). */
 type Look = { t: number; x: number; y: number; lab: number[] | null; is: string };
 
+/** How unlike two colours are: brightness counts for less than the hue. */
+const far = (a: number[], b: number[]) => Math.hypot(a[1] - b[1], a[2] - b[2], 0.25 * (a[0] - b[0]));
 /** For each label, when it has no ring but the other side's kit: [from, to]. */
 function inTheirKit(looks: Map<number, Look[]>, film?: Film): Map<number, [number, number][]> {
   const worn = new Map<string, number[][]>(), found = new Map<number, [number, number][]>();
@@ -69,7 +71,6 @@ function inTheirKit(looks: Map<number, Look[]>, film?: Film): Map<number, [numbe
   const kits = [...worn].filter(([, labs]) => labs.length >= KIT_LOOKS).map(([is, labs]) => [is, colourOf(labs)] as const);
   const theirs = kits.find(([is]) => is === "opponent")?.[1];
   if (!theirs || !kits.some(([is]) => is === "own")) return found;
-  const far = (a: number[], b: number[]) => Math.hypot(a[1] - b[1], a[2] - b[2], 0.25 * (a[0] - b[0]));
   for (const [follow, line] of looks) {
     line.sort((a, b) => a.t - b.t);
     const had = line.filter(l => l.is === "opponent").length >= HAD;
@@ -90,10 +91,42 @@ function inTheirKit(looks: Map<number, Look[]>, film?: Film): Map<number, [numbe
   return found;
 }
 
+/* App spec 2440: their goalkeeper wears a colour of his own, so nothing gave him a ring where the weights missed him: Studley's
+ * stood in his goal for over a minute with none. Somebody ringless in that goalmouth whose colour is nearest their keeper's
+ * is him (14 spells of 14 looked at, up to 19 off; our nearest players there were 25 and 33 off). The referee and whoever
+ * tends an injury are nearest the referee's black. He stands on the line, so there looks outside the pitch count too. */
+const GOAL_M = 9, WIDE_M = 8, BEHIND_M = 0.5, AT_GOAL = 6, HIS = 20;
+/** For each label, when it has no ring but is their keeper in his goal: [from, to]. */
+function inTheirGoal(at: TeamTimeline["at"], people: PitchPerson[], { length_m, width_m }: PitchSize): Map<number, [number, number][]> {
+  const worn = new Map<string, number[][]>(), bare = new Map<number, { t: number; left: boolean; lab: number[] }[]>(), found = new Map<number, [number, number][]>();
+  let left = 0, right = 0;
+  for (const p of people) for (const s of p.samples) {
+    if (s.follow === null || !s.lab) continue;
+    const a = at(s.follow, s.t), end = Math.min(s.x, length_m - s.x), is = a?.team ? `${a.team} ${a.role === "goalkeeper"}` : a?.role;
+    if (is) { const held = worn.get(is); if (held) held.push(s.lab); else worn.set(is, [s.lab]); if (is === "opponent true") { if (s.x < length_m / 2) left++; else right++; } }
+    else if (end >= -BEHIND_M && end <= GOAL_M && Math.abs(s.y - width_m / 2) <= WIDE_M) { const look = { t: s.t, left: s.x < length_m / 2, lab: s.lab }, held = bare.get(s.follow); if (held) held.push(look); else bare.set(s.follow, [look]); }
+  }
+  const kits = [...worn].filter(([, labs]) => labs.length >= KIT_LOOKS).map(([is, labs]) => [is, colourOf(labs)] as const), his = kits.find(([is]) => is === "opponent true")?.[1];
+  if (!his) return found;
+  for (const [follow, all] of bare) {
+    const line = all.filter(l => l.left === left > right).sort((a, b) => a.t - b.t);
+    for (let n = 0; n < line.length;) {
+      const spell = [line[n++]];
+      while (n < line.length && line[n].t - spell[spell.length - 1].t < BREAK_S) spell.push(line[n++]);
+      if (spell.length < AT_GOAL) continue;
+      const colour = colourOf(spell.map(l => l.lab)), off = far(colour, his);
+      if (off > HIS || kits.some(([, kit]) => far(colour, kit) < off)) continue;
+      const held = found.get(follow), part: [number, number] = [spell[0].t, spell[spell.length - 1].t];
+      if (held) held.push(part); else found.set(follow, [part]);
+    }
+  }
+  return found;
+}
+
 /** The rings with those gaps filled: the referee's and the other side's where there is none, "not playing" over the other
  *  side's, nothing over ours. When each is seen is worked out once, when first asked. */
 function rolesKept(at: TeamTimeline["at"], people: PitchPerson[], film?: Film, size?: PitchSize): TeamTimeline["at"] {
-  let hisLooks: Seen = new Map(), early = new Map<number, [number, number, number][]>(), seen: { referee: Seen; other: Seen; opponent: Seen; own: Seen } | null = null, kit = new Map<number, [number, number][]>();
+  let hisLooks: Seen = new Map(), early = new Map<number, [number, number, number][]>(), seen: { referee: Seen; other: Seen; opponent: Seen; own: Seen } | null = null, kit = new Map<number, [number, number][]>(), keeper = new Map<number, [number, number][]>();
   const find = () => {
     const found = { referee: new Map() as Seen, other: new Map() as Seen, opponent: new Map() as Seen, own: new Map() as Seen }, looks = new Map<number, Look[]>();
     for (const p of people) for (const s of p.samples) {
@@ -108,6 +141,7 @@ function rolesKept(at: TeamTimeline["at"], people: PitchPerson[], film?: Film, s
     }
     for (const those of Object.values(found)) for (const line of those.values()) line.sort((a, b) => a - b);
     kit = inTheirKit(looks, film);
+    if (size) keeper = inTheirGoal(at, people, size);
     hisLooks = new Map([...found.referee].map(([follow, line]) => [follow, steadily(line)]));
     early = beforeHim(found.referee);
     return found;
@@ -165,7 +199,7 @@ function rolesKept(at: TeamTimeline["at"], people: PitchPerson[], film?: Film, s
     if (left === null) {
       if (is === "opponent") return now;
       const his = early.get(follow)?.find(during);
-      return theirs(seen, follow, t) ?? (kit.get(follow)?.some(during) ? THEIRS : his ? at(follow, his[2]) : now);
+      return theirs(seen, follow, t) ?? (kit.get(follow)?.some(during) || keeper.get(follow)?.some(during) ? THEIRS : his ? at(follow, his[2]) : now);
     }
     for (const [another, line] of referee) if (another !== follow && line[place(line, t - MEANWHILE_S)] <= t + MEANWHILE_S) return now;
     return at(follow, left);

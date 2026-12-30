@@ -188,3 +188,29 @@ describe("the referee before he is known, where the whole-pitch view follows the
   it("has none while somebody else is the referee", () => expect(drawn("oooooo............rrrrrrrr", { second: "......rrrrrrrr............" })).toBe("oooooo............rrrrrrrr"));
   it("takes nobody's ring", () => expect(drawn("oooooottttttttttttrrrrrrrr")).toBe("oooooottttttttttttrrrrrrrr"));
 });
+
+/** App spec 2440. Studley's goalkeeper stood in his goalmouth for over a minute with no ring, in a shirt only he wore. */
+describe("their goalkeeper with no ring in his own goalmouth", () => {
+  const OURS = [60, 145, 190], THEIRS = [70, 131, 118], BLACK = [20, 128, 126], GREEN = [66, 120, 122], SIZE = { length_m: 68, width_m: 46 };
+  const KEEPER: Assignment = { team: "opponent", role: "goalkeeper", source: "model", confidence: 1 };
+  /** Labels 1, 2 and 4 are ours, theirs and the referee; 5 is their keeper, known for `known` looks in the goal at x = 67; 3 has no ring and stands at (x, y). */
+  const drawn = (lab: number[] | null, { x = 67, y = 23, looks = 12, known = 60, ring = undefined as Assignment | undefined, size = SIZE as typeof SIZE | null } = {}) => {
+    const stands = (id: number, colour: number[] | null, count: number, px: number, py: number): PitchPerson => ({ id, samples: Array.from({ length: count }, (_, n) => ({ t: n / 3, x: px, y: py, vx: 0, vy: 0, follow: id, lab: colour })) });
+    const rings: Record<number, Assignment | undefined> = { 1: RING.o, 2: RING.t, 3: ring, 4: RING.r, 5: KEEPER };
+    const at = steadyRings((follow, t) => follow === 5 && t > known / 3 ? undefined : rings[follow], undefined, [stands(1, OURS, 60, 30, 20), stands(2, THEIRS, 60, 35, 20), stands(4, BLACK, 60, 30, 30), stands(5, GREEN, known, 67, 23), stands(3, lab, looks, x, y)], size ?? undefined);
+    return Array.from({ length: looks }, (_, n) => { const a = at(3, n / 3); return a?.team === "opponent" ? "t" : a?.team === "own" ? "o" : a?.role === "referee" ? "r" : "."; }).join("");
+  };
+  const his = "t".repeat(12), none = ".".repeat(12);
+  it("has their ring in his keeper's colour, on the goal line too", () => {
+    expect(drawn([64, 121, 124])).toBe(his);
+    expect(drawn([64, 121, 124], { x: 68.2 })).toBe(his);
+  });
+  it("has none in the referee's black, in our colours, in no colour read, or in one unlike anybody's", () => { for (const lab of [[24, 128, 125], [62, 144, 186], null, [66, 95, 100]]) expect(drawn(lab)).toBe(none); });
+  it("has none at the other goal, wide of the goal or out on the pitch", () => { for (const [x, y] of [[1, 23], [67, 38], [50, 23]]) expect(drawn([64, 121, 124], { x, y })).toBe(none); });
+  it("needs six looks at him, a colour their keeper is known by, and the size of the pitch", () => {
+    expect(drawn([64, 121, 124], { looks: 5 })).toBe(".....");
+    expect(drawn([64, 121, 124], { known: 20 })).toBe(none);
+    expect(drawn([64, 121, 124], { size: null })).toBe(none);
+  });
+  it("takes nobody's ring", () => expect(drawn([64, 121, 124], { ring: RING.o })).toBe("o".repeat(12)));
+});
