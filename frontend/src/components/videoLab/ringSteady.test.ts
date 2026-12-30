@@ -140,6 +140,15 @@ describe("somebody with no ring whom the whole-pitch view has in the other side'
     const film = { looks: (_: number, t: number) => t > 4 && t < 5 ? "ours" as const : null } as unknown as Parameters<typeof steadyRings>[1];
     expect(drawn(none, person(3, [75, 132, 120], 10), film)).toBe(none);
   });
+  it("has it in low sun, where their colour reads as ours, if his whole look says he is not ours", () => {
+    // Easington: red stripes read as our amber. Their colour is [70, 131, 118]; these readings are nearer ours.
+    const sun = [66, 141, 160], saying = (share: number) => ({ looks: (_: number, t: number) => Math.round(t * 3) % 10 < share * 10 ? "not ours" as const : null }) as unknown as Parameters<typeof steadyRings>[1];
+    expect(drawn(none, person(3, sun, 10), saying(0.8))).toBe(theirs);
+    expect(drawn(none, person(3, sun, 10), saying(0.4))).toBe(none);
+    expect(drawn(none, person(3, sun, 10, 0.1), saying(0.8))).toBe(none); // stands about
+    expect(drawn(none, person(3, COAT, 10), saying(1))).toBe(none); // a coach is nearest the referee
+    expect(drawn(none, person(3, [60, 150, 200], 10), saying(1))).toBe(none); // nothing like their kit
+  });
   it("is not taken from anybody who has a ring or is known not to play", () => expect(drawn("c".repeat(30), person(3, [75, 132, 120], 10))).toBe("c".repeat(30)));
   it("has none along the line, where their coaches wear the same colours", () => expect(drawn(none, person(3, [75, 132, 120], 10), undefined, 20.5)).toBe(none));
   it("needs five looks", () => expect(drawn("....", person(3, [75, 132, 120], 1, 5))).toBe("...."));

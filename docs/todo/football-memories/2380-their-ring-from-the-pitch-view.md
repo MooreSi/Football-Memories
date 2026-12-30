@@ -19,4 +19,4 @@ Nobody who has a ring, or is known not to be playing, is changed. Without the pi
 ## Tried first
 Without the metre inside the lines, Cropredy's coaches had the ring in four spells (blue coats).
 It must not overrule a ring somebody has: of the 72 spells where it disagreed most, the ring was right in most (the link to the pitch had gone to a neighbour, or bright sun and shade turned the colour). At Studley and Easington a few of those rings are wrong, but nothing measured tells them apart.
-Our own side is not filled this way: not tried.
+Our own side is not filled this way: see [2390](2390-their-ring-in-low-sun.md).

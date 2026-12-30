@@ -35,13 +35,18 @@ type Seen = Map<number, number[]>;
  * Their 7 at Wolves stood in full kit for a minute with no ring. The whole-pitch view reads everybody's colour too, over a
  * whole spell: of 81 spells nearest the other side's kit, 78 were in it. Some of those were substitutes by the bags, who
  * hardly move, so he has to walk about or have had their ring already. Coaches wear their team's colours too, along the
- * line, so only looks well inside the pitch count. */
+ * line, so only looks well inside the pitch count.
+ *
+ * App spec 2390: low sun turned Easington's red stripes to our amber, and their players ran about with no ring. Somebody who
+ * reads nearest our kit but whose whole look says he is not ours is theirs, if he walks about and their kit is not far off. */
 /** The pitch in metres; how far inside its lines a look counts. */
 export type PitchSize = { length_m: number; width_m: number };
 const INSIDE_M = 1;
 
 /** Looks a spell needs; a break that ends it; metres he moves in it, or looks with their ring on the same label; looks that give a kit its colour. */
 const SPELL = 5, BREAK_S = 3, WALKS_M = 3, HAD = 10, KIT_LOOKS = 30;
+/** The share of a spell his whole look must say "not ours", and how far his colour may be from their kit, where it reads as ours. */
+const NOT_OURS = 0.6, SUN = 45;
 const middle = (all: number[]) => all.sort((a, b) => a - b)[all.length >> 1];
 const colourOf = (labs: number[][]) => [0, 1, 2].map(n => middle(labs.map(l => l[n])));
 const THEIRS: Assignment = { team: "opponent", role: "player", source: "kit", confidence: 1 };
@@ -53,7 +58,8 @@ function inTheirKit(looks: Map<number, Look[]>, film?: Film): Map<number, [numbe
   const worn = new Map<string, number[][]>(), found = new Map<number, [number, number][]>();
   for (const line of looks.values()) for (const l of line) if (l.is && l.lab) { const held = worn.get(l.is); if (held) held.push(l.lab); else worn.set(l.is, [l.lab]); }
   const kits = [...worn].filter(([, labs]) => labs.length >= KIT_LOOKS).map(([is, labs]) => [is, colourOf(labs)] as const);
-  if (!kits.some(([is]) => is === "opponent") || !kits.some(([is]) => is === "own")) return found;
+  const theirs = kits.find(([is]) => is === "opponent")?.[1];
+  if (!theirs || !kits.some(([is]) => is === "own")) return found;
   const far = (a: number[], b: number[]) => Math.hypot(a[1] - b[1], a[2] - b[2], 0.25 * (a[0] - b[0]));
   for (const [follow, line] of looks) {
     line.sort((a, b) => a.t - b.t);
@@ -62,10 +68,12 @@ function inTheirKit(looks: Map<number, Look[]>, film?: Film): Map<number, [numbe
       if (line[n].is) { n++; continue; }
       const spell = [line[n++]];
       while (n < line.length && !line[n].is && line[n].t - spell[spell.length - 1].t < BREAK_S) spell.push(line[n++]);
+      const walks = spell.some(l => Math.hypot(l.x - spell[0].x, l.y - spell[0].y) >= WALKS_M);
       const labs = spell.flatMap(l => l.lab ? [l.lab] : []);
-      if (labs.length < SPELL || !(had || spell.some(l => Math.hypot(l.x - spell[0].x, l.y - spell[0].y) >= WALKS_M)) || spell.some(l => film?.looks?.(follow, l.t) === "ours")) continue;
+      if (labs.length < SPELL || !(had || walks) || spell.some(l => film?.looks?.(follow, l.t) === "ours")) continue;
       const colour = colourOf(labs), [nearest] = kits.reduce((best, kit) => far(colour, kit[1]) < far(colour, best[1]) ? kit : best);
-      if (nearest !== "opponent") continue;
+      const inTheSun = () => nearest === "own" && walks && far(colour, theirs) < SUN && spell.filter(l => film?.looks?.(follow, l.t) === "not ours").length >= NOT_OURS * spell.length;
+      if (nearest !== "opponent" && !inTheSun()) continue;
       const held = found.get(follow), part: [number, number] = [spell[0].t, spell[spell.length - 1].t];
       if (held) held.push(part); else found.set(follow, [part]);
     }
