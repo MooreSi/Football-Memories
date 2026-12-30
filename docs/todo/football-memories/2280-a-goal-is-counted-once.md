@@ -1,6 +1,6 @@
 # 2280: a goal is counted once
 
-**Status:** built and measured, 30 December 2026
+**Status:** live, 30 December 2026 (e72e5d5c)
 
 ## Problem
 Owner, after Sutton United's 3-2 first read 4-2: "you need to fix and ensure double counting goals doesn't occur as this messes up the stats, build in the rules, log, weights, ml learning etc."

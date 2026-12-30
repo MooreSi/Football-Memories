@@ -2,7 +2,7 @@
 
 Owner: "ensure double counting goals doesn't occur". Two goals within 12 s are one whatever the part or team (`oneGoal.ts`), one of Veo's stands for one of the app's, the counting service logs every match's
 goals, and a double stops publishing. 62 of 6,613 test joins doubled a goal before, 0 now, no real goal lost; all eight matches keep their scores and players' figures. Weights for whose goal it was got 0 of 62 on
-unseen matches and are not used. Spec [2280](todo/football-memories/2280-a-goal-is-counted-once.md).
+unseen matches and are not used. Live since 17:55 on the admin library and 8765 (e72e5d5c), all eight matches counted again and the same; families follow by themselves. Spec [2280](todo/football-memories/2280-a-goal-is-counted-once.md).
 
 ## 30 Dec: storage looks after itself (spec 2270)
 
