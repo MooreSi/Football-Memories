@@ -1,3 +1,7 @@
+## Spec 2190: the referee keeps his ring (30 December 2026)
+
+Built and tested (3,185 frontend tests). 1,899 looks gain him, 74 of 76 random ones right on film.
+
 ## Spec 2180: numbers the other side wears (29 December 2026)
 
 Live (worker 1a9fd5f), as are specs 2160 and 2170.

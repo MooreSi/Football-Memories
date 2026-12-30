@@ -93,6 +93,22 @@ describe("the referee by weights on the pitch (spec 2090)", () => {
     expect(ringed({ ...given, eye, looks: inputs.people })).toBeGreaterThan(S * .8);
     expect(ringed({ ...given, eye })).toBe(0);
   });
+  it("keeps his ring where the whole-pitch view sees only grass and the weights are unsure, by his colours on the match video (spec 2190)", () => {
+    const { people: all, inputs } = scene([...players, ref]), GRASS = [147, 110, 153], away = (t: number) => t > 60 && t < 64, him = all.find(p => p.id === REF)!;
+    // Four seconds of him on another whole-pitch track, no taller than a player, in the colour of the grass, and with no fingerprint.
+    const lost: PitchPerson = { id: 99, samples: him.samples.filter(s => away(s.t)).map(s => ({ ...s, lab: GRASS })) };
+    him.samples = him.samples.filter(s => !away(s.t));
+    const colour = new Map([...players, ref].map(w => [w.id, w.lab])), short = (b: number[]) => [b[0], b[3] - (b[3] - b[1]) * 1.3 / 1.85, b[2], b[3]];
+    const looks = { ...inputs.people, identities: inputs.people.identities.map(p => p.id === REF ? { ...p, views: p.views.filter(v => !away(v.time_s)) } : p) };
+    const page = (his: number[]) => {
+      const observations = inputs.rows.map(r => ({ ...r, colour_lab: r.track_id === REF && away(r.time_s) ? his : colour.get(r.track_id), ...(r.track_id === REF && away(r.time_s) ? { image_box: short(r.image_box!) } : {}) }));
+      const rings = labTimeline({ assignments: { image_width: 1920, image_height: 1080, observations }, dense: undefined, appearance: undefined, review: null, camera: undefined, automaticBoundaries: [], remembered: [], people: looks, pitch: [...all, lost], pitchSize: SIZE, eye, looks } as unknown as TeamInputs, [], kits, new Set());
+      return [50, 61, 62, 63, 70].map(t => rings.at(REF, t)?.role ?? null);
+    };
+    expect(page(BLACK)).toEqual(Array(5).fill("referee"));
+    // Somebody in other colours has his label: the weights' doubt stands.
+    expect(page(YELLOW).slice(1, 4)).toEqual([null, null, null]);
+  });
   it("knows where the camera stands from Veo's own calibration, and says when it does not", () => {
     const g = { pitch: SIZE, view: { camera_m: [-.5, -4.5, -33] } } as unknown as VeoGeometry;
     expect(cameraEye(g)).toEqual({ x: 49.5, y: -3, up: 4.5 });

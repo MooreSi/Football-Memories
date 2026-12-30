@@ -1,6 +1,7 @@
 import { type GoalEnd, pitchKeepers, spanOf } from "./keepers";
 import type { KitPrototype, TeamTimeline } from "./kits";
 import type { Assignment, Team, TrackLabel } from "./labTypes";
+import { heldReferee } from "./refereeHold";
 import type { RefereePiece } from "./refereeModel";
 import type { PitchPerson, PitchSample } from "./veoPitch";
 
@@ -14,7 +15,7 @@ import type { PitchPerson, PitchSample } from "./veoPitch";
  *
  * Only positions decide who may be one: a coat on the touchline has the referee's colour. */
 
-export type Official = { role: "goalkeeper" | "referee" | "other"; team: Team | null; from: number; to: number; end?: GoalEnd };
+export type Official = { role: "goalkeeper" | "referee" | "other"; team: Team | null; from: number; to: number; end?: GoalEnd; /** Kept through a moment the weights were unsure (spec 2190). */ held?: true };
 type Size = { length_m: number; width_m: number };
 export type Stretch = { track: number; samples: PitchSample[]; lab: number[] | null };
 
@@ -110,6 +111,14 @@ export function pitchOfficials(people: PitchPerson[], size: Size, kits: KitProto
   } else for (const part of refereeParts(parts.filter((_, i) => !keepers.has(i)), size, kits, labels)) say(part, { role: "referee", team: null });
   for (const list of out.values()) list.sort((a, b) => a.from - b.from);
   return out;
+}
+
+/** The referee the weights chose, kept through the moments they were unsure of him (spec 2190). The position rule's answer is left as it is. */
+export function holdReferee(people: PitchPerson[], found: Map<number, Official[]>): Map<number, Official[]> {
+  if (!judged.has(found)) return found;
+  const held = heldReferee(people, found);
+  judged.add(held);
+  return held;
 }
 
 /** How fast someone moves on average, jitter smoothed out by STEP_S steps. */
@@ -225,7 +234,7 @@ export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: n
     const said = inner.at(track, t), person = key(track, t);
     if (said?.source === "you" || labelled.has(person)) return said;
     const o = officialAt(person, t);
-    if (o?.role === "other" && ourPlayer(said)) return said;
+    if ((o?.role === "other" || o?.held) && ourPlayer(said)) return said;
     if (o) return { team: o.team, role: o.role, source: "model", confidence: 0.8 };
     if (said?.role === "goalkeeper" && said.team && wasHim(person, said, t)) return said;
     return said && taken(spans, said, t, judged.has(found)) ? undefined : said;
@@ -244,7 +253,7 @@ export function officialsView(found: Map<number, Official[]>): (id: number, t: n
   return (id, t, seen) => {
     if (seen.info?.source === "you") return seen;
     const o = found.get(id)?.find(x => x.from - NEAR_S <= t && t <= x.to + NEAR_S);
-    if (o?.role === "other" && ourPlayer(seen.info)) return seen;
+    if ((o?.role === "other" || o?.held) && ourPlayer(seen.info)) return seen;
     if (o) return { info: { team: o.team ?? (o.role === "goalkeeper" && seen.info?.role === "goalkeeper" ? seen.info.team : null), role: o.role, source: "model", confidence: 0.8 }, basis: o.role === "referee" ? "referee" : o.role === "other" ? "kit" : "keeper" };
     return seen.info && taken(spans, seen.info, t, judged.has(found)) ? { basis: null } : seen;
   };

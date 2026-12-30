@@ -1,3 +1,8 @@
+## 30 Dec: the referee keeps his ring (spec 2190)
+
+The referee's ring dropped out, or went red, for a few seconds at a time while the video followed him all along. He now keeps it (`refereeHold.ts`, app only): 1,899 looks gained in seven matches, 74 of 76 seen
+on film right, same scorers and numbers. Spec [2190](todo/football-memories/2190-the-referee-keeps-his-ring.md).
+
 ## 29 Dec: numbers the other side wears (spec 2180)
 
 A 15 read at Easington was an opponent's, and red players kept our ring because of it. The worker now tells whose number it is by the looks of who wears it. Live: worker 1a9fd5f, deployed by

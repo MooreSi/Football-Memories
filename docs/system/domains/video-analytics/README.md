@@ -2035,6 +2035,10 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - **Whoever is seen at the same moment as the referee is not him.** That taught the second weights more than anything else.
 - Always try it with the referee taken out of the match: the first good version named a player in his place.
 - `people` on the page keeps 24 looks of each person; the weights need all of them (`looks`).
+- The weights judge ten seconds at a time; `refereeHold.ts` keeps him through an unsure piece by who the match video follows (spec 2190). How long somebody was the referee tells most: every wrong
+  one had been him for six looks or fewer.
+- **Never compare far-off people by the whole-pitch view's colour.** They are a few pixels wide and it reads as grass. Use the match video's `colour_lab` for the same look.
+- A stretch from a second whole-pitch track covers moments it was not seen in. Ask whether somebody was seen at that look, not whether a stretch spans it.
 - A comparison script that imports the main checkout compares nothing. Identical files after a real change mean the script, not the change, needs a look.
 
 ## A label that leaps to somebody else (spec 2110, 29 December 2026)

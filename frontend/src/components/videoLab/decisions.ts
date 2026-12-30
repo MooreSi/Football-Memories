@@ -22,7 +22,7 @@ import { ballPath, pitchSource, sidelineTracks, trackPaths, type PitchSource } f
 import { analyticsTags, ballsHeld, type AnalyticsParams, type AnalyticsTag } from "./analyticsTags";
 import type { PitchKeyframe } from "./pitch";
 import { indexObservations, overlayAt } from "./LabVideo";
-import { officialsTimeline, pitchOfficials, stretches, type Stretch } from "./officials";
+import { holdReferee, officialsTimeline, pitchOfficials, stretches, type Stretch } from "./officials";
 import type { Eye } from "./refereeLooks";
 import { awayByWeights } from "./bystanderModel";
 import { refereeByWeights } from "./refereeModel";
@@ -254,6 +254,18 @@ function cutPitch(pitch: PitchLink[]) {
   return made;
 }
 
+const colours = new WeakMap<object, Map<number, Map<number, number[]>>>();
+/** Everybody's shirt colour on the match video, by tracker label and hundredth of a second; the same for every label you give. */
+function videoColours(rows: KitObservation[] | undefined): Map<number, Map<number, number[]>> {
+  if (!rows) return new Map();
+  let made = colours.get(rows);
+  if (!made) {
+    colours.set(rows, made = new Map());
+    for (const r of rows) if (r.colour_lab && r.colour_lab.length >= 3) { const held = made.get(r.track_id), at = Math.round(r.time_s * 100); if (held) held.set(at, r.colour_lab); else made.set(r.track_id, new Map([[at, r.colour_lab]])); }
+  }
+  return made;
+}
+
 /** Spec 1410: the keepers and the referee by where they stand and how they move, at each moment (runs
  *  with whole-pitch tracks). `key` names a follow-cam track's person as `labels` do. */
 function withOfficials(timeline: TeamTimeline, i: TeamInputs, kits: KitPrototype[], key: (track: number, t: number) => number, labels: TrackLabel[]): TeamTimeline {
@@ -270,7 +282,9 @@ function withOfficials(timeline: TeamTimeline, i: TeamInputs, kits: KitPrototype
     const inputs = { rows: assignments.observations, people: looks, eye }, referee = refereeByWeights(cut, keepers, size, kits, inputs, told);
     return referee && [...referee, ...awayByWeights(cut, keepers, size, kits, inputs, told)];
   } : undefined;
-  return officialsTimeline(timeline, key, pitch, pitchOfficials(pitch, size, kits, labels, weighed, parts), new Set(labels.map(l => l.track_id)));
+  // Spec 2190: far off, the whole-pitch view's colour for him is mostly grass; the match video's is his own.
+  const worn = videoColours(assignments?.observations), onVideo = seen.map((p, k) => ({ id: p.id, samples: p.samples.map((v, n) => ({ ...pitch[k].samples[n], lab: v.follow === null ? v.lab : worn.get(v.follow)?.get(Math.round(v.t * 100)) ?? v.lab })) }));
+  return officialsTimeline(timeline, key, pitch, holdReferee(onVideo, pitchOfficials(pitch, size, kits, labels, weighed, parts)), new Set(labels.map(l => l.track_id)));
 }
 
 /** Spec 940: what the chain ball needs to know about the people and the pitch. */
