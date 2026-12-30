@@ -11,9 +11,9 @@ nobody stayed six seconds: at Sutton United a huddle in yellow and black still h
 weights already say are not playing do not count: at Wolves parents stood at the fence beside our 6, who was waiting for a restart.
 
 ## Measured (all eight matches)
-Two have such a crowd. Our ring goes from 273 looks (Birmingham 136, Sutton 137) and theirs from 55; same scorers, no number changed to another, the other six matches unchanged. All the looks viewed at
+Two have such a crowd. Our ring goes from 258 looks (Birmingham 133, Sutton 125) and theirs from 54; same scorers, no number changed to another, the other six matches unchanged. All the looks viewed at
 those two were a waiting team or a team talk. At six seconds it also took 37 looks from our players crowding at a corner at Wolves, their feet hidden and so placed behind the line; hence twelve.
 
 ## Open
-- A guessed number can stay on one of them without a ring (about 40 looks at Sutton).
+- A guessed number can stay on one of them without a ring (27 looks in the two matches).
 - A number without a ring on somebody not playing (about 2,300 looks) is our own substitute in nearly all of 48 looked at, so it was left as it is.
