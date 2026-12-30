@@ -429,6 +429,13 @@ there or it is silently dropped on save.
   handles on files containers touched, so the mount reports busy and deleted files linger as
   `.smbdelete*` until released: use `diskutil unmount force` only with the gateway stopped.
 
+## Storage looks after itself (spec 2270, 30 December 2026)
+
+- Worker `housekeeping.py`, between jobs: tidies each finished run once (`runtime/storage-tidied.json`), moves finished families to the MacBook one at a time when two days old, and writes `runtime/storage.json`
+  every ten minutes for the gateway. `samples/`, `published/` and training folders are out of its reach.
+- To look at a run again from the start, `rm` its id from `storage-tidied.json`. `archive-runs` by hand still works.
+- Changing files on the MacBook share from the MacBook itself makes the gateway answer 409 "not ready" for that run until its folder is listed inside the container.
+
 ## Stoke follow-up (27 November 2026): kits, pitch from goals, zoom, placement
 
 - Kit matching must compare a reading with ALL kits and decide by colour only when the nearest is

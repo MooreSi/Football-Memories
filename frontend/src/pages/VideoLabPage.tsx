@@ -29,6 +29,8 @@ import { LivePlacement, RanPlacement } from "../components/videoLab/RunPlacement
 import { matchTitle, relatedRuns } from "../components/videoLab/relatedRuns";
 import { playShare } from "../components/videoLab/playShare";
 import { MacStatusLight } from "../components/videoLab/MacStatusLight";
+import { LowSpaceWarning } from "../components/settings/MacStorage";
+import { VIDEO_LAB_ADMIN } from "../api/videoLabEndpoint";
 import { RefineMoments } from "../components/videoLab/RefineMoments";
 import { isDense } from "../components/videoLab/playArea";
 import { isCameraMotion, outlineAt, type Corners } from "../components/videoLab/pitch";
@@ -673,6 +675,7 @@ export default function VideoLabPage() {
         <p className="mt-1 text-sm text-fg-muted">{tab === "training" ? "Teach the lab who people are and what the match ball looks like." : tab === "advanced" ? "Choose which detectors and ball rules the lab uses." : "Watch tagged moments, approve or correct them, and tell the lab which team each player is on."}</p></div>
       <div className="flex flex-wrap items-center gap-2 self-start"><MacStatusLight /><Link to="/video-lab/labels" className="rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-200 hover:bg-white/5">Label frames for the detector</Link></div>
     </header>
+    <LowSpaceWarning admin={VIDEO_LAB_ADMIN} />
     <LabTabs tab={tab} onTab={pickTab} />
     <div role="tabpanel" id="video-lab-panel" aria-labelledby={`video-lab-tab-${tab}`} className="space-y-4">
       {tab === "training" ? <TrainingTab selectedRun={run} onSelectRun={setRun} /> : tab === "advanced" ? <AdvancedTab /> : <AnalysisTab run={run} onRun={setRun} />}

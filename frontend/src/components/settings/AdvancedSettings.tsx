@@ -3,6 +3,7 @@ import { useLabAdmin } from "../../api/labAdmin";
 import { Button } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
 import { CommentaryKeySettings } from "./CommentaryKeySettings";
+import { MacStorage } from "./MacStorage";
 import { VideoNodeSettings } from "./VideoNodeSettings";
 
 /** `player_tags` (spec 1720) is absent from a gateway older than the switch. */
@@ -59,6 +60,7 @@ export function AdvancedSettings(){
     {save.isError&&<p role="alert" className="text-sm text-danger">{save.error.message}</p>}
     <CommentaryKeySettings admin={admin}/>
     <VideoNodeSettings admin={admin}/>
+    <MacStorage/>
     <div className="space-y-3 border-t border-line pt-4">
       <h3 className="font-semibold">App updates for everyone</h3>
       <p className="text-sm text-fg-muted">Move running libraries to the latest prepared release. Their app containers restart; matches, settings and lab access are kept. Preview builds are kept until the release includes their work. Choose a time when no one is downloading or rendering.</p>

@@ -1,3 +1,8 @@
+## 30 Dec: storage looks after itself (spec 2270)
+
+Between jobs the worker tidies finished runs, moves them to the MacBook after two days and measures both disks; Settings > Advanced shows it and Video Lab warns under 40 GB free. Films, training data and published matches are out of its reach.
+Spec [2270](todo/football-memories/2270-storage-looks-after-itself.md). **State:** built and tested in all three repos, going live.
+
 ## 30 Dec: their coach at Sutton United has no player's ring (spec 2260)
 
 He wears a tracksuit of their kit's green, and the weights for people who are not playing had met nobody like him. Trained again with the match as the eighth (`bystanderWeights.json`): 3,929 looks lose his red
@@ -8,7 +13,7 @@ ring, the seven others stay as they were, same scorers. Spec [2260](todo/footbal
 
 On the owner's yes: zips, boxed videos, three replaced players runs and test copies removed; no training data, sample or published match touched. What went and
 what was kept: spec [1390](todo/football-memories/1390-analysed-runs-keep-analytics.md). **State:** done, all seven matches open. The MacBook shows only part of the
-space so far; a restart gave it back last time. **Next, waiting for the owner:** stop players runs copying these files again, tidy after each run, archive by itself, storage shown in the app.
+space so far; a restart gave it back last time. The rest is spec 2270.
 
 ## 30 Dec: Norton Lindsey v Sutton United Tigers (6 December) is in the library, 3-2
 
