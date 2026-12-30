@@ -2,7 +2,7 @@
 
 Owner: "show none until read". Where no shirt of ours has been read in a match, the default draws no number over our players (it drew the app's own from 2, in a shirt number's badge)
 and a line under the video says so. "Tags from 1" still shows the app's own numbers in the Lab and Player Tags, and a click there still takes a typed shirt number. App only, frontend only.
-Spec [2410](todo/football-memories/2410-no-numbers-until-a-shirt-is-read.md). All eight published matches have shirts read, so none changes today. **State:** frontend suite (450 files), type check and build green on the MacBook; no backend file changed and the backend suite was not run. Released the usual way after this commit (updater builds `latest`, admin moved, 8765 rebuilt): check the admin library's image tag if in doubt.
+Spec [2410](todo/football-memories/2410-no-numbers-until-a-shirt-is-read.md). All eight published matches have shirts read, so none changes today. **State:** frontend suite (450 files), type check and build green on the MacBook; no backend file changed and the backend suite was not run. **Live** 5a45aa69 since 20:26 on the admin library and 8765 (both served bundles carry the new line); families follow by themselves. The released rule run over Sutton's real documents: the run in use (`f92baab8`) shows shirt numbers, the old unread one (`074ed59c`) shows none.
 
 ## 30 Dec: a taught kit is the same kit in another light (spec 2310), and Sutton United has its shirt numbers
 
