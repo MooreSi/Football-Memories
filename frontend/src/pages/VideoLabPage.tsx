@@ -15,7 +15,7 @@ import { useDetection } from "../components/videoLab/advanced/detection";
 import { Button } from "../components/ui/Button";
 import { BoundaryPanel } from "../components/videoLab/BoundaryEditor";
 import { boundaryAt } from "../components/videoLab/boundary";
-import { callSceneAt, indexObservations, LabVideo, overlayAt } from "../components/videoLab/LabVideo";
+import { boxesAt, callSceneAt, indexObservations, LabVideo, overlayAt } from "../components/videoLab/LabVideo";
 import { AnalysedExport } from "../components/videoLab/AnalysedExport";
 import { MomentRail } from "../components/videoLab/MomentRail";
 import type { Live } from "../components/videoLab/LiveAnalytics";
@@ -58,6 +58,7 @@ import { steadyRings } from "../components/videoLab/ringSteady";
 import type { Film as FilmReads } from "../components/videoLab/followNumbers";
 import { mapNumbers } from "../components/videoLab/mapNumbers";
 import type { TagSeen } from "../components/videoLab/squadNumbers";
+import { withKeeper } from "../components/videoLab/keeperTag";
 import { RefreshColours } from "../components/videoLab/RefreshColours";
 import { isShirtCandidates, shirtNumbers } from "../components/videoLab/shirtNumbers";
 import { mergeDense } from "../components/videoLab/playArea";
@@ -532,7 +533,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   if (pitchOnly) return veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))
     ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} players={libraryMap ?? labMap} shapes={boxShapes} />
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
-  const libraryNumbers = numbersOnFilm && bare?.graphics && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: (now: number) => ({ asked: null, tags: numbersOnFilm(now) }) } : undefined;
+  const libraryNumbers = numbersOnFilm && bare?.graphics && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: (now: number) => ({ asked: null, tags: withKeeper(numbersOnFilm(now), boxesAt(overlayIndex, now).map(o => o.track_id), follow => ringAt(follow, now)) }) } : undefined;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
     <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={ringAt} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} carry={ringMove} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
   </div> : null;
