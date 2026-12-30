@@ -1,4 +1,4 @@
-import { behindGoal } from "./behindGoal";
+import { behindGoal, crowdBehind } from "./behindGoal";
 import { type GoalEnd, pitchKeepers, spanOf } from "./keepers";
 import type { KitPrototype, TeamTimeline } from "./kits";
 import type { Assignment, Team, TrackLabel } from "./labTypes";
@@ -111,7 +111,9 @@ export function pitchOfficials(people: PitchPerson[], size: Size, kits: KitProto
     }
   } else for (const part of refereeParts(parts.filter((_, i) => !keepers.has(i)), size, kits, labels)) say(part, { role: "referee", team: null });
   // Spec 2300: whoever stays behind a goal line, but the keepers and the referee.
-  for (const b of behindGoal(parts, size)) {
+  // Spec 2340: and a crowd that waits there, whatever names the tracker gives them.
+  const playing = (i: number, t: number) => !keepers.has(i) && !(out.get(parts[i].track) ?? []).some(o => (o.role === "referee" || o.role === "other") && !o.behind && t >= o.from && t <= o.to);
+  for (const b of [...behindGoal(parts, size), ...crowdBehind(parts, size, playing)]) {
     const { track } = parts[b.stretch], had = out.get(track) ?? [], apart = (o: Official) => o.to <= b.from || o.from >= b.to;
     if (keepers.has(b.stretch) || had.some(o => o.role === "referee" && !apart(o))) continue;
     const rest = had.flatMap(o => o.role !== "other" || apart(o) ? [o] : [{ ...o, to: b.from }, { ...o, from: b.to }].filter(x => x.to > x.from));

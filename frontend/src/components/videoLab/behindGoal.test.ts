@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { behindGoal } from "./behindGoal";
+import { behindGoal, crowdBehind } from "./behindGoal";
 import type { KitPrototype, TeamTimeline } from "./kits";
 import { officialsTimeline, officialsView, pitchOfficials } from "./officials";
 import type { PitchPerson } from "./veoPitch";
@@ -37,5 +37,34 @@ describe("behindGoal (spec 2300)", () => {
   it("keeps your own label", () => {
     const people = [stands(1, 71, 30, 0, 10)], found = pitchOfficials(people, SIZE, [], []);
     expect(officialsTimeline(inner, t => t, people, found, new Set([1])).at(1, 5)).toEqual(own);
+  });
+});
+
+describe("crowdBehind (spec 2340)", () => {
+  /** Two people who stay, and one place the tracker keeps giving a new name to. */
+  const waiting = [stands(1, 70, 18, 0, 4), stands(2, 70, 20, 0, 4), stands(3, 70, 22, 0, 4), stands(4, 70, 18, 4.3, 9), stands(5, 70, 20, 4.3, 9), stands(6, 70, 22, 4.3, 9), stands(7, 70, 18, 9.3, 14), stands(8, 70, 20, 9.3, 14), stands(9, 70, 22, 9.3, 14)];
+  const all = () => true;
+  it("takes everybody in a crowd that waits there, though the tracker renames them all", () => {
+    expect(behindGoal(waiting, SIZE)).toEqual([]);
+    const found = crowdBehind(waiting, SIZE, all);
+    expect(found.map(f => f.stretch).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(found.find(f => f.stretch === 4)).toEqual({ stretch: 4, from: expect.closeTo(4.3, 5), to: expect.closeTo(8.97, 1) });
+  });
+  it("leaves out one of ours waiting there with people at the fence who are not in a shirt", () => {
+    expect(crowdBehind(waiting, SIZE, i => i % 3 === 0)).toEqual([]);
+  });
+  it("leaves out two, a crowd that is soon gone, one at each goal, and the corners", () => {
+    expect(crowdBehind(waiting.filter((_, i) => i % 3 < 2), SIZE, all)).toEqual([]);
+    // Ours and theirs at a corner, their feet hidden and so placed behind the line, for six seconds at Wolves.
+    expect(crowdBehind(waiting.slice(0, 6), SIZE, all)).toEqual([]);
+    expect(crowdBehind([stands(1, 70, 18, 0, 14), stands(2, -2, 18, 0, 14), stands(3, 70, 30, 0, 14)], SIZE, all)).toEqual([]);
+    expect(crowdBehind([stands(1, 70, 2, 0, 14), stands(2, 70, 3, 0, 14), stands(3, 70, 4, 0, 14)], SIZE, all)).toEqual([]);
+  });
+  it("leaves out whoever is on the pitch in front of them", () => {
+    expect(crowdBehind([...waiting, stands(10, 66, 20, 0, 14)], SIZE, all).some(f => f.stretch === 9)).toBe(false);
+  });
+  it("takes our ring from them", () => {
+    const found = pitchOfficials(waiting, SIZE, [], []), said = officialsTimeline(inner, t => t, waiting, found, new Set());
+    for (const [id, t] of [[1, 2], [5, 6]]) expect(said.at(id, t)?.role).toBe("other");
   });
 });

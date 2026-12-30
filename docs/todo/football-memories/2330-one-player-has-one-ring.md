@@ -16,5 +16,5 @@ and no count or statistic uses it.
 his ring for a look.
 
 ## Open
-- About half the overlapping pairs stay: two different numbers on one player (about 400 looks in eight matches), a label that is not beginning or ending, or outlines that share less than half.
-- Not looked at in the live page in a browser.
+- About half the overlapping pairs stay: two outlines with different numbers (207 looks in eight matches; of 48 looked at about half really are two players, so no rule), a label that is not beginning or ending, or outlines that share less than half.
+- Seen on the match page in a browser, five moments at Sutton: one ring each.
