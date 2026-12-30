@@ -7,8 +7,8 @@ Left: check it in Video Lab's "Ready for the library"; publishing waits for the 
 ## 30 Dec: a plain 6 is not a 16 (spec 2200), waiting to go live
 
 One 16 read among several 6s made a player a 16. His looks now decide: 9 of 9 put right, 28 of 28 kept, same scorers. Worker 668f76d is on main and **not live** (live is a0b8da8). When the Sutton United queue reads `done`:
-`bash ~/Football-Memories-Workspace/research/swap-2110/finish.sh 668f76d a0b8da8 2200 ~/Football-Memories-Workspace/research/reread-2200/docs-h4 575d a45d acaa 2f6e 4501 83e9 cdb9`. Its `ready.py` expects seven matches with players; with Sutton
-there are eight. Finished matches are not built again with the new shirt reader: no better on film. Spec [2200](todo/football-memories/2200-a-six-is-not-a-sixteen.md).
+`bash ~/Football-Memories-Workspace/research/swap-2110/finish.sh 668f76d a0b8da8 2200 ~/Football-Memories-Workspace/research/reread-2200/docs-h4 575d a45d acaa 2f6e 4501 83e9 cdb9`. Between two parts everything
+looks idle for a minute: `ready.py` now refuses until the queue itself is `done`. Finished matches are not built again with the new shirt reader: no better on film. Spec [2200](todo/football-memories/2200-a-six-is-not-a-sixteen.md).
 
 ## 30 Dec: the referee keeps his ring (spec 2190)
 

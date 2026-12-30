@@ -22,5 +22,7 @@ Measured at the same time: players of Studley and Stratford built again with `ta
 and 8 worse. At Studley the named people were all right before. **Finished matches are not built again with it**; new matches use it. The other five were not measured.
 
 ## Left
-- Stratford, third part 27 to 37 s: a bare-armed player shown 16 by the whole-pitch view; first part 17 to 19 s: an 8 shown 11.
+- Stratford, third part 27 to 37 s: a bare-armed player shown 16, unsure, by the whole-pitch view (he cannot be named on film); first part 17 to 19 s: an 8 shown 11.
+- **Tried and dropped:** hiding the whole-pitch view's number on somebody the match video cannot name, where his looks say another player. Looks seemed to say half of those at Studley were wrong. On film, blind, of 40 such
+  people at Studley and Stratford 20 could be told: the whole-pitch view was right on 15, looks on 3. It would have hidden mostly right numbers (`linkcheck.py`, `linkpick.py`).
 - Tools: `research/reread-2200` (`mk.py` remakes the documents, `teencheck.py` scores the 42, `blind.sh` draws changes without the answers).
