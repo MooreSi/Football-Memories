@@ -641,7 +641,8 @@ Not checked on a hosted library or signed in as a family.
 - [x] 2040: the free reader tried and failed
 - [x] 2040: the 3 GB model downloaded and tried with the owner's yes (29 December): sealed test 75 right, 1 wrong of 83
 - [x] 2040: built into the worker, full worker suite green, live (0a36230)
-- [ ] 2040: the seven other sides' kits learnt and a new reader version judged by the app itself (it goes on by itself)
+- [x] 2040: the seven other sides' kits learnt and a new reader version judged by the app itself (30 December): refused by the exam
+- [ ] 2040: the owner says whether the better reader may be used in spite of one old set
 
 ## Spec 1300: the ball, five steps (15 December 2026)
 

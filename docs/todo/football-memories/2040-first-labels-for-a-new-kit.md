@@ -1,6 +1,6 @@
 # 2040: first pictures of a new kit labelled by a model on the Mac
 
-**Status:** live 29 December 2026, worker 0a36230 on both Macs. The app is learning the seven other sides' kits; no new reader version yet.
+**Status:** live 29 December 2026, worker 0a36230 on both Macs. The seven other sides' kits are learnt; the new reader version was refused by the exam, so the one of 28 December is still in use.
 **Sensitive:** no
 
 Owner, 28 December 2026: "build 1-6". This is 5. The shirt reader starts a kit it has never seen from its own readings (spec 1880). The idea: a
@@ -85,6 +85,24 @@ failed. Four of the five were a back half turned away read as 1 or 11.
 - **Older kits: not better, not worse.** It answers more readily. Made as cautious as before it has 1,340 right and 14 wrong. About 6 of its 20 wrong are pictures that
   plainly show what it said: the tracker had changed person. The exam was left as it is.
 - The reader's rule adds up all unseen pictures, so a gain on new kits can carry a few more wrong on old ones. No single set may be clearly worse.
+
+## The first live round (30 December 2026)
+
+All seven other sides' kits learnt without a failure, 01:52. The round's version was refused: `worse-on-one`, 15 wrong on Studley part 3 where 13 were allowed.
+Looked at blind: in two stretches there the tracker had changed person (24 pictures, a 6 and an 8 marked 7). Those answers are corrected in the live exam
+(`by-eye/exam.npz.before-relabel` is the old one). Corrected, it still fails there by one. It also reads some 7s as 17.
+
+Two fixes, each with its rule written down first and judged once by the unchanged `verdict` (`research/kitlabels-2040/round1/RULE.txt`):
+
+| Unseen pictures | Right | Wrong | Verdict |
+|---|---|---|---|
+| In use | 4,794 | 241 | |
+| The round's own version | 5,747 | 108 | refused: Studley part 3, 9 wrong, 8 allowed |
+| Four runs averaged | 5,973 | 122 | refused: Studley film (a taught set), 6 wrong, 4 allowed |
+| The same, 0.7 sure instead of 0.6 | 5,761 | 92 | refused: Studley film, 5 wrong, 4 allowed |
+
+Single runs differ by luck: of four, one passed (5,690 and 96). It was not picked. The pictures it fails on are folded or half-turned shirts, where the answer is "cannot tell".
+No more tries on this exam: they would find a lucky pass. Whether a version this much better overall may be used in spite of one old set is the owner's.
 
 ## What it does not do
 

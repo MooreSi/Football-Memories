@@ -36,8 +36,9 @@ who is settled by the three together; the small shirt reader learns from that. S
 small reader read 872 right, 24 wrong of 4,283 pictures in two new kits, was 491 and 53; older kits neither better nor worse.
 Spec [2040](todo/football-memories/2040-first-labels-for-a-new-kit.md). **State:** live 29 December 2026: worker 0a36230 on both Macs (MacBook backup `src.ccc7d26`,
 `models/node.json.before-2040`); no app or gateway change. The reader's exam has the two new kits read by eye added (`by-eye/exam.*.before-2040` are the old ones).
-**Going on by itself:** the seven other sides' kits, about 36 parts at a quarter to half an hour, then a round and its exam; a new version is used only if it wins.
-Watch `runtime/shirt-reader/status.json`, `kits/*/card.json`, `last-round.json`. A worker restart loses the part being read, nothing else. Published matches keep their numbers.
+**30 December:** all seven other sides' kits are learnt. The new version reads far more on unseen pictures (5,747 right, 108 wrong; in use 4,794 and 241) but was refused, being
+slightly worse on one old set; two fixes failed the same rule by one or two pictures. The reader of 28 December stays. Waiting on the owner: use the better one in spite of that set?
+The averaged weights are `research/kitlabels-2040/round1/soup.npz`, to be 0.7 sure. Two wrong answers in the live exam were corrected.
 Left: our own kit when it is new is tested on made-up runs only, since none of the seven matches has one. Scripts: `~/Football-Memories-Workspace/research/kitlabels-2040`.
 
 ## 29 Dec: a number stays with its player when two of ours cross (spec 2120)
