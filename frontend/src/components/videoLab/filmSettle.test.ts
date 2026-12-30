@@ -191,6 +191,13 @@ describe("a number carried back to before two players crossed", () => {
   it("is his where the view goes back and forth: the 7 was on his shorts", () => {
     expect(at(film(rows, shirt), linked(14, 1293, 200, 202), linked(8, 1293, 202, 203), linked(14, 1293, 203, 206), after)).toEqual([8, 8, 8, 8]);
   });
+  it("is the other's however short a time the view had him, once his own shirt was read just before", () => {
+    // Sutton, part 3, as sure readings: the 14 at 202, the view on him until 205, the 8 not before 230.
+    const sure = (...of: number[][]) => filmOf({ pitch: { length_m: 68, width_m: 43.2 }, windows: [{ job_id: "a" }], film: [{ w: 0, fields: ["follow", "t", "number", "p"], reads: of.map(([t, n]) => [1293, t, n, 0.98]), people: { fields: FIELDS, rows } }] } as unknown as SquadTracks, "a", TAGS)!;
+    const people = [linked(14, 1293, 200, 205), linked(8, 1293, 205, 256)], on = (f: ReturnType<typeof sure>) => { const n = settle(f, ...people); return [n(1293, 201), n(1293, 204), n(1293, 207)]; };
+    expect(on(sure([202, 14], [230, 8], [230.4, 8]))).toEqual([14, 14, 8]);
+    expect(on(sure([230, 8], [230.4, 8]))).toEqual([8, 8, 8]);
+  });
   it("is his once his shirt has been read", () => {
     expect(at(film(rows, [...shirt, ...reads(1293, 8, 200.4)]), before, after)).toEqual([8, 8, 8, 8]);
   });

@@ -88,7 +88,9 @@ function untilCrossed(film: Film, who: FilmPeople, people: PitchPerson[], tagAt:
     if (follow === null || !player || player === KEEPER) continue;
     add(linked, follow, [t, player]); add(whereIs, player, [t, follow]);
   }
-  const until = (follow: number, s: Stretch): { player: string; to: number } | null => {
+  /** `before`: whose shirt was read on the label just before, whom the view need not have had for longer: our 7 was 6 as he ran
+   *  off after scoring, his 7 read once. */
+  const until = (follow: number, s: Stretch, before: string | undefined): { player: string; to: number } | null => {
     const own = String(s.number);
     if (!s.read || s.number <= 0) return null;
     const first = Math.min(...(film.reads.get(follow) ?? []).filter(([t, player]) => player === own && t >= s.from && t <= s.to).map(([t]) => t));
@@ -96,7 +98,7 @@ function untilCrossed(film: Film, who: FilmPeople, people: PitchPerson[], tagAt:
     const looks = new Map<string, number[]>();
     for (const [t, player] of linked.get(follow) ?? []) if (t >= s.from && t < first) add(looks, player, t);
     const [player, times] = [...looks].filter(([is]) => is !== own).sort((a, b) => b[1].length - a[1].length)[0] ?? [];
-    if (!player || !times || times.length < HAD || times.length < (looks.get(own)?.length ?? 0) || !/^\d+$/.test(player)) return null;
+    if (!player || !times || times.length < HAD || (before !== player && times.length < (looks.get(own)?.length ?? 0)) || !/^\d+$/.test(player)) return null;
     const last = Math.max(...times);
     // It changes over once. Where it went back and forth our 7 was ours all along, with the 7 on his shorts in view.
     if (first - last < AHEAD_S || looks.get(own)?.some(t => t < last)) return null;
@@ -104,8 +106,8 @@ function untilCrossed(film: Film, who: FilmPeople, people: PitchPerson[], tagAt:
     const elsewhere = (t: number) => others.some(o => o.from <= t && t <= o.to) || (whereIs.get(player) ?? []).some(([at, on]) => on !== follow && Math.abs(at - t) < HALF_LOOK_S);
     return times.filter(elsewhere).length > times.length * ELSEWHERE ? null : { player, to: last + HALF_LOOK_S };
   };
-  return new Map([...who].map(([follow, line]) => [follow, line.flatMap(s => {
-    const was = until(follow, s);
+  return new Map([...who].map(([follow, line]) => [follow, line.flatMap((s, n) => {
+    const was = until(follow, s, line[n - 1]?.read ? String(line[n - 1].number) : undefined);
     return was ? [{ ...s, to: was.to, person: ++spare, number: Number(was.player) }, { ...s, from: was.to }] : [s];
   })]));
 }
