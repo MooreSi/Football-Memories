@@ -29,12 +29,53 @@ const THEIR_OWN = 2, TOGETHER_S = 1;
 /** Seconds somebody nobody read the shirt of is in view before their looks name them. */
 const GLIMPSE_S = 1;
 
+/** How many sure shirts read before the one a stretch is named by must agree, or one with the whole-pitch view having had
+ *  that player there for most of this long before it. */
+const AGREE = 2, BEFORE_S = 3;
+/** Half the time between looks: a stretch goes on this long past the last. */
+const HALF_LOOK_S = 1 / 6;
+
+/** App spec 2250: the people with each change of number no earlier than the last shirt read of the one before. The players
+ *  run knows only that a change lies between two shirts read, and put some of them seconds before the first: our 8 was 16
+ *  for nine seconds with his 8 in plain view. In 23 of 23 looked at the shirt was the earlier player's. */
+function lateChanges(film: Film, who: FilmPeople, people: PitchPerson[], tagAt: (track: number, t: number) => TagSeen | null): FilmPeople {
+  const linked = new Map<number, [number, string | undefined][]>();
+  let spare = 0;
+  for (const p of people) for (const { t, follow } of p.samples) if (follow !== null) { const look: [number, string | undefined] = [t, tagAt(p.id, t)?.player], line = linked.get(follow); if (line) line.push(look); else linked.set(follow, [look]); }
+  for (const line of who.values()) for (const s of line) spare = Math.max(spare, s.person);
+  const viewHas = (follow: number, player: string, t: number) => {
+    const looks = (linked.get(follow) ?? []).filter(([at]) => at <= t && t - at <= BEFORE_S);
+    return looks.filter(([, is]) => is === player).length * 2 > looks.length;
+  };
+  const readAs = (follow: number, s: Stretch, player: string, until: number) => (film.reads.get(follow) ?? []).some(([t, is]) => is === player && t >= s.from && t < until);
+  const put: { follow: number; from: number; to: number; number: number }[] = [];
+  for (const [follow, line] of who) for (const s of line) {
+    const own = String(s.number);
+    if (!s.read || s.number <= 0) continue;
+    const within = (reads: Film["reads"] | undefined) => (reads?.get(follow) ?? []).filter(([t]) => t >= s.from && t <= s.to).sort((a, b) => a[0] - b[0]);
+    const first = within(film.reads).find(([, player]) => player === own)?.[0];
+    if (first === undefined) continue;
+    // Where one number is part of the other a digit was only hidden: 6 and 16.
+    const before = within(film.sure).filter(([t, player]) => t < first && !player.includes(own) && !own.includes(player)), last = before.at(-1);
+    if (!last) continue;
+    const player = last[1], agreed = before.filter(([, is]) => is === player).length >= AGREE, change = Math.min(last[0] + HALF_LOOK_S, first);
+    // Whoever has that number meanwhile: unless his own shirt says so too, the tracker had the two change places.
+    const others = [...who].flatMap(([other, its]) => its.filter(o => o !== s && o.read && String(o.number) === player && o.from < change && o.to > s.from).map(o => ({ other, o })));
+    if (agreed ? others.some(({ other, o }) => readAs(other, o, player, change)) : others.length > 0 || !viewHas(follow, player, last[0])) continue;
+    put.push({ follow, from: s.from, to: change, number: Number(player) }, ...others.map(({ other, o }) => ({ follow: other, from: Math.max(o.from, s.from), to: Math.min(o.to, change), number: s.number })));
+  }
+  const out: FilmPeople = new Map(who);
+  for (const p of put) out.set(p.follow, (out.get(p.follow) ?? []).flatMap(s => s.from > p.from || s.to < p.to ? [s]
+    : [{ ...s, to: p.from }, { ...s, from: p.from, to: p.to, person: ++spare, number: p.number }, { ...s, from: p.to }].filter(piece => piece.to > piece.from)));
+  return out;
+}
+
 type Seen = { looks: number; outside: number; as: Map<string, number> };
 
 /** The film with its people put right. `tagAt`: who a whole-pitch track is at a moment. */
 export function settleFilm(film: Film | undefined, people: PitchPerson[], tagAt: (track: number, t: number) => TagSeen | null): Film | undefined {
-  const who = film?.who;
-  if (!film || !who) return film;
+  if (!film?.who) return film;
+  const who = lateChanges(film, film.who, people, tagAt);
   const seen = new Map<Stretch, Seen>(), read = new Map<Stretch, Map<string, number>>(), byPerson = new Map<number, number>(), inView = new Map<number, number>();
   for (const p of people) for (const { t, x, y, follow } of p.samples) {
     const s = follow === null ? null : stretchAt(who, follow, t);

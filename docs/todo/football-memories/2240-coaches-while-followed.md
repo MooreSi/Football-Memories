@@ -1,6 +1,6 @@
 # 2240: a coach is not given their ring for a few seconds
 
-**Status:** built and checked, 30 December 2026 (app only; no match is analysed again).
+**Status:** live on the admin library since 15:10, 30 December 2026 (24e23bf7). App only; no match is analysed again.
 
 At Studley the coaches' coats are the other side's blue. The trained weights (spec 2140) judge ten seconds at a time, so one unsure piece gave a coach their ring in the middle of a spell as "not playing".
 

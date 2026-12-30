@@ -129,3 +129,35 @@ it("leaves a run that does not say who the people are as it was", () => {
   expect(settleFilm(f, [linked(4, 1, 0, 9)], tagAt)).toBe(f);
   expect(settleFilm(undefined, [], tagAt)).toBeUndefined();
 });
+
+/** App spec 2250. The tracker's number goes from one of ours to another, and the players run puts the change too early. */
+describe("a number changed before the last shirt read of the one before", () => {
+  // Wolves, part 3: our 8 until 249.4 s; the run has the 16 from 240.3.
+  const rows = [[232, 229, 240.3, 1645, 0, 0], [232, 240.3, 261, 240, 16, 1]];
+  const shirts = (sure: number, ...of: [number, number][]) => filmOf({ pitch: { length_m: 68, width_m: 43.2 }, windows: [{ job_id: "a" }], film: [{ w: 0, fields: ["follow", "t", "number", "p"], reads: of.map(([t, n]) => [232, t, n, sure]), people: { fields: FIELDS, rows } }] } as unknown as SquadTracks, "a", TAGS)!;
+  const sixteen: [number, number][] = [[249.6, 16], [250, 16], [251, 16]];
+  const at = (f: ReturnType<typeof shirts>, ...people: PitchPerson[]) => { const line = settle(f, ...people); return [242, 249.2, 249.9, 255].map(t => line(232, t)); };
+
+  it("is his until then, where two sure readings say so", () => expect(at(shirts(0.95, [246, 8], [249.2, 8], ...sixteen))).toEqual([8, 8, 16, 16]));
+  it("or one, and the whole-pitch view has him there", () => expect(at(shirts(0.95, [249.2, 8], ...sixteen), linked(8, 232, 230, 249.4))).toEqual([8, 8, 16, 16]));
+  it("but not by one alone: half of those were misread", () => expect(at(shirts(0.95, [249.2, 8], ...sixteen))).toEqual([16, 16, 16, 16]));
+  it("nor by unsure ones", () => expect(at(shirts(0.7, [246, 8], [249.2, 8], ...sixteen))).toEqual([16, 16, 16, 16]));
+  it("nor where a digit is hidden: a 16 side on reads as 6", () => expect(at(shirts(0.95, [246, 6], [249.2, 6], ...sixteen))).toEqual([16, 16, 16, 16]));
+  it("nor once his own shirt has been read", () => expect(at(shirts(0.95, [241, 16], [246, 8], [249.2, 8], ...sixteen))).toEqual([16, 16, 16, 16]));
+  it("nor where his own is never read", () => expect(at(shirts(0.95, [246, 8], [249.2, 8]))).toEqual([16, 16, 16, 16]));
+  describe("beside somebody who has the earlier number meanwhile", () => {
+    // Wolves, part 3: 135 is our 8 to 149.8 s and then our 4, and 150 the other way about; the run has them as they end up.
+    const beside = (first: [number, number][], other: [number, number][]) => {
+      const f = filmOf({ pitch: { length_m: 68, width_m: 43.2 }, windows: [{ job_id: "a" }], film: [{ w: 0, fields: ["follow", "t", "number", "p"], reads: [...first.map(([t, n]) => [135, t, n, 0.95]), ...other.map(([t, n]) => [150, t, n, 0.95])], people: { fields: FIELDS, rows: [[135, 146.5, 171, 858, 4, 1], [150, 139, 170, 853, 8, 1]] } }] } as unknown as SquadTracks, "a", TAGS)!;
+      const line = settle(f, linked(8, 135, 146.6, 149.9)); return [line(135, 148), line(150, 148), line(135, 155), line(150, 155), line(150, 142)];
+    };
+    it("they changed places, and each has the other's until then", () => expect(beside([[149.5, 8], [149.8, 8], [150.8, 4]], [[150.8, 8], [151.2, 8]])).toEqual([8, 4, 4, 8, 8]));
+    it("nobody loses a number his own shirt says", () => expect(beside([[149.5, 8], [149.8, 8], [150.8, 4]], [[148, 8], [151.2, 8]])).toEqual([4, 8, 4, 8, 8]));
+    it("nor one to a single reading", () => expect(beside([[149.8, 8], [150.8, 4]], [[150.8, 8], [151.2, 8]])).toEqual([4, 8, 4, 8, 8]));
+  });
+  it("and they are two people", () => {
+    const who = settleFilm(shirts(0.95, [246, 8], [249.2, 8], ...sixteen), [], tagAt)!.who!;
+    expect(stretchAt(who, 232, 245)).toMatchObject({ read: true });
+    expect(stretchAt(who, 232, 245)!.person).not.toBe(stretchAt(who, 232, 255)!.person);
+  });
+});

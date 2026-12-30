@@ -1,3 +1,7 @@
+## Spec 2250: a number does not change while the old one is still on his shirt (30 December 2026)
+
+App only. 149 looks change number and 71 gain one in seven matches; 33 of the 37 stretches are right on film, 3 cannot be told, 1 is worse for one look.
+
 ## Spec 2240: coaches are not given their ring for a few seconds (30 December 2026)
 
 App only. 899 looks in seven matches, 740 at Studley; 71 of 72 looked at on film are right.

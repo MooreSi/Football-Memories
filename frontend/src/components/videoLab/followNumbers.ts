@@ -57,6 +57,8 @@ const AGREED = 3, AGREE = 0.9;
 export type Film = {
   /** Shirts of our players read on a person there, whatever whole-pitch track they were linked to: [time, player]. */
   reads: Map<number, [number, string][]>;
+  /** Those of them the reader was sure of, where the run says how sure it was (spec 2250). */
+  sure?: Film["reads"];
   /** The tag a player carries, for a number read where the whole-pitch track has none. */
   tagOf: (player: string) => TagSeen | null;
   /** Spec 1860: who each stretch of the tracker's numbers is, where the players run says so. */
