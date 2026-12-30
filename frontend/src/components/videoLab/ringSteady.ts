@@ -21,43 +21,55 @@ const fixed = (a: Assignment | undefined): boolean => a?.source === "you" || (a?
  * The weights judge everybody ten seconds at a time. One unsure piece left the referee bare for up to a quarter of a minute,
  * and gave a coach the other side's ring where his coat is their colour. Where the same followed person was so just before
  * and just after, he was in between: 54 of 54 looked at for the referee, 71 of 72 for the others. With it on one side only
- * the label had sometimes moved on to somebody else, so that is left alone. */
+ * the label had sometimes moved on to somebody else, so that is left alone.
+ *
+ * App spec 2360: so is an opponent who has no ring for a while (50 of 53 looked at). Ours is not held that way: in half of
+ * such gaps the tracker's box was on an opponent crossing in front. For the referee three looks each side are enough over two seconds. */
 
-/** The longest gap filled; looks needed on each side of it, within SIDE_S; and how near in time a second referee rules it out. */
-const GAP_S = 15, SIDE = 5, SIDE_S = 3, MEANWHILE_S = 0.5;
+/** The longest gap filled; looks needed on each side of it (the referee's, over BRIEF_S or less), within SIDE_S; and how near in time a second referee rules it out. */
+const GAP_S = 15, SIDE = 5, REF_SIDE = 3, BRIEF_S = 2.4, SIDE_S = 3, MEANWHILE_S = 0.5;
 type Seen = Map<number, number[]>;
 
-/** The rings with those gaps filled: the referee's where he has none, "not playing" over the other side's, neither over
- *  ours. When each is seen is worked out once, when first asked. */
+/** The rings with those gaps filled: the referee's and the other side's where there is none, "not playing" over the other
+ *  side's, nothing over ours. When each is seen is worked out once, when first asked. */
 function rolesKept(at: TeamTimeline["at"], people: PitchPerson[]): TeamTimeline["at"] {
-  let seen: { referee: Seen; other: Seen } | null = null;
+  let seen: { referee: Seen; other: Seen; opponent: Seen; own: Seen } | null = null;
   const find = () => {
-    const found = { referee: new Map() as Seen, other: new Map() as Seen };
+    const found = { referee: new Map() as Seen, other: new Map() as Seen, opponent: new Map() as Seen, own: new Map() as Seen };
     for (const p of people) for (const s of p.samples) {
-      const role = s.follow === null ? null : at(s.follow, s.t)?.role;
-      if (s.follow === null || (role !== "referee" && role !== "other")) continue;
+      if (s.follow === null) continue;
+      const a = at(s.follow, s.t), role = a?.role === "referee" || a?.role === "other" ? a.role : a?.team;
+      if (!role) continue;
       const line = found[role].get(s.follow);
       if (line) line.push(s.t); else found[role].set(s.follow, [s.t]);
     }
-    for (const those of [found.referee, found.other]) for (const line of those.values()) line.sort((a, b) => a - b);
+    for (const those of Object.values(found)) for (const line of those.values()) line.sort((a, b) => a - b);
     return found;
   };
   /** Where `t` falls in a line of times: the first at or after it. */
   const place = (line: number[], t: number) => { let lo = 0, hi = line.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (line[mid] < t) lo = mid + 1; else hi = mid; } return lo; };
   /** When he was last so before a gap at `t` that is his. */
-  const gap = (line: number[] | undefined, t: number): number | null => {
+  const gap = (line: number[] | undefined, t: number, brief = SIDE): number | null => {
     if (!line) return null;
     const n = place(line, t), from = line[n - 1], to = line[n];
     if (from === undefined || to === undefined || to - from > GAP_S) return null;
-    return from - line[n - SIDE] <= SIDE_S && line[n + SIDE - 1] - to <= SIDE_S ? from : null;
+    const side = to - from <= BRIEF_S ? brief : SIDE;
+    return from - line[n - side] <= SIDE_S && line[n + side - 1] - to <= SIDE_S ? from : null;
+  };
+  /** The other side's ring he had just before and just after, if he had no other in between. */
+  const theirs = ({ opponent, own, other }: NonNullable<typeof seen>, follow: number, t: number) => {
+    const line = opponent.get(follow), from = gap(line, t);
+    if (from === null) return undefined;
+    const to = line![place(line!, t)];
+    return [own, other].some(those => { const l = those.get(follow), next = l?.[place(l, from)]; return next !== undefined && next < to; }) ? undefined : at(follow, from);
   };
   return (follow, t) => {
     const now = at(follow, t), is = kind(now);
     if (fixed(now) || (is !== "none" && is !== "opponent")) return now;
     const { referee, other } = seen ??= find();
     if (is === "opponent") { const left = gap(other.get(follow), t); return left === null ? now : at(follow, left); }
-    const left = gap(referee.get(follow), t);
-    if (left === null) return now;
+    const left = gap(referee.get(follow), t, REF_SIDE);
+    if (left === null) return theirs(seen, follow, t) ?? now;
     for (const [another, line] of referee) if (another !== follow && line[place(line, t - MEANWHILE_S)] <= t + MEANWHILE_S) return now;
     return at(follow, left);
   };

@@ -88,3 +88,28 @@ describe("a coach while he is followed", () => {
     expect(drawn("ccccccoooooooocccccc")).toBe("......oooooooo......");
   });
 });
+
+/** App spec 2360. */
+describe("an opponent who has no ring for a while", () => {
+  it("keeps his where he had it just before and just after", () => {
+    expect(drawn("tttttt............tttttt")).toBe("t".repeat(24));
+  });
+  it("needs him on both sides, for five looks each, and no longer than a quarter of a minute", () => {
+    for (const looks of ["tttttt............", "tttttt............tttt", "tttttt" + ".".repeat(60) + "tttttt"]) expect(drawn(looks)).toBe(looks);
+  });
+  it("gets none back once the label was on one of ours, or on somebody not playing, in between", () => {
+    expect(drawn("tttttt....ooo.....tttttt")).toBe("tttttt....ooo.....tttttt");
+    expect(drawn("tttttt....ccc.....tttttt")).toBe("tttttt............tttttt");
+  });
+  it("is not so of ours: half of such looks are an opponent crossing in front", () => {
+    expect(drawn("oooooo............oooooo")).toBe("oooooo............oooooo");
+  });
+});
+
+describe("the referee who comes and goes (spec 2360)", () => {
+  it("needs only three looks each side of a short gap", () => {
+    expect(drawn("..rrr...rrr..")).toBe("..rrrrrrrrr..");
+    expect(drawn("..rrr............rrr..")).toBe("..rrr............rrr..");
+    expect(drawn("..rr...rrr..")).toBe("..rr...rrr..");
+  });
+});
