@@ -162,3 +162,36 @@ describe("a number changed before the last shirt read of the one before", () => 
     expect(stretchAt(who, 232, 245)!.person).not.toBe(stretchAt(who, 232, 255)!.person);
   });
 });
+
+/** App spec 2370. Leamington, part 2: the label was on our 14 from 200 s and on our 8 from 206, whose shirt was read at 209. */
+describe("a number carried back to before two players crossed", () => {
+  const rows = [[1293, 200, 256, 8, 8, 1]], shirt = reads(1293, 8, 209, 209.4, 246);
+  const at = (f: ReturnType<typeof film>, ...people: PitchPerson[]) => { const n = settle(f, ...people); return [n(1293, 202), n(1293, 205), n(1293, 207.5), n(1293, 230)]; };
+  const before = linked(14, 1293, 200, 206), after = linked(8, 1293, 206, 256);
+
+  it("is the other's until the whole-pitch view changes over, a second or more before the shirt is read", () => {
+    expect(at(film(rows, shirt), before, after)).toEqual([14, 14, 8, 8]);
+  });
+  it("and they are two people, both ours", () => {
+    const who = settleFilm(film(rows, shirt), [before, after], tagAt)!.who!, was = stretchAt(who, 1293, 202)!, is = stretchAt(who, 1293, 230)!;
+    expect(was.read).toBe(true);
+    expect(was.person).not.toBe(is.person);
+  });
+  it("is his all along where the view only changed as the shirt was read: his 5 was in plain view", () => {
+    expect(at(film(rows, shirt), linked(14, 1293, 200, 209), linked(8, 1293, 209, 256))).toEqual([8, 8, 8, 8]);
+  });
+  it("is his where the view had the other for under two seconds, or him for longer", () => {
+    expect(at(film(rows, shirt), linked(14, 1293, 204.4, 206), after)).toEqual([8, 8, 8, 8]);
+    expect(at(film(rows, shirt), linked(8, 1293, 200, 203.2), linked(14, 1293, 203.2, 206), after)).toEqual([8, 8, 8, 8]);
+  });
+  it("is his where the other is somewhere else in the picture meanwhile", () => {
+    expect(at(film([...rows, [50, 199, 210, 14, 14, 1]], [...shirt, ...reads(50, 14, 200, 203)]), before, after)).toEqual([8, 8, 8, 8]);
+    expect(at(film(rows, shirt), before, after, linked(14, 60, 200, 206))).toEqual([8, 8, 8, 8]);
+  });
+  it("is his where the view goes back and forth: the 7 was on his shorts", () => {
+    expect(at(film(rows, shirt), linked(14, 1293, 200, 202), linked(8, 1293, 202, 203), linked(14, 1293, 203, 206), after)).toEqual([8, 8, 8, 8]);
+  });
+  it("is his once his shirt has been read", () => {
+    expect(at(film(rows, [...shirt, ...reads(1293, 8, 200.4)]), before, after)).toEqual([8, 8, 8, 8]);
+  });
+});

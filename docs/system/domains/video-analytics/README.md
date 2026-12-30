@@ -2102,6 +2102,7 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   marks as given (spec 2350).
 - A gap in an opponent's or the referee's ring is still him when he had it just before and just after; a gap in one of ours is as often an opponent crossing in front, so leave it (spec 2360).
 - A blank number between two looks with the same number is not that player often enough to fill: of about 45 such blanks judged on film, about 10 were somebody else, 3 of 23 even when the gap was about a second (30 December, tried on eight matches, nothing changed).
+- A shirt read after two players crossed does not name the label before it. The whole-pitch view is right about the other player only if it changed over once, a second or more before the shirt was read, and does not have him elsewhere in the picture (spec 2370).
 - A number with no ring is usually one of our substitutes beside the coaches: right, and left on purpose.
 - A match with no shirt read at all is first a kit colour question, not a reader one (spec 2290): in brighter light our own kit was further from every taught colour than the limit, and was taken for a new kit.
 - The tracker draws one player twice where somebody crosses him (spec 2330, `oneRing.ts`): overlap alone does not say so (team-mates stand like that too), overlap as a label begins or ends does.

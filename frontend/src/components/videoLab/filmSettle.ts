@@ -70,12 +70,52 @@ function lateChanges(film: Film, who: FilmPeople, people: PitchPerson[], tagAt: 
   return out;
 }
 
+/** Looks the whole-pitch view had somebody else of ours there, and how long before the first shirt read it changed over. */
+const HAD = 6, AHEAD_S = 1;
+/** The share of those looks at which that other may be somewhere else in the picture. */
+const ELSEWHERE = 0.2;
+
+/** App spec 2370: the people with a number kept from reaching back past the moment two players crossed. The tracker's label
+ *  moves from one to the other there, and the shirt read afterwards named all of it: a blond boy was our 7 for six seconds.
+ *  Of 23 in eight matches 21 were right on film, one wrong, one hard to tell. Where the view changed only as the shirt was read, the shirt was right all along. */
+function untilCrossed(film: Film, who: FilmPeople, people: PitchPerson[], tagAt: (track: number, t: number) => TagSeen | null): FilmPeople {
+  const linked = new Map<number, [number, string][]>(), whereIs = new Map<string, [number, number][]>();
+  let spare = 0;
+  const add = <K, V>(to: Map<K, V[]>, key: K, value: V) => { const line = to.get(key); if (line) line.push(value); else to.set(key, [value]); };
+  for (const line of who.values()) for (const s of line) spare = Math.max(spare, s.person);
+  for (const p of people) for (const { t, follow } of p.samples) {
+    const player = follow === null ? undefined : tagAt(p.id, t)?.player;
+    if (follow === null || !player || player === KEEPER) continue;
+    add(linked, follow, [t, player]); add(whereIs, player, [t, follow]);
+  }
+  const until = (follow: number, s: Stretch): { player: string; to: number } | null => {
+    const own = String(s.number);
+    if (!s.read || s.number <= 0) return null;
+    const first = Math.min(...(film.reads.get(follow) ?? []).filter(([t, player]) => player === own && t >= s.from && t <= s.to).map(([t]) => t));
+    if (!Number.isFinite(first) || first - s.from < AHEAD_S) return null;
+    const looks = new Map<string, number[]>();
+    for (const [t, player] of linked.get(follow) ?? []) if (t >= s.from && t < first) add(looks, player, t);
+    const [player, times] = [...looks].filter(([is]) => is !== own).sort((a, b) => b[1].length - a[1].length)[0] ?? [];
+    if (!player || !times || times.length < HAD || times.length < (looks.get(own)?.length ?? 0) || !/^\d+$/.test(player)) return null;
+    const last = Math.max(...times);
+    // It changes over once. Where it went back and forth our 7 was ours all along, with the 7 on his shorts in view.
+    if (first - last < AHEAD_S || looks.get(own)?.some(t => t < last)) return null;
+    const others = [...who].flatMap(([other, line]) => other === follow ? [] : line.filter(o => String(o.number) === player));
+    const elsewhere = (t: number) => others.some(o => o.from <= t && t <= o.to) || (whereIs.get(player) ?? []).some(([at, on]) => on !== follow && Math.abs(at - t) < HALF_LOOK_S);
+    return times.filter(elsewhere).length > times.length * ELSEWHERE ? null : { player, to: last + HALF_LOOK_S };
+  };
+  return new Map([...who].map(([follow, line]) => [follow, line.flatMap(s => {
+    const was = until(follow, s);
+    return was ? [{ ...s, to: was.to, person: ++spare, number: Number(was.player) }, { ...s, from: was.to }] : [s];
+  })]));
+}
+
 type Seen = { looks: number; outside: number; as: Map<string, number> };
 
 /** The film with its people put right. `tagAt`: who a whole-pitch track is at a moment. */
 export function settleFilm(film: Film | undefined, people: PitchPerson[], tagAt: (track: number, t: number) => TagSeen | null): Film | undefined {
   if (!film?.who) return film;
-  const who = lateChanges(film, film.who, people, tagAt);
+  const who = untilCrossed(film, lateChanges(film, film.who, people, tagAt), people, tagAt);
   const seen = new Map<Stretch, Seen>(), read = new Map<Stretch, Map<string, number>>(), byPerson = new Map<number, number>(), inView = new Map<number, number>();
   for (const p of people) for (const { t, x, y, follow } of p.samples) {
     const s = follow === null ? null : stretchAt(who, follow, t);
