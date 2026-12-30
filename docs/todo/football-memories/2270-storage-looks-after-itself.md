@@ -1,6 +1,6 @@
 # 2270: storage looks after itself
 
-**Status:** built 30 December 2026. What is live: see HANDOFF.
+**Status:** live since 17:44, 30 December 2026: worker 4a920f9 on both Macs, gateway storage-54916a9, app 16f1d1f8.
 
 On the owner's "Build it". Finishes what spec [1390](1390-analysed-runs-keep-analytics.md) did by hand.
 
@@ -32,3 +32,10 @@ A run whose clean clip is missing or short keeps everything, and so does one tha
 ## Test plan
 
 Worker `test_housekeeping.py`, `test_players_run_storage.py`; gateway `test_video_storage.py`; app `MacStorage.test.tsx`. All watched failing first, but the app's: written with the panel.
+
+## First round, 30 December
+
+26 runs tidied (4.7 GB of working copies), 19 moved to the MacBook in eight minutes. All 1,236 files of the 54 runs there hash as their manifests say; the eight published matches open. Free: mini 165 GiB, MacBook about 159 GiB before the move.
+The two Birmingham Rangers parts whose `veo_tags.json` was corrected on 16 December now list that file as it is (`manifest.before-2270.json` beside them).
+
+Rollback: worker 668f76d (MacBook backup `src.668f76d`), gateway override `images-publish.yaml`. Deploy script: `~/Football-Memories-Workspace/research/storage-1390/deploy.sh OLD NEW`.

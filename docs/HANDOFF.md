@@ -1,7 +1,7 @@
 ## 30 Dec: storage looks after itself (spec 2270)
 
 Between jobs the worker tidies finished runs, moves them to the MacBook after two days and measures both disks; Settings > Advanced shows it and Video Lab warns under 40 GB free. Films, training data and published matches are out of its reach.
-Spec [2270](todo/football-memories/2270-storage-looks-after-itself.md). **State:** built and tested in all three repos, going live.
+Spec [2270](todo/football-memories/2270-storage-looks-after-itself.md). **State:** live since 17:44 (worker 4a920f9 on both Macs, gateway storage-54916a9, app 16f1d1f8). First round: 26 runs tidied (4.7 GB), 19 moved; all eight matches open.
 
 ## 30 Dec: their coach at Sutton United has no player's ring (spec 2260)
 
