@@ -2,7 +2,7 @@
 
 Owner: "analyse the next veo match". Taken as the newest Veo match not analysed yet. Six parts, both halves from Veo's own times, queued at about 08:05 in the owner's
 whole-match queue; Studley took about an hour a part. **Do not restart the worker or change its code until the queue reads `done`** (`<runtime>/whole-match/`).
-Left: check it in Video Lab's "Ready for the library"; publishing waits for the owner's press.
+Owner, 30 Dec: "publish it to the library when it finishes". So once all six parts are complete: run the spec 2000 checks and publish; stop and ask if one of them stops it.
 
 ## 30 Dec: a plain 6 is not a 16 (spec 2200), waiting to go live
 
