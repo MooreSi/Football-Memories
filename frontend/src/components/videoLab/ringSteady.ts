@@ -30,20 +30,67 @@ const fixed = (a: Assignment | undefined): boolean => a?.source === "you" || (a?
 const GAP_S = 15, SIDE = 5, REF_SIDE = 3, BRIEF_S = 2.4, SIDE_S = 3, MEANWHILE_S = 0.5;
 type Seen = Map<number, number[]>;
 
+/* App spec 2380: somebody the video's colour could not place, whom the whole-pitch view has in the other side's kit.
+ *
+ * Their 7 at Wolves stood in full kit for a minute with no ring. The whole-pitch view reads everybody's colour too, over a
+ * whole spell: of 81 spells nearest the other side's kit, 78 were in it. Some of those were substitutes by the bags, who
+ * hardly move, so he has to walk about or have had their ring already. Coaches wear their team's colours too, along the
+ * line, so only looks well inside the pitch count. */
+/** The pitch in metres; how far inside its lines a look counts. */
+export type PitchSize = { length_m: number; width_m: number };
+const INSIDE_M = 1;
+
+/** Looks a spell needs; a break that ends it; metres he moves in it, or looks with their ring on the same label; looks that give a kit its colour. */
+const SPELL = 5, BREAK_S = 3, WALKS_M = 3, HAD = 10, KIT_LOOKS = 30;
+const middle = (all: number[]) => all.sort((a, b) => a - b)[all.length >> 1];
+const colourOf = (labs: number[][]) => [0, 1, 2].map(n => middle(labs.map(l => l[n])));
+const THEIRS: Assignment = { team: "opponent", role: "player", source: "kit", confidence: 1 };
+/** One look: when, where on the pitch, his colour there, and his ring ("" for none). */
+type Look = { t: number; x: number; y: number; lab: number[] | null; is: string };
+
+/** For each label, when it has no ring but the other side's kit: [from, to]. */
+function inTheirKit(looks: Map<number, Look[]>, film?: Film): Map<number, [number, number][]> {
+  const worn = new Map<string, number[][]>(), found = new Map<number, [number, number][]>();
+  for (const line of looks.values()) for (const l of line) if (l.is && l.lab) { const held = worn.get(l.is); if (held) held.push(l.lab); else worn.set(l.is, [l.lab]); }
+  const kits = [...worn].filter(([, labs]) => labs.length >= KIT_LOOKS).map(([is, labs]) => [is, colourOf(labs)] as const);
+  if (!kits.some(([is]) => is === "opponent") || !kits.some(([is]) => is === "own")) return found;
+  const far = (a: number[], b: number[]) => Math.hypot(a[1] - b[1], a[2] - b[2], 0.25 * (a[0] - b[0]));
+  for (const [follow, line] of looks) {
+    line.sort((a, b) => a.t - b.t);
+    const had = line.filter(l => l.is === "opponent").length >= HAD;
+    for (let n = 0; n < line.length;) {
+      if (line[n].is) { n++; continue; }
+      const spell = [line[n++]];
+      while (n < line.length && !line[n].is && line[n].t - spell[spell.length - 1].t < BREAK_S) spell.push(line[n++]);
+      const labs = spell.flatMap(l => l.lab ? [l.lab] : []);
+      if (labs.length < SPELL || !(had || spell.some(l => Math.hypot(l.x - spell[0].x, l.y - spell[0].y) >= WALKS_M)) || spell.some(l => film?.looks?.(follow, l.t) === "ours")) continue;
+      const colour = colourOf(labs), [nearest] = kits.reduce((best, kit) => far(colour, kit[1]) < far(colour, best[1]) ? kit : best);
+      if (nearest !== "opponent") continue;
+      const held = found.get(follow), part: [number, number] = [spell[0].t, spell[spell.length - 1].t];
+      if (held) held.push(part); else found.set(follow, [part]);
+    }
+  }
+  return found;
+}
+
 /** The rings with those gaps filled: the referee's and the other side's where there is none, "not playing" over the other
  *  side's, nothing over ours. When each is seen is worked out once, when first asked. */
-function rolesKept(at: TeamTimeline["at"], people: PitchPerson[]): TeamTimeline["at"] {
-  let seen: { referee: Seen; other: Seen; opponent: Seen; own: Seen } | null = null;
+function rolesKept(at: TeamTimeline["at"], people: PitchPerson[], film?: Film, size?: PitchSize): TeamTimeline["at"] {
+  let seen: { referee: Seen; other: Seen; opponent: Seen; own: Seen } | null = null, kit = new Map<number, [number, number][]>();
   const find = () => {
-    const found = { referee: new Map() as Seen, other: new Map() as Seen, opponent: new Map() as Seen, own: new Map() as Seen };
+    const found = { referee: new Map() as Seen, other: new Map() as Seen, opponent: new Map() as Seen, own: new Map() as Seen }, looks = new Map<number, Look[]>();
     for (const p of people) for (const s of p.samples) {
       if (s.follow === null) continue;
       const a = at(s.follow, s.t), role = a?.role === "referee" || a?.role === "other" ? a.role : a?.team;
+      const inside = !!size && Math.min(s.x, s.y, size.length_m - s.x, size.width_m - s.y) >= INSIDE_M;
+      if (inside) { const look: Look = { t: s.t, x: s.x, y: s.y, lab: s.lab, is: role === "own" && a?.role === "goalkeeper" ? "keeper" : role ?? "" }, his = looks.get(s.follow);
+      if (his) his.push(look); else looks.set(s.follow, [look]); }
       if (!role) continue;
       const line = found[role].get(s.follow);
       if (line) line.push(s.t); else found[role].set(s.follow, [s.t]);
     }
     for (const those of Object.values(found)) for (const line of those.values()) line.sort((a, b) => a - b);
+    kit = inTheirKit(looks, film);
     return found;
   };
   /** Where `t` falls in a line of times: the first at or after it. */
@@ -69,7 +116,7 @@ function rolesKept(at: TeamTimeline["at"], people: PitchPerson[]): TeamTimeline[
     const { referee, other } = seen ??= find();
     if (is === "opponent") { const left = gap(other.get(follow), t); return left === null ? now : at(follow, left); }
     const left = gap(referee.get(follow), t, REF_SIDE);
-    if (left === null) return theirs(seen, follow, t) ?? now;
+    if (left === null) return theirs(seen, follow, t) ?? (kit.get(follow)?.some(([from, to]) => t >= from - LOOK_S / 2 && t <= to + LOOK_S / 2) ? THEIRS : now);
     for (const [another, line] of referee) if (another !== follow && line[place(line, t - MEANWHILE_S)] <= t + MEANWHILE_S) return now;
     return at(follow, left);
   };
@@ -77,7 +124,7 @@ function rolesKept(at: TeamTimeline["at"], people: PitchPerson[]): TeamTimeline[
 
 /** The rings as `raw` has them, but for a flash. What you said, our goalkeeper's ring (one person's, spec 2210) and ours
  *  under somebody the players run knows as one of ours then are never a flash: the tracker's box is on him for that picture. */
-export const steadyRings = (raw: TeamTimeline["at"], film?: Film, people: PitchPerson[] = []): TeamTimeline["at"] => { const at = rolesKept(raw, people); return (follow, t) => {
+export const steadyRings = (raw: TeamTimeline["at"], film?: Film, people: PitchPerson[] = [], size?: PitchSize): TeamTimeline["at"] => { const at = rolesKept(raw, people, film, size); return (follow, t) => {
   const now = at(follow, t), is = kind(now);
   if (fixed(now)) return now;
   /** Looks on this side that are still this ring, or FLASH + 1 for more than a flash. */

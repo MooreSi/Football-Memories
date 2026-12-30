@@ -113,3 +113,34 @@ describe("the referee who comes and goes (spec 2360)", () => {
     expect(drawn("..rr...rrr..")).toBe("..rr...rrr..");
   });
 });
+
+/** App spec 2380. Their 7 at Wolves stood in full kit for a minute with no ring: the video's colour was too unsure. */
+describe("somebody with no ring whom the whole-pitch view has in the other side's kit", () => {
+  const OURS = [60, 145, 190], THEIRS = [70, 131, 118], COAT = [20, 128, 126];
+  /** Labels 1 and 2 give each kit its colour; label 3 is the one asked about, walking `speed` metres a second. */
+  const person = (id: number, lab: number[] | null, seconds: number, speed = 0.5): PitchPerson => ({ id, samples: Array.from({ length: seconds * 3 }, (_, n) => ({ t: n / 3, x: 20 + speed * n / 3, y: 20, vx: 0, vy: 0, follow: id, lab })) });
+  const rings = (looks: string) => (follow: number, t: number) => follow === 1 ? RING.o : follow === 2 ? RING.t : follow === 4 ? RING.r : raw(looks)(3, t);
+  const drawn = (looks: string, third: PitchPerson, film?: Parameters<typeof steadyRings>[1], width_m = 46) => {
+    const at = steadyRings(rings(looks), film, [person(1, OURS, 20), person(2, THEIRS, 20), person(4, COAT, 20), third], { length_m: 68, width_m });
+    return [...looks].map((_, n) => { const a = at(3, n / 3); return a?.role === "referee" ? "r" : a?.role === "other" ? "c" : a?.team === "own" ? "o" : a?.team === "opponent" ? "t" : "."; }).join("");
+  };
+  const none = ".".repeat(30), theirs = "t".repeat(30);
+
+  it("has their ring where he walks about", () => expect(drawn(none, person(3, [75, 132, 120], 10))).toBe(theirs));
+  it("has none in our colours, in a coat, or where no colour was read", () => {
+    for (const lab of [[62, 144, 186], [24, 128, 125], null]) expect(drawn(none, person(3, lab, 10))).toBe(none);
+  });
+  it("has none where he only stands or sits by the pitch", () => expect(drawn(none, person(3, [75, 132, 120], 10, 0.1))).toBe(none));
+  it("has it standing still where he had it for some looks of the same label", () => {
+    const looks = "t".repeat(12) + ".".repeat(60);
+    expect(drawn(looks, person(3, [75, 132, 120], 24, 0))).toBe("t".repeat(72));
+    expect(drawn("tttt" + ".".repeat(60), person(3, [75, 132, 120], 22, 0))).toBe("tttt" + ".".repeat(60));
+  });
+  it("has none where his looks say he is ours", () => {
+    const film = { looks: (_: number, t: number) => t > 4 && t < 5 ? "ours" as const : null } as unknown as Parameters<typeof steadyRings>[1];
+    expect(drawn(none, person(3, [75, 132, 120], 10), film)).toBe(none);
+  });
+  it("is not taken from anybody who has a ring or is known not to play", () => expect(drawn("c".repeat(30), person(3, [75, 132, 120], 10))).toBe("c".repeat(30)));
+  it("has none along the line, where their coaches wear the same colours", () => expect(drawn(none, person(3, [75, 132, 120], 10), undefined, 20.5)).toBe(none));
+  it("needs five looks", () => expect(drawn("....", person(3, [75, 132, 120], 1, 5))).toBe("...."));
+});
