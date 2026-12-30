@@ -2035,6 +2035,7 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - **Whoever is seen at the same moment as the referee is not him.** That taught the second weights more than anything else.
 - Always try it with the referee taken out of the match: the first good version named a player in his place.
 - `people` on the page keeps 24 looks of each person; the weights need all of them (`looks`).
+- A shirt read both 6 and 16 on one stretch is settled by looks where 6 was read as often or more (spec 2200). People settled by looks must not teach looks, nor be left out: either moves who everybody else is.
 - The weights judge ten seconds at a time; `refereeHold.ts` keeps him through an unsure piece by who the match video follows (spec 2190). How long somebody was the referee tells most: every wrong
   one had been him for six looks or fewer.
 - **Never compare far-off people by the whole-pitch view's colour.** They are a few pixels wide and it reads as grass. Use the match video's `colour_lab` for the same look.

@@ -4,11 +4,16 @@ Owner: "analyse the next veo match". Taken as the newest Veo match not analysed 
 whole-match queue; Studley took about an hour a part. **Do not restart the worker or change its code until the queue reads `done`** (`<runtime>/whole-match/`).
 Left: check it in Video Lab's "Ready for the library"; publishing waits for the owner's press.
 
+## 30 Dec: a plain 6 is not a 16 (spec 2200), waiting to go live
+
+One 16 read among several 6s made a player a 16. His looks now decide: 9 of 9 put right, 28 of 28 kept, same scorers. Worker 668f76d is on main and **not live** (live is a0b8da8). When the Sutton United queue reads `done`:
+`bash ~/Football-Memories-Workspace/research/swap-2110/finish.sh 668f76d a0b8da8 2200 ~/Football-Memories-Workspace/research/reread-2200/docs-h4 575d a45d acaa 2f6e 4501 83e9 cdb9`. Its `ready.py` expects seven matches with players; with Sutton
+there are eight. Finished matches are not built again with the new shirt reader: no better on film. Spec [2200](todo/football-memories/2200-a-six-is-not-a-sixteen.md).
+
 ## 30 Dec: the referee keeps his ring (spec 2190)
 
 The referee's ring dropped out, or went red, for a few seconds at a time while the video followed him all along. He now keeps it (`refereeHold.ts`, app only): 1,899 looks gained in seven matches, 74 of 76 seen
 on film right, same scorers and numbers. Spec [2190](todo/football-memories/2190-the-referee-keeps-his-ring.md). Live since 06:48 on the admin library and 8765 (0cac5a01); families follow by themselves.
-In hand: whole-match numbers with the new shirt reader against the old one, all seven matches rebuilt into scratch files on the MacBook (`research/reread-2200`).
 
 ## 29 Dec: numbers the other side wears (spec 2180)
 

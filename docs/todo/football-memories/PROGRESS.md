@@ -1,3 +1,7 @@
+## Spec 2200: a plain 6 is not a 16 (30 December 2026)
+
+Worker 668f76d, on main, not live yet: waits for the Sutton United analysis. 9 of 9 wrong put right, 28 of 28 right kept, same scorers.
+
 ## Spec 2190: the referee keeps his ring (30 December 2026)
 
 Live 0cac5a01 (3,185 frontend tests). 1,899 looks gain him, 74 of 76 random ones right on film.
