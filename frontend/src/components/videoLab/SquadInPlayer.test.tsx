@@ -227,18 +227,25 @@ it("numbers our players by itself when no shirt number can be read, and asks not
   expect(box).toHaveTextContent("Nothing needs answering");
   expect(within(box).queryByRole("button", { name: /Show the app who is who|^Answer/ })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Whole pitch" })); at(5);
-  for (const n of [1, 2, 3]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
-  // No shirt to show in this match, so the app's own numbers stand in and shirt numbers cannot be chosen.
+  // Owner, 30 December 2026 (decision 045): "show none until read". Until then the app's own numbers stood in here, in
+  // the badge a shirt number has. Now nothing is drawn, the panel says why, and the app's own numbers are a choice.
+  await screen.findByRole("img", { name: /^Whole pitch: [1-9]\d* people$/ }); // the players are drawn, with no number
+  expect(screen.queryByLabelText(/^Number \d/)).toBeNull();
+  expect(within(box).getByRole("note")).toHaveTextContent("No shirt number of ours has been read in this match yet, so no numbers are shown on the video");
   expect(within(box).getByRole("button", { name: "Shirt numbers" })).toBeDisabled();
-  expect(within(box).getByRole("button", { name: "Tags from 1" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(box).getByRole("button", { name: "Tags from 1" })).toHaveAttribute("aria-pressed", "false");
+  await userEvent.click(within(box).getByRole("button", { name: "Tags from 1" }));
+  for (const n of [1, 2, 3]) expect(await screen.findByLabelText(`Number ${n}, sure`)).toBeInTheDocument();
+  expect(within(box).queryByRole("note")).toBeNull();
   await userEvent.click(within(box).getByText("When each player was on the pitch"));
   expect(within(box).getByRole("cell", { name: "2 (shirt not read)" })).toBeInTheDocument();
 });
 
 it("takes a typed shirt number for a player you click, and uses it for them everywhere", async () => {
   doc = unread(); serve(ONE); await panel();
-  await screen.findByLabelText(/^Number \d, sure$/);
-  fireEvent.click(screen.getByRole("button", { name: /^Person 12:/ }));
+  // Decision 045: no number is drawn in a match with no shirt read, and a click still says who somebody is.
+  fireEvent.click(await screen.findByRole("button", { name: /^Person 12:/ }));
+  expect(screen.queryByLabelText(/^Number \d/)).toBeNull();
   const ask = await asked(), before = /Tagged (\d) /.exec(ask.textContent!)![1], set = within(ask).getByRole("button", { name: "Set number" }), typed = () => screen.getByLabelText("Their shirt number");
   expect(set).toBeDisabled();
   await userEvent.type(typed(), "0"); expect(set).toBeDisabled();
@@ -248,6 +255,7 @@ it("takes a typed shirt number for a player you click, and uses it for them ever
   await userEvent.click(within(await panel()).getByText("When each player was on the pitch"));
   expect(within(await panel()).getByRole("cell", { name: `${before} (shirt 14)` })).toBeInTheDocument();
   expect(within(await panel()).getAllByRole("cell", { name: /shirt not read/ })).toHaveLength(1);
+  expect(await screen.findByLabelText("Number 14, sure")).toBeInTheDocument(); // one shirt known: shirt numbers are shown
 });
 
 it("says to build match players again when the run is too old for the app to number players itself", async () => {

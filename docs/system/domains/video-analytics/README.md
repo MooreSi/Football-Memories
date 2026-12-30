@@ -2198,6 +2198,9 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
   only half true here. Turning that rule off or on moved two labelled parts by under three points either way.
 - The 2D map (`mapNumbers`) shows, for a track linked to a person in the picture, the number the video shows on that person, and
   the track's own number for everybody else, one marker a player. It follows the Tags / Shirt numbers / Off switch like the video.
+- **A match with no shirt read shows no numbers** (owner decision 045, spec 2410). `shownAs` turns the default "shirts" into "off" there, where it used to
+  turn it into the app's own numbers; those looked like wrong shirt numbers. Two kinds of "off" follow: chosen (nothing drawn, clicks do nothing) and unread
+  (nothing drawn, a click still asks who somebody is). A new place that draws numbers must go through `shownAs`, not `savedShow` alone.
 - Scratch work, pictures of children, never commit: `~/Football-Memories-Workspace/research/ident-1720` (`truth/*.labels.json` are
   the by-eye labels of parts 1 and 4; `sim/real.sh <players run> <name>` scores the app's own code on them).
 

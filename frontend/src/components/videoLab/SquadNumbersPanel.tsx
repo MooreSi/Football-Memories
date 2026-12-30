@@ -33,6 +33,7 @@ export function SquadNumbersPanel({ n, playing, followCam, onWholePitch, tagger 
       </div>
     </div>
     {n.error && <p role="alert" className="text-sm text-warn">{n.error}</p>}
+    {!n.shirtsRead && n.show === "off" && <p role="note" className="text-sm text-fg-muted">No shirt number of ours has been read in this match yet, so no numbers are shown on the video. Click a player to give their shirt number, or choose Tags from 1 to see the app's own numbers.</p>}
     {n.copy && !tagger && <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"><span className="min-w-0 flex-1 basis-60">This run is a copy of the match's first part. Numbers are shared with every part, but other labels saved here stay on the copy.</span>
       <Button className={small} onClick={n.openFirst}>Open the first part</Button></p>}
     {plain ? <p className="text-sm text-fg-muted">The number over each of our players is their shirt number. If one is wrong or missing, click the player on the video and say who they are. Nothing has to be answered, and every answer counts for the whole match.</p>

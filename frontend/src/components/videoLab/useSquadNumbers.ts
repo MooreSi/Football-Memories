@@ -32,11 +32,13 @@ export const savedShow = (): Show => {
     return v === "tags" || v === "shirts" || v === "off" ? v : localStorage.getItem(SHOW_KEY_BEFORE) === "off" ? "off" : "shirts";
   } catch { return "shirts"; }
 };
-/** Shirt numbers need a shirt that was read: in a match where none of ours was, the app's own numbers stand in. */
+/** Shirt numbers need a shirt that was read: in a match where none of ours was, no number is shown (owner, 30 December
+ *  2026, decision 045). Until then the app's own numbers stood in, in the badge a shirt number has, and shirt 5 with a 2
+ *  over it read as a wrong shirt number. The app's own numbers are still there for whoever chooses them. */
 export const shownAs = (show: Show, players?: Iterable<string>): Show => {
   if (show !== "shirts" || !players) return show;
   for (const p of players) if (p !== KEEPER && !p.startsWith("x")) return show;
-  return "tags";
+  return "off";
 };
 
 /** The match players run whose numbers cover this run: itself, or the newest one with this run among its windows. */
@@ -89,8 +91,11 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
 
   const [chosen, setShowState] = useState<Show>(savedShow), show = shownAs(chosen, tags.keys()), [answering, setAnswering] = useState(false), [close, setClose] = useState(true);
   const [skipped, setSkipped] = useKept<string[]>(kept, "skipped", []), [picked, setPicked] = useState<Moment | null>(null);
+  /** Decision 045: nothing is drawn because no shirt of ours was read, not because numbers were turned off. A click on a
+   *  player still says who they are, which is how such a match gets its first shirt number from a person. */
+  const unread = show === "off" && chosen !== "off";
   const setShow = (next: Show) => { setShowState(next); try { localStorage.setItem(SHOW_KEY, next); } catch { /* kept for this page only */ } };
-  const startAnswering = () => { setPicked(null); setClose(true); if (show === "off") setShow("shirts"); setAnswering(true); };
+  const startAnswering = () => { setPicked(null); setClose(true); if (show === "off") { if (shownAs("shirts", tags.keys()) === "shirts") setShow("shirts"); else setShowState("tags"); } setAnswering(true); };
   const keyOf = (m: Moment) => `${m.track}:${m.time_s}`, skipKey = (m: Moment, job_id = part) => `${job_id}:${keyOf(m)}`;
   const mine = asked.filter(q => q.job_id === here?.job_id), next = answering ? mine.find(q => !skipped.includes(skipKey(q))) : undefined;
   /** The nearest moment to this one that they are tracked at: the tracker can miss somebody for a second or two. */
@@ -124,7 +129,7 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
   /** Somebody clicked on the video: only one of ours has a number to put right. */
   const pick = (track: number, t: number) => {
     const time_s = Math.round(t * 100) / 100;
-    setPicked(show !== "off" && carried.doc.pieces.some(p => carried.doc.windows[p.w].job_id === here.job_id && p.track === track && p.from_s <= time_s && time_s <= p.to_s) ? { track, time_s } : null);
+    setPicked(chosen !== "off" && carried.doc.pieces.some(p => carried.doc.windows[p.w].job_id === here.job_id && p.track === track && p.from_s <= time_s && time_s <= p.to_s) ? { track, time_s } : null);
   };
   const open = (window: { job_id: string }, start: PartStart) => {
     if (window.job_id !== here.job_id) return onOpenPart(window.job_id, start);
@@ -136,12 +141,12 @@ export function useSquadNumbers({ job, others, own, off, people, watch, onOpenPa
     /** The tag of a whole-pitch track of the open part, unless the numbers are off. */
     /** Whether the numbers are shown or not: the keeper's ring goes by it. */
     tagHere: (track: number, t: number): TagSeen | null => tagAt(here.job_id, track, t),
-    tagOf: show === "off" ? null : (track: number, t: number): TagSeen | null => tagAt(here.job_id, track, t),
+    tagOf: show !== "off" ? (track: number, t: number): TagSeen | null => tagAt(here.job_id, track, t) : unread ? (): TagSeen | null => null : null,
     /** The same on the follow-cam: tags by follow-cam person, through who is linked to whom at that moment. */
     film,
-    tagsOnFollow: show === "off" ? null : (t: number, side?: (follow: number) => Side, keeper?: KeeperAt) => {
+    tagsOnFollow: show === "off" && !unread ? null : (t: number, side?: (follow: number) => Side, keeper?: KeeperAt) => {
       const askedHere = asking ? [...linkedNow(people, t)].find(([, track]) => track === asking.track)?.[0] ?? null : null;
-      return { tags: onFilm?.(t, side, keeper) ?? new Map<number, TagSeen>(), asked: askedHere };
+      return { tags: (show === "off" ? null : onFilm?.(t, side, keeper)) ?? new Map<number, TagSeen>(), asked: askedHere };
     },
     pick, pickOnFollow: (follow: number, t: number) => { const track = linkedNow(people, t).get(follow); if (track === undefined) setPicked(null); else pick(track, t); },
     startAnswering,

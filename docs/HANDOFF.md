@@ -1,3 +1,9 @@
+## 30 Dec: no numbers until a shirt is read (spec 2410, owner decision 045)
+
+Owner: "show none until read". Where no shirt of ours has been read in a match, the default draws no number over our players (it drew the app's own from 2, in a shirt number's badge)
+and a line under the video says so. "Tags from 1" still shows the app's own numbers in the Lab and Player Tags, and a click there still takes a typed shirt number. App only, frontend only.
+Spec [2410](todo/football-memories/2410-no-numbers-until-a-shirt-is-read.md). All eight published matches have shirts read, so none changes today. **State:** frontend suite (450 files), type check and build green on the MacBook; no backend file changed and the backend suite was not run. Released the usual way after this commit (updater builds `latest`, admin moved, 8765 rebuilt): check the admin library's image tag if in doubt.
+
 ## 30 Dec: a taught kit is the same kit in another light (spec 2310), and Sutton United has its shirt numbers
 
 Owner: shirt 5 drawn as 2, 16 as 3, all match. No shirt had been read there: the colour check kept the reader off our own kit on a bright day, and the page drew the app's own numbers from 2.
@@ -5,7 +11,7 @@ Spec 2290 (another session) added that colour; 2310 makes a strong colour count 
 Spec [2310](todo/football-memories/2310-a-taught-kit-in-another-light.md). **State:** worker 1b9b629 (both specs) live on both Macs since 18:59 (before: 4a920f9, MacBook backup `src.4a920f9`), full suite green.
 Sutton United's players were built again: run `f92baab8` complete 19:19 (before: `074ed59c`, marker backup in `research/sutton-2290`), all six parts read, 8,671 shirts, eight outfield numbers (4, 5, 6, 7, 8, 9, 16, 17).
 It equals the other session's trial document on 99.99% of looks, the one of which 83 of 84 players looked at on film were right. On that document 91% of our outfield looks carry a number, 97% in the first
-30 seconds, and none is on two of ours at once. **Not done:** the live page was not looked at signed in. **Open:** owner decision 045 (what to draw when no shirt is read; unchanged). `research/teams-1860/ready.py`
+30 seconds, and none is on two of ours at once. **Not done:** the live page was not looked at signed in. Owner decision 045 is answered: see spec 2410 above. `research/teams-1860/ready.py`
 now always says busy (it counts a run moved to the MacBook's store as queued): use `research/sutton-2290/ready2.py`.
 
 ## 30 Dec: Sutton United's shirts, and who waits behind a goal (specs 2290, 2300, 2320, 2330, 2340, 2350)

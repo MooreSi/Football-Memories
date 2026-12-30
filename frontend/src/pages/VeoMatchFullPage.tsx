@@ -38,6 +38,7 @@ import { useFreshPlayers } from "../components/analysed/RailGroup";
 import { useMatchNames } from "../lib/matchPlayerNames";
 import { LibraryPlayerStats, PlayerStatsLoading } from "../components/analysed/LibraryPlayerStats";
 import { useLibraryPlayers } from "../components/analysed/matchPlayers";
+import { ShirtsNotRead } from "../components/analysed/ShirtsNotRead";
 import { AppPitch } from "../components/analysed/AppPitch";
 import { appMatchStats } from "../lib/appMatchStats";
 
@@ -327,6 +328,7 @@ export function VeoMatchFull({ id }: { id: string }) {
             <p className="text-sm">{own && status.data?.message ? status.data.message : "Preparing the Veo video…"}</p>
             {!busy && <Button onClick={() => action.mutate({ name: "watch" })}><Play size={14} /> Watch match</Button>}</div></div>}</div>
       {!trial && match.available && <AskForAnalysis matchId={id} />}
+      {trial && <ShirtsNotRead tags={players?.tags} />}
       {trial && stream && pitch2d && <AppPitch trial={trial} now={now} videoRef={video} players={players} />}
       {current && <div role="status" aria-label="Tagged playback" className="panel flex flex-wrap items-center gap-3 p-3 text-sm">
         <ListVideo size={16} className="text-accent" aria-hidden />

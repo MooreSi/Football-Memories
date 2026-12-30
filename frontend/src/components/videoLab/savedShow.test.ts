@@ -28,8 +28,11 @@ describe("which number a player's badge shows", () => {
 });
 
 describe("a match where no shirt of ours was read", () => {
-  it("shows the app's own numbers where shirt numbers were chosen, since there is no shirt number to show", () => {
-    expect(shownAs("shirts", ["gk", "x1", "x2"])).toBe("tags");
+  it("shows no numbers where shirt numbers were chosen, since there is no shirt number to show", () => {
+    // Owner, 30 December 2026 (decision 045): "show none until read". Until then the app's own numbers stood in, in
+    // the badge a shirt number has, and shirt 5 with a 2 over it read as a wrong shirt number.
+    expect(shownAs("shirts", ["gk", "x1", "x2"])).toBe("off");
+    expect(shownAs("shirts", ["gk"])).toBe("off");
   });
   it("shows shirt numbers as soon as one shirt was read", () => {
     expect(shownAs("shirts", ["gk", "x1", "8"])).toBe("shirts");

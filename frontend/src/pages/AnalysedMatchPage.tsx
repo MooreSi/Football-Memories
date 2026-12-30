@@ -10,6 +10,7 @@ import { SourceCompare } from "../components/analysed/AppAnalytics";
 import { LibraryPlayerStats, PlayerStatsLoading } from "../components/analysed/LibraryPlayerStats";
 import { useMatchNames } from "../lib/matchPlayerNames";
 import { numberAndShirt, useLibraryPlayers } from "../components/analysed/matchPlayers";
+import { ShirtsNotRead } from "../components/analysed/ShirtsNotRead";
 import { RailGroup, RailPlayers, RailRow, useFreshPlayers } from "../components/analysed/RailGroup";
 import { ofPlayers, railPlayers } from "../components/analysed/railPlayers";
 import { LabBaseContext } from "../components/videoLab/useLabData";
@@ -248,6 +249,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
                   bare: { src: `${base}/media/match.mp4`, shift, graphics, tagAt: players?.tagAt, oursAt: players?.oursAt, filmAt: players?.filmAt, tags: players?.tags } }} />
             </LabBaseContext.Provider>
           </MatchDrawing>}</div>
+      <ShirtsNotRead tags={players?.tags} />
       {pitch2d && timeline && <AppPitch trial={trial} now={matchNow} videoRef={videoRef} playing={segment ? { job_id: segment.job_id, shift } : null} players={players} />}
       <MatchSections match={trial} club={team} rows={rows} flow={app.flow}
         ours={team} theirs="Opponent" now={matchNow} onSeek={seekMatch}

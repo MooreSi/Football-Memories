@@ -60,6 +60,31 @@ it("draws the app's own numbers for somebody who chose them", async () => {
   expect(await screen.findByRole("img", { name: "Number 3, sure" })).toBeInTheDocument();
   expect(screen.getByRole("img", { name: "Number 2, sure" })).toBeInTheDocument();
 });
+/** The same match with no shirt read: the two are told apart only by an album of looks, as a kit the reader cannot read yet is. */
+function unread() {
+  const bytes: number[] = [], look: Record<number, number[]> = { 2: [6, 0], 3: [-6, 0] };
+  const pieces = squad.pieces.map(p => {
+    const t = Array.from({ length: 180 }, (_, i) => p.from_s + (i + 1) * (p.to_s - p.from_s) / 182), first = bytes.length / 2;
+    t.forEach((_, i) => look[p.track].forEach((v, d) => bytes.push(Math.round((v + Math.sin((i + d) * 12.9898)) * 12) & 255)));
+    return { ...p, votes: {}, reads: [], pics: { first, t, clear: "1".repeat(t.length) }, plain: t.filter((_, i) => i % 10 === 5) };
+  });
+  return { ...squad, pieces, windows: squad.windows.map(w => ({ ...w, read: false })), album: { dims: 2, step: 1 / 12, spread: [18, 18], data: btoa(String.fromCharCode(...bytes)) } };
+}
+const analysedUnread = () => { stubFetch({ ...routes(), [`${BASE}/players/squad_tracks.json`]: unread() }); renderWithProviders(<Routes><Route path="/analysed/:id" element={<AnalysedMatchPage />} /></Routes>, `/analysed/${RECORD}`); };
+it("still draws the app's own numbers for somebody who chose them, where no shirt of ours was read", async () => {
+  localStorage.setItem("fm-player-numbers-shown", "tags");
+  analysedUnread();
+  expect(await screen.findByRole("img", { name: "Number 2, sure" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Number 3, sure" })).toBeInTheDocument();
+});
+it("draws no number on the match video where no shirt of ours was read, and says why", async () => {
+  // Owner decision 045, 30 December 2026: "show none until read". The app's own numbers stood in until then, and at
+  // Sutton United shirt 5 ran about with a 2 over it. The test above shows these two are there to be numbered.
+  analysedUnread();
+  expect(await screen.findByRole("note")).toHaveTextContent("No shirt number has been read in this match yet, so no numbers are shown over our players");
+  await new Promise(done => setTimeout(done, 400)); // as long as the numbers take to be drawn in the test above
+  expect(screen.queryByRole("img", { name: /^Number/ })).toBeNull();
+});
 it("names the player beside a moment it is sure of", async () => {
   analysed();
   const moments = screen.findByRole("list", { name: "App analytics moments" });

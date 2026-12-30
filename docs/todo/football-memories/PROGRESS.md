@@ -1,3 +1,7 @@
+## Spec 2410: no numbers until a shirt is read (30 December 2026)
+
+App only. Owner decision 045: a match with no shirt of ours read draws no numbers and says why; the app's own numbers stay a choice. No published match changes today.
+
 ## Spec 2310: a taught kit is the same kit in another light (30 December 2026)
 
 Worker only (1b9b629, with spec 2290). Sutton United read again: 8,671 shirts where there were none, eight outfield numbers; 91% of our outfield looks numbered, 97% in the first 30 seconds.
