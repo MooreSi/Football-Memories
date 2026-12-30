@@ -1,8 +1,10 @@
-## 30 Dec: Norton Lindsey v Sutton United Tigers (6 December) is being analysed
+## 30 Dec: Norton Lindsey v Sutton United Tigers (6 December): analysed, publishing waits for the owner
 
-Owner: "analyse the next veo match". Taken as the newest Veo match not analysed yet. Six parts, both halves from Veo's own times, queued at about 08:05 in the owner's
-whole-match queue; Studley took about an hour a part. **Do not restart the worker or change its code until the queue reads `done`** (`<runtime>/whole-match/`).
-Owner, 30 Dec: "publish it to the library when it finishes". So once all six parts are complete: run the spec 2000 checks and publish; stop and ask if one of them stops it.
+All six parts are complete (part 5 dropped once on the connection to Veo and was resumed). Owner: "publish it to the library when it finishes". **Not published:** the spec 2000 checks pass
+except the score, app 4-2 and Veo 3-2. One goal is counted twice where parts 1 and 2 join: part 1 has it at 1148.65 s, part 2 at 1149.01 s, the cut is at 1148.98 s, so `appAnalytics`
+(`frontend/src/lib/appMatch.ts`) keeps both. The owner is being asked whether to fix that first. Team `NL`, age group `U11`. Lambro has the same Veo match and will see it too.
+The six library versions are worked out but not saved in the job folders: `~/Football-Memories-Workspace/research/publish-sutton/lib/` (app code a01982e9; the same tool gives Studley's stored
+parts 1 and 2 exactly on the code of 28 December). `run.sh` and `scratchcheck.test.tsx` there work them out and run the checks.
 
 ## 30 Dec: a plain 6 is not a 16 (spec 2200), waiting to go live
 
