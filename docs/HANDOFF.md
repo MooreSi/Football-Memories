@@ -6,11 +6,11 @@ except the score, app 4-2 and Veo 3-2. One goal is counted twice where parts 1 a
 The six library versions are worked out but not saved in the job folders: `~/Football-Memories-Workspace/research/publish-sutton/lib/` (app code a01982e9; the same tool gives Studley's stored
 parts 1 and 2 exactly on the code of 28 December). `run.sh` and `scratchcheck.test.tsx` there work them out and run the checks.
 
-## 30 Dec: a plain 6 is not a 16 (spec 2200), waiting to go live
+## 30 Dec: a plain 6 is not a 16 (spec 2200), live
 
-One 16 read among several 6s made a player a 16. His looks now decide: 9 of 9 put right, 28 of 28 kept, same scorers. Worker 668f76d is on main and **not live** (live is a0b8da8). When the Sutton United queue reads `done`:
-`bash ~/Football-Memories-Workspace/research/swap-2110/finish.sh 668f76d a0b8da8 2200 ~/Football-Memories-Workspace/research/reread-2200/docs-h4 575d a45d acaa 2f6e 4501 83e9 cdb9`. Between two parts everything
-looks idle for a minute: `ready.py` now refuses until the queue itself is `done`. Finished matches are not built again with the new shirt reader: no better on film. Spec [2200](todo/football-memories/2200-a-six-is-not-a-sixteen.md).
+One 16 read among several 6s made a player a 16. His looks now decide: 9 of 9 put right, 28 of 28 kept, same scorers. Live since 14:08 on both Macs (worker 668f76d, before it a0b8da8); the seven finished
+matches were refreshed and came out exactly as measured. They are not built again with the new shirt reader: no better on film. Between two parts of a whole-match queue everything looks idle for a minute:
+deploy with `research/swap-2110/finish.sh`, whose `ready.py` refuses until the queue itself is `done`. Spec [2200](todo/football-memories/2200-a-six-is-not-a-sixteen.md).
 
 ## 30 Dec: the referee keeps his ring (spec 2190)
 
@@ -2677,7 +2677,7 @@ training: v9".
   10,000 steps no better. By kind every one of 17 matches improves.
 - LIVE as a model-only change: LaunchAgent flag `models/match-moments-v9` (sha256 4d179aab...),
   worker code unchanged at the time (main 3a33136, both Macs), restarted 13:46, local and remote
-  ready. Since about 14:10 the worker is main f4b26d5 (the other session's Remote moments and
+  ready. Since 14:08 the worker is main f4b26d5 (the other session's Remote moments and
   review bound deploy; v9 flag untouched, checked). Rollback of the model alone:
   `models/worker-before-moments-v9.plist` (v8 flag), bootout and bootstrap.
 - Checked end to end: the owner's RCW v Leamington clip (job 7b01ad79) from its saved base

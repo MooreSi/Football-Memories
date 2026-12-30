@@ -1,6 +1,6 @@
 # 2200: a plain 6 is not a 16
 
-**Status:** built and tested, 30 December 2026 (worker 668f76d on main). **Not live:** it waits for the Sutton United match to finish analysing.
+**Status:** live since 14:08, 30 December 2026 (worker 668f76d on both Macs). The seven finished matches were refreshed and each came out exactly as measured. The state before is a0b8da8, with `squad_tracks.json.before-2200` beside each result.
 
 ## Problem
 A 16 seen side on reads 6, so one 16 read among up to three 6s made somebody a 16. All 42 people in the seven matches whose shirt read as the shorter number more, but who were shown the longer, were looked at on film: 28 are the
