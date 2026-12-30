@@ -1898,6 +1898,14 @@ that run. `bundle.zip` is never listed. The clean clip cannot be streamed instea
 families cannot use the owner's helper, Veo videos expire, Hudl playback would lean on the
 account, and most Lab tools read the clip's frames on the Mac.
 
+Old runs were cleared on 30 December 2026 by the owner's yes (`research/storage-1390/slim.py`, dry run by default; spec 1390 step 5).
+- **A file replaced or removed on the MacBook's own disk makes the gateway answer "Analysis metadata is not ready" for that run until its folder is
+  listed from inside the container.** Waiting does not help, nor does listing or reading it on the mini. After any change made on the MacBook:
+  `docker exec fm-gateway-gateway-1 sh -c 'for d in /analytics-archive/jobs/*/result; do ls -la "$d" >/dev/null; done'`, then open the matches.
+- **Players runs still copy the zip and the boxed video**: `publish` follows the first part's summary, and a part from before 19 December has no
+  `store_downloads`. Each also carries its first part's clip and view, 1.4 GB, for about 5 MB of its own. Not fixed yet.
+- The space of files removed from the share came back late: the MacBook had 118 GB still to show after the clean-up.
+
 ## What is not a pass (spec 1530, 24 December 2026)
 
 A pass needs two players. The follow-cam gives one player a new track when it loses him, which read as a pass to a

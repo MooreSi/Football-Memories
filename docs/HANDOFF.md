@@ -1,3 +1,9 @@
+## 30 Dec: old run files cleared on both Macs (spec 1390, step 5)
+
+On the owner's yes: zips, boxed videos, three replaced players runs and test copies removed; no training data, sample or published match touched. What went and
+what was kept: spec [1390](todo/football-memories/1390-analysed-runs-keep-analytics.md). **State:** done, all seven matches open. The MacBook shows only part of the
+space so far; a restart gave it back last time. **Next, waiting for the owner:** stop players runs copying these files again, tidy after each run, archive by itself, storage shown in the app.
+
 ## 30 Dec: Norton Lindsey v Sutton United Tigers (6 December): analysed, publishing waits for the owner
 
 All six parts are complete (part 5 dropped once on the connection to Veo and was resumed). Owner: "publish it to the library when it finishes". **Not published:** the spec 2000 checks pass

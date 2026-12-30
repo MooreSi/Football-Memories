@@ -1,3 +1,7 @@
+## Spec 1390, step 5: old run files cleared (30 December 2026)
+
+No code. 31.7 GB of zips and boxed videos on the mini and 118.3 GB on the MacBook, plus test copies; seven matches checked through the live gateway.
+
 ## Spec 2250: a number does not change while the old one is still on his shirt (30 December 2026)
 
 App only. 149 looks change number and 71 gain one in seven matches; 33 of the 37 stretches are right on film, 3 cannot be told, 1 is worse for one look.

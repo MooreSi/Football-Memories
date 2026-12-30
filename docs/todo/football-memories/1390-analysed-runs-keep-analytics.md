@@ -186,4 +186,13 @@ None needed. Nothing is fetched from Hudl or Veo.
 - [x] no credential, cookie or token written to the repo, a log or a fixture
 - [x] nothing on Hudl modified; no existing library file or run file deleted or overwritten
 - [ ] real-account check: not needed
+- [x] step 5, 30 December 2026, on the owner's yes ("so long as no current training data is deleted ... and also no app analysed matches are deleted"):
+  `bundle.zip` and `annotated.mp4` out of 8 players runs on the mini (31.7 GB) and 34 runs on the share (118.3 GB), manifests rewritten with
+  `manifest.json.before-slim` kept; `analysis-base/` of the failed run f329750e (4.1 GB); three replaced players runs (7143186c, 8de88ce2,
+  f7d33d82) removed, their results and labels kept in `research/storage-1390/replaced-runs` and `kept-learning/`; 12 published clips in
+  `samples/` share their disk space with the run's copy; test copies in `research/kicks-1960/rt`, `keeper-shots` and `kitlabels-2040/model`
+  (now a link to the live model). Kept because training uses them: `shots-1440/tail` and `film`, all of `samples/`, `hudl-runtime`.
+  Compared before and after: nothing else in either `jobs/`, `samples/`, `published/`, label or training folder changed; seven matches, 273 files served.
+  For some minutes 29 archived parts answered "not ready" (domain README, "What a run keeps on disk").
+- [ ] still open: steps 2 and 3, and the players runs that go on copying the zip and the boxed video from older parts
 - [x] deployed to both Macs (code digest da1ff6ad... on both, local and remote ready), and a new run measured on disk: 1.19 GB for a 10-minute Hudl window in local mode (was 4.2 GB), no annotated.mp4 or bundle.zip
