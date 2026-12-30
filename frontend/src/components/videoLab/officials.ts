@@ -1,3 +1,4 @@
+import { behindGoal } from "./behindGoal";
 import { type GoalEnd, pitchKeepers, spanOf } from "./keepers";
 import type { KitPrototype, TeamTimeline } from "./kits";
 import type { Assignment, Team, TrackLabel } from "./labTypes";
@@ -15,7 +16,7 @@ import type { PitchPerson, PitchSample } from "./veoPitch";
  *
  * Only positions decide who may be one: a coat on the touchline has the referee's colour. */
 
-export type Official = { role: "goalkeeper" | "referee" | "other"; team: Team | null; from: number; to: number; end?: GoalEnd; /** Kept through a moment the weights were unsure (spec 2190). */ held?: true };
+export type Official = { role: "goalkeeper" | "referee" | "other"; team: Team | null; from: number; to: number; end?: GoalEnd; /** Kept through a moment the weights were unsure (spec 2190). */ held?: true; /** Behind a goal line too long to be playing (spec 2300): loses our ring too. */ behind?: true };
 type Size = { length_m: number; width_m: number };
 export type Stretch = { track: number; samples: PitchSample[]; lab: number[] | null };
 
@@ -109,6 +110,13 @@ export function pitchOfficials(people: PitchPerson[], size: Size, kits: KitProto
       for (const [from, to] of free) add(p, "other", from, to);
     }
   } else for (const part of refereeParts(parts.filter((_, i) => !keepers.has(i)), size, kits, labels)) say(part, { role: "referee", team: null });
+  // Spec 2300: whoever stays behind a goal line, but the keepers and the referee.
+  for (const b of behindGoal(parts, size)) {
+    const { track } = parts[b.stretch], had = out.get(track) ?? [], apart = (o: Official) => o.to <= b.from || o.from >= b.to;
+    if (keepers.has(b.stretch) || had.some(o => o.role === "referee" && !apart(o))) continue;
+    const rest = had.flatMap(o => o.role !== "other" || apart(o) ? [o] : [{ ...o, to: b.from }, { ...o, from: b.to }].filter(x => x.to > x.from));
+    out.set(track, [...rest, { role: "other", team: null, from: b.from, to: b.to, behind: true }]);
+  }
   for (const list of out.values()) list.sort((a, b) => a.from - b.from);
   return out;
 }
@@ -198,8 +206,9 @@ function taken(spans: Official[], a: Assignment, t: number, weighed: boolean): b
   return now.some(o => o.team !== null && o.team === a.team) || new Set(now.map(o => o.end)).size === 2;
 }
 
-/** Somebody not playing (spec 2140) loses the other side's ring, never ours: on film ours were nearly all players beside a grown-up. */
+/** Somebody not playing (spec 2140) loses the other side's ring, never ours (on film ours were nearly all players beside a grown-up) unless he waits behind a goal. */
 const ourPlayer = (a: Assignment | undefined) => a?.team === "own" && a.role === "player";
+const keepsOurs = (o: Official | null | undefined, a: Assignment | undefined) => !!o && !o.behind && (o.role === "other" || !!o.held) && ourPlayer(a);
 
 /** The team timeline with the keepers and the referee found on the pitch. Your own label wins; an
  * official overrules shirt colour and look-alikes (neither knows a keeper in black from a referee from
@@ -234,7 +243,7 @@ export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: n
     const said = inner.at(track, t), person = key(track, t);
     if (said?.source === "you" || labelled.has(person)) return said;
     const o = officialAt(person, t);
-    if ((o?.role === "other" || o?.held) && ourPlayer(said)) return said;
+    if (keepsOurs(o, said)) return said;
     if (o) return { team: o.team, role: o.role, source: "model", confidence: 0.8 };
     if (said?.role === "goalkeeper" && said.team && wasHim(person, said, t)) return said;
     return said && taken(spans, said, t, judged.has(found)) ? undefined : said;
@@ -253,7 +262,7 @@ export function officialsView(found: Map<number, Official[]>): (id: number, t: n
   return (id, t, seen) => {
     if (seen.info?.source === "you") return seen;
     const o = found.get(id)?.find(x => x.from - NEAR_S <= t && t <= x.to + NEAR_S);
-    if ((o?.role === "other" || o?.held) && ourPlayer(seen.info)) return seen;
+    if (keepsOurs(o, seen.info)) return seen;
     if (o) return { info: { team: o.team ?? (o.role === "goalkeeper" && seen.info?.role === "goalkeeper" ? seen.info.team : null), role: o.role, source: "model", confidence: 0.8 }, basis: o.role === "referee" ? "referee" : o.role === "other" ? "kit" : "keeper" };
     return seen.info && taken(spans, seen.info, t, judged.has(found)) ? { basis: null } : seen;
   };

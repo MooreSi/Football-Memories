@@ -1,3 +1,9 @@
+## 30 Dec: Sutton United's shirts, and who waits behind a goal (specs 2290, 2300)
+
+**2290 (worker 7444387, pushed):** no shirt was read at Sutton United because our yellow and blue is brighter there than any taught colour, so its players have stand-in numbers. Known now; the players are to be built again after
+the deploy. A trial gave eight numbers, 83 of 84 right on film. **2300 (app):** whoever stays a metre behind a goal line for six seconds loses our ring too (next match's team, substitutes, team talks);
+71 of 72 right on film, same scorers. Spec [2300](todo/football-memories/2300-who-waits-behind-a-goal.md). **State:** both going live.
+
 ## 30 Dec: a goal is counted once (spec 2280)
 
 Owner: "ensure double counting goals doesn't occur". Two goals within 12 s are one whatever the part or team (`oneGoal.ts`), one of Veo's stands for one of the app's, the counting service logs every match's
@@ -12,8 +18,7 @@ Spec [2270](todo/football-memories/2270-storage-looks-after-itself.md). **State:
 ## 30 Dec: their coach at Sutton United has no player's ring (spec 2260)
 
 He wears a tracksuit of their kit's green, and the weights for people who are not playing had met nobody like him. Trained again with the match as the eighth (`bystanderWeights.json`): 3,929 looks lose his red
-ring, the seven others stay as they were, same scorers. Spec [2260](todo/football-memories/2260-a-coach-in-the-kits-colours.md). **State:** going live on the admin library.
-**Known, being fixed:** no shirt was read in that match, so its players have stand-in numbers; the worker took our yellow and blue for a new kit because it is brighter there than at Birmingham.
+ring, the seven others stay as they were, same scorers. Spec [2260](todo/football-memories/2260-a-coach-in-the-kits-colours.md). **State:** live since 17:25 (5cca5db9).
 
 ## 30 Dec: old run files cleared on both Macs (spec 1390, step 5)
 
