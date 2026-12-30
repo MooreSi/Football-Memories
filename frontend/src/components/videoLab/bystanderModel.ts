@@ -6,14 +6,14 @@ import { judge, measure, type Net, type RefereeInputs, type RefereePiece } from 
 /* App spec 2140: who is at the match but not playing in it, by trained weights.
  *
  * A coach or a parent in a coat of a team's colour gets that team's ring by his colour, and on a pitch whose far line is
- * hardly seen no place gives him away. Trained on 504 groups of pictures from seven matches read by eye, every match
+ * hardly seen no place gives him away. Trained on 576 groups of pictures from eight matches read by eye, every match
  * scored by weights that never saw it: each ten seconds of everybody by what is measured for the referee (how tall he is
  * beside the others, how he moves, where he stands) and by his fingerprint along the 32 directions people differ most in. */
 
 type Size = { length_m: number; width_m: number };
 export type Model = { nets: Net[]; dims: number; directions: string; middle: number[] };
 
-/** The score somebody needs: held-out, 340 of 356 such rings went, and 23 looks at players of about 18,000. */
+/** The score somebody needs: on a match the weights never saw, 87% of what is measured of such people goes, and 0.5% of players. */
 export const SURE_AWAY = 2;
 
 const read = new WeakMap<Model, Int8Array>();

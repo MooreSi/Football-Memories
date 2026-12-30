@@ -2082,6 +2082,7 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   the referee and spectators match them.
 - Who is not playing (spec 2140): trained weights in the app (`bystanderModel.ts`), on the referee's measurements plus the fingerprint. They take the other side's ring only, never ours. The
   measurements (`refereeLooks.ts`) feed both sets of weights: change one and both must be trained again.
+- They must have met somebody like him (spec 2260): on the first match they had not seen they found 95% of such people and missed their coach all match, in a tracksuit of the kit's own green. Read each new match's groups and train again.
 - To find faults, draw whole frames as the page shows them (`research/swap-2110/full.py`), not crops of what changed. Feed experiments today's ring answers, not ones saved before the last ring change.
 - Somebody of ours with no number is not a random one of ours: often his number was never read in that match. Do not name him by elimination (tried, wrong on film).
 - One witness is not enough against two: looks alone never take a number away, nor turn a shirt that read as theirs.

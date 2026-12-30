@@ -1,3 +1,9 @@
+## 30 Dec: their coach at Sutton United has no player's ring (spec 2260)
+
+He wears a tracksuit of their kit's green, and the weights for people who are not playing had met nobody like him. Trained again with the match as the eighth (`bystanderWeights.json`): 3,929 looks lose his red
+ring, the seven others stay as they were, same scorers. Spec [2260](todo/football-memories/2260-a-coach-in-the-kits-colours.md). **State:** going live on the admin library.
+**Known, being fixed:** no shirt was read in that match, so its players have stand-in numbers; the worker took our yellow and blue for a new kit because it is brighter there than at Birmingham.
+
 ## 30 Dec: old run files cleared on both Macs (spec 1390, step 5)
 
 On the owner's yes: zips, boxed videos, three replaced players runs and test copies removed; no training data, sample or published match touched. What went and
