@@ -1,3 +1,7 @@
+## Spec 2310: a taught kit is the same kit in another light (30 December 2026)
+
+Worker only (1b9b629, with spec 2290). Sutton United read again: 8,671 shirts where there were none, eight outfield numbers; 91% of our outfield looks numbered, 97% in the first 30 seconds.
+
 ## Spec 1390, step 5: old run files cleared (30 December 2026)
 
 No code. 31.7 GB of zips and boxed videos on the mini and 118.3 GB on the MacBook, plus test copies; seven matches checked through the live gateway.

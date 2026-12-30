@@ -1929,6 +1929,12 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
 - One child can be two groups (sun and shade), so one number may join groups, but only ones never on the pitch together.
 - A reader taught by "same group, same number" learns the child's look instead of the digits. Teach it digits marked by eye.
 - It does not carry over to a new digit shape: `shirt_net.knows` lists the kits taught. Add a kit only after reading it.
+- **A kit's colour is not the kit** (specs 2290, 2310). `knows` compared a kit's Lab colour with the taught ones, reach 10; on a bright day our yellow was 15 away, the whole
+  Sutton United match had no shirt read, and the page drew the app's own numbers from 2, which read as wrong shirt numbers. A strong colour now also counts by its hue (within 8
+  degrees, both 40 or more from grey); pale and dark kits have no hue to go by. And when the number model has learnt a kit that looked new, the reader in use is marked on its exam
+  too and opens the kit itself if it passes (`reader_store.open_kits`). Before deciding a kit is new, ask the reader in use about it: `research/sutton-2290/readtest.py`.
+- How far a person's readings agree with each other does not say whether a reader can read a kit: a reader 52% right on a kit it never met still agreed with itself 92% of the
+  time (it misreads the same way each time). Only readings by something else (the number model, the eye) tell.
 - A back with no number can be a player far from the camera. A coach is told by standing at the edge of the pitch.
 - Automatic numbers are per match. They are not the same child from match to match.
 - A pitch sample's `follow_track` can name somebody else for one or two samples. Read people through `steady()` before showing or crediting
