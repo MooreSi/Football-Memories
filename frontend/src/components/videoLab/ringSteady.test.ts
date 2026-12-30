@@ -167,3 +167,24 @@ describe("somebody with no ring whom the whole-pitch view has in the other side'
   it("has none along the line, where their coaches wear the same colours", () => expect(drawn(none, person(3, [75, 132, 120], 10), undefined, 20.5)).toBe(none));
   it("needs five looks", () => expect(drawn("....", person(3, [75, 132, 120], 1, 5))).toBe("...."));
 });
+
+/** App spec 2420. The tracker's label moved from one of ours to the referee at Wolves, and he stood in the goalmouth for four
+ *  seconds with no ring before the weights knew him; the whole-pitch view had followed him all along. */
+describe("the referee before he is known, where the whole-pitch view follows the same man", () => {
+  /** The rings of label 3, whom the whole-pitch view follows as one man from look `from`; label 5 is the referee at the looks of `second`. */
+  const drawn = (looks: string, { from = 0, second = "", follow = () => 3 }: { from?: number; second?: string; follow?: (n: number) => number } = {}) => {
+    const line = (id: number, count: number, first: number, label: (n: number) => number): PitchPerson => ({ id, samples: Array.from({ length: count - first }, (_, k) => ({ t: (k + first) / 3, x: 20, y: 20, vx: 0, vy: 0, follow: label(k + first), lab: null })) });
+    const at = steadyRings((label, t) => label === 5 ? raw(second)(3, t) : raw(looks)(3, t), undefined, [line(3, looks.length, from, follow), ...(second ? [line(5, second.length, 0, () => 5)] : [])]);
+    return [...looks].map((_, n) => { const a = at(3, n / 3); return a?.role === "referee" ? "r" : a?.team === "own" ? "o" : a?.team === "opponent" ? "t" : "."; }).join("");
+  };
+  it("has his ring from where one of ours had the label", () => expect(drawn("oooooo............rrrrrrrr")).toBe("oooooo" + "r".repeat(20)));
+  it("has none after his last sure look, where a label moves on", () => expect(drawn("rrrrrrrr............oooooo")).toBe("rrrrrrrr............oooooo"));
+  it("has none where the view found the man only later", () => expect(drawn("oooooo............rrrrrrrr", { from: 12 })).toBe("oooooo......rrrrrrrrrrrrrr"));
+  it("has none where he was on another label beside the gap", () => expect(drawn("oooooo............rrrrrrrr", { follow: n => n < 18 ? 3 : 6 })).toBe("oooooo............rrrrrrrr"));
+  it("needs five sure looks, and no more than fifteen seconds", () => {
+    expect(drawn("oooooo............rrrr")).toBe("oooooo............rrrr");
+    expect(drawn("oooooo" + ".".repeat(48) + "rrrrrrrr")).toBe("oooooo" + ".".repeat(48) + "rrrrrrrr");
+  });
+  it("has none while somebody else is the referee", () => expect(drawn("oooooo............rrrrrrrr", { second: "......rrrrrrrr............" })).toBe("oooooo............rrrrrrrr"));
+  it("takes nobody's ring", () => expect(drawn("oooooottttttttttttrrrrrrrr")).toBe("oooooottttttttttttrrrrrrrr"));
+});

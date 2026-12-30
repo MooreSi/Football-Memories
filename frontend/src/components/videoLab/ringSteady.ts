@@ -27,7 +27,11 @@ const fixed = (a: Assignment | undefined): boolean => a?.source === "you" || (a?
  * such gaps the tracker's box was on an opponent crossing in front. For the referee three looks each side are enough over two seconds.
  *
  * App spec 2400: a stray look or two as the referee in the middle does not split his gap, and his ring is held over the other
- * side's too: a dark shirt in poor light reads as theirs. */
+ * side's too: a dark shirt in poor light reads as theirs.
+ *
+ * App spec 2420: before the weights knew him it is him already where the whole-pitch view follows one man right through on
+ * the same label. Where two are close the view swaps them: coaches in black stood beside Leamington's referee, so nobody
+ * else may have his ring in between. After his last sure look the label may move on, so that side is left alone. */
 
 /** The longest gap filled; looks needed on each side of it (the referee's, over BRIEF_S or less), within SIDE_S; and how near in time a second referee rules it out. */
 const GAP_S = 15, SIDE = 5, REF_SIDE = 3, BRIEF_S = 2.4, SIDE_S = 3, MEANWHILE_S = 0.5;
@@ -89,7 +93,7 @@ function inTheirKit(looks: Map<number, Look[]>, film?: Film): Map<number, [numbe
 /** The rings with those gaps filled: the referee's and the other side's where there is none, "not playing" over the other
  *  side's, nothing over ours. When each is seen is worked out once, when first asked. */
 function rolesKept(at: TeamTimeline["at"], people: PitchPerson[], film?: Film, size?: PitchSize): TeamTimeline["at"] {
-  let hisLooks: Seen = new Map(), seen: { referee: Seen; other: Seen; opponent: Seen; own: Seen } | null = null, kit = new Map<number, [number, number][]>();
+  let hisLooks: Seen = new Map(), early = new Map<number, [number, number, number][]>(), seen: { referee: Seen; other: Seen; opponent: Seen; own: Seen } | null = null, kit = new Map<number, [number, number][]>();
   const find = () => {
     const found = { referee: new Map() as Seen, other: new Map() as Seen, opponent: new Map() as Seen, own: new Map() as Seen }, looks = new Map<number, Look[]>();
     for (const p of people) for (const s of p.samples) {
@@ -105,6 +109,26 @@ function rolesKept(at: TeamTimeline["at"], people: PitchPerson[], film?: Film, s
     for (const those of Object.values(found)) for (const line of those.values()) line.sort((a, b) => a - b);
     kit = inTheirKit(looks, film);
     hisLooks = new Map([...found.referee].map(([follow, line]) => [follow, steadily(line)]));
+    early = beforeHim(found.referee);
+    return found;
+  };
+  /** For each label, when it has no ring but the view's one man is surely the referee on it just after: [from, to, when he was]. */
+  const beforeHim = (referee: Seen) => {
+    const found = new Map<number, [number, number, number][]>();
+    for (const { samples } of people) {
+      const line = samples.flatMap(s => s.follow === null ? [] : [{ t: s.t, follow: s.follow, is: kind(at(s.follow, s.t)) }]).sort((a, b) => a.t - b.t);
+      for (let n = 0; n < line.length;) {
+        const { follow, is } = line[n], start = n++;
+        while (n < line.length && line[n].is === is && line[n].follow === follow && line[n].t - line[n - 1].t <= STRAY_S) n++;
+        const from = line[start].t, to = line[n - 1].t;
+        if (is !== "none" || to - from > GAP_S || at(follow, from)?.role === "other") continue;
+        const sure = line.slice(n, n + SIDE), when = sure[0]?.t;
+        if (sure.length < SIDE || sure.some(l => l.follow !== follow || l.is !== "referee") || when - to > STRAY_S || sure[SIDE - 1].t - when >= SIDE_S) continue;
+        if ([...referee].some(([another, seen]) => another !== follow && seen[place(seen, from - MEANWHILE_S)] <= to + MEANWHILE_S)) continue;
+        const held = found.get(follow), part: [number, number, number] = [from, to, when];
+        if (held) held.push(part); else found.set(follow, [part]);
+      }
+    }
     return found;
   };
   /** Where `t` falls in a line of times: the first at or after it. */
@@ -137,7 +161,12 @@ function rolesKept(at: TeamTimeline["at"], people: PitchPerson[], film?: Film, s
     const coach = is === "opponent" ? gap(other.get(follow), t) : null;
     if (coach !== null) return at(follow, coach);
     const brief = is === "opponent" ? SIDE : REF_SIDE, left = gap(referee.get(follow), t, brief) ?? gap(hisLooks.get(follow), t, brief);
-    if (left === null) return is === "opponent" ? now : theirs(seen, follow, t) ?? (kit.get(follow)?.some(([from, to]) => t >= from - LOOK_S / 2 && t <= to + LOOK_S / 2) ? THEIRS : now);
+    const during = ([from, to]: readonly number[]) => t >= from - LOOK_S / 2 && t <= to + LOOK_S / 2;
+    if (left === null) {
+      if (is === "opponent") return now;
+      const his = early.get(follow)?.find(during);
+      return theirs(seen, follow, t) ?? (kit.get(follow)?.some(during) ? THEIRS : his ? at(follow, his[2]) : now);
+    }
     for (const [another, line] of referee) if (another !== follow && line[place(line, t - MEANWHILE_S)] <= t + MEANWHILE_S) return now;
     return at(follow, left);
   };
