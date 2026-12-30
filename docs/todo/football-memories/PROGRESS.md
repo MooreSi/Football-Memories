@@ -1,3 +1,7 @@
+## Spec 2230: the referee keeps his ring while he is followed (30 December 2026)
+
+App only. 714 looks gain it in seven matches; 54 of 54 looked at on film are him.
+
 ## Spec 2220: rings do not flash (30 December 2026)
 
 App only. 1,001 flashes of a picture or two to 71 in seven matches, same scorers.

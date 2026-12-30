@@ -1,6 +1,6 @@
 # 2220: a ring does not flash another colour
 
-**Status:** built and checked, 30 December 2026 (app only; no match is analysed again).
+**Status:** live on the admin library since 14:57, 30 December 2026 (3dba172f). App only; no match is analysed again.
 
 A ring changed colour, or went, for one or two pictures (a third or two thirds of a second) and came back: 1,001 times in seven matches. Mostly one of ours ran in front of one of theirs, or one picture
 was too poor to judge. Of 72 drawn at random the colour before and after was right in about nine of ten; in most of the rest it was wrong all along.

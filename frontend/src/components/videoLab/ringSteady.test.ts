@@ -3,6 +3,7 @@ import { filmOf } from "./filmReads";
 import type { Assignment } from "./labTypes";
 import { steadyRings } from "./ringSteady";
 import type { SquadTracks } from "./squadNumbers";
+import type { PitchPerson } from "./veoPitch";
 
 /** App spec 2220. Rings a look at a time, three a second, one letter each: o ours, t theirs, r the referee, g our goalkeeper, y you said ours, . none. */
 const RING: Record<string, Assignment | undefined> = {
@@ -48,4 +49,26 @@ describe("a ring that is another colour for a look or two", () => {
     expect(shown("ttttttotttttt", known(0))).toBe("ttttttotttttt");
     expect(shown("ttttttotttttt", known(-1))).toBe("ttttttttttttt");
   });
+});
+
+/** App spec 2230. One line a followed person, as above; each is seen on the pitch at every look. */
+describe("the referee's ring while he is followed", () => {
+  const person = (id: number, looks: string): PitchPerson => ({ id, samples: [...looks].map((_, n) => ({ t: n / 3, x: 30, y: 20, vx: 0, vy: 0, follow: id, lab: [15, 0, 0] })) });
+  const drawn = (...lines: string[]) => {
+    const at = steadyRings((f, t) => raw(lines[f - 1])(f, t), undefined, lines.map((l, i) => person(i + 1, l)));
+    return [...lines[0]].map((_, n) => { const a = at(1, n / 3); return a?.role === "referee" ? "r" : a?.team === "own" ? "o" : a?.team ? "t" : "."; }).join("");
+  };
+  const gap = (n: number) => "rrrrrr" + ".".repeat(n) + "rrrrrr";
+  it("stays on him through a gap of seconds", () => {
+    expect(drawn(gap(12))).toBe("r".repeat(24));
+    expect(drawn(gap(40))).toBe("r".repeat(52));
+  });
+  it("is not broken by a player crossing him in the middle of one", () => expect(drawn("rrrrrr......t......rrrrrr")).toBe("r".repeat(25)));
+  it("is not carried further than a quarter of a minute", () => expect(drawn(gap(60))).toBe(gap(60)));
+  it("needs him on both sides: a label moves on to somebody else", () => {
+    expect(drawn("rrrrrr............")).toBe("rrrrrr............");
+    expect(drawn("rrrrrr..........rrrr")).toBe("rrrrrr..........rrrr");
+  });
+  it("is not put on a second man", () => expect(drawn(gap(12), "......rrrrrrrrrrrr......")).toBe(gap(12)));
+  it("leaves a player's ring alone", () => expect(drawn("rrrrrroooooorrrrrr")).toBe("rrrrrroooooorrrrrr"));
 });
