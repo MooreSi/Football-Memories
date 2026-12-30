@@ -1,6 +1,6 @@
 # 2190: the referee keeps his ring
 
-**Status:** built, going live 30 December 2026 (app only)
+**Status:** live, 30 December 2026 (app only, 0cac5a01)
 
 ## Problem
 The referee had no ring in about one look in five. Mostly he was out of the picture, but in 9 of 35 random such looks he was in plain view, unringed or in the other side's red. The weights judge him ten seconds

@@ -1,7 +1,8 @@
 ## 30 Dec: the referee keeps his ring (spec 2190)
 
 The referee's ring dropped out, or went red, for a few seconds at a time while the video followed him all along. He now keeps it (`refereeHold.ts`, app only): 1,899 looks gained in seven matches, 74 of 76 seen
-on film right, same scorers and numbers. Spec [2190](todo/football-memories/2190-the-referee-keeps-his-ring.md).
+on film right, same scorers and numbers. Spec [2190](todo/football-memories/2190-the-referee-keeps-his-ring.md). Live since 06:48 on the admin library and 8765 (0cac5a01); families follow by themselves.
+In hand: whole-match numbers with the new shirt reader against the old one, all seven matches rebuilt into scratch files on the MacBook (`research/reread-2200`).
 
 ## 29 Dec: numbers the other side wears (spec 2180)
 
