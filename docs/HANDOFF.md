@@ -4,13 +4,11 @@ On the owner's yes: zips, boxed videos, three replaced players runs and test cop
 what was kept: spec [1390](todo/football-memories/1390-analysed-runs-keep-analytics.md). **State:** done, all seven matches open. The MacBook shows only part of the
 space so far; a restart gave it back last time. **Next, waiting for the owner:** stop players runs copying these files again, tidy after each run, archive by itself, storage shown in the app.
 
-## 30 Dec: Norton Lindsey v Sutton United Tigers (6 December): analysed, publishing waits for the owner
+## 30 Dec: Norton Lindsey v Sutton United Tigers (6 December) is in the library, 3-2
 
-All six parts are complete (part 5 dropped once on the connection to Veo and was resumed). Owner: "publish it to the library when it finishes". **Not published:** the spec 2000 checks pass
-except the score, app 4-2 and Veo 3-2. One goal is counted twice where parts 1 and 2 join: part 1 has it at 1148.65 s, part 2 at 1149.01 s, the cut is at 1148.98 s, so `appAnalytics`
-(`frontend/src/lib/appMatch.ts`) keeps both. The owner is being asked whether to fix that first. Team `NL`, age group `U11`. Lambro has the same Veo match and will see it too.
-The six library versions are worked out but not saved in the job folders: `~/Football-Memories-Workspace/research/publish-sutton/lib/` (app code a01982e9; the same tool gives Studley's stored
-parts 1 and 2 exactly on the code of 28 December). `run.sh` and `scratchcheck.test.tsx` there work them out and run the checks.
+Published 16:51 on the owner's word (record `edb044b7`), all spec 2000 checks passed. Before it, a fix: a goal where two parts join was counted twice (4-2); `appAnalytics` now takes two alike within
+2 s across a cut as one. Live on the admin library and 8765 (813cdc4e), families follow by themselves; the other seven matches keep their scores. The player run (`074ed59c`) and the match video
+follow by themselves, and Lambro has the same Veo match so it shows there too. Tools: `~/Football-Memories-Workspace/research/publish-sutton` (library versions and checks without a sign-in).
 
 ## 30 Dec: a number does not change while the old one is still on his shirt (spec 2250)
 
