@@ -2231,3 +2231,11 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 - A players run (`match-identities`) is made from a part's clip and holds the same files: leave it out when looking for a part's run, or it is taken for the newest.
 - One team has never had more than 85% of the ball in a published part. Above 92% has meant misread shirts (spec 1650).
 - The worker joins a match's video only for a record with neither `timeline.json` nor `match.mp4`, so the first seven are never touched.
+
+## Assists and chances made (spec 2430, 30 December 2026)
+
+- A shot's time is the moments model's and a pass's is the ball path's: they can be a second apart, so the pass to the scorer may be
+  listed just after his shot. `leadUp.ts` allows 1.5 s (`SAME_KICK_S`).
+- The scorer is often two of the tracker's numbers around the shot: his run reads as a pass to himself and his shot as a pass by another
+  number. Compare people with `onePlayer` (tracker number, sure player, or the players run's person), never the tracker number alone.
+- Do not credit a passer because nothing says the receiver was somebody else: tried on eight matches, one of five such goals was wrong on film.

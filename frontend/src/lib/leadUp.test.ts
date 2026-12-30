@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppTag } from "./appMatch";
 import { creditPlayers, type Who } from "./playerCredits";
-import { withLeadUp } from "./leadUp";
+import { leadUps, withLeadUp } from "./leadUp";
 
 /* Spec 1870: the pass before a shot is a chance made, and before a goal an assist, for both teams, whether or
  * not the app knows who anybody is. Synthetic tags. */
@@ -65,5 +65,61 @@ describe("crediting them", () => {
     const got = creditPlayers([theirs, won, pass(93)], who);
     expect(got.won).toEqual({ credited: 1, all: 1 });
     expect(got.lines.find(l => l.player === "8")).toMatchObject({ won: [won] });
+  });
+});
+
+/* Spec 2430 (owner, 30 December 2026: "if a pass is made to the goal scorer the person who passed the ball made the assist ...
+ * for both home and away teams"). The times of a shot and of the pass before it come from two readers and can be a second
+ * apart, and one player is often two people on the video. */
+describe("the pass to whoever scored (spec 2430)", () => {
+  // Tracks 2 and 5 are one player, our 8; 1 is our 4; 3 is our 6.
+  const known = (_: AppTag, k: number | null | undefined) => k === 1 ? "4" : k === 2 || k === 5 ? "8" : k === 3 ? "6" : null;
+  const who: Who = (_, k) => { const player = known(at("pass", 0), k); return player ? { player, sure: true } : null; };
+  const line = (tags: AppTag[], p: string) => creditPlayers(withLeadUp(tags), who).lines.find(l => l.player === p);
+
+  it("takes the pass that reached the scorer although the shot was timed a moment before it, for either team", () => {
+    for (const team of ["own", "opponent"] as const)
+      expect(made([at("shot", 98, { team, track_id: 2 }), pass(98.4, { team, end_s: 99 }), at("goal", 99.5, { team })])).toMatchObject([{ type: "assist", team, time_s: 98.4, track_id: 1 }, { type: "chance_made" }]);
+  });
+  it("does not take a pass after the shot that went to somebody else, or one long after it", () => {
+    expect(made([at("shot", 98, { track_id: 2 }), pass(98.4, { to_track_id: 9 })])).toEqual([]);
+    expect(made([at("shot", 98, { track_id: 2 }), pass(100)])).toEqual([]);
+  });
+  it("looks past the scorer keeping the ball while the video took him for two people", () => {
+    const tags = [pass(94), pass(96, { track_id: 2, to_track_id: 5 }), at("shot", 99, { track_id: 5 }), at("goal", 100)];
+    expect(leadUps(tags, known)).toMatchObject([{ pass: { time_s: 94 }, goal: true }]);
+    expect(line(tags, "4")).toMatchObject({ assists: [{ id: "pass-94" }], chances: [{ id: "pass-94" }] });
+  });
+  it("looks past the shot itself when the video took the shooter for somebody else as he struck it", () => {
+    const tags = [pass(94), at("shot", 98.5, { track_id: 2 }), pass(98.3, { track_id: 5, to_track_id: 7 }), at("goal", 99.5)];
+    expect(leadUps(tags, known)).toMatchObject([{ pass: { time_s: 94 } }]);
+    expect(line(tags, "4")).toMatchObject({ assists: [{ id: "pass-94" }] });
+  });
+  it("gives nothing when the scorer had passed it on and nobody is seen to give it back", () => {
+    expect(leadUps([pass(92), pass(94, { track_id: 2, to_track_id: 9 }), at("shot", 99, { track_id: 2 })], known)).toEqual([]);
+  });
+  it("makes the corner or throw-in the assist when the shot came straight from it", () => {
+    expect(made([at("corner", 96), at("shot", 98, { track_id: 2 }), at("goal", 99)])).toMatchObject([{ type: "assist", time_s: 96, track_id: null }, { type: "chance_made", time_s: 96 }]);
+    expect(made([at("throw", 95, { team: "opponent" }), at("shot", 98, { team: "opponent" })])).toMatchObject([{ type: "chance_made", team: "opponent", time_s: 95 }]);
+  });
+  it("but not a free kick or penalty, which may be the shot, nor the other side's restart, nor one long before", () => {
+    expect(made([at("free_kick", 97), at("shot", 98)])).toEqual([]);
+    expect(made([at("penalty", 97), at("shot", 98)])).toEqual([]);
+    expect(made([pass(95), at("shot", 98), at("free_kick", 98)])).toEqual([]);
+    expect(made([at("corner", 96, { team: "opponent" }), at("shot", 98)])).toEqual([]);
+    expect(made([at("corner", 90), at("shot", 98)])).toEqual([]);
+  });
+  it("credits the passer when the players run says whoever took the pass and whoever shot are one person, shirt read or not", () => {
+    // Tracks 9 and 12 are nobody the app can name, and the run's person 40 both times; track 13 is its person 41.
+    const person = (_: string, k: number) => k === 9 || k === 12 ? "40" : k === 13 ? "41" : null;
+    const credited = (tags: AppTag[]) => creditPlayers(withLeadUp(tags), who, person);
+    expect(credited([pass(95, { to_track_id: 9 }), at("shot", 98, { track_id: 12 }), at("goal", 99)]).lines.find(l => l.player === "4")).toMatchObject({ assists: [{ id: "pass-95" }], chances: [{ id: "pass-95" }] });
+    expect(credited([pass(95, { to_track_id: 9 }), at("shot", 98, { track_id: 13 }), at("goal", 99)]).assists).toEqual({ credited: 0, all: 1 });
+    // Another part of the match numbers its people again.
+    expect(credited([pass(95, { to_track_id: 9 }), at("shot", 98, { track_id: 12, job_id: "b" }), at("goal", 99)]).assists).toEqual({ credited: 0, all: 1 });
+  });
+  it("credits nobody when it cannot tell that the pass reached whoever shot", () => {
+    for (const tags of [[pass(95, { to_track_id: 9 }), at("shot", 98, { track_id: 2 }), at("goal", 99)], [pass(95, { to_track_id: 3 }), at("shot", 98, { track_id: 2 }), at("goal", 99)], [pass(95), at("goal", 98)]])
+      expect(creditPlayers(withLeadUp(tags), who).assists).toEqual({ credited: 0, all: 1 });
   });
 });

@@ -15,14 +15,54 @@ const ENDS = new Set<AppTag["type"]>(["throw", "goal_kick", "corner", "free_kick
 export const shotOf = <T extends { time_s: number }>(goal: { time_s: number }, shots: T[]): T | undefined => shots.filter(s => s.time_s >= goal.time_s - GOAL_BEFORE_S && s.time_s <= goal.time_s + GOAL_AFTER_S)
   .sort((a, b) => Math.abs(a.time_s - goal.time_s) - Math.abs(b.time_s - goal.time_s))[0];
 
-/** The shot itself, read as a pass from whoever shot to somebody the ball ran on to. */
-const isShot = (pass: AppTag, shot: AppTag) => PASSES.has(pass.type) && typeof shot.track_id === "number" && pass.job_id === shot.job_id && pass.track_id === shot.track_id && pass.end_s > shot.time_s;
+/** Spec 2430: who somebody on the video is, when the app is sure (playerCredits.ts); nobody is known without it. */
+export type Known = (tag: AppTag, track: number | null | undefined, t: number) => string | null;
+/** Two looks at the video that are one player: the same number of the tracker's in one part, the same player the app is sure
+ *  of, or the same person of the players run (`person`), which follows somebody through the tracker's breaks, named or not. */
+export function onePlayer(sure: Known, person: Known, a: [AppTag, number | null | undefined, number], b: [AppTag, number | null | undefined, number]): boolean {
+  if (typeof a[1] !== "number" || typeof b[1] !== "number") return false;
+  if (a[0].job_id === b[0].job_id && a[1] === b[1]) return true;
+  const [x, y] = [sure(...a), sure(...b)], [p, q] = [person(...a), person(...b)];
+  return (x !== null && x === y) || (a[0].job_id === b[0].job_id && p !== null && p === q);
+}
+/** When a pass arrived, in its run's own time. */
+export const taken = (t: AppTag): number => t.run_time_s + t.end_s - t.time_s;
+/** The shot and the pass before it are timed by two readers: a pass to whoever shot may start this long after the shot's time,
+ *  and a "pass" by whoever shot this close to it is the shot itself. */
+export const SAME_KICK_S = 1.5;
+/** The longest from a corner or throw-in to a shot that came straight from it, with no pass seen between. */
+export const RESTART_S = 5;
+const DELIVERIES = new Set<AppTag["type"]>(["corner", "throw"]);
+const RESTARTS = new Set<AppTag["type"]>(["throw", "goal_kick", "corner", "free_kick", "kick_off", "penalty"]);
 
-/** A shot, the pass that led to it, and whether it was a goal. */
+/** A shot, what led to it (a pass, or the corner or throw-in it came straight from), and whether it was a goal. */
 export type LeadUp = { pass: AppTag; shot: AppTag; goal: boolean };
 
-/** Every shot with a pass that led to it, one for each pass (the goal it led to first). */
-export function leadUps(tags: AppTag[]): LeadUp[] {
+/** What led to a shot: the last pass of its team before it that was not whoever shot keeping the ball, with nobody else's
+ *  touch and no stop between (spec 1870). Spec 2430: that pass may be timed just after the shot if it went to whoever shot. */
+function before(play: AppTag[], shot: AppTag, sure: Known, person: Known): AppTag | null {
+  const him = (t: AppTag, track: number | null | undefined, at: number) => onePlayer(sure, person, [t, track, at], [shot, shot.track_id, shot.run_time_s]);
+  for (let i = play.length - 1; i >= 0; i--) {
+    const t = play[i], ours = PASSES.has(t.type) && t.team === shot.team;
+    if (t === shot || t.time_s > shot.time_s + SAME_KICK_S) continue;
+    if (t.time_s >= shot.time_s) { if (ours && !him(t, t.track_id, t.run_time_s) && him(t, t.to_track_id, taken(t))) return t; if (RESTARTS.has(t.type)) return null; continue; } // a restart timed with the shot: the shot was it
+    if (ours) {
+      if (him(t, t.track_id, t.run_time_s)) {
+        // Whoever shot, taken for two people as he ran with it; or the shot itself, read as a pass to somebody it ran on to.
+        if (him(t, t.to_track_id, taken(t)) || t.end_s > shot.time_s || shot.time_s - t.time_s <= SAME_KICK_S) continue;
+        return null; // he passed it on, and nobody is seen to give it back
+      }
+      if (t.track_id !== t.to_track_id && onePlayer(sure, person, [t, t.track_id, t.run_time_s], [t, t.to_track_id, taken(t)])) continue; // somebody else, taken for two people
+      return shot.time_s - t.end_s <= LEAD_UP_S ? t : null;
+    }
+    if (DELIVERIES.has(t.type) && t.team === shot.team) return shot.time_s - t.time_s <= RESTART_S ? t : null;
+    if (PASSES.has(t.type) || ENDS.has(t.type)) return null;
+  }
+  return null;
+}
+
+/** Every shot with what led to it, one for each pass (the goal it led to first). */
+export function leadUps(tags: AppTag[], sure: Known = () => null, person: Known = () => null): LeadUp[] {
   const play = tags.filter(t => PASSES.has(t.type) || ENDS.has(t.type)).sort((a, b) => a.time_s - b.time_s);
   const goalOf = new Set<AppTag>(), attempts = play.filter(t => t.type === "shot" && t.team);
   for (const goal of play) if (goal.type === "goal" && goal.team) {
@@ -32,9 +72,8 @@ export function leadUps(tags: AppTag[]): LeadUp[] {
   }
   const found = new Map<AppTag, LeadUp>();
   for (const shot of attempts) {
-    // The last thing before it was that team's pass: nobody else's touch and no stop between.
-    const last = play.filter(t => t.time_s < shot.time_s && !isShot(t, shot)).at(-1);
-    if (!last || !PASSES.has(last.type) || last.team !== shot.team || shot.time_s - last.end_s > LEAD_UP_S) continue;
+    const last = before(play, shot, sure, person);
+    if (!last) continue;
     // A cross met by a team-mate is listed as a pass as well: one ball, and the one that knows who met it.
     const pass = play.find(t => PASSES.has(t.type) && t.team === last.team && t.time_s === last.time_s && typeof t.to_track_id === "number") ?? last;
     if (!found.has(pass) || (goalOf.has(shot) && !found.get(pass)!.goal)) found.set(pass, { pass, shot, goal: goalOf.has(shot) });
@@ -46,10 +85,11 @@ export function leadUps(tags: AppTag[]): LeadUp[] {
 export const chanceId = (pass: AppTag): string => `${pass.id}-chance-made`;
 export const assistId = (pass: AppTag): string => `${pass.id}-assist`;
 
+const ball = (t: AppTag) => t.type === "corner" ? "corner" : t.type === "throw" ? "throw-in" : "pass";
 /** The match's analytics with its chances made and assists beside them, in time order. */
 export function withLeadUp(tags: AppTag[]): AppTag[] {
   const added = leadUps(tags).flatMap(({ pass, goal }): AppTag[] => [
-    ...(goal ? [{ ...pass, id: assistId(pass), type: "assist" as const, evidence: "The pass before a goal, unconfirmed" }] : []),
-    { ...pass, id: chanceId(pass), type: "chance_made", evidence: "The pass before a shot, unconfirmed" }]);
+    ...(goal ? [{ ...pass, id: assistId(pass), type: "assist" as const, evidence: `The ${ball(pass)} before a goal, unconfirmed` }] : []),
+    { ...pass, id: chanceId(pass), type: "chance_made", evidence: `The ${ball(pass)} before a shot, unconfirmed` }]);
   return added.length ? [...tags, ...added].sort((a, b) => a.time_s - b.time_s) : tags;
 }

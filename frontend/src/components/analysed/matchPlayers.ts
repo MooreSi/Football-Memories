@@ -14,7 +14,7 @@ import { isPitchTracks, pitchPeople, type PitchPerson } from "../videoLab/veoPit
 import { filmOf } from "../videoLab/filmReads";
 import { settleFilm } from "../videoLab/filmSettle";
 import { withSides } from "../videoLab/filmSides";
-import { handedOver, momentIn, numbersInPicture, strikerAt, wornAt } from "../videoLab/filmPeople";
+import { handedOver, momentIn, numbersInPicture, stretchAt, strikerAt, wornAt } from "../videoLab/filmPeople";
 import { readOnFilm, type Film } from "../videoLab/followNumbers";
 import { readAsStruck, sureSoon, whoByPerson, whoFollowed, whoOnFilm } from "./whoFollowed";
 
@@ -112,7 +112,9 @@ export async function matchPlayers(match: TrialMatch, files: Files): Promise<Mat
     return film ? whoOnFilm(linked, follow, onFilm(job)(t), person => readOnFilm(film, person)) : linked;
   };
   const who: Who = (job, follow, t) => followed(job, follow, t)?.who ?? null;
-  const credits = creditPlayers(match.analytics, who), windows = match.record.windows, kickOff = recordKickOff(match.record) ?? 0;
+  // Spec 2430: the run's own person for a look, named or not, so a pass is known to have reached whoever shot.
+  const person = (job: string, follow: number, t: number) => { const film = filmAt(job), s = film?.who ? stretchAt(film.who, follow, t) : null; return s ? String(s.person) : null; };
+  const credits = creditPlayers(match.analytics, who, person), windows = match.record.windows, kickOff = recordKickOff(match.record) ?? 0;
   const pitch: MovementPart[] = windows.flatMap(w => people.has(w.job_id) ? [{ job: w.job_id, people: people.get(w.job_id)!, size: sizes.get(w.job_id)!,
     counts: (t: number) => w.offset_s + t >= kickOff && windowAt(windows, w.offset_s + t) === w }] : []);
   const right = new Map(pitch.map(p => [p.job, attacksRight(p, tagAt)]));

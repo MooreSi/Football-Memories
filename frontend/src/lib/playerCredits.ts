@@ -1,6 +1,6 @@
 import { KEEPER } from "../components/videoLab/squadNumbers";
 import type { AppTag } from "./appMatch";
-import { leadUps, shotOf } from "./leadUp";
+import { leadUps, onePlayer, shotOf, taken, type Known } from "./leadUp";
 import { savedShots } from "./onTargetEstimate";
 
 /* Spec 1540: who did what in a match the app analysed. The analytics name follow-cam tracks; the numbered
@@ -29,7 +29,10 @@ const SAME_BOY_S = 8;
 
 const rank = (player: string) => player === "gk" ? 0 : Number(player) || 1000;
 
-export function creditPlayers(tags: AppTag[], who: Who): Credits {
+/** Spec 2430: the person of the players run a follow-cam track is at a moment, named or not; null when it does not say. */
+export type Person = (job: string, follow: number, t: number) => string | null;
+
+export function creditPlayers(tags: AppTag[], who: Who, person: Person = () => null): Credits {
   const lines = new Map<string, PlayerLine>(), each = <T>(make: () => T) => Object.fromEntries(KEYS.map(k => [k, make()])) as Record<CreditKey, T>;
   const cover = each<Coverage>(() => ({ credited: 0, all: 0 }));
   const sure = (tag: AppTag, track: number | null | undefined, t: number) => { const got = typeof track === "number" ? who(tag.job_id, track, t) : null; return got?.sure ? got.player : null; };
@@ -55,12 +58,14 @@ export function creditPlayers(tags: AppTag[], who: Who): Credits {
     else if (tag.type === "ball_won") credit("won", by, tag);
     else if (tag.type === "save") credit("saves", KEEPER, tag);
   }
-  for (const { pass, shot, goal } of leadUps(tags)) {
+  const same: Known = (tag, track, t) => typeof track === "number" ? person(tag.job_id, track, t) : null;
+  for (const { pass, shot, goal } of leadUps(tags, sure, same)) {
     if (pass.team !== "own") continue;
-    const by = sure(pass, pass.track_id, pass.run_time_s), to = sure(pass, pass.to_track_id, pass.run_time_s + pass.end_s - pass.time_s), shooter = sure(shot, shot.track_id, shot.run_time_s);
-    if (by !== null && (by === to || by === shooter)) continue; // he kept the ball himself
-    // The pass must have found whoever shot: the same person on the video, or two the app knows to be one player.
-    const same = pass.job_id === shot.job_id && typeof shot.track_id === "number" && shot.track_id === pass.to_track_id, met = same || (to !== null && to === shooter);
+    const by = sure(pass, pass.track_id, pass.run_time_s), shooter = sure(shot, shot.track_id, shot.run_time_s);
+    if (by !== null && by === shooter) continue; // he kept the ball himself
+    // The pass must have found whoever shot: one person on the video, or two the app knows to be one player (spec 2430: or
+    // one person of the players run, whose shirt need not have been read).
+    const met = onePlayer(sure, same, [pass, pass.to_track_id, taken(pass)], [shot, shot.track_id, shot.run_time_s]);
     credit("chances", met ? by : null, pass);
     if (goal) credit("assists", met ? by : null, pass);
   }
