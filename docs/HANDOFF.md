@@ -5,7 +5,7 @@ the deploy. A trial gave eight numbers, 83 of 84 right on film. **2300 (app):** 
 71 of 72 right on film, same scorers. Spec [2300](todo/football-memories/2300-who-waits-behind-a-goal.md). **2320 (app):** our goalkeeper keeps his GK tag when the tracker
 gives him a new label (818 looks in eight matches, 54 of 54 right). Spec [2320](todo/football-memories/2320-the-keepers-tag-is-handed-on.md). **2330 (app):** one player no longer has two rings
 where somebody crosses him (1,719 looks in eight matches, 46 of 48 right). Spec [2330](todo/football-memories/2330-one-player-has-one-ring.md). **2340 (app):** nor has a crowd that waits
-behind a goal our rings (Birmingham and Sutton). Spec [2340](todo/football-memories/2340-a-crowd-behind-the-goal.md). **State:** 2300, 2320 and 2330 live on the admin library and 8765 (2508e643) and seen working on the match page; 2340 going live.
+behind a goal our rings (Birmingham and Sutton). Spec [2340](todo/football-memories/2340-a-crowd-behind-the-goal.md). **State:** 2300, 2320, 2330 and 2340 live on the admin library and 8765 (91100324); the first three seen working on the match page, 2340 checked on film only.
 The one worker deploy, 2290 with 2310 on top, is done by the session working in `worktrees/worker/sutton-2290`; then Sutton's players are built again and checked on film.
 
 ## 30 Dec: a goal is counted once (spec 2280)
