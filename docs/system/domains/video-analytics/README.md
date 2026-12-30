@@ -2026,6 +2026,7 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   (74 to 100% of the time against 39% at most for anybody else), once those behind the goal line are out: a spectator there is further back.
 - The GK tag comes from the players run (`pieces[].keeper`), the ring from the app's own rule (spec 1410). They can disagree, so
   `keepersOnFilm` settles who he is for both. A check of the ring alone misses a wrong tag: look at people.
+- Two people with the referee's ring at one moment (about 0.7% of his moments, mostly a single look): do not give it to whoever has had it longer. Of 149 such spells drawn on film, 126 looked at, the one with fewer looks was the real referee in about a third: the tracker had started him again on a new number, and the old one had gone on to a player or a coach. A referee you marked by hand goes with it in the same way. Tried and dropped, 30 December 2026.
 - One shirt reading against what a stretch is called is right about half the time; two sure ones that agree, or one the whole-pitch view backs, were right in all 23 looked at (spec 2250). When two of ours cross, the tracker often has them change places: put both right.
 - The same holds for somebody the weights call not playing (spec 2240). Merely having had no ring says nothing: at Easington those were real opponents.
 - A referee's gap is his when the same followed person has the ring on both sides of it (spec 2230). On one side only, the label may have moved on to somebody else.
