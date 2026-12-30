@@ -2026,6 +2026,8 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   (74 to 100% of the time against 39% at most for anybody else), once those behind the goal line are out: a spectator there is further back.
 - The GK tag comes from the players run (`pieces[].keeper`), the ring from the app's own rule (spec 1410). They can disagree, so
   `keepersOnFilm` settles who he is for both. A check of the ring alone misses a wrong tag: look at people.
+- Two people with our keeper's ring at once (spec 2210): neither ring nor tag is always the right one. A tracker's number goes over from him to a player beside him, tag and all; his own picture at that
+  moment tells, not the seconds around it. For half a second as one number ends and the next begins both are often him.
 
 ## Who the referee is (spec 2090, 29 December 2026)
 

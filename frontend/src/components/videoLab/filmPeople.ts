@@ -86,8 +86,11 @@ export const wornAt = (film: Film | undefined, follow: number, t: number): boole
 /** App spec 1900. Whether somebody in the picture is our goalkeeper then. The players run says which whole-pitch tracks
  *  are our keeper's, and `rings` who stands in our goal in the picture; the person most of whose time either says so is
  *  him, for as long as he is that person. The link to a track comes and goes, and without it his ring went by his shirt,
- *  which is no team's or like theirs. Two people seen together are not both him: the one with more to say for it is. */
-export type KeeperAt = (follow: number, t: number) => boolean;
+ *  which is no team's or like theirs. Two people seen together are not both him: the one with more to say for it is.
+ *  The tracker's number can go from him to a player beside him while he gets a new one, with his ring: then he is the one
+ *  with the ring, if the other's own picture is an outfield player's (spec 2210). `elsewhere`: whether somebody else is
+ *  him then; `apart`, only where neither number is just beginning or ending, so that they are two people. */
+export type KeeperAt = ((follow: number, t: number) => boolean) & { elsewhere?: (follow: number, t: number, apart?: boolean) => boolean };
 export function keepersOnFilm(people: PitchPerson[], tagAt: (track: number, t: number) => TagSeen | null, film: Film | undefined, rings?: TeamTimeline["at"]): KeeperAt {
   const who = film?.who;
   if (!who) return () => false;
@@ -117,24 +120,48 @@ export function keepersOnFilm(people: PitchPerson[], tagAt: (track: number, t: n
   const inView = new Map<number, number[]>(); // the numbers the tracker gives him, by second
   for (const [follow, line] of who) for (const s of line) if (s.number <= 0 && keepers.has(keyOf(s, follow))) for (let q = Math.floor(s.from); q <= s.to; q++) { const held = inView.get(q); if (held) held.push(follow); else inView.set(q, [follow]); }
   const is = (follow: number, t: number, edge?: number) => { const s = stretchAt(who, follow, t, edge); return !!s && s.number <= 0 && keepers.has(keyOf(s, follow)); };
-  return (follow, t) => {
-    if (!is(follow, t)) { // a stretch joined to somebody else: his ring and his track say it together, with nobody known to be him in view
+  const refereed = new Map<Stretch, boolean>();
+  const mostlyReferee = (follow: number, s: Stretch) => {
+    let so = refereed.get(s);
+    if (so === undefined) { let n = 0, all = 0; for (let t = s.from; t <= s.to; t += LOOK_S) { all++; if (rings?.(follow, t)?.role === "referee") n++; } refereed.set(s, so = n * 2 > all); }
+    return so;
+  };
+  /** Has our keeper's ring, and is no outfield player of ours by number, by being known as one, or by looks. */
+  const couldBe = (follow: number, t: number) => {
+    const s = hisRing(follow, t) ? stretchAt(who, follow, t) : null;
+    return !!s && s.number < 0 && film.looks?.(follow, t) !== "ours" && !mostlyReferee(follow, s);
+  };
+  const about = (t: number) => [...new Set([...(ringed.get(Math.floor(t)) ?? []), ...(ringed.get(Math.ceil(t)) ?? [])])];
+  const wentOver = (follow: number, t: number) => { const role = rings?.(follow, t)?.role; return (role === "player" || role === "other") && about(t).some(other => other !== follow && !is(other, t) && couldBe(other, t)); };
+  const known: KeeperAt = (follow, t) => {
+    if (!is(follow, t)) {
+      if (couldBe(follow, t) && inView.get(Math.floor(t))?.some(other => other !== follow && is(other, t, 0) && wentOver(other, t))) return true;
+      // A stretch joined to somebody else: his ring and his track say it together, with nobody known to be him in view
       const s = hisRing(follow, t) && !inView.get(Math.floor(t))?.some(other => is(other, t, 0)) ? stretchAt(who, follow, t) : null;
       return !!s && s.number <= 0 && (seen.get(keyOf(s, follow))?.his ?? 0) > 0;
     }
+    if (wentOver(follow, t)) return false;
     const his = ringed.get(Math.round(t));
     return !his || hisRing(follow, t) || !his.some(other => other !== follow && is(other, t, 0)); // two at one moment: the one with the ring
   };
+  /** The tracker's number goes on for a while either side: one ending as another begins may be two on one person. */
+  const settled = (follow: number, t: number) => !!stretchAt(who, follow, t - APART_S, 0) && !!stretchAt(who, follow, t + APART_S, 0);
+  known.elsewhere = (follow, t, apart) => (!apart || settled(follow, t)) && [...new Set([...(inView.get(Math.floor(t)) ?? []), ...about(t)])].some(other => other !== follow && !!stretchAt(who, other, t, 0) && (!apart || settled(other, t)) && known(other, t));
+  return known;
 }
 /** Seconds with his ring, or samples on his track, before somebody is our keeper; seconds two people may both be him, where one stretch goes over to the next. */
 const KEPT = 3, TOGETHER_S = 2;
+/** Seconds the tracker's numbers of two people both go on, before and after a moment. */
+const APART_S = 0.5;
 
 /** The rings as `at` has them, but ours under everybody a shirt of ours was read on, so ring and number agree, and our
  *  goalkeeper's under him (`keeper`). Shirt colour gives way too where the players run and the whole-pitch view both say
  *  otherwise (`Film.sides`, spec 2080): a player of ours in their ring has ours, and somebody who is not ours in our ring
  *  has theirs, if it is the one he mostly has, or none (a referee, a coach), unless his shirt is plainly ours then
  *  (`plain`). A whole look that plainly says whose side somebody is on (`Film.looks`, spec 2130) needs neither view, and
- *  gives ours a ring where colour gave none. What you said of somebody stands. */
+ *  gives ours a ring where colour gave none. Our goalkeeper's ring is on one person: while somebody else is him, whoever
+ *  has it too gets a player's of ours if his number or looks say so, else the one he mostly has, or none (spec 2210).
+ *  What you said of somebody stands. */
 export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper?: KeeperAt, plain?: TeamTimeline["plain"]): TeamTimeline["at"] => {
   const who = film?.who;
   if (!who) return at;
@@ -153,6 +180,11 @@ export const ringsWith = (at: TeamTimeline["at"], film: Film | undefined, keeper
     const info = at(follow, t), player: Assignment = { team: "own", role: "player", source: "model", confidence: info?.confidence ?? 1 };
     if (info?.source === "you") return info;
     if (keeper?.(follow, t)) return { ...player, role: "goalkeeper" };
+    if (info?.team === "own" && info.role === "goalkeeper" && keeper?.elsewhere?.(follow, t)) {
+      const s = stretchAt(who, follow, t);
+      if ((s && s.number >= 0) || film.looks?.(follow, t) === "ours") return player;
+      if (keeper.elsewhere(follow, t, true)) return usual(follow, s) ? { ...player, team: "opponent" } : { team: null, role: null, source: "none", confidence: 0 };
+    }
     if (wornAt(film, follow, t)) return info?.team === "own" ? info : player;
     const looks = film.looks?.(follow, t);
     if (looks === "ours" && !info?.team && !info?.role) return { ...player, turned: true };

@@ -239,3 +239,58 @@ describe("the tag of our goalkeeper", () => {
     expect([who(shown, 3), who(shown, 4)]).toEqual([null, KEEPER]);
   });
 });
+
+const keepsHis = (track: number): TagSeen | null => track === 1 ? tagOf(KEEPER) : null;
+
+/** App spec 2210. Our goalkeeper's ring on two at once: each side has one goalkeeper. */
+describe("our goalkeeper's ring on two people at one moment", () => {
+  const his = { team: "own", role: "goalkeeper", source: "model", confidence: 1 } as const, theirPlayer = { ...his, team: "opponent", role: "player" } as const;
+  const people = [linked(1, [[3, 0, 60]])]; // number 3 is on our keeper's whole-pitch track throughout
+  const mark = (follow: number, t: number) => follow === 5 && t >= 20 && t < 30;
+
+  it("leaves the one who is not him: their player goes back to their ring, a coach to none", () => {
+    // Easington's 12, taken for our keeper for twenty seconds by our goal while our keeper stood in it.
+    const f = film([[3, 0, 60, 42, -1, 0], [5, 0, 60, 43, -1, 0]]);
+    for (const [usual, team] of [[theirPlayer, "opponent"], [undefined, null]] as const) {
+      const raw = (follow: number, t: number) => follow === 3 || mark(follow, t) ? his : usual, keeper = keepersOnFilm(people, keepsHis, f, raw), at = ringsWith(raw, f, keeper);
+      expect(at(3, 25)).toMatchObject({ team: "own", role: "goalkeeper" });
+      expect([at(5, 25)?.team ?? null, at(5, 25)?.role === "goalkeeper"]).toEqual([team, false]);
+    }
+  });
+
+  it("is an outfield ring on one of ours whose shirt was read", () => {
+    const f = film([[3, 0, 60, 42, -1, 0], [5, 0, 60, 44, 9, 1]]), raw = (follow: number, t: number) => follow === 3 || mark(follow, t) ? his : { ...theirPlayer, team: "own" } as const;
+    expect(ringsWith(raw, f, keepersOnFilm(people, keepsHis, f, raw))(5, 25)).toMatchObject({ team: "own", role: "player" });
+  });
+
+  it("is an outfield ring on one of ours the players run cannot name", () => {
+    const f = film([[3, 0, 60, 42, -1, 0], [5, 0, 60, 44, 0, 0]]), raw = (follow: number, t: number) => follow === 3 || mark(follow, t) ? his : theirPlayer;
+    expect(ringsWith(raw, f, keepersOnFilm(people, keepsHis, f, raw))(5, 25)).toMatchObject({ team: "own", role: "player" });
+  });
+
+  it("stays where nobody else is known to be him then", () => {
+    const f = film([[3, 0, 15, 42, -1, 0], [5, 0, 60, 43, -1, 0]]), raw = (follow: number, t: number) => follow === 3 || mark(follow, t) ? his : theirPlayer;
+    expect(ringsWith(raw, f, keepersOnFilm(people, keepsHis, f, raw))(5, 25)).toMatchObject({ team: "own", role: "goalkeeper" });
+  });
+
+  it("stays on him where he has two of the tracker's numbers for a moment, as one ends and the next begins", () => {
+    const f = film([[3, 0, 25.2, 42, -1, 0], [5, 24.9, 60, 43, -1, 0]]), raw = (follow: number, t: number) => follow === 3 || t < 26 ? his : theirPlayer;
+    const at = ringsWith(raw, f, keepersOnFilm(people, keepsHis, f, raw)); // the new number is on somebody else a second later
+    expect([at(3, 25)?.role, at(5, 25)?.role, at(5, 30)?.role]).toEqual(["goalkeeper", "goalkeeper", "player"]);
+  });
+
+  it("goes with the tag to the one who looks like him, where the tracker's number went over to an outfield player", () => {
+    // Studley's corner: the number our keeper had was on their 5, and he had a new one with his ring.
+    const f = film([[3, 0, 60, 42, -1, 0], [5, 0, 60, 43, -1, 0]]), raw = (follow: number, t: number) => follow === 3 ? (t >= 20 && t < 30 ? theirPlayer : his) : mark(follow, t) ? his : theirPlayer;
+    const keeper = keepersOnFilm(people, keepsHis, f, raw), at = ringsWith(raw, f, keeper);
+    expect([keeper(3, 25), keeper(5, 25), keeper(3, 40), keeper(5, 40)]).toEqual([false, true, true, false]);
+    expect([at(3, 25)?.team, at(5, 25)?.role]).toEqual(["opponent", "goalkeeper"]);
+  });
+
+  it("does not go to one of ours with a number, or to somebody who is mostly the referee", () => {
+    const raw = (usual: typeof theirPlayer | { team: null; role: "referee"; source: "model"; confidence: number }) => (follow: number, t: number) => follow === 3 ? (t >= 20 && t < 30 ? theirPlayer : his) : mark(follow, t) ? his : usual;
+    const ours9 = film([[3, 0, 60, 42, -1, 0], [5, 0, 60, 44, 9, 0]]), man = film([[3, 0, 60, 42, -1, 0], [5, 0, 60, 43, -1, 0]]), referee = { team: null, role: "referee", source: "model", confidence: 1 } as const;
+    const unnamed = film([[3, 0, 60, 42, -1, 0], [5, 0, 60, 44, 0, 0]]); // one of ours the players run cannot name
+    for (const [f, usual] of [[ours9, theirPlayer], [unnamed, theirPlayer], [man, referee]] as const) { const keeper = keepersOnFilm(people, keepsHis, f, raw(usual)); expect([keeper(3, 25), keeper(5, 25)]).toEqual([true, false]); }
+  });
+});

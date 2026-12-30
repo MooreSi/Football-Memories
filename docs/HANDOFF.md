@@ -6,6 +6,11 @@ except the score, app 4-2 and Veo 3-2. One goal is counted twice where parts 1 a
 The six library versions are worked out but not saved in the job folders: `~/Football-Memories-Workspace/research/publish-sutton/lib/` (app code a01982e9; the same tool gives Studley's stored
 parts 1 and 2 exactly on the code of 28 December). `run.sh` and `scratchcheck.test.tsx` there work them out and run the checks.
 
+## 30 Dec: our goalkeeper is one person (spec 2210)
+
+Two people had our goalkeeper's ring at once in 477 moments of seven matches: their 12 at Easington, a coach at Cropredy, opponents at Studley's corners. Now 99, mostly the keeper himself with two
+tracker's numbers for a look. App only (`filmPeople.ts`), same scorers. Spec [2210](todo/football-memories/2210-one-goalkeeper-for-us.md). **State:** on main, going live on the admin library and 8765.
+
 ## 30 Dec: a plain 6 is not a 16 (spec 2200), live
 
 One 16 read among several 6s made a player a 16. His looks now decide: 9 of 9 put right, 28 of 28 kept, same scorers. Live since 14:08 on both Macs (worker 668f76d, before it a0b8da8); the seven finished
