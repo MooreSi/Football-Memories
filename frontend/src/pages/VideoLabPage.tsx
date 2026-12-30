@@ -15,6 +15,7 @@ import { useDetection } from "../components/videoLab/advanced/detection";
 import { Button } from "../components/ui/Button";
 import { BoundaryPanel } from "../components/videoLab/BoundaryEditor";
 import { boundaryAt } from "../components/videoLab/boundary";
+import { withoutDoubles } from "../components/videoLab/oneRing";
 import { boxesAt, callSceneAt, indexObservations, LabVideo, overlayAt } from "../components/videoLab/LabVideo";
 import { AnalysedExport } from "../components/videoLab/AnalysedExport";
 import { MomentRail } from "../components/videoLab/MomentRail";
@@ -508,6 +509,10 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const canAdjustBoxes = !!(boxEdit.offered && review && videoView === "follow" && clip && !boxEdit.open);
   // The analysed video export paints the same frame as the player, with its current toggles.
   const overlayIndex = useMemo(() => indexObservations(mergeDense(assignments.data?.observations ?? [], peopleDense), ringMove), [assignments.data, peopleDense, ringMove]);
+  // Spec 2330: on the match page one player has one ring; the Lab keeps every outline to click on.
+  const watched = useMemo(() => bare && assignments.data && numbersOnFilm ? { ...assignments.data, observations: withoutDoubles(mergeDense(assignments.data.observations, peopleDense), (follow, t) => offPitch.has(follow) ? undefined : ringAt(follow, t), numbersOnFilm) } : null,
+    [!bare, assignments.data, peopleDense, offPitch, ringAt, numbersOnFilm]);
+  const watchedIndex = useMemo(() => watched ? indexObservations(watched.observations, ringMove) : overlayIndex, [watched, overlayIndex, ringMove]);
   const frameAt = (time: number) => overlayAt({ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080, index: overlayIndex, teams, teamAt: ringAt, selected: null,
     showBoxes: boxes && !!assignments.data, everyone, ball, showBall, camera, marks, boundaries, automaticBoundaries, size: pitchSize, shapes: boxShapes }, time);
   // Spec 1070: the call pills, the strap and the graphic, as the player asks for them.
@@ -533,9 +538,9 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   if (pitchOnly) return veoView || (camera && (marks.length > 0 || !!camera.panorama || !!camera.proposal))
     ? <PitchMap veo={veoView} rows={allRows} camera={camera ?? null} marks={marks} size={review?.pitch_size ?? null} automaticSize={automaticPitchSize(motion.data, camera)} at={at} teams={teams} teamAt={timeline.at} selected={track} onSelect={id => setTrack(id)} videoRef={pitchOnly.videoRef} shift={pitchOnly.shift} ball={showBall ? shownBall : undefined} frame={{ w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 }} everyone={everyone} numbers={numbers} players={libraryMap ?? labMap} shapes={boxShapes} />
     : <p className="panel p-3 text-sm text-fg-muted">This part of the match has no 2D pitch: it was analysed without a pitch placement.</p>;
-  const libraryNumbers = numbersOnFilm && bare?.graphics && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: (now: number) => ({ asked: null, tags: withKeeper(numbersOnFilm(now), boxesAt(overlayIndex, now).map(o => o.track_id), follow => ringAt(follow, now)) }) } : undefined;
+  const libraryNumbers = numbersOnFilm && bare?.graphics && libraryShow !== "off" ? { shirts: libraryShow === "shirts", at: (now: number) => ({ asked: null, tags: withKeeper(numbersOnFilm(now), boxesAt(watchedIndex, now).map(o => o.track_id), follow => ringAt(follow, now)) }) } : undefined;
   if (bare) return clip ? <div onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={viewer?.onEnded}>
-    <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={assignments.data} teams={teams} teamAt={ringAt} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={peopleDense} carry={ringMove} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
+    <LabVideo src={bare.src} shift={bare.shift} callouts={false} videoRef={video} at={at} onTime={setAt} assignments={watched ?? assignments.data} teams={teams} teamAt={ringAt} ball={ball} showBall={showBall && bare.graphics} fill={ballFill.data} showGuess={showGuess} whole={wholeBall ?? undefined} selected={null} onSelect={() => undefined} showBoxes={boxes && bare.graphics} dense={watched ? undefined : peopleDense} carry={ringMove} everyone={everyone} camera={camera} marks={marks} size={pitchSize} showOutline={false} boundaries={boundaries} automaticBoundaries={automaticBoundaries} live={{ ...live, graphics: bare.graphics }} numbers={libraryNumbers} />
   </div> : null;
   return <>
     <div className={`grid min-w-0 items-start gap-4 ${tagger ? "xl:grid-cols-[minmax(0,1fr)_360px]" : viewOnly ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)_330px]"}`}>

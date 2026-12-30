@@ -2091,6 +2091,8 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
   measurements (`refereeLooks.ts`) feed both sets of weights: change one and both must be trained again.
 - They must have met somebody like him (spec 2260): on the first match they had not seen they found 95% of such people and missed their coach all match, in a tracksuit of the kit's own green. Read each new match's groups and train again.
 - Behind a goal (spec 2300): a metre behind the line for six seconds is not playing, and that takes our ring too (`behindGoal.ts`); the corners are left out, a taker stands there for up to 38 s.
+- A match with no shirt read at all is first a kit colour question, not a reader one (spec 2290): in brighter light our own kit was further from every taught colour than the limit, and was taken for a new kit.
+- The tracker draws one player twice where somebody crosses him (spec 2330, `oneRing.ts`): overlap alone does not say so (team-mates stand like that too), overlap as a label begins or ends does.
 - To find faults, draw whole frames as the page shows them (`research/swap-2110/full.py`), not crops of what changed. Feed experiments today's ring answers, not ones saved before the last ring change.
 - Somebody of ours with no number is not a random one of ours: often his number was never read in that match. Do not name him by elimination (tried, wrong on film).
 - One witness is not enough against two: looks alone never take a number away, nor turn a shirt that read as theirs.
