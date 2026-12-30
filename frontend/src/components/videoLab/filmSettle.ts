@@ -47,7 +47,7 @@ function lateChanges(film: Film, who: FilmPeople, people: PitchPerson[], tagAt: 
     const looks = (linked.get(follow) ?? []).filter(([at]) => at <= t && t - at <= BEFORE_S);
     return looks.filter(([, is]) => is === player).length * 2 > looks.length;
   };
-  const readAs = (follow: number, s: Stretch, player: string, until: number) => (film.reads.get(follow) ?? []).some(([t, is]) => is === player && t >= s.from && t < until);
+  const readAs = (follow: number, player: string, from: number, until: number) => (film.reads.get(follow) ?? []).some(([t, is]) => is === player && t >= from && t < until);
   const put: { follow: number; from: number; to: number; number: number }[] = [];
   for (const [follow, line] of who) for (const s of line) {
     const own = String(s.number);
@@ -61,7 +61,7 @@ function lateChanges(film: Film, who: FilmPeople, people: PitchPerson[], tagAt: 
     const player = last[1], agreed = before.filter(([, is]) => is === player).length >= AGREE, change = Math.min(last[0] + HALF_LOOK_S, first);
     // Whoever has that number meanwhile: unless his own shirt says so too, the tracker had the two change places.
     const others = [...who].flatMap(([other, its]) => its.filter(o => o !== s && o.read && String(o.number) === player && o.from < change && o.to > s.from).map(o => ({ other, o })));
-    if (agreed ? others.some(({ other, o }) => readAs(other, o, player, change)) : others.length > 0 || !viewHas(follow, player, last[0])) continue;
+    if (agreed ? others.some(({ other, o }) => readAs(other, player, Math.max(o.from, s.from), change)) : others.length > 0 || !viewHas(follow, player, last[0])) continue;
     put.push({ follow, from: s.from, to: change, number: Number(player) }, ...others.map(({ other, o }) => ({ follow: other, from: Math.max(o.from, s.from), to: Math.min(o.to, change), number: s.number })));
   }
   const out: FilmPeople = new Map(who);

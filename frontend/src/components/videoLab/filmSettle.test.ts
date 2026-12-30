@@ -153,6 +153,7 @@ describe("a number changed before the last shirt read of the one before", () => 
     };
     it("they changed places, and each has the other's until then", () => expect(beside([[149.5, 8], [149.8, 8], [150.8, 4]], [[150.8, 8], [151.2, 8]])).toEqual([8, 4, 4, 8, 8]));
     it("nobody loses a number his own shirt says", () => expect(beside([[149.5, 8], [149.8, 8], [150.8, 4]], [[148, 8], [151.2, 8]])).toEqual([4, 8, 4, 8, 8]));
+    it("whatever his shirt said before the other was in view", () => expect(beside([[149.5, 8], [149.8, 8], [150.8, 4]], [[141, 8], [150.8, 8], [151.2, 8]])).toEqual([8, 4, 4, 8, 8]));
     it("nor one to a single reading", () => expect(beside([[149.8, 8], [150.8, 4]], [[150.8, 8], [151.2, 8]])).toEqual([4, 8, 4, 8, 8]));
   });
   it("and they are two people", () => {

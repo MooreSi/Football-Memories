@@ -9,7 +9,7 @@ parts 1 and 2 exactly on the code of 28 December). `run.sh` and `scratchcheck.te
 ## 30 Dec: a number does not change while the old one is still on his shirt (spec 2250)
 
 The tracker's change from one of ours to another was put seconds too early in some places (Wolves: our 8 shown as 16 for nine seconds). `lateChanges` in `filmSettle.ts`; 149 looks change number and 71 gain one, same scorers.
-Spec [2250](todo/football-memories/2250-a-number-changes-too-early.md). The counting bundle is rebuilt with it. **State:** on main, going live on the admin library and 8765.
+Spec [2250](todo/football-memories/2250-a-number-changes-too-early.md). The counting bundle is rebuilt with it. **State:** live on the admin library since 15:28 (dacde6b1); a correction for six looks at Wolves goes live after it.
 
 ## 30 Dec: coaches are not given their ring for a few seconds (spec 2240)
 
