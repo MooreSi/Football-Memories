@@ -9,7 +9,7 @@ import type { PitchPerson } from "./veoPitch";
 const RING: Record<string, Assignment | undefined> = {
   o: { team: "own", role: "player", source: "kit", confidence: 1 }, t: { team: "opponent", role: "player", source: "kit", confidence: 1 },
   r: { team: null, role: "referee", source: "model", confidence: 1 }, g: { team: "own", role: "goalkeeper", source: "model", confidence: 1 },
-  y: { team: "own", role: "player", source: "you", confidence: 1 }, ".": undefined,
+  y: { team: "own", role: "player", source: "you", confidence: 1 }, ".": undefined, c: { team: null, role: "other", source: "model", confidence: 1 },
 };
 const raw = (looks: string) => (_: number, t: number) => { const n = Math.round(t * 3); return n < 0 || n >= looks.length ? undefined : RING[looks[n]]; };
 const shown = (looks: string, film?: Parameters<typeof steadyRings>[1], shift = 0) => {
@@ -51,14 +51,16 @@ describe("a ring that is another colour for a look or two", () => {
   });
 });
 
-/** App spec 2230. One line a followed person, as above; each is seen on the pitch at every look. */
+/** One line a followed person, as above (c: a coach or a parent, not playing); each is seen on the pitch at every look. */
+const person = (id: number, looks: string): PitchPerson => ({ id, samples: [...looks].map((_, n) => ({ t: n / 3, x: 30, y: 20, vx: 0, vy: 0, follow: id, lab: [15, 0, 0] })) });
+const drawn = (...lines: string[]) => {
+  const at = steadyRings((f, t) => raw(lines[f - 1])(f, t), undefined, lines.map((l, i) => person(i + 1, l)));
+  return [...lines[0]].map((_, n) => { const a = at(1, n / 3); return a?.role === "referee" ? "r" : a?.team === "own" ? "o" : a?.team ? "t" : "."; }).join("");
+};
+const gap = (n: number) => "rrrrrr" + ".".repeat(n) + "rrrrrr";
+
+/** App spec 2230. */
 describe("the referee's ring while he is followed", () => {
-  const person = (id: number, looks: string): PitchPerson => ({ id, samples: [...looks].map((_, n) => ({ t: n / 3, x: 30, y: 20, vx: 0, vy: 0, follow: id, lab: [15, 0, 0] })) });
-  const drawn = (...lines: string[]) => {
-    const at = steadyRings((f, t) => raw(lines[f - 1])(f, t), undefined, lines.map((l, i) => person(i + 1, l)));
-    return [...lines[0]].map((_, n) => { const a = at(1, n / 3); return a?.role === "referee" ? "r" : a?.team === "own" ? "o" : a?.team ? "t" : "."; }).join("");
-  };
-  const gap = (n: number) => "rrrrrr" + ".".repeat(n) + "rrrrrr";
   it("stays on him through a gap of seconds", () => {
     expect(drawn(gap(12))).toBe("r".repeat(24));
     expect(drawn(gap(40))).toBe("r".repeat(52));
@@ -71,4 +73,18 @@ describe("the referee's ring while he is followed", () => {
   });
   it("is not put on a second man", () => expect(drawn(gap(12), "......rrrrrrrrrrrr......")).toBe(gap(12)));
   it("leaves a player's ring alone", () => expect(drawn("rrrrrroooooorrrrrr")).toBe("rrrrrroooooorrrrrr"));
+});
+
+/** App spec 2240. */
+describe("a coach while he is followed", () => {
+  it("does not get their ring for some seconds, his coat being their colour", () => {
+    expect(drawn("cccccctttttttttttttttttttttcccccc")).toBe(".".repeat(33));
+    expect(drawn("cccccctcccccc")).toBe(".".repeat(13));
+  });
+  it("whoever else is not playing then", () => expect(drawn("ccccccttttttttcccccc", "cccccccccccccccccccc")).toBe(".".repeat(20)));
+  it("is not said of a player who had no ring for a while", () => expect(drawn("......tttttttt......")).toBe("......tttttttt......"));
+  it("needs him on both sides, and never takes ours away", () => {
+    expect(drawn("cccccctttttttttttt")).toBe("......tttttttttttt");
+    expect(drawn("ccccccoooooooocccccc")).toBe("......oooooooo......");
+  });
 });

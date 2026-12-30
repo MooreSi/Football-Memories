@@ -16,45 +16,56 @@ const LOOK_S = 1 / 3, FLASH = 2, STEADY = 5;
 const kind = (a: Assignment | undefined): string => a?.role === "referee" ? "referee" : a?.team ?? "none";
 const fixed = (a: Assignment | undefined): boolean => a?.source === "you" || (a?.team === "own" && a.role === "goalkeeper");
 
-/* App spec 2230: the referee keeps his ring while the video goes on following him.
+/* App specs 2230 and 2240: somebody the video goes on following is still the referee, or still not playing.
  *
- * The weights judge him ten seconds at a time, and one unsure piece left him bare for up to a quarter of a minute (114 times
- * in seven matches). Where the same followed person had it just before and just after, it was him every time on film. With
- * it on one side only the label had sometimes moved on to a substitute or a parent, so that is left alone. */
+ * The weights judge everybody ten seconds at a time. One unsure piece left the referee bare for up to a quarter of a minute,
+ * and gave a coach the other side's ring where his coat is their colour. Where the same followed person was so just before
+ * and just after, he was in between: 54 of 54 looked at for the referee, 71 of 72 for the others. With it on one side only
+ * the label had sometimes moved on to somebody else, so that is left alone. */
 
-/** The longest gap filled; looks as the referee needed on each side of it, within SIDE_S; and how near in time a second man rules it out. */
+/** The longest gap filled; looks needed on each side of it, within SIDE_S; and how near in time a second referee rules it out. */
 const GAP_S = 15, SIDE = 5, SIDE_S = 3, MEANWHILE_S = 0.5;
+type Seen = Map<number, number[]>;
 
-/** The rings with the referee's gaps filled. Where he is seen is worked out once, when first asked. */
-function refereeKept(at: TeamTimeline["at"], people: PitchPerson[]): TeamTimeline["at"] {
-  let his: Map<number, number[]> | null = null;
+/** The rings with those gaps filled: the referee's where he has none, "not playing" over the other side's, neither over
+ *  ours. When each is seen is worked out once, when first asked. */
+function rolesKept(at: TeamTimeline["at"], people: PitchPerson[]): TeamTimeline["at"] {
+  let seen: { referee: Seen; other: Seen } | null = null;
   const find = () => {
-    const found = new Map<number, number[]>();
-    for (const p of people) for (const s of p.samples) if (s.follow !== null && at(s.follow, s.t)?.role === "referee") { const line = found.get(s.follow); if (line) line.push(s.t); else found.set(s.follow, [s.t]); }
-    for (const line of found.values()) line.sort((a, b) => a - b);
+    const found = { referee: new Map() as Seen, other: new Map() as Seen };
+    for (const p of people) for (const s of p.samples) {
+      const role = s.follow === null ? null : at(s.follow, s.t)?.role;
+      if (s.follow === null || (role !== "referee" && role !== "other")) continue;
+      const line = found[role].get(s.follow);
+      if (line) line.push(s.t); else found[role].set(s.follow, [s.t]);
+    }
+    for (const those of [found.referee, found.other]) for (const line of those.values()) line.sort((a, b) => a - b);
     return found;
   };
   /** Where `t` falls in a line of times: the first at or after it. */
   const place = (line: number[], t: number) => { let lo = 0, hi = line.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (line[mid] < t) lo = mid + 1; else hi = mid; } return lo; };
-  /** When he was last the referee before a gap at `t` that is his. */
-  const gap = (follow: number, t: number): number | null => {
-    const all = his ??= find(), line = all.get(follow);
+  /** When he was last so before a gap at `t` that is his. */
+  const gap = (line: number[] | undefined, t: number): number | null => {
     if (!line) return null;
     const n = place(line, t), from = line[n - 1], to = line[n];
     if (from === undefined || to === undefined || to - from > GAP_S) return null;
-    if (!(from - line[n - SIDE] <= SIDE_S && line[n + SIDE - 1] - to <= SIDE_S)) return null;
-    for (const [other, seen] of all) if (other !== follow && seen[place(seen, t - MEANWHILE_S)] <= t + MEANWHILE_S) return null;
-    return from;
+    return from - line[n - SIDE] <= SIDE_S && line[n + SIDE - 1] - to <= SIDE_S ? from : null;
   };
   return (follow, t) => {
-    const now = at(follow, t), left = kind(now) === "none" ? gap(follow, t) : null;
-    return left === null ? now : at(follow, left);
+    const now = at(follow, t), is = kind(now);
+    if (fixed(now) || (is !== "none" && is !== "opponent")) return now;
+    const { referee, other } = seen ??= find();
+    if (is === "opponent") { const left = gap(other.get(follow), t); return left === null ? now : at(follow, left); }
+    const left = gap(referee.get(follow), t);
+    if (left === null) return now;
+    for (const [another, line] of referee) if (another !== follow && line[place(line, t - MEANWHILE_S)] <= t + MEANWHILE_S) return now;
+    return at(follow, left);
   };
 }
 
 /** The rings as `raw` has them, but for a flash. What you said, our goalkeeper's ring (one person's, spec 2210) and ours
  *  under somebody the players run knows as one of ours then are never a flash: the tracker's box is on him for that picture. */
-export const steadyRings = (raw: TeamTimeline["at"], film?: Film, people: PitchPerson[] = []): TeamTimeline["at"] => { const at = refereeKept(raw, people); return (follow, t) => {
+export const steadyRings = (raw: TeamTimeline["at"], film?: Film, people: PitchPerson[] = []): TeamTimeline["at"] => { const at = rolesKept(raw, people); return (follow, t) => {
   const now = at(follow, t), is = kind(now);
   if (fixed(now)) return now;
   /** Looks on this side that are still this ring, or FLASH + 1 for more than a flash. */

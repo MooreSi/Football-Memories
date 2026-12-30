@@ -6,10 +6,15 @@ except the score, app 4-2 and Veo 3-2. One goal is counted twice where parts 1 a
 The six library versions are worked out but not saved in the job folders: `~/Football-Memories-Workspace/research/publish-sutton/lib/` (app code a01982e9; the same tool gives Studley's stored
 parts 1 and 2 exactly on the code of 28 December). `run.sh` and `scratchcheck.test.tsx` there work them out and run the checks.
 
+## 30 Dec: coaches are not given their ring for a few seconds (spec 2240)
+
+899 looks in seven matches, 740 of them at Studley, where the coats are the other side's blue; right on 71 of 72 looked at (`ringSteady.ts`, app only), same scorers.
+Spec [2240](todo/football-memories/2240-coaches-while-followed.md). **State:** on main, going live on the admin library and 8765.
+
 ## 30 Dec: the referee keeps his ring while he is followed (spec 2230)
 
 He was bare for up to 15 seconds at a time while the video followed him; 714 looks in seven matches now have his ring, right on all 54 looked at (`ringSteady.ts`, app only).
-Spec [2230](todo/football-memories/2230-the-referee-while-followed.md). **State:** on main, going live on the admin library and 8765.
+Spec [2230](todo/football-memories/2230-the-referee-while-followed.md). **State:** live on the admin library since 15:04 (ae02a204).
 
 ## 30 Dec: rings do not flash (spec 2220)
 

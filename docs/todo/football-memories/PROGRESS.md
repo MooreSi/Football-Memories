@@ -1,3 +1,7 @@
+## Spec 2240: coaches are not given their ring for a few seconds (30 December 2026)
+
+App only. 899 looks in seven matches, 740 at Studley; 71 of 72 looked at on film are right.
+
 ## Spec 2230: the referee keeps his ring while he is followed (30 December 2026)
 
 App only. 714 looks gain it in seven matches; 54 of 54 looked at on film are him.
