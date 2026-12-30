@@ -9,6 +9,7 @@ import type { LibraryVersion } from "../components/analysed/libraryVersion";
 import { estimatesOnTarget, isOnTargetEstimate, readOnFilm, savedShots, withEstimatedOnTarget } from "./onTargetEstimate";
 import { afterGoals, type ClubRestarts } from "../components/videoLab/goalRestart";
 import { addMissedGoals, settledGoals } from "../components/videoLab/goalSettled";
+import { type JoinedGoal, oneGoalEach } from "../components/videoLab/oneGoal";
 import { afterThrowIns, type ClubThrowIns } from "../components/videoLab/throwRestart";
 import { afterSetPieces, type ClubSetPieces } from "../components/videoLab/setPieceRestart";
 
@@ -156,7 +157,7 @@ export function withFilmSaves(tags: AppTag[]): AppTag[] {
 }
 
 export function appAnalytics(windows: WindowData[], kickOff: number | null, club: ClubRestarts | null = null, throwIns: ClubThrowIns | null = null,
-  setPieces: ClubSetPieces | null = null): AppTag[] {
+  setPieces: ClubSetPieces | null = null, joined?: (goal: JoinedGoal) => void): AppTag[] {
   const sorted = [...windows].sort((a, b) => a.window.offset_s - b.window.offset_s);
   const spans = cuts(sorted.map(w => w.window));
   // Every part's analytics in match time, within the part and from kick-off.
@@ -183,17 +184,19 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
   // the part starting there, on the earlier part's side of the cut.
   // Two parts time one moment a little differently, so either side of the cut each can own it: it is the
   // earlier part's (Sutton United, 30 Dec 2026: a goal at 19:08.65 and 19:09.01, 4-2 for a 3-2). Two moments
-  // stay two when either part saw both.
-  const like = (a: AppTag, b: AppTag) => a.type === b.type && a.team === b.team && Math.abs(a.time_s - b.time_s) <= SAME_MOMENT_S;
+  // stay two when either part saw both. A shot or a restart is one even when the parts give it to different teams.
+  // Goals are not cut here at all: every part's go to oneGoalEach, which knows how close two can be (spec 2280).
+  const like = (a: AppTag, b: AppTag) => a.type === b.type && (a.team === b.team || ONE_BALL.has(a.type)) && Math.abs(a.time_s - b.time_s) <= SAME_MOMENT_S;
   const onBothSides = (tag: AppTag, i: number) => i > 0 && parts[i - 1].some(a => a.time_s >= spans[i - 1].from && a.time_s < spans[i - 1].to && like(a, tag)
     && !parts[i - 1].some(o => o !== a && like(o, tag)) && !parts[i].some(o => o !== tag && like(o, a)));
   const out: AppTag[] = [];
   parts.forEach((tags, i) => {
     for (const tag of tags) {
+      if (tag.type === "goal") { out.push(tag); continue; }
       if (tag.time_s >= spans[i].from && tag.time_s < spans[i].to) { if (!onBothSides(tag, i)) out.push(tag); continue; }
       const owner = spans.findIndex(s => tag.time_s >= s.from && tag.time_s < s.to);
       if (owner < 0 || owner === i) continue;
-      const seen = parts[owner].some(o => o.type === tag.type && o.team === tag.team && Math.abs(o.time_s - tag.time_s) <= OVERLAP_MATCH_S);
+      const seen = parts[owner].some(o => o.type === tag.type && o.team === tag.team && Math.abs(o.time_s - tag.time_s) <= OVERLAP_MATCH_S || like(o, tag));
       if (!seen) out.push(tag);
     }
   });
@@ -208,7 +211,8 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
   };
   // Owner, 25 Dec 2026: a goal is only a goal when the next restart is a kick-off. Judged over the whole
   // match, since a part may end before the restart that settles it.
-  const goals = addMissedGoals(settledGoals(sortedOut, club, setPieces), club, setPieces, place);
+  const once = oneGoalEach(sortedOut, club, joined);
+  const goals = oneGoalEach(addMissedGoals(settledGoals(once, club, setPieces), club, setPieces, place), club, joined);
   const held = afterSetPieces(afterThrowIns(afterGoals(goals, club, place), throwIns, place), setPieces, place);
   // A pass at the very moment of a kick-off or throw is that restart's own: the restart is listed first.
   const kickFirst = (t: AppTag) => t.type === "kick_off" || t.type === "throw" || t.type === "goal_kick" || t.type === "corner" ? 0 : 1;
@@ -218,6 +222,8 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
 const OVERLAP_MATCH_S = 8;
 /** Two parts' times for one moment differ by less than this. */
 const SAME_MOMENT_S = 2;
+/** Kinds that happen once at a moment, whichever team each part gave them to. */
+const ONE_BALL = new Set<AppTag["type"]>(["shot", "kick_off", "corner", "goal_kick", "throw", "free_kick", "penalty"]);
 const GOAL_ON_TARGET = "-goal-on-target";
 /** An effort on target this long before a goal (or just after it) is the goal's own. */
 const ON_TARGET_BEFORE_S = 15, ON_TARGET_AFTER_S = 3;

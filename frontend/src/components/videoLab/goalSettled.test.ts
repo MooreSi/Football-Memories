@@ -101,3 +101,19 @@ describe("addMissedGoals: the club's goal the app did not see", () => {
     expect(addMissedGoals(tags, null, null, t => t)).toBe(tags);
   });
 });
+
+describe("one of the club's goals stands for one of the app's (spec 2280)", () => {
+  const two = [{ type: "GOAL", side: "own", time_s: 1639 }, { type: "KICK OFF", side: "opponent", time_s: 1652 }, { type: "GOAL", side: "own", time_s: 1664 }, { type: "KICK OFF", side: "opponent", time_s: 1682 }];
+  it("does not shelter a second app goal beside one the club has once", () => {
+    const events = [{ type: "GOAL", side: "own", time_s: 1000 }, { type: "KICK OFF", side: "opponent", time_s: 1030 }];
+    expect(settle([tag("goal", "own", 980), tag("goal", "own", 1000.5), tag("kick_off", "opponent", 1030)], events)).toEqual(["goal@1000.5:own", "kick_off@1030:opponent"]);
+    expect(settle([tag("goal", "own", 1000.5), tag("goal", "own", 1018), tag("kick_off", "opponent", 1030)], events)).toEqual(["goal@1000.5:own", "kick_off@1030:opponent"]);
+  });
+  it("keeps both where the club has both", () => {
+    expect(settle([tag("goal", "own", 1639.5), tag("goal", "own", 1664.2)], two)).toEqual(["goal@1639.5:own", "goal@1664.2:own"]);
+  });
+  it("adds the second of two quick goals when the app saw only the first (Bournville: 25 s apart)", () => {
+    const added = addMissedGoals([tag("goal", "own", 1639.5)], matchRestarts(two), matchSetPieces(two), g => g);
+    expect(at(added)).toEqual(["goal@1639.5:own", "goal@1664:own"]);
+  });
+});

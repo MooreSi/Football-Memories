@@ -104,6 +104,12 @@ took a goal kick 44 s later, and Veo logged a kick-off 14 s after that.
 - **The ball already out of play** could not be made a rule: neither Veo nor the app tagged the ball going out before
   this goal, so there was nothing to read it from.
 
+## A goal is counted once (owner, 30 December 2026)
+
+"Ensure double counting goals doesn't occur as this messes up the stats." Two goals within 12 s are one, whichever part or reader saw them and whichever team each gave it to: real goals are never that
+close (the closest of 416 were 18 s apart). One place, `components/videoLab/oneGoal.ts`, used by the library and the Lab. Any new source of goals goes through `oneGoalEach`; `doubledGoals` is the check, logged for
+every match and a stop before publishing. Spec [2280](../../todo/football-memories/2280-a-goal-is-counted-once.md).
+
 ## Before a throw-in (owner, 14 December 2026)
 
 Same rule as after a goal: from the ball going out to the throw-in the app calls nothing but the

@@ -58,6 +58,23 @@ def _read(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def _log_goals(match: str, goals: Any) -> None:
+    """One line a match (spec 2280): a goal counted twice, or a score unlike Veo's, is a warning."""
+    if not isinstance(goals, dict):
+        return
+    score, veo = (goals.get(k) or {} for k in ("score", "veo"))
+    said = [f"{s.get('ours', '?')}-{s.get('theirs', '?')}" for s in (score, veo)]
+    joined, doubled = goals.get("joined") or [], goals.get("doubled") or []
+    split = sum(not j.get("agreed") for j in joined)
+    line = (
+        f"goals of {match}: {said[0]}, Veo {said[1]}, "
+        f"{len(joined)} seen twice and counted once ({split} on whose)"
+    )
+    if doubled:
+        line += f", COUNTED TWICE at {', '.join(str(t) for t in doubled)}"
+    log.log(logging.WARNING if doubled or (veo and score != veo) else logging.INFO, "%s", line)
+
+
 class Keeper:
     def __init__(
         self,
@@ -93,6 +110,7 @@ class Keeper:
             part.write_text(json.dumps({"key": key, "logic": self.logic, "numbers": numbers}))
             part.replace(target)
             log.info("player numbers of %s in %.1f s", request.stem, self.clock() - started)
+            _log_goals(request.stem, numbers.get("goals"))
             done += 1
         return done
 

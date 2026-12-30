@@ -3,6 +3,7 @@ import { type Files, matchPlayers } from "../components/analysed/matchPlayers";
 import { isMatchMoments } from "../components/videoLab/matchMoments";
 import { isSquadTracks, NO_SQUAD, type SquadReview } from "../components/videoLab/squadNumbers";
 import { numbersOf, type PlayerNumbers } from "../lib/namedPlayer";
+import { doubledGoals, type JoinedGoal } from "../components/videoLab/oneGoal";
 
 /* Spec 1890: a match's player numbers, worked out on the server by the same code as the match page. This runs in
  * Node (`server/run.js`, bundled into the backend image), so nothing here or below may need a browser. */
@@ -10,7 +11,10 @@ import { numbersOf, type PlayerNumbers } from "../lib/namedPlayer";
 /** What the gateway asks for: the match, its players run and your answers, and where each part's files are. */
 export type Wanted = { record: AnalysedRecord; run: string; squad: SquadReview | null; squad_tracks: string;
   parts: { job_id: string; moments: string | null; analytics: string | null; tracks: string }[] };
-export type SavedNumbers = PlayerNumbers & { share: number };
+export type SavedNumbers = PlayerNumbers & { share: number; goals: GoalLog };
+/** Spec 2280: the match's goals as counted, beside Veo's, for the service's log. */
+export type GoalLog = { score: Score; veo: Score; joined: JoinedGoal[]; doubled: number[] };
+type Score = { ours: number; theirs: number } | null;
 
 export async function savedNumbers(wanted: Wanted, read: (path: string) => Promise<unknown>): Promise<SavedNumbers> {
   // A part whose analytics cannot be read must fail the match, never count as a part where nothing happened.
@@ -22,7 +26,8 @@ export async function savedNumbers(wanted: Wanted, read: (path: string) => Promi
     players: async () => { const doc = await read(wanted.squad_tracks); if (!isSquadTracks(doc)) throw new Error("players unreadable"); return { run: wanted.run, doc, squad: wanted.squad ?? NO_SQUAD }; },
     pitch: (_, job) => read(part(job).tracks),
   };
-  const found = await matchPlayers(trialFrom(wanted.record, files, versions), from);
+  const match = trialFrom(wanted.record, files, versions), found = await matchPlayers(match, from);
   if (!found) throw new Error("no players");
-  return { ...numbersOf(found), share: found.share };
+  return { ...numbersOf(found), share: found.share,
+    goals: { score: match.score ?? null, veo: wanted.record.match.score ?? null, joined: match.joined ?? [], doubled: doubledGoals(match.analytics) } };
 }

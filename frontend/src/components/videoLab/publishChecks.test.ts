@@ -47,3 +47,18 @@ it("asks about a part one team has nearly all of, and a big win without the ball
 it("waits for a part that is not worked out", () => {
   expect(states(publishChecks(check(), null, [good[0], null]))).toMatchObject({ score: "wait", ball: "wait" });
 });
+
+it("says which goals differ, and which were seen twice and counted once (spec 2280)", () => {
+  const goals = (...at: [string, number][]) => at.map(([team, time_s]) => ({ type: "goal", team, time_s, id: `g${time_s}` }));
+  const c = check(); c.record = { ...c.record, match: { ...c.record.match, score: { ours: 1, theirs: 0 }, team_data: { stats: {}, events: [{ type: "GOAL", side: "own", time_s: 100, period: 1 }] } } };
+  const with_ = (over: object) => ({ ...app(2, 0), ...over }) as TrialMatch, score = (t: TrialMatch) => publishChecks(c, t, good).find(x => x.key === "score")!;
+  expect(score(with_({ analytics: goals(["own", 101], ["own", 1149]) })).text).toMatch(/Only the app has one at 19:09/);
+  expect(score(with_({ score: { ours: 0, theirs: 0 }, analytics: [] })).text).toMatch(/Only Veo has one at 1:40/);
+  const once = score(with_({ score: { ours: 1, theirs: 0 }, analytics: goals(["own", 101]), joined: [{ time_s: 101, team: "own", by: "first", agreed: true, seen: [] }] }));
+  expect(once).toMatchObject({ state: "ok" });
+  expect(once.text).toMatch(/seen twice.*counted once.*1:41/);
+});
+it("stops a match in which one goal is still counted twice", () => {
+  const twice = { ...app(4, 0), analytics: [{ type: "goal", team: "own", time_s: 100, id: "a" }, { type: "goal", team: "opponent", time_s: 103, id: "b" }] } as unknown as TrialMatch;
+  expect(publishChecks(check(), twice, good).find(x => x.key === "goals")).toMatchObject({ state: "stop", text: expect.stringContaining("1:40") });
+});

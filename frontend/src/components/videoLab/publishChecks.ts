@@ -1,5 +1,7 @@
 import type { AnalysedRecord, TrialMatch } from "../../api/analysedMatches";
 import type { LibraryVersion } from "../analysed/libraryVersion";
+import { formatClock } from "../../lib/format";
+import { doubledGoals } from "./oneGoal";
 
 /* Spec 2000: what is looked at before a whole match goes in the library. "stop" holds the button,
  * "look" asks the owner to look first, "wait" is a figure still being worked out.
@@ -10,13 +12,25 @@ import type { LibraryVersion } from "../analysed/libraryVersion";
 export type CheckedPart = { job_id: string | null; offset_s: number; duration_s: number; own_kit_index: 0 | 1 | null;
   votes: [number, number]; how: string | null };
 export type PublishCheck = { record: AnalysedRecord; parts: CheckedPart[]; usual_kit: "same" | "other" | "unknown"; seen_by: string[]; teams: string[] };
-export type Check = { key: "parts" | "team" | "kits" | "usual" | "score" | "ball"; state: "ok" | "look" | "stop" | "wait"; text: string };
+export type Check = { key: "parts" | "team" | "kits" | "usual" | "goals" | "score" | "ball"; state: "ok" | "look" | "stop" | "wait"; text: string };
 
 const NEARLY_ALL = 0.92, WON_WELL = 3, LITTLE_BALL = 0.38, ENOUGH_S = 60;
 export const NO_AGE = "Unclassified";
+type Scored = Pick<TrialMatch, "score"> & Partial<Pick<TrialMatch, "analytics" | "joined">>;
+const SAME_GOAL_S = 30;
 const list = (parts: number[]) => `part ${parts.join(", ")}`;
 
-export function publishChecks(check: PublishCheck, app: Pick<TrialMatch, "score"> | null, versions: (LibraryVersion | null)[]): Check[] {
+/** Which goals one of the two has and the other has not (spec 2280), so that a wrong score can be looked at. */
+function apart(app: Scored, record: AnalysedRecord): string {
+  const veo = (record.match.team_data?.events ?? []).filter(e => e.type === "GOAL").map(e => ({ time_s: e.time_s, team: e.side }));
+  if (!veo.length || !app.analytics) return "";
+  const ours = app.analytics.filter(t => t.type === "goal"), taken = new Set<unknown>();
+  const only = ours.filter(g => { const same = veo.find(v => !taken.has(v) && v.team === g.team && Math.abs(v.time_s - g.time_s) <= SAME_GOAL_S); if (same) taken.add(same); return !same; });
+  const at = (who: string, goals: { time_s: number }[]) => goals.length ? ` Only ${who} has one at ${goals.map(g => formatClock(g.time_s)).join(", ")}.` : "";
+  return at("the app", only) + at("Veo", veo.filter(v => !taken.has(v)));
+}
+
+export function publishChecks(check: PublishCheck, app: Scored | null, versions: (LibraryVersion | null)[]): Check[] {
   const { parts, record } = check, m = record.match, out: Check[] = [];
   const numbers = (bad: (p: CheckedPart) => boolean) => parts.flatMap((p, i) => bad(p) ? [i + 1] : []);
   const missing = numbers(p => !p.job_id), unknown = numbers(p => !!p.job_id && p.own_kit_index === null), told = numbers(p => p.how === "parts");
@@ -30,12 +44,14 @@ export function publishChecks(check: PublishCheck, app: Pick<TrialMatch, "score"
     : { key: "usual", state: "ok", text: check.usual_kit === "same" ? "It is the kit the team has worn before." : "There is no clear earlier kit to compare with." });
 
   const ready = versions.length === parts.length && versions.every(Boolean);
-  const veo = m.score, ours = app?.score;
+  const veo = m.score, ours = app?.score, twice = ready ? doubledGoals(app?.analytics ?? []) : [], once = app?.joined ?? [];
+  if (twice.length) out.push({ key: "goals", state: "stop", text: `One goal is counted twice at ${twice.map(formatClock).join(", ")}. The score and the players' figures would be wrong.` });
   if (!ready || !app) out.push({ key: "score", state: "wait", text: "Working out the score." });
   else if (!veo || !ours) out.push({ key: "score", state: "look", text: "There are not two scores to compare." });
   else {
     const same = veo.ours === ours.ours && veo.theirs === ours.theirs;
-    out.push({ key: "score", state: same ? "ok" : "look", text: same ? `The app and Veo both say ${ours.ours}-${ours.theirs}.` : `The app says ${ours.ours}-${ours.theirs}, Veo says ${veo.ours}-${veo.theirs}.` });
+    out.push({ key: "score", state: same ? "ok" : "look", text: (same ? `The app and Veo both say ${ours.ours}-${ours.theirs}.` : `The app says ${ours.ours}-${ours.theirs}, Veo says ${veo.ours}-${veo.theirs}.${apart(app, record)}`)
+      + (once.length ? ` ${once.length === 1 ? "A goal" : `${once.length} goals`} seen twice ${once.length === 1 ? "was" : "were"} counted once: ${once.map(j => formatClock(j.time_s)).join(", ")}.` : "") });
   }
   if (!ready) return [...out, { key: "ball", state: "wait", text: "Working out who had the ball." }];
   const held = versions.map(v => v?.possession ?? { own: 0, opponent: 0 }), total = held.map(h => h.own + h.opponent);

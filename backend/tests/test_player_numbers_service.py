@@ -158,3 +158,40 @@ def test_the_shipped_code_fails_when_a_file_is_missing(tmp_path: Path) -> None:
     (tmp_path / "tracks.data").unlink()
     with pytest.raises(subprocess.CalledProcessError):
         service.count_in_node(tmp_path / "wanted" / f"{MATCH}.json")
+
+
+def test_each_match_logs_its_goals_and_what_was_counted_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Spec 2280: the log says how many goals were counted, joined and differ from Veo's."""
+    joined = [{"time_s": 1148.7, "team": "own", "by": "club", "agreed": False, "seen": [{}, {}]}]
+    goals = {"score": {"ours": 3, "theirs": 2}, "veo": {"ours": 3, "theirs": 2}, "joined": joined}
+    want(tmp_path)
+    answer = {"run": RUN, "share": 1, "players": {}, "goals": {**goals, "doubled": []}}
+    with caplog.at_level("INFO"):
+        service.Keeper(tmp_path, Counter(answer), "logic-1").round()
+    assert f"goals of {MATCH}: 3-2, Veo 3-2, 1 seen twice and counted once (1 on whose)" in (
+        caplog.text
+    )
+    assert saved(tmp_path)["numbers"]["goals"]["joined"] == joined
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+
+
+def test_a_goal_still_counted_twice_or_a_score_unlike_veos_is_a_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    goals = {
+        "score": {"ours": 4, "theirs": 2},
+        "veo": {"ours": 3, "theirs": 2},
+        "joined": [],
+        "doubled": [1149],
+    }
+    want(tmp_path)
+    answer = {"run": RUN, "share": 1, "players": {}, "goals": goals}
+    with caplog.at_level("INFO"):
+        service.Keeper(tmp_path, Counter(answer), "logic-1").round()
+    warned = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert warned == [
+        f"goals of {MATCH}: 4-2, Veo 3-2, 0 seen twice and counted once (0 on whose),"
+        " COUNTED TWICE at 1149"
+    ]

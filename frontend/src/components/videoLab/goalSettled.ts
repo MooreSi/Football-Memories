@@ -51,7 +51,17 @@ function verdict(goal: Restart, kicks: Restart[], others: number[], goals: Resta
   return others.some(t => t > goal.time_s + AFTER_S && t <= goal.time_s + OTHER_S) ? "not" : "unknown";
 }
 
-/** The tags without the goals that play went on from. A goal the club has too stands. */
+/** Which of the club's goals each app goal is, nearest first and one to one (spec 2280): a second app goal beside one the
+ *  club has once is not that goal, and the second of two quick goals (Bournville: 25 s) is not the first. */
+function sameGoals<A extends { time_s: number }, B extends { time_s: number }>(app: A[], club: B[]): Map<A, B> {
+  const pairs = app.flatMap(a => club.map(b => ({ a, b, apart: Math.abs(a.time_s - b.time_s) }))).filter(p => p.apart <= SAME_GOAL_S).sort((x, y) => x.apart - y.apart);
+  const out = new Map<A, B>(), taken = new Set<B>();
+  for (const { a, b } of pairs) if (!out.has(a) && !taken.has(b)) { out.set(a, b); taken.add(b); }
+  return out;
+}
+
+/** The tags without the goals that play went on from, or that are one of the club's goals seen again: beside it with no
+ *  kick-off between. A goal the club has too stands. */
 export function settledGoals<T extends Called>(tags: T[], club: ClubRestarts | null, setPieces: ClubSetPieces | null): T[] {
   const goals = tags.filter(t => t.type === "goal");
   const kicks = [...tags.filter(t => t.type === "kick_off"), ...club?.kickOffs ?? []];
@@ -59,8 +69,11 @@ export function settledGoals<T extends Called>(tags: T[], club: ClubRestarts | n
   if (!goals.length || !kicks.length) return tags;
   // With no kick-off the club's restarts decide where it tagged the match; before a kick-off the app's own count too.
   const app = tags.filter(t => RESTARTS.has(t.type)).map(t => t.time_s), others = club ? clubOthers(club, setPieces) : app;
-  const out = new Set(goals.filter(g => !club?.goals.some(c => Math.abs(c.time_s - g.time_s) <= SAME_GOAL_S)
-    && verdict(g, kicks, others, goals, club ? [...others, ...app] : app) === "not"));
+  const theirs = sameGoals(goals, club?.goals ?? []);
+  const again = (g: T) => [...theirs.keys()].some(o => Math.abs(o.time_s - g.time_s) <= SAME_GOAL_S
+    && !kicks.some(k => k.time_s > Math.min(o.time_s, g.time_s) && k.time_s < Math.max(o.time_s, g.time_s)));
+  const out = new Set(goals.filter(g => !theirs.has(g) && (again(g)
+    || verdict(g, kicks, others, goals, club ? [...others, ...app] : app) === "not")));
   return out.size ? tags.filter(t => !out.has(t)) : tags;
 }
 
@@ -70,7 +83,8 @@ export function addMissedGoals<T extends Called>(tags: T[], club: ClubRestarts |
   // The app saw no goal here, so the club's word needs the whole rule: the kick-off is the very next restart, by the
   // club's tags and by the app's own reading.
   const seen = tags.filter(t => t.type === "goal"), others = clubOthers(club, setPieces), between = [...others, ...tags.filter(t => RESTARTS.has(t.type)).map(t => t.time_s)];
-  const missed = club.goals.filter(g => !seen.some(t => Math.abs(t.time_s - g.time_s) <= SAME_GOAL_S) && verdict(g, club.kickOffs, others, club.goals, between) === "goal");
+  const has = new Set(sameGoals(seen, club.goals).values());
+  const missed = club.goals.filter(g => !has.has(g) && verdict(g, club.kickOffs, others, club.goals, between) === "goal");
   if (!missed.length) return tags;
   return [...tags, ...missed.map(g => place({ id: `goal-club-${Math.round(g.time_s * 100)}`, type: "goal", team: g.team, time_s: g.time_s, end_s: g.time_s, track_id: null,
     evidence: "The club's goal, which the app missed; a kick-off followed it" }))].sort((a, b) => a.time_s - b.time_s || a.id.localeCompare(b.id));

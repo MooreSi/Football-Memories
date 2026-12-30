@@ -1,3 +1,4 @@
+import type { JoinedGoal } from "../components/videoLab/oneGoal";
 import { useQuery } from "@tanstack/react-query";
 import { HOSTED } from "./hostedFlag";
 import type { VeoMatch } from "./veo";
@@ -32,7 +33,9 @@ export type AnalysedRecord = {
  *  them as they read Hudl's, and `timeline` places the whole-match video (null until it is built). */
 export type TrialMatch = VeoMatch & { trial: string; record: AnalysedRecord; app: AppMoment[]; analytics: AppTag[]; timeline: MatchTimeline | null; windows: WindowData[];
   /** Spec 1460: both keepers' saves, read on film where the shots were. */
-  saves: MatchSaves };
+  saves: MatchSaves;
+  /** Spec 2280: the goals seen more than once and counted once. */
+  joined?: JoinedGoal[] };
 
 export const analysedBase = (id: string) => `${ANALYSED_BASE}/${id}`;
 export const trialLink = (id: string) => `/analysed/${encodeURIComponent(id)}`;
@@ -56,7 +59,8 @@ export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[]
     window: { ...w, own_kit_index: partSide(files[i]?.kits_ab, versions[i]?.kits ?? [], matchKits(taught, w.job_id), w.own_kit_index) },
     file: files[i] ?? null, version: versions[i] ?? null }));
   const events = record.match.team_data?.events;
-  const analytics = appAnalytics(windows, recordKickOff(record), matchRestarts(events), matchThrowIns(events), matchSetPieces(events));
+  const joined: JoinedGoal[] = [];
+  const analytics = appAnalytics(windows, recordKickOff(record), matchRestarts(events), matchThrowIns(events), matchSetPieces(events), j => joined.push(j));
   const app = asVeoMoments(analytics);
   const m = record.match;
   const club = m.team ?? "Us";
@@ -68,7 +72,7 @@ export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[]
     score: appScore(app), team_data: appTeamData(app, m.halves),
     moments, saves: appSaves(moments, club),
     team_moments: appTeamMoments(app),
-    trial: record.label, record, app, analytics: withLeadUp(withFilmSaves(analytics)), timeline, windows,
+    trial: record.label, record, app, analytics: withLeadUp(withFilmSaves(analytics)), timeline, windows, joined,
   };
 }
 

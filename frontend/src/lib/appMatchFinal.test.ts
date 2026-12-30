@@ -6,6 +6,7 @@ import { teamProfile } from "./matchProfile";
 import { possession } from "./insights";
 import { matchRestarts } from "../components/videoLab/goalRestart";
 import { matchSetPieces } from "../components/videoLab/setPieceRestart";
+import type { JoinedGoal } from "../components/videoLab/oneGoal";
 
 /* App spec 1280 (revision 2): the library's final version of a whole match analysed by the app. */
 
@@ -106,6 +107,26 @@ describe("the whole match from its parts, checked against Veo (14 Dec 2026)", ()
     ], null);
     // The cut is at 1149: part a has the goal at 1148.65, part b at 1149.01.
     expect(got.map(t => [t.type, t.time_s, t.job_id])).toEqual([["goal", 1148.65, "a"]]);
+  });
+
+  it("counts it once when the two parts do not agree whose it was, wherever the cut falls (spec 2280)", () => {
+    for (const cutAt of [-7, -3, -0.2, 0.2, 3, 7]) {
+      const t = 594 - cutAt, joined: JoinedGoal[] = [];
+      const got = appAnalytics([
+        { window: w("a", 0, 600), version: version([["goal", "own", t]].filter(([, , at]) => (at as number) < 600) as never), file: null },
+        { window: w("b", 588, 600), version: version([["goal", "opponent", t + 0.7 - 588]].filter(([, , at]) => (at as number) >= 0) as never), file: null },
+      ], null, null, null, null, j => joined.push(j));
+      expect(got.filter(g => g.type === "goal"), `goal ${cutAt} s before the cut`).toHaveLength(1);
+      expect(joined.length).toBe(t < 600 && t + 0.7 >= 588 ? 1 : 0);
+    }
+  });
+
+  it("counts a shot or a restart once when the parts do not agree whose it was", () => {
+    const got = appAnalytics([
+      { window: w("a", 0, 600), version: version([["shot", "own", 593.8], ["kick_off", "own", 596]]), file: null },
+      { window: w("b", 588, 600), version: version([["shot", "opponent", 6.2], ["kick_off", "opponent", 8.1]]), file: null },
+    ], null);
+    expect(got.map(t => [t.type, t.job_id])).toEqual([["shot", "a"], ["kick_off", "b"]]);
   });
 
   it("keeps two moments either side of the cut that are not one: both parts saw both, or the teams differ, or they are far apart", () => {

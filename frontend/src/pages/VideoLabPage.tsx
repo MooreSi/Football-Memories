@@ -91,6 +91,7 @@ import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
 import { useRunKickOff } from "../components/videoLab/runKickOff";
 import { afterGoals, clubRestarts } from "../components/videoLab/goalRestart";
 import { settledGoals } from "../components/videoLab/goalSettled";
+import { oneGoalEach } from "../components/videoLab/oneGoal";
 import { afterThrowIns, clubThrowIns } from "../components/videoLab/throwRestart";
 import { afterSetPieces, clubSetPieces } from "../components/videoLab/setPieceRestart";
 import { fromKickOff } from "../lib/broadcast";
@@ -454,7 +455,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const throwIns = useMemo(() => clubThrowIns(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
   // And to a goal kick or corner (setPieceRestart.ts).
   const setPieces = useMemo(() => clubSetPieces(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
-  const analytics = useMemo(() => fromKickOff(afterSetPieces(afterThrowIns(afterGoals(settledGoals(readAnalytics, restarts, setPieces), restarts), throwIns), setPieces), kickOff),
+  const analytics = useMemo(() => fromKickOff(afterSetPieces(afterThrowIns(afterGoals(settledGoals(oneGoalEach(readAnalytics, restarts), restarts, setPieces), restarts), throwIns), setPieces), kickOff),
     [readAnalytics, restarts, throwIns, setPieces, kickOff]);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
   // placement the pitch reader used: on a whole-pitch run Veo's (or your corrected) placement, in its metres.
