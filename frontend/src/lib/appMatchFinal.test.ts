@@ -99,6 +99,23 @@ describe("the whole match from its parts, checked against Veo (14 Dec 2026)", ()
     expect(got.map(t => [t.type, t.time_s, t.job_id])).toEqual([["goal", 588.3, "b"], ["corner", 591, "a"]]);
   });
 
+  it("counts a goal once when each part puts it on its own side of the cut (Sutton United, 30 Dec 2026: 4-2 for a 3-2)", () => {
+    const got = appAnalytics([
+      { window: w("a", 555, 600), version: version([["goal", "own", 593.65]]), file: null },
+      { window: w("b", 1143, 600), version: version([["goal", "own", 6.01]]), file: null },
+    ], null);
+    // The cut is at 1149: part a has the goal at 1148.65, part b at 1149.01.
+    expect(got.map(t => [t.type, t.time_s, t.job_id])).toEqual([["goal", 1148.65, "a"]]);
+  });
+
+  it("keeps two moments either side of the cut that are not one: both parts saw both, or the teams differ, or they are far apart", () => {
+    const join = (a: Parameters<typeof version>[0], b: Parameters<typeof version>[0]) => appAnalytics([
+      { window: w("a", 0, 600), version: version(a), file: null }, { window: w("b", 588, 600), version: version(b), file: null }], null).map(t => [t.team, t.time_s]);
+    expect(join([["pass", "own", 593.5], ["pass", "own", 594.6]], [["pass", "own", 5.5], ["pass", "own", 6.6]])).toEqual([["own", 593.5], ["own", 594.6]]);
+    expect(join([["pass", "own", 593.8]], [["pass", "opponent", 6.3]])).toEqual([["own", 593.8], ["opponent", 594.3]]);
+    expect(join([["shot", "own", 591]], [["shot", "own", 8]])).toEqual([["own", 591], ["own", 596]]);
+  });
+
   it("counts every goal as a shot on target in the match's figures, not as a listed moment (Easington: 10 goals, 1 on target)", () => {
     const tags = appAnalytics([{ window: w("a", 0, 600), version: version([["goal", "own", 50], ["on_target", "opponent", 196], ["goal", "opponent", 200]]), file: null }], null);
     const moments = appHudlMoments(tags, [], "Racing Club Warwick");

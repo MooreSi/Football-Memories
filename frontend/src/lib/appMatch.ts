@@ -181,10 +181,16 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
   // other part saw on that side is kept too when the owning part has nothing like it near (same kind
   // and team within OVERLAP_MATCH_S): Easington, 14 Dec 2026, Veo's goal at 49:27 was seen only by
   // the part starting there, on the earlier part's side of the cut.
+  // Two parts time one moment a little differently, so either side of the cut each can own it: it is the
+  // earlier part's (Sutton United, 30 Dec 2026: a goal at 19:08.65 and 19:09.01, 4-2 for a 3-2). Two moments
+  // stay two when either part saw both.
+  const like = (a: AppTag, b: AppTag) => a.type === b.type && a.team === b.team && Math.abs(a.time_s - b.time_s) <= SAME_MOMENT_S;
+  const onBothSides = (tag: AppTag, i: number) => i > 0 && parts[i - 1].some(a => a.time_s >= spans[i - 1].from && a.time_s < spans[i - 1].to && like(a, tag)
+    && !parts[i - 1].some(o => o !== a && like(o, tag)) && !parts[i].some(o => o !== tag && like(o, a)));
   const out: AppTag[] = [];
   parts.forEach((tags, i) => {
     for (const tag of tags) {
-      if (tag.time_s >= spans[i].from && tag.time_s < spans[i].to) { out.push(tag); continue; }
+      if (tag.time_s >= spans[i].from && tag.time_s < spans[i].to) { if (!onBothSides(tag, i)) out.push(tag); continue; }
       const owner = spans.findIndex(s => tag.time_s >= s.from && tag.time_s < s.to);
       if (owner < 0 || owner === i) continue;
       const seen = parts[owner].some(o => o.type === tag.type && o.team === tag.team && Math.abs(o.time_s - tag.time_s) <= OVERLAP_MATCH_S);
@@ -210,6 +216,8 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
 }
 
 const OVERLAP_MATCH_S = 8;
+/** Two parts' times for one moment differ by less than this. */
+const SAME_MOMENT_S = 2;
 const GOAL_ON_TARGET = "-goal-on-target";
 /** An effort on target this long before a goal (or just after it) is the goal's own. */
 const ON_TARGET_BEFORE_S = 15, ON_TARGET_AFTER_S = 3;

@@ -1604,6 +1604,9 @@ yellow (151, 178); Easington's kit was the nearer of the two to the yellow. Two 
 - Overlaps are cut at their middle: a moment one window found in an overlap and the other missed
   is lost if it falls on the missing window's side (Easington: Veo's goal at 49:37 was found only
   by window 5, on window 4's side of the cut, so the app score is 2-8, not 2-9).
+- **A moment right on the cut can be owned by both parts (30 Dec 2026).** They time it up to 0.4 s apart, so one has it before the
+  cut and the other after: Sutton United's 3-2 read 4-2. `appAnalytics` now takes two alike within 2 s across the cut as one, unless
+  either part saw both. In eight matches it took out that goal and, at Wolves, a pass and an entry; every score is Veo's.
 - **A remembered keeper kit can hide the opponents (15 Dec 2026).** On the whole Leamington match the dark
   own-goalkeeper kit remembered from Cropredy (rgb 52,62,103) sat within MARGIN of Leamington's navy
   (about 26,45,88), so in parts 4 and 5 navy readings decided nothing and almost every person fell to our
