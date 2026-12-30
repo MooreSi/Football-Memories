@@ -274,8 +274,13 @@ function withOfficials(timeline: TeamTimeline, i: TeamInputs, kits: KitPrototype
   const pitch = seen.map(p => ({ ...p, samples: p.samples.map(named) })), parts = cut.map(p => ({ ...p, samples: p.samples.map(named) }));
   const size = i.pitchSize, { eye, looks, assignments } = i, said = new Map(labels.map(l => [l.track_id, l.role]));
   // Spec 2090: the weights read each person's own tracks (`cut`), the same stretches as `parts`; your labels count for a stretch they cover most of.
+  // Spec 2350: a referee you pointed out is him on the label you clicked; the labels joined to it are for the weights to judge.
+  const clicked = i.people ? new Set((i.review?.track_labels ?? []).map(l => l.track_id)) : undefined;
   const told = (k: number) => {
-    const roles = parts[k].samples.flatMap(s => s.follow === null ? [] : [said.get(s.follow)]), named = roles.filter(r => r), ref = named.filter(r => r === "referee").length;
+    const roles = parts[k].samples.flatMap((s, n) => {
+      const role = s.follow === null ? undefined : said.get(s.follow), raw = cut[k].samples[n].follow;
+      return s.follow === null ? [] : [role === "referee" && clicked && (raw === null || !clicked.has(raw)) ? undefined : role];
+    }), named = roles.filter(r => r), ref = named.filter(r => r === "referee").length;
     return named.length <= roles.length / 2 ? 0 : ref > named.length / 2 ? 1 : -1;
   };
   const weighed = eye && looks && assignments ? (_: Stretch[], keepers: ReadonlySet<number>) => {
@@ -284,7 +289,7 @@ function withOfficials(timeline: TeamTimeline, i: TeamInputs, kits: KitPrototype
   } : undefined;
   // Spec 2190: far off, the whole-pitch view's colour for him is mostly grass; the match video's is his own.
   const worn = videoColours(assignments?.observations), onVideo = seen.map((p, k) => ({ id: p.id, samples: p.samples.map((v, n) => ({ ...pitch[k].samples[n], lab: v.follow === null ? v.lab : worn.get(v.follow)?.get(Math.round(v.t * 100)) ?? v.lab })) }));
-  return officialsTimeline(timeline, key, pitch, holdReferee(onVideo, pitchOfficials(pitch, size, kits, labels, weighed, parts)), new Set(labels.map(l => l.track_id)));
+  return officialsTimeline(timeline, key, pitch, holdReferee(onVideo, pitchOfficials(pitch, size, kits, labels, weighed, parts)), new Set(labels.map(l => l.track_id)), clicked);
 }
 
 /** Spec 940: what the chain ball needs to know about the people and the pitch. */

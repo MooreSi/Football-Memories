@@ -109,6 +109,24 @@ describe("the referee by weights on the pitch (spec 2090)", () => {
     // Somebody in other colours has his label: the weights' doubt stands.
     expect(page(YELLOW).slice(1, 4)).toEqual([null, null, null]);
   });
+  it("holds your label on the man you clicked, and leaves whoever was joined to him to the weights (spec 2350)", () => {
+    // You click the referee in the first minute (label 29). He then becomes 30, and a coach in black who walks on is joined to 29 as one person.
+    const FIRST = 29, seen = scene([...players, ref, coach]), name = (id: number, t: number) => id === REF && t < 60 ? FIRST : id, on = (id: number, t: number) => id !== COACH || t >= 60;
+    const pitch = seen.people.map(p => ({ ...p, samples: p.samples.filter(s => on(p.id, s.t)).map(s => ({ ...s, follow: name(p.id, s.t) })) }));
+    const colour = new Map([...players, ref, coach].map(w => [w.id, w.lab]));
+    const observations = seen.inputs.rows.filter(r => on(r.track_id, r.time_s)).map(r => ({ ...r, colour_lab: colour.get(r.track_id), track_id: name(r.track_id, r.time_s) }));
+    const views = (id: number, from: number, to: number) => seen.inputs.people.identities.find(p => p.id === id)!.views.filter(v => v.time_s >= from && v.time_s < to).map(v => ({ ...v, track_id: name(id, v.time_s) }));
+    const looks = { ...seen.inputs.people, identities: [...seen.inputs.people.identities.filter(p => p.id < FIRST),
+      { id: FIRST, pieces: [{ track_id: FIRST, start_s: 0, end_s: 60 }, { track_id: COACH, start_s: 60, end_s: S }], views: [...views(REF, 0, 60), ...views(COACH, 60, S)] },
+      { id: REF, pieces: [{ track_id: REF, start_s: 60, end_s: S }], views: views(REF, 60, S) }] } as unknown as PeopleDoc;
+    const review = { track_labels: [{ track_id: FIRST, team: null, role: "referee" }] };
+    const rings = labTimeline({ assignments: { image_width: 1920, image_height: 1080, observations }, dense: undefined, appearance: undefined, review, camera: undefined, automaticBoundaries: [], remembered: [], people: looks, pitch, pitchSize: SIZE, eye, looks } as unknown as TeamInputs, observations as unknown as Parameters<typeof labTimeline>[1], kits, new Set());
+    const held = (id: number, from: number, to: number) => { let n = 0; for (let t = from; t < to; t++) if (rings.at(id, t)?.role === "referee") n++; return n / (to - from); };
+    expect(rings.at(FIRST, 30)).toMatchObject({ role: "referee", source: "you" });
+    expect(held(FIRST, 0, 60)).toBe(1);
+    expect(held(COACH, 60, S)).toBe(0);
+    expect(held(REF, 60, S)).toBeGreaterThan(.8);
+  });
   it("knows where the camera stands from Veo's own calibration, and says when it does not", () => {
     const g = { pitch: SIZE, view: { camera_m: [-.5, -4.5, -33] } } as unknown as VeoGeometry;
     expect(cameraEye(g)).toEqual({ x: 49.5, y: -3, up: 4.5 });

@@ -2092,6 +2092,8 @@ The saved choice moved to a new key when the default changed: a stored "tags" un
 - They must have met somebody like him (spec 2260): on the first match they had not seen they found 95% of such people and missed their coach all match, in a tracksuit of the kit's own green. Read each new match's groups and train again.
 - Behind a goal (spec 2300): a metre behind the line for six seconds is not playing, and that takes our ring too (`behindGoal.ts`); the corners are left out, a taker stands there for up to 38 s.
 - A huddle behind a goal is renamed every few seconds, so time the place, not the person, and leave out people already judged not playing (spec 2340). Hidden feet put a crowd at a corner behind the line for about six seconds.
+- An owner's mark is a fact about the label that was clicked, not about the labels joined to it: joins put it on coaches in black, and a wrong mark also hides the real referee, because the weights take
+  marks as given (spec 2350).
 - A number with no ring is usually one of our substitutes beside the coaches: right, and left on purpose.
 - A match with no shirt read at all is first a kit colour question, not a reader one (spec 2290): in brighter light our own kit was further from every taught colour than the limit, and was taken for a new kit.
 - The tracker draws one player twice where somebody crosses him (spec 2330, `oneRing.ts`): overlap alone does not say so (team-mates stand like that too), overlap as a label begins or ends does.

@@ -216,7 +216,7 @@ const keepsOurs = (o: Official | null | undefined, a: Assignment | undefined) =>
  * official overrules shirt colour and look-alikes (neither knows a keeper in black from a referee from
  * a coat); and while an official is known, nobody else is suggested for that place. `pitch` names
  * follow-cam people by the same `key`. */
-export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: number) => number, pitch: PitchPerson[], found: Map<number, Official[]>, labelled: ReadonlySet<number>): TeamTimeline {
+export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: number) => number, pitch: PitchPerson[], found: Map<number, Official[]>, labelled: ReadonlySet<number>, clicked?: ReadonlySet<number>): TeamTimeline {
   if (!found.size && !judged.has(found)) return { ...inner, officials: found };
   const links = new Map<number, { t: number; o: Official | null }[]>();
   for (const p of pitch) for (const s of p.samples) {
@@ -243,7 +243,9 @@ export function officialsTimeline(inner: TeamTimeline, key: (track: number, t: n
   const wasHim = (person: number, said: Assignment, t: number) => !!links.get(person)?.some(l => l.o?.role === "goalkeeper" && l.o.team === said.team && Math.abs(l.t - t) <= LOST_S);
   const at = (track: number, t: number): Assignment | undefined => {
     const said = inner.at(track, t), person = key(track, t);
-    if (said?.source === "you" || labelled.has(person)) return said;
+    // Spec 2350: a coach in black was joined to the referee you clicked on, and had his ring; there the weights decide.
+    const joined = said?.source === "you" && said.role === "referee" && judged.has(found) && !!clicked && !clicked.has(track);
+    if (!joined && (said?.source === "you" || labelled.has(person))) return said;
     const o = officialAt(person, t);
     if (keepsOurs(o, said)) return said;
     if (o) return { team: o.team, role: o.role, source: "model", confidence: 0.8 };
