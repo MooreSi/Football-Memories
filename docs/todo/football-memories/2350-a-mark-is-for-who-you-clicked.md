@@ -22,4 +22,5 @@ in `officials.ts`). Marks on players and keepers, and runs the weights cannot ju
 Studley, Wolves and Sutton have no such mark and do not change. Same scorers. About 25 looks of the referee himself are lost, mostly at Birmingham 4:45 to 5:20 and Easington.
 
 ## Open
-A join can also carry a player's or keeper's mark to somebody else. Not measured.
+Marks on players and keepers spread the same way: 53 of the 54 longest joined pieces were right. The other is our own keeper at Stratford (first part, 1:31 to 1:59), who has an opponent's ring. Letting the
+keeper found by where he stands correct it changed nothing in any match, for that rule leaves out whoever is marked; not kept.
