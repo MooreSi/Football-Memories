@@ -114,6 +114,20 @@ describe("the referee who comes and goes (spec 2360)", () => {
   });
 });
 
+describe("the referee where the weights falter in the middle (spec 2400)", () => {
+  it("keeps his ring past a stray look or two that would split the gap", () => {
+    expect(drawn("rrrrrr....r.........rrrrrr")).toBe("r".repeat(26));
+    expect(drawn("rrrrrr.....rr.........rrrrrr")).toBe("r".repeat(28));
+  });
+  it("still counts looks that come and go beside a gap", () => expect(drawn("rrrrrr......rr...rr..r")).toBe("r".repeat(19) + "..r"));
+  it("keeps it over the other side's, where his dark shirt read as theirs", () => {
+    expect(drawn("rrrrrrtttttttttttttttrrrrrr")).toBe("r".repeat(27));
+    expect(drawn("rrrr" + "t".repeat(15) + "rrrr")).toBe("rrrr" + "t".repeat(15) + "rrrr");
+    expect(drawn("rrrrrr" + "t".repeat(15))).toBe("rrrrrr" + "t".repeat(15));
+  });
+  it("never over ours", () => expect(drawn("rrrrrr" + "o".repeat(15) + "rrrrrr")).toBe("rrrrrr" + "o".repeat(15) + "rrrrrr"));
+});
+
 /** App spec 2380. Their 7 at Wolves stood in full kit for a minute with no ring: the video's colour was too unsure. */
 describe("somebody with no ring whom the whole-pitch view has in the other side's kit", () => {
   const OURS = [60, 145, 190], THEIRS = [70, 131, 118], COAT = [20, 128, 126];
