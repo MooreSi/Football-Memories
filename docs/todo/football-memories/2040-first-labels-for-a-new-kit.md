@@ -1,6 +1,6 @@
 # 2040: first pictures of a new kit labelled by a model on the Mac
 
-**Status:** live 29 December 2026, worker 0a36230 on both Macs. The seven other sides' kits are learnt; the new reader version was refused by the exam, so the one of 28 December is still in use.
+**Status:** live. Worker a0b8da8 on both Macs, 30 December 2026. The seven other sides' kits are learnt, and the averaged reader (0.7 sure) is in use since 06:25 by the owner's decision.
 **Sensitive:** no
 
 Owner, 28 December 2026: "build 1-6". This is 5. The shirt reader starts a kit it has never seen from its own readings (spec 1880). The idea: a
@@ -102,7 +102,15 @@ Two fixes, each with its rule written down first and judged once by the unchange
 | The same, 0.7 sure instead of 0.6 | 5,761 | 92 | refused: Studley film, 5 wrong, 4 allowed |
 
 Single runs differ by luck: of four, one passed (5,690 and 96). It was not picked. The pictures it fails on are folded or half-turned shirts, where the answer is "cannot tell".
-No more tries on this exam: they would find a lucky pass. Whether a version this much better overall may be used in spite of one old set is the owner's.
+No more tries on this exam: they would find a lucky pass.
+
+**The owner's decision, 30 December: use the averaged reader at 0.7** in spite of that one set. The very weights tried are in use (`taught-727582b99f54`, card `why: owner`).
+- Every later round averages four teachings too, at 0.7. The rule that decides is unchanged, and compares with this reader now. A round takes about 41 minutes, was 10,
+  and an analysis started meanwhile waits for it.
+- By person, most readings deciding, on parts kept out: new kits 87 named right, 2 wrong (before 55 and 3); the Stratford match 158 of 184, as before. The kits' answers are
+  the number model's own, not read by eye.
+- Not measured: whole-match numbers with it. Published matches keep the numbers they have until their players are built again.
+- Going back: `reader-use` with `taught-b059e1a0d775` (Training tab), or `active.json.before-average` and `in-use.json.before-average`.
 
 ## What it does not do
 

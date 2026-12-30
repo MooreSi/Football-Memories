@@ -2094,6 +2094,8 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 
 - **The number alone is not enough, and one picture never is.** The number model is wrong about once in five on a single picture. By player, from the number only,
   it named 59 of 64 right; with how he looks and where he is and can have got to as well, 75 of 76. Owner: always all three.
+- **One teaching of the reader wins or loses by luck.** Four teachings of one recipe gave one pass and three refusals; their weights averaged beat every one of them. Since
+  30 December the reader is always four averaged, and must be 0.7 sure (`sure` beside the weights).
 - A shirt half turned away reads as 1 or 11. Ask for looks and movement to agree before a 1 or 11 teaches.
 - The model only teaches, on the MacBook, when nothing waits. It never numbers a match.
 - A side's usual colour comes from the passes the app saved for it. Two kits closer than 15 are left alone.

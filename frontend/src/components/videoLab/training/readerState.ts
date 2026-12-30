@@ -18,7 +18,7 @@ export function unseen(v: ReaderVersion): { pictures: number; live: Score; new: 
 
 /** What the reader is doing, in a sentence. */
 export function doingNow(s: ShirtReaderState): string {
-  if (s.doing === "teaching") return "Learning now. It takes about a quarter of an hour, and a new analysis waits until it is done.";
+  if (s.doing === "teaching") return "Learning now. It takes about three quarters of an hour, and a new analysis waits until it is done.";
   if (s.doing === "collecting") return `Taking examples from ${s.title ?? "a match"}.`;
   if (s.doing === "macbook-away") return "Waiting for the MacBook, which does the learning.";
   if (s.asked) return "It learns as soon as the worker is free.";

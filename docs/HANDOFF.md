@@ -37,7 +37,7 @@ small reader read 872 right, 24 wrong of 4,283 pictures in two new kits, was 491
 Spec [2040](todo/football-memories/2040-first-labels-for-a-new-kit.md). **State:** live 29 December 2026: worker 0a36230 on both Macs (MacBook backup `src.ccc7d26`,
 `models/node.json.before-2040`); no app or gateway change. The reader's exam has the two new kits read by eye added (`by-eye/exam.*.before-2040` are the old ones).
 **30 December:** all seven other sides' kits are learnt. The new version reads far more on unseen pictures (5,747 right, 108 wrong; in use 4,794 and 241) but was refused, being
-slightly worse on one old set; two fixes failed the same rule by one or two pictures. The reader of 28 December stays. Waiting on the owner: use the better one in spite of that set?
+slightly worse on one old set; two fixes failed the same rule by one or two pictures. The owner said to use the better one all the same: four teachings averaged, 0.7 sure, live at 06:25 (worker a0b8da8, `taught-727582b99f54`). The rule itself is unchanged.
 The averaged weights are `research/kitlabels-2040/round1/soup.npz`, to be 0.7 sure. Two wrong answers in the live exam were corrected.
 Left: our own kit when it is new is tested on made-up runs only, since none of the seven matches has one. Scripts: `~/Football-Memories-Workspace/research/kitlabels-2040`.
 
