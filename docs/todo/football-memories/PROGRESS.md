@@ -1,3 +1,7 @@
+## Spec 2220: rings do not flash (30 December 2026)
+
+App only. 1,001 flashes of a picture or two to 71 in seven matches, same scorers.
+
 ## Spec 2210: our goalkeeper is one person (30 December 2026)
 
 App only, 3,192 frontend tests. Moments with two of our keepers 477 to 99 in seven matches, same scorers, changes checked on film.

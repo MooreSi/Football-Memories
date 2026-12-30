@@ -52,6 +52,7 @@ import type { AnalyticsTag } from "../components/videoLab/analyticsTags";
 import { type Kept, useKept } from "../components/playerTags/kept";
 import { TagPlayback } from "../components/playerTags/TagPlayback";
 import { keepersOnFilm, numbersInPicture, ringsWith, sideOf } from "../components/videoLab/filmPeople";
+import { steadyRings } from "../components/videoLab/ringSteady";
 import type { Film as FilmReads } from "../components/videoLab/followNumbers";
 import { mapNumbers } from "../components/videoLab/mapNumbers";
 import type { TagSeen } from "../components/videoLab/squadNumbers";
@@ -362,7 +363,7 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   // Spec 1900: and our goalkeeper's under him, though his shirt looks like theirs or the link to the pitch is lost.
   const shownFilm = libraryTag ? libraryFilm?.(job.id) : squad.film, squadTag = squad.tagHere;
   const keeperAt = useMemo(() => keepersOnFilm(steadyPeople, (track, t) => libraryTag ? libraryTag(job.id, track, t) : squadTag?.(track, t) ?? null, shownFilm, timeline.at), [steadyPeople, libraryTag, squadTag, shownFilm, timeline, job.id]);
-  const ringAt = useMemo(() => ringsWith(timeline.at, shownFilm, keeperAt, timeline.plain), [timeline, shownFilm, keeperAt]);
+  const ringAt = useMemo(() => steadyRings(ringsWith(timeline.at, shownFilm, keeperAt, timeline.plain), shownFilm), [timeline, shownFilm, keeperAt]); // no flashes, spec 2220
   const ringSide = useCallback((t: number) => (follow: number) => sideOf(ringAt(follow, t) ?? teams.get(follow), offPitch.has(follow)), [ringAt, teams, offPitch]);
   const numbersOnFilm = useMemo(() => numbersInFilm && ((t: number) => numbersInFilm(t, ringSide(t), keeperAt)), [numbersInFilm, ringSide, keeperAt]);
   const libraryShow = shownAs(savedShow(), libraryTags?.keys()), labShow = squad.panel?.show, tagOnPitch = squad.tagOf, tagsOnFollow = squad.tagsOnFollow;

@@ -1,6 +1,6 @@
 # 2210: our goalkeeper is one person
 
-**Status:** built and checked, 30 December 2026 (app only; no match is analysed again).
+**Status:** live on the admin library since 14:48, 30 December 2026 (893f3a6c).
 
 ## What was wrong
 
