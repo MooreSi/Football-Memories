@@ -17,4 +17,5 @@ the others were two coaches and somebody behind a goal who already had the wrong
 Three looks instead of five for everybody was tried and dropped: it took rings from real players.
 
 ## Open
-Gaps with a steady ring on one side only, and players who never get one, are not touched.
+Players who never get a ring are not touched. Carrying a ring on from one side only was looked at and dropped: in 54 such stretches drawn at random about half of the opponents were still that player (the rest parents at
+the fence, coaches, a linesman), the referee was nearly always somebody else by then, and ours were mixed.
