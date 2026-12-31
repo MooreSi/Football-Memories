@@ -58,7 +58,25 @@ The seven older matches' 42 parts had their goal kicks from positions only (spec
 | NL vs Birmingham Rangers (6 parts) | 29 | 26 in 26 calls (0.95) | 28 in 28 calls (0.98) |
 | RCW vs Leamington (5 parts) | 20 | 13 in 16 calls (0.72) | 13 in 15 calls (0.74) |
 
-  In all: old found 122 of 145 in 143 calls, F1 about 0.847; new found 130 of 145 in 145 calls, F1 about 0.897. Better or the same in every match, like the spec's 0.851 to 0.879 on unseen matches.
+  In all: old found 122 of 145 in 143 calls, F1 about 0.847; new found 130 of 145 in 145 calls, F1 about 0.897. Better or the same in every match. **Partly in-sample:** Easington, Cropredy, Stratford and Birmingham were among the goal-kick judge's 23 training matches, and they gained the most. On the three it never saw: Studley 18 to 20 of 21, Wolverhampton 32 of 35 with one fewer wrong call, Leamington 13 of 20 with one fewer wrong call; a small win, like the spec's 0.851 to 0.879 on unseen matches.
 - **Saved library versions** rebuilt again with the page's code: 29 parts changed (\`library_analytics.before-2030.json\` beside each). Besides goal kicks: possession in 5 parts by a fraction, a few passes,
   one opponent shot added at Cropredy (part \`085afd6a\`, 6:51, already in the moments at 68%; the doubtful goal kick after it had hidden it; Veo has the shot at 6:51.8) and one opponent foul gone (part \`9b39defb\`, 8:27; Veo has none there).
   Goals unchanged. Counts done again; every score equal to Veo's. Corners and throw-ins are not read on film (spec 2030: no win).
+
+## The regrouped passes on film, 31 December 2026
+
+The rule 87 rebuild moved 175 passes (\`passdiff.py\`, compared without ids): 60 only in time, 23 with another passer, receiver or team, 58 new, 34 gone. All 23 changed, 18 new and 14 gone were cut as
+contact sheets (\`cards.py\`, seed 2450, boxes on the claimed people, the ball ringed) and read by eye before the key was opened (\`eye/judged.jsonl\`, scored by \`passscore.py\`). A claim counts as right
+only if the passer is seen playing it, the receiver is seen getting it, and both wear the claimed team's kit. One card was too small to read. One reader; 22 of the 54 reads marked unsure.
+
+| Kind | Read | Right before | Right after |
+|---|---|---|---|
+| Changed | 22 | 4 (passer right 8) | 7 (passer right 13) |
+| New | 18 | | 4 (passer right 6) |
+| Gone | 14 | 4 | |
+
+- **The changed ones got better** (4 to 7 right, passer 8 to 13), and **the removed ones were mostly wrong** (10 of 14). **The new ones are mostly wrong** (14 of 18): a label on a substitute or an
+  adult by the bags, a pass between a player and an opponent, or a dribble taken for a pass.
+- Scaled to all 175, right passes go up by about six and wrong ones by about eighteen, so the refresh is not a clear win for passes. It was kept: the passes follow the rings, which were
+  checked on film in specs 2080 to 2440, and taking passes back one by one would be correcting by hand.
+- The passes these changes touched are the hard ones, about a quarter right either way; this says nothing about passes the refresh left alone. The pass rule is the weak part, not the refresh.

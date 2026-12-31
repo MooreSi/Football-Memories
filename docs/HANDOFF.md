@@ -7,7 +7,9 @@ control part exact, goals unchanged, one shot credit moved between two labels of
 **State:** written 10:08, `library_analytics.before-r87.json` beside each; all 48 now equal today's code; counts done again, every score equal to Veo's. Worker files and the counting bundle were already current.
 **Goal kicks on film (spec 2030), same day:** the seven older matches' 42 parts spotted again with the live worker, only the goal kicks taken (all else checked identical), `*.before-2030.json` beside each changed file.
 Against Veo's own: 122 to 130 of 145 found, better or the same in every match. Saved versions rebuilt (29 parts), one Veo-confirmed opponent shot added at Cropredy, goals unchanged, counts redone.
-Not done: regrouped passes not judged on film; live page not looked at signed in. Tool: `~/Football-Memories-Workspace/research/refresh-2440` (`spot.py`, `mwrite.py` for run files).
+Partly in-sample: four of the seven matches trained the judge; the three it never saw gained 2 found and 2 fewer wrong calls.
+**Passes on film:** of the 175 the rebuild moved, 54 read blind: changed ones 4 to 7 of 22 right, removed ones 10 of 14 wrong, new ones 14 of 18 wrong (labels on substitutes, passes to an opponent, dribbles). Not a clear win; kept, the rule is the weak part (spec 2450).
+Not done: live page not looked at signed in. Tool: `~/Football-Memories-Workspace/research/refresh-2440` (`spot.py`, `mwrite.py` for run files).
 
 ## 30 Dec: the pass to whoever scored is the assist (spec 2430)
 
