@@ -40,19 +40,19 @@ only) and leaves out a cross, of either rule (pass to a team-mate, or not met, s
 camera (Hudl, or no geometry) nothing changes. Passes and every other moment are untouched.
 
 **On all 48 published parts, the page's own code** (`refresh-2440/go.sh x2470`): crosses 78 to 55, no other moment changed in any part.
-Of the judged ones, 15 of the 24 wrong go and 3 of the 44 right (s004 Leamington 270.7 s, s016 Studley 21.6 s, s065 cdb9 461.9 s, all
+Of the judged ones, 15 of the 24 wrong go and 3 of the 44 right (s004 Easington 270.7 s, s016 Studley 21.6 s, s065 Leamington 461.9 s, all
 genuinely from the far wing). **Right among the decided: 65% to 82%.**
 
 | Match | Crosses before | After |
 |---|---|---|
-| 2f6e | 6 | 3 |
-| 4501 | 9 | 5 |
-| 575d | 7 | 4 |
-| 83e9 | 6 | 6 |
-| a45d | 6 | 3 |
-| acaa | 15 | 12 |
-| cdb9 | 17 | 12 |
-| edb0 | 12 | 10 |
+| Easington (2f6e) | 6 | 3 |
+| Cropredy (4501) | 9 | 5 |
+| Studley (575d) | 7 | 4 |
+| Wolverhampton (83e9) | 6 | 6 |
+| Stratford (a45d) | 6 | 3 |
+| Birmingham (acaa) | 15 | 12 |
+| Leamington (cdb9) | 17 | 12 |
+| Sutton (edb0) | 12 | 10 |
 
 **Limit:** the rule was found on these same 78 crosses; every cross on the published matches was judged, so there are none left to test it
 on. Half the pitch is the natural line, not a tuned one. The next new match is the first fair test.
