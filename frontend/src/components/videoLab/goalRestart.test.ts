@@ -55,6 +55,32 @@ describe("afterGoals: after a goal the next call is the kick-off", () => {
     expect(at(out)).toEqual(["kick_off@132.5:opponent", "goal@509:opponent", "pass@520-521:own", "kick_off@535.7:own"]);
   });
 
+  describe("the shot that was the goal (spec 2510)", () => {
+    // Leamington, 8a8f: Veo's goal at 561.7, the model's shot at 562.0 and its goal at 563.0. The shot was
+    // taken for the dead ball after the goal, and the goal had no scorer.
+    const early = { goals: [{ time_s: 561.7, team: "own" as Team }], kickOffs: [{ time_s: 581, team: "opponent" as Team }] };
+
+    it("stays when the club timed the goal before it", () => {
+      const out = afterGoals([tag("shot", "own", 562), tag("goal", "own", 563), tag("pass", "opponent", 570, 571)], early);
+      expect(at(out)).toEqual(["shot@562:own", "goal@563:own", "kick_off@581:opponent"]);
+    });
+
+    it("stays for the other team's goal too", () => {
+      const theirs = { goals: [{ time_s: 196.2, team: "opponent" as Team }], kickOffs: [{ time_s: 220, team: "own" as Team }] };
+      expect(at(afterGoals([tag("shot", "opponent", 196.3), tag("goal", "opponent", 197)], theirs))).toEqual(["shot@196.3:opponent", "goal@197:opponent", "kick_off@220:own"]);
+    });
+
+    it("is one shot: another in the dead ball still goes when the goal has its own before it", () => {
+      const out = afterGoals([tag("shot", "own", 561), tag("goal", "own", 561.9), tag("shot", "own", 563)], early);
+      expect(at(out)).toEqual(["shot@561:own", "goal@561.9:own", "kick_off@581:opponent"]);
+    });
+
+    it("is not the other team's shot, nor one long after the goal", () => {
+      const out = afterGoals([tag("shot", "opponent", 562.2), tag("goal", "own", 563), tag("shot", "own", 575)], early);
+      expect(at(out)).toEqual(["goal@563:own", "kick_off@581:opponent"]);
+    });
+  });
+
   it("holds nothing back when no kick-off is known after the goal", () => {
     const out = afterGoals([tag("pass", "own", 120, 121)], { goals: [{ time_s: 104, team: "own" }], kickOffs: [] });
     expect(at(out)).toEqual(["pass@120-121:own"]);

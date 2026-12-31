@@ -2,6 +2,7 @@ import type { AnalyticsTag } from "./analyticsTags";
 import type { HudlTag } from "./hudlTags";
 import type { Team, VeoTags } from "./labTypes";
 import { hudlMomentAt } from "../../lib/broadcast";
+import { shotOf } from "../../lib/leadUp";
 
 /* Owner, 14 December 2026: after a goal the next call is the kick-off. Between the ball going in and
  * the kick-off the players celebrate and walk the ball back to the centre spot; the pitch reader saw
@@ -53,6 +54,8 @@ type Called = Pick<AnalyticsTag, "id" | "type" | "team" | "time_s" | "end_s" | "
 
 /** The tags with the dead ball after each goal taken out: nothing called from the goal to the
  *  kick-off, possession cut out of it, and the restart called a kick-off for the side that conceded.
+ *  Spec 2510: the shot that was the goal stays, though the club may time the goal before it; without it the
+ *  goal had no scorer.
  *  `place` turns a kick-off this step adds into the caller's kind of tag (the library adds its part). */
 export function afterGoals<T extends Called>(tags: T[], club: ClubRestarts | null, place: (kick: AnalyticsTag) => T = kick => kick as unknown as T): T[] {
   const clubGoals = club?.goals ?? [], clubKicks = club?.kickOffs ?? [];
@@ -83,6 +86,9 @@ export function afterGoals<T extends Called>(tags: T[], club: ClubRestarts | nul
     const appAt = out.find(t => t.type === "kick_off" && t.time_s > kickAt && t.time_s - kickAt <= SAME_KICK_S)?.time_s;
     const holdTo = appAt ?? kickAt;
     const dead = (t: number) => t > g.time_s && t < holdTo;
+    const scored = out.filter(t => t.type === "goal" && t.team && t.team === g.team && Math.abs(t.time_s - g.time_s) <= SAME_GOAL_S)
+      .sort((a, b) => Math.abs(a.time_s - g.time_s) - Math.abs(b.time_s - g.time_s))[0];
+    const itsShot = scored && shotOf(scored, out.filter(t => t.type === "shot" && t.team === scored.team));
     const kept: T[] = [];
     for (const t of out) {
       if (t.type === "goal") { kept.push(t); continue; }
@@ -93,7 +99,7 @@ export function afterGoals<T extends Called>(tags: T[], club: ClubRestarts | nul
         if (t.end_s > holdTo) kept.push({ ...t, id: `${t.id}-after`, time_s: holdTo });
         continue;
       }
-      if (!dead(t.time_s)) kept.push(t);
+      if (t === itsShot || !dead(t.time_s)) kept.push(t);
     }
     if (!kept.some(t => t.type === "kick_off" && Math.abs(t.time_s - kickAt) <= SAME_KICK_S)) {
       kept.push(place({ id: `kick_off-after-goal-${Math.round(kickAt * 100)}`, type: "kick_off", team: clubKick?.team ?? other(g.team), time_s: kickAt, end_s: kickAt, track_id: null,
