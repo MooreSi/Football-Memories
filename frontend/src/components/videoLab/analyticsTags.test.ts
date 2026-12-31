@@ -266,6 +266,33 @@ describe("analyticsTags", () => {
     expect(of(tags, "cross")).toMatchObject([{ team: "own", track_id: 3 }]);
   });
 
+  it("spec 2470: leaves out a cross from the wing furthest from the camera, where the picture places people badly", () => {
+    // The same ball from the wing at y 3 m as above, with the camera by one touchline or the other.
+    const ball = [...still(0, 1, 48, 3), ...move([1.2, 2, 50, 6, 54, 19]), ...still(2.2, 4, 54, 20)];
+    const players = { 3: still(0, 4, 48, 3.4), 5: still(0, 4, 54, 20.4) }, roles = { 3: ["own", "player"], 5: ["own", "player"] } as Record<number, [Team, Assignment["role"]]>;
+    const paths = new Map<number, PitchPoint[]>([[OWN_GK, still(0, 20, 2, 20)], [OPP_GK, still(0, 20, 58, 20)], ...Object.entries(players).map(([k, v]) => [Number(k), v] as [number, PitchPoint[]])]);
+    const teamOf = teamsOf({ [OWN_GK]: ["own", "goalkeeper"], [OPP_GK]: ["opponent", "goalkeeper"], ...roles });
+    const crosses = (nearSide?: "low" | "high") => of(analyticsTags({ paths, ball, size: SIZE, teamAt: t => teamOf(t), nearSide }), "cross");
+    expect(crosses("low")).toMatchObject([{ team: "own", track_id: 3 }]);
+    expect(crosses("high")).toEqual([]);
+    expect(crosses()).toHaveLength(1);
+    // Passes are not touched: only the cross goes.
+    expect(of(analyticsTags({ paths, ball, size: SIZE, teamAt: t => teamOf(t), nearSide: "high" }), "pass")).toEqual(of(analyticsTags({ paths, ball, size: SIZE, teamAt: t => teamOf(t), nearSide: "low" }), "pass"));
+  });
+
+  it("spec 2470: leaves out a far-wing ball into the box that nobody of ours met, too", () => {
+    // Our 3 on the wing at y 37 hits it into the box; nobody of ours is there (the not-met rule, spec 1870).
+    const ball = [...still(0, 1, 48, 37), ...move([1.2, 2, 50, 33, 55, 22]), ...still(2.2, 4, 55, 21)];
+    const players = { 3: still(0, 4, 48, 37.4), 6: still(0, 4, 56, 30) };
+    const roles = { 3: ["own", "player"], 6: ["opponent", "player"] } as Record<number, [Team, Assignment["role"]]>;
+    const paths = new Map<number, PitchPoint[]>([[OWN_GK, still(0, 20, 2, 20)], [OPP_GK, still(0, 20, 58, 20)], ...Object.entries(players).map(([k, v]) => [Number(k), v] as [number, PitchPoint[]])]);
+    const teamOf = teamsOf({ [OWN_GK]: ["own", "goalkeeper"], [OPP_GK]: ["opponent", "goalkeeper"], ...roles });
+    const crosses = (nearSide?: "low" | "high") => of(analyticsTags({ paths, ball, size: SIZE, teamAt: t => teamOf(t), nearSide }), "cross");
+    expect(crosses()).toMatchObject([{ team: "own", track_id: 3 }]);
+    expect(crosses("high")).toMatchObject([{ team: "own", track_id: 3 }]);
+    expect(crosses("low")).toEqual([]);
+  });
+
   it("gives every tag a stable id, a team or none, and says it came from the pitch analytics", () => {
     const ball = move([0, 9, 10, 20, 55, 20]);
     const a = run({ 3: move([0, 9, 10, 20.5, 55, 20.5]) }, ball, { 3: ["own", "player"] });

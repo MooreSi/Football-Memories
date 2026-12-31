@@ -35,6 +35,13 @@ function invert(h: number[]): number[] | null {
   return [A / det, -(b * k - c * i) / det, (b * f - c * e) / det, B / det, (a * k - c * g) / det, -(a * f - c * d) / det, C / det, -(a * i - b * g) / det, (a * e - b * d) / det];
 }
 
+/** Spec 2470: the touchline Veo's camera stands by, y = 0 ("low") or y = width ("high"); its eye is camera_m[2] across from the centre. */
+export function nearSide(g: VeoGeometry): "low" | "high" | undefined {
+  const c = g.view.camera_m;
+  if (!c || c.length < 3 || !Number.isFinite(c[2]) || c[2] === 0) return undefined;
+  return c[2] < 0 ? "low" : "high";
+}
+
 /** Follow-cam image points (fractions of the frame) to pitch metres with that frame's own homography. */
 export function veoSource(g: VeoGeometry): PitchSource {
   const inverses = new Map<number, number[] | null>();

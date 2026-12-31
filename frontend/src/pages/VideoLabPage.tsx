@@ -79,7 +79,7 @@ import { readWhole, viewBall, wholeCheck, wholeSightings, withWhole } from "../c
 import { steady } from "../components/videoLab/steady";
 import { cameraEye } from "../components/videoLab/refereeLooks";
 import { ringCarry } from "../components/videoLab/ringCarry";
-import { isPitchTracks, isVeoGeometry, labAt, linkAt, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
+import { isPitchTracks, isVeoGeometry, labAt, linkAt, nearSide, pitchPaths, pitchPeople, teamFromKit, veoSource } from "../components/videoLab/veoPitch";
 import { officialsView, type PitchSeen } from "../components/videoLab/officials";
 import { WholePitchVideo } from "../components/videoLab/WholePitchVideo";
 import { boxesInView, markedPitch, pitchLinesInView, placePeople, veoAtlas, veoBird, veoCamera, veoGoalStart } from "../components/videoLab/veoAtlas";
@@ -442,12 +442,12 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const readAnalytics = useMemo(() => {
     const frame = { w: assignments.data?.image_width ?? 1920, h: assignments.data?.image_height ?? 1080 };
     const inputs = wholePitch
-      ? (veoView ? { rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline, shapes: boxShapes } : null)
+      ? (veoView ? { rows: allRows, camera: undefined, source: veoView.source, marks, size: veoView.size, ball, frame, timeline, shapes: boxShapes, nearSide: geometry.data ? nearSide(geometry.data) : undefined } : null)
       : { rows: allRows, camera, marks, size: review?.pitch_size, ball, frame, timeline, shapes: boxShapes };
     const play = inputs && labPlay(inputs), reader = inputs ? labAnalytics(inputs, play) : [];
     // Spec 1630: the model names no shooter, so the last of ours on the ball is.
     return matchMoments.data ? withoutReaderAttempts(withReaderPlay(withShooters(momentsAsAnalytics(matchMoments.data, ownKit, opponentKit), play, { chains, rows: allRows, frame }, strikersOf(matchMoments.data)), reader)) : reader;
-  }, [matchMoments.data, ownKit, opponentKit, chains, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView, boxShapes]);
+  }, [matchMoments.data, ownKit, opponentKit, chains, allRows, camera, marks, review?.pitch_size, ball, assignments.data, timeline, wholePitch, veoView, boxShapes, geometry.data]);
   // A run made from a Hudl match: the club's own Hudl tags for these minutes, beside the app's (never edited here).
   const hudl = useHudlRun(job, sample);
   // Owner, 14 December 2026: after a goal the next call is the kick-off (goalRestart.ts), placed by

@@ -1,3 +1,18 @@
+## 31 Dec: weakest figures, round one (specs 2460 to 2490, in progress)
+
+Owner: "work through items 1-5" (ball, assists/crosses/balls won, saves, referee off screen, Hudl), unattended, no questions.
+- **Crosses (spec [2470](todo/football-memories/2470-crosses-from-the-far-wing.md)):** all 78 on the published matches judged on film: 44 right,
+  24 wrong. Crosses from the wing away from the camera were nearly all wrong (3 right, 15 wrong): left out. Page code over all 48 parts: 78 to 55,
+  nothing else moves; right among decided 65% to 82%. **Balls won:** 80 judged, about 6 in 10 right, not changed yet.
+- **Referee (spec 2490, measuring):** of 160 random looks with nobody in the referee's ring, he was in the picture in 15 (and maybe 16 more); the rest he
+  was out of shot. So he is missing while visible in roughly 1 to 3% of looks, not 8 to 21%. Where visible: 6 in the other side's ring (Leamington
+  part 1-2: colour gives him ours, then `ringsWith` turns a "not ours, playing" person to theirs), 5 grey, 2 ours, 1 our keeper's tag.
+- **Ball (spec 2460, running):** 125 of 160 balls the live path misses were never sighted by the detector, even zoomed at 0.15 (120 of 301 settled
+  frames): the detector, not the path. 480 new frames from five non-test matches being read by eye for a fine-tune of ball-v2 on the MacBook
+  (research venv `~/Football-Memories-Workspace/research/ball-2460/.venv` there). ball-v2 on the held-out 335: 148/301 found at 0.15, 111 at 0.40.
+- **Hudl moments:** spec 2020 already retrained with the new kit finder (kind F1 0.38, three matches); the only lever left is more Hudl matches,
+  which means reading the account: left for the owner (no new Hudl reads without a yes).
+
 ## 31 Dec: rule 87, and every published match brought up to spec 2440 (spec 2450)
 
 Owner asked whether analysis improvements also update the game stats and match profile of finished matches, and to make it a rule. It was done for some

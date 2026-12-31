@@ -375,6 +375,8 @@ export type AnalyticsInputs = {
   source?: PitchSource | null;
   /** Spec 1480: the penalty boxes you shaped, on the pitch as placed now. */
   shapes?: BoxShape[];
+  /** Spec 2470: the touchline the camera stands by, when the run knows it (`nearSide` of a whole-pitch Veo run). */
+  nearSide?: "low" | "high";
 };
 
 /** Who was where on the pitch and where the ball was, exactly as the live 2D pitch shows them: the same
@@ -392,8 +394,8 @@ export function labPlay({ rows, camera, marks, size, ball, frame, timeline, sour
 
 /** Pitch analytics tags from that play. */
 export function labAnalytics(inputs: AnalyticsInputs, play = labPlay(inputs)): AnalyticsTag[] {
-  const { rows, marks, ball, params, shapes = [] } = inputs;
-  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
+  const { rows, marks, ball, params, shapes = [], nearSide } = inputs;
+  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), nearSide, ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
 }
 
 export type RunFiles = {

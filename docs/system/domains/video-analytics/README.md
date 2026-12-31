@@ -2244,3 +2244,14 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 - The scorer is often two of the tracker's numbers around the shot: his run reads as a pass to himself and his shot as a pass by another
   number. Compare people with `onePlayer` (tracker number, sure player, or the players run's person), never the tracker number alone.
 - Do not credit a passer because nothing says the receiver was somebody else: tried on eight matches, one of five such goals was wrong on film.
+
+## Crosses, balls won and the far wing (spec 2470, 31 December 2026)
+
+- **Veo's camera stands by the y = 0 touchline** (`veo_geometry.json` `view.camera_m[2]` negative, about -26 m, on all eight
+  published matches); `nearSide()` in `veoPitch.ts` reads it. Pitch positions on the far wing are poor: a player in midfield is
+  placed on the far touchline. Of 18 judged crosses from there, 15 were not crosses. Anything that hangs on "on the wing" should
+  ask which wing.
+- **Judging a moment from four stills needs a close crop that follows the player** (720x405 shown at 960x540): with the whole
+  frame, 49 of 80 balls won were unsure because the ball could not be seen; with the close crop, 29.
+- About 6 in 10 balls won are right; the wrong ones are possession flickering to the nearest of the other side while one team keeps
+  the ball, and restarts. Not changed yet.

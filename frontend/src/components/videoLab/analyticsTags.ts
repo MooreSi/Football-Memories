@@ -173,9 +173,13 @@ export function attackDirection(paths: Map<number, PitchPoint[]>, teamAt: TeamAt
 /** `box`: the penalty boxes you set in the line editor, as shares of the pitch (spec 1040). */
 type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: PitchSize; teamAt: TeamAt; params?: Partial<AnalyticsParams>; held?: Held[]; box?: BoxShare | null;
   /** Spec 1480: the ends you shaped on the video, at a moment; a point is in that box when it is in the shape. */
-  shapedAt?: (time: number) => Partial<Quads> };
+  shapedAt?: (time: number) => Partial<Quads>;
+  /** Spec 2470: which touchline the camera stands by, y = 0 ("low") or y = width ("high"), when known. People on the far
+   *  wing are a few pixels tall there and the picture places them badly: of 18 crosses from the far wing judged on film,
+   *  15 were not crosses (a ball in midfield placed on the far touchline), against 9 of 50 from the near wing. */
+  nearSide?: "low" | "high" };
 
-export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt }: Input): AnalyticsTag[] {
+export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt, nearSide }: Input): AnalyticsTag[] {
   const BOX_DEPTH = box?.depth ?? DEFAULT_BOX_DEPTH, BOX_WIDTH = box?.width ?? DEFAULT_BOX_WIDTH;
   const p = { ...DEFAULT_PARAMS, ...params };
   if (!ball.length) return [];
@@ -190,6 +194,8 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     const quad = shapedAt?.(q.time_s)[goalEnd(team)];
     return quad ? inQuad(goalEnd(team), quad, [q.x / l, q.y / w]) : progress(team, q.x) >= 1 - BOX_DEPTH && Math.abs(q.y - w / 2) <= (BOX_WIDTH * w) / 2;
   };
+  /** Spec 2470: on the half of the pitch away from the camera. */
+  const farWing = (q: PitchPoint) => (nearSide === "low" ? q.y > w / 2 : nearSide === "high" ? q.y < w / 2 : false);
   /** The team defending the goal at the x = 0 end. */
   const defendsLow: Team = dir > 0 ? "own" : "opponent";
   const tags: AnalyticsTag[] = [];
@@ -373,7 +379,7 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     const passer = pointAt(paths.get(a.track) ?? [], a.time), receiver = pointAt(paths.get(b.track) ?? [], b.time);
     const dist = passer && receiver ? Math.hypot(receiver.x - passer.x, receiver.y - passer.y) : Math.hypot(to.x - from.x, to.y - from.y);
     if (dist < p.pass_min_m || notAPass(s.touches, i, dist)) continue;
-    const wide = Math.abs(from.y - w / 2) > WING * w && third(s.team, from.x) === 2;
+    const wide = Math.abs(from.y - w / 2) > WING * w && third(s.team, from.x) === 2 && !farWing(from);
     const detail: TagDetail = { to_track_id: b.track, metres: Math.round(dist * 10) / 10 };
     if (wide && inBox(s.team, to)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`, detail);
     add("pass", s.team, a.time, b.time, a.track, `Ball from one player to a team-mate, ${Math.round(dist)} m`, detail);
@@ -381,7 +387,7 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
 
   // Spec 1870: a cross is a cross whoever gets to it. The ball leaves one of ours on the wing in the last third and is
   // seen in the box moments later, well away from whoever hit it, before any of ours is on it again.
-  const isWide = (team: Team, q: PitchPoint) => Math.abs(q.y - w / 2) > WING * w && third(team, q.x) === 2;
+  const isWide = (team: Team, q: PitchPoint) => Math.abs(q.y - w / 2) > WING * w && third(team, q.x) === 2 && !farWing(q);
   const crossed = tags.filter(t => t.type === "cross");
   for (const s of spells) for (let i = 0; i < s.touches.length; i++) {
     const a = s.touches[i], next = s.touches[i + 1], from = ballAt.get(a.time);

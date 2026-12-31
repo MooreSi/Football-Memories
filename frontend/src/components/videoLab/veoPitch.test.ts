@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPitchTracks, isVeoGeometry, pitchPeople, pitchPaths, linkAt, viewPointsAt, veoSource, teamFromKit, pathMovement, type VeoGeometry } from "./veoPitch";
+import { isPitchTracks, isVeoGeometry, pitchPeople, pitchPaths, linkAt, viewPointsAt, veoSource, teamFromKit, pathMovement, nearSide, type VeoGeometry } from "./veoPitch";
 
 // Pitch metres -> frame fraction: a frame that sees the whole 68 x 46.7 m pitch flat, shifted 10 m along per frame.
 const L = 68, W = 46.7;
@@ -56,5 +56,18 @@ describe("whole-pitch Veo runs in Video Lab (spec 880)", () => {
     const m = pathMovement(path);
     expect(m.distance_m).toBeCloseTo(13, 6);
     expect(m.top_speed_ms).toBeCloseTo(5, 6);
+  });
+});
+
+describe("nearSide (spec 2470)", () => {
+  const g = (camera_m?: number[]) => ({ version: 1, pitch: { length_m: 68, width_m: 46.59 }, first_frame: 0, frames: 0, fps: 10, follow: { width: 1920, height: 1080, ground: [] }, view: { width: 4096, height: 1024, pitch_lines: [], camera_m } }) as VeoGeometry;
+  it("is the touchline the camera stands by: Veo's camera is offset from the centre by camera_m[2] across the pitch", () => {
+    // RCW v Leamington's real camera, 27 m back from the centre on the y = 0 side.
+    expect(nearSide(g([-0.81, -4.31, -27.21]))).toBe("low");
+    expect(nearSide(g([-0.81, -4.31, 27.21]))).toBe("high");
+  });
+  it("says nothing without Veo's camera", () => {
+    expect(nearSide(g(undefined))).toBeUndefined();
+    expect(nearSide(g([1, 2]))).toBeUndefined();
   });
 });
