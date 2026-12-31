@@ -61,6 +61,12 @@ Verified: suite 212 passed. Not checked against the real account.
 
 Never mention which AI model produced the change.
 
+## 7. Refresh every published match
+
+A change that alters what a published match shows (stats, numbers, names, score, match profile)
+is live only once every published match has it: refresh the saved layers, keep the before
+copies, measure per match. See [87-improvements-reach-every-match.md](87-improvements-reach-every-match.md).
+
 ---
 
 ## Things that look safe and are not

@@ -1,3 +1,10 @@
+## 31 Dec: rule 87, an improvement reaches every published match
+
+Owner asked whether analysis improvements also update the game stats and match profile of finished matches, and to make it a rule. It was done for some
+specs (1420, 1520, 1530/1540, 1860, 1300 on request) and not others. [Rule 87](system/rules/87-improvements-reach-every-match.md) now makes refreshing every
+published match part of going live, with the layers to refresh, before copies, a per-match table, and "Refreshed: N of N" in spec and HANDOFF.
+**State:** docs only. Not yet checked: whether the eight published matches carry every spec up to 2440; nothing was refreshed in this change.
+
 ## 30 Dec: the pass to whoever scored is the assist (spec 2430)
 
 Owner: few assists registered, and chances look wrong. The rule was there (spec 1870); it lost assists where the shot and the pass are timed a second apart, where the scorer is two of the

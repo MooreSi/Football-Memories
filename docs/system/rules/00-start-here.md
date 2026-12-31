@@ -22,6 +22,7 @@ below. Current state: [../../HANDOFF.md](../../HANDOFF.md).
 | 7 | [70-file-organisation.md](70-file-organisation.md) | when a file is too big |
 | 8 | [80-veo-hudl-parity.md](80-veo-hudl-parity.md) | before any Video Lab change: Veo and Hudl runs get the same tools |
 | 8a | [85-hudl-teaches-moments.md](85-hudl-teaches-moments.md) | before training or scoring the moments model: Hudl's codings teach it, scored unseen first |
+| 8b | [87-improvements-reach-every-match.md](87-improvements-reach-every-match.md) | before calling an analysis change live: every published match is refreshed with it |
 | 9 | [90-kick-off.md](90-kick-off.md) | before any on-video graphic or analytics surface: nothing before kick-off |
 | 10 | [95-folder-layout.md](95-folder-layout.md) | before creating a worktree, scratch or research folder, or moving any folder on either Mac |
 | 11 | [97-compute-priority.md](97-compute-priority.md) | before starting any analysis, training or batch job: low priority on the mini, full use of the MacBook |

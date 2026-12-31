@@ -106,6 +106,7 @@ file and the code disagree, the code is the fact: fix the file and say so.
 | Splitting a big file | [docs/system/rules/70-file-organisation.md](docs/system/rules/70-file-organisation.md) |
 | **Veo/Hudl parity in Video Lab** | [docs/system/rules/80-veo-hudl-parity.md](docs/system/rules/80-veo-hudl-parity.md) |
 | **Hudl's codings teach the moments model** | [docs/system/rules/85-hudl-teaches-moments.md](docs/system/rules/85-hudl-teaches-moments.md) |
+| **An improvement reaches every published match** | [docs/system/rules/87-improvements-reach-every-match.md](docs/system/rules/87-improvements-reach-every-match.md) |
 | **Analytics start at kick-off** | [docs/system/rules/90-kick-off.md](docs/system/rules/90-kick-off.md) |
 | **Folder layout on both Macs** | [docs/system/rules/95-folder-layout.md](docs/system/rules/95-folder-layout.md) |
 | **Low priority on the mini, full use of the MacBook** | [docs/system/rules/97-compute-priority.md](docs/system/rules/97-compute-priority.md) |
