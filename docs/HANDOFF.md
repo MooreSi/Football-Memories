@@ -84,9 +84,10 @@ Owner: "work through items 1-5" (ball, assists/crosses/balls won, saves, referee
   parts 1-2: colour gives him ours, then `ringsWith` turns a "not ours, playing" person to theirs), 5 grey, 2 ours, 1 our keeper's tag.
 - **Ball (spec [2460](todo/football-memories/2460-ball-detector-taught-the-hard-balls.md)): LIVE for new matches (22:10).** ball-v2 fine-tuned on by-eye frames
   from five non-test matches (ball-v3a). Whole paths on the three held-out matches, judged blind: right +4.7 per 100 moments (+3.0 to +6.2),
-  wrong +1.0 (-0.7 to +2.7). detector.json backup `detector.json.before-2460`. **Rule 87 in progress:** ball search on the other 31 published
-  parts running on the MacBook (`research/ball-2460/arm-v3a-rest.log`, rows-v3a/); then each part's `ball_chains.json` (backup
-  before-2460) and the library refresh from main (refresh-2440 go.sh), after the 2540 session's refresh.
+  wrong +1.0 (-0.7 to +2.7). detector.json backup `detector.json.before-2460`. **Rule 87 in progress:** ball search on all 48 published
+  parts running on the MacBook with the people kept (the gap fill needs their poses: `research/ball-2460/arm-v3p.log`, rows-v3p/); then
+  `rechain.py` per part (the worker's own `ball_chains.add`: chains, summary, manifest, bundle, gap fill; backups before-2460) and the
+  library refresh from main (refresh-2440 go.sh). Tell the 2540/2560 session before writing.
 - **Hudl moments (spec [2500](todo/football-memories/2500-hudl-moments-this-round.md)):** spec 2020 already retrained with the new kit finder (kind F1 0.38, three matches); the only lever left is more whole Hudl
   matches, and the library's Hudl files are all highlights reels. **Decision [046](owner-decisions/046-more-whole-hudl-matches-for-hudl-moments.md) open:** nothing read from Hudl.
 - **Saves (spec [2480](todo/football-memories/2480-saves-this-round.md)):** nothing new to try; re-score after a ball detector change.
