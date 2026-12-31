@@ -44,3 +44,18 @@ The eight published matches (48 parts) built twice with the real page, with and 
   the best of nine variants 159 with 9. Those that found Studley's goal added false ones elsewhere.
 - **The shirt reader 15 times a second round each shot**: Sutton's 8 read as 6, an opponent's 2 given to our 7, and `cb5c` wrong again.
 - **Looks over the whole-pitch link**: right for `46b5`, but none of the seven other shots it would name could be proved on film.
+
+## Live
+
+faa88214, 31 December 2026. **Refreshed: 48 of 48 published parts** (backups `before-2540`), built together with spec 2530's balls won.
+
+| Match | Score before and after | Our goals with nobody |
+|---|---|---|
+| Easington | 10-2 | 0 |
+| Cropredy | 4-0 | 0 |
+| Studley | 5-0 | 2, now 0 |
+| Wolverhampton | 3-2 | 0 |
+| Stratford | 5-0 | 0 |
+| Birmingham | 5-0 | 0 |
+| Leamington | 16-1 | 1, now 0 |
+| Sutton | 3-2 | 1, now 0 |

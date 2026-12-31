@@ -20,6 +20,9 @@
 - Cost, said plainly: 55 restarts only Veo had are no longer listed; some of them were real.
 - The goal weights were taught again and did not clearly win, so they stay. Research: `research/goals-2530`,
   `scorer-model/near`, `refresh-2440/go2540.sh`.
+- Live faa88214 (admin and 8765; families update themselves). Refreshed: 48 of 48 published parts, with spec 2530's balls won in the
+  same pass (backups `library_analytics.before-2540.json`, `match_moments.before-2540.json`); counts redone, every score still right.
+- A part analysed again from the start loses its `struck_shirt`.
 - Not done: the three scorers read by eye are answers, not learning; the live pages were not looked at signed in.
 
 ## 31 Dec: passes judged by trained weights (spec 2520)
