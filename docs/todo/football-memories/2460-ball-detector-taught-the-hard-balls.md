@@ -1,6 +1,6 @@
 # 2460: the ball detector taught the balls it misses
 
-**Status:** trial running 31 December 2026; nothing live changed, `detector.json` untouched.
+**Status:** LIVE for new matches 31 December 2026 (worker restarted 22:10, ball model ball-v3a-1920, tree e913ba60...). Published matches: ball search with it running (rule 87).
 **Sensitive:** no. Analysed runs only. Pictures of children stay in the research folder, never in the repo.
 
 Owner, 31 December 2026: item 1 of the weakest figures (the ball drawn in the wrong place about 1 moment in 5, spec 2010 truth frames).
@@ -30,6 +30,9 @@ frames read (218 with a sure ball); round B all 480.
 |---|---|---|---|---|
 | ball-v2 (live) | 148 | 134 | 111 | 49 |
 | Round A | 186 | 168 | **145** | 54 |
+| Round B (all labels) | 189 | 164 | 125 | 36 |
+
+Round B is more cautious, not better: at 0.25 and 0.40 it finds fewer balls and gives fewer false boxes (at 0.15 it is level). Round A goes to the path test.
 
 **The worker's whole detector** (`CoreMLDetector.ball_candidates`: the general model's balls at 0.5 beside the ball model at 0.4,
 Core ML at 1920x1088; `eval_cml.py`):
@@ -49,7 +52,46 @@ checkout had another session's unfinished edits), against today's path from the 
 
 - **Control:** the same search with the live config (`cfg-v2.json`, models from the MacBook's store) on Cropredy part 267baa3f
   reproduced the live path on 99.6% of 1,948 moments (0.3% only live, 0.1% only the control).
-- Round A: running.
+- **Judging rule fixed before any round A path was looked at** (`out/RULE.md`, the same rule as spec 1510).
+
+All 17 parts, 66,152 searched moments:
+
+| Kind of moment | Share | |
+|---|---|---|
+| Both show the ball in the same place | 59.9% | |
+| Both show one, in different places | 3.5% | |
+| Only live shows one | 3.5% | |
+| Only round A shows one | 10.4% | |
+| Neither | 22.7% | |
+
+Round A shows a ball on 73.8% of moments, live on 66.9%. Spec 1510's rejected model changed far more (7.4% apart, 6.6% only live, 18.5% only it).
+
+**Blind verdicts** (144 moments, 48 of each kind that differs, 16 a match; arms hidden behind A and B in random order; three readers, the
+assistant's, not the owner's; `out/answers-*.jsonl`, scored by `tools/score.py`):
+
+| Kind | Live's ball | Round A's ball |
+|---|---|---|
+| Apart | match ball 6, not a ball 26, spare 9, can't tell 7 | match ball 14, not a ball 14, spare 8, can't tell 12 |
+| Only live | 16, 21, 5, 6 | |
+| Only round A | | 25, 14, 3, 6 |
+
+**Weighted back, per 100 moments: right +4.7 (95% range +3.0 to +6.2), wrong +1.0 (-0.7 to +2.7).** Cropredy right +5.1, wrong +0.5;
+Easington +4.3, -0.3; Leamington +4.5, +3.0 (-0.9 to +6.7). **Passes the rule**: right up, wrong not up, no match clearly worse.
+
+**Alarms** (spec 1300's proxy, live then round A): ball far from where the camera aims 12.7% / 9.3% (Easington), 5.7% / 6.4%
+(Cropredy), 20.1% / 18.0% (Leamington); jumps in ten minutes 13.1 / 9.8, 3.3 / 3.3, 11.9 / 12.8.
+
+What is still wrong on both: cones and marker discs, boots and socks beside the ball, leaves, the round "Russell" sign on the fence at
+the turf ground, spare balls in warm-ups. The judged moments include warm-ups before kick-off.
+
+## Live
+
+`~/Football Video Analytics/models/detector.json` `ball` and `classic_ball` point at `models/ball-v3a-1920.mlpackage` (thresholds
+unchanged, 0.4 and 0.5); worker kickstarted, local and remote ready; the model keeper copied it to the MacBook (store e913ba60...).
+**Rollback:** restore `detector.json.before-2460`, kickstart the worker.
+
+**Limits:** judged by the assistant, not the owner. Round A learnt from 218 frames; round B (all 480) was more cautious, not better.
+Three held-out matches, all whole-pitch Veo. Not measured on Hudl.
 
 Tools and data: `~/Football-Memories-Workspace/research/ball-2460` on both Macs (the MacBook copy has the training venv `.venv`;
 Core ML export needs the mini's `research/Football-Ball-Model/.venv`, torch 2.7: the MacBook's torch 2.16 breaks coremltools 9).

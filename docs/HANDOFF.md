@@ -1,3 +1,17 @@
+## 31 Dec: match ratings by position (spec 2550)
+
+- Owner asked for a player score out of 10 judged by position, chosen in Player Tags, with the working shown; then the
+  kick-off position as the start, questions when the coach seems to move somebody, and how many a side (5v5 to 11v11)
+  asked when unsure, with position and name beside each number on the video. Decision 048 (admin and Lambro only),
+  D-067 (a calculated, explained rating is not an invented one).
+- Research: `reports/Position aware player match ratings.md`. Code: `lib/matchRating.ts` (points, reliability, rating),
+  `lib/playerPositions.ts` (kick-off positions, questions, size), `lib/matchRatings.ts`, `components/playerTags/*`;
+  gateway `player_positions.py` and `.../player-positions`. Averages `lib/ratingBaselines.json` from
+  `research/rating-2550` (63 games, all 7v7).
+- Not done: kick-off positions and assists/chances are not checked on film; averages come from guessed positions, so
+  rebuild them once positions are chosen; still open from 2520/2530: assists, chances and per-player balls won not
+  measured after the weights changes.
+
 ## 31 Dec: balls won judged by trained weights; crosses stay a rule (spec 2530)
 
 - 456 film cards read blind (`research/touch-2530`): balls won shown were 147 right of 359, most wrong ones no change of
@@ -57,10 +71,11 @@ Owner: "work through items 1-5" (ball, assists/crosses/balls won, saves, referee
 - **Referee (spec [2490](todo/football-memories/2490-the-referee-when-he-has-no-ring.md), no change):** of 160 random looks with nobody in the referee's ring, he was in the picture in 15 (and maybe 16 more); the rest he
   was out of shot. So he is missing while visible in roughly 1 to 3% of looks, not 8 to 21%. Where visible: 6 in the other side's ring (Easington
   parts 1-2: colour gives him ours, then `ringsWith` turns a "not ours, playing" person to theirs), 5 grey, 2 ours, 1 our keeper's tag.
-- **Ball (spec [2460](todo/football-memories/2460-ball-detector-taught-the-hard-balls.md), trial running):** most missed balls are never sighted by the detector.
-  ball-v2 fine-tuned on 480 by-eye frames from five non-test matches: alone it finds 145 of 301 held-out balls at the live cut (was 111);
-  through the worker's whole detector 183 (was 175), 13 more false boxes. Whole-path run for round A on the MacBook
-  (`research/ball-2460`, `arm-v3a.log`, rows-v3a/), control reproduced live on 99.6%. Round B (all labels) trained after it. Not live.
+- **Ball (spec [2460](todo/football-memories/2460-ball-detector-taught-the-hard-balls.md)): LIVE for new matches (22:10).** ball-v2 fine-tuned on by-eye frames
+  from five non-test matches (ball-v3a). Whole paths on the three held-out matches, judged blind: right +4.7 per 100 moments (+3.0 to +6.2),
+  wrong +1.0 (-0.7 to +2.7). detector.json backup `detector.json.before-2460`. **Rule 87 in progress:** ball search on the other 31 published
+  parts running on the MacBook (`research/ball-2460/arm-v3a-rest.log`, rows-v3a/); then each part's `ball_chains.json` (backup
+  before-2460) and the library refresh from main (refresh-2440 go.sh), after the 2540 session's refresh.
 - **Hudl moments (spec [2500](todo/football-memories/2500-hudl-moments-this-round.md)):** spec 2020 already retrained with the new kit finder (kind F1 0.38, three matches); the only lever left is more whole Hudl
   matches, and the library's Hudl files are all highlights reels. **Decision [046](owner-decisions/046-more-whole-hudl-matches-for-hudl-moments.md) open:** nothing read from Hudl.
 - **Saves (spec [2480](todo/football-memories/2480-saves-this-round.md)):** nothing new to try; re-score after a ball detector change.
