@@ -2257,3 +2257,9 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
   frame, 49 of 80 balls won were unsure because the ball could not be seen; with the close crop, 29.
 - About 6 in 10 balls won are right; the wrong ones are possession flickering to the nearest of the other side while one team keeps
   the ball, and restarts. Not changed yet.
+
+- Spec 2520 (31 Dec 2026): passes are the rule's candidates judged by `passWeights.json` (`passJudge.ts`). On film
+  most wrong passes were the ball never seen between the two; the picture (ball at the feet, who is nearest it) told
+  them apart far better than pitch places, which are a metre or two out. Ball points `carried` or `held` are not
+  sightings: `labAnalytics` hands their kind to the pass measures (`ballKinds`). A weights file trained on other
+  measures is refused, so a new measure needs a retrain (`research/passes-2520`).

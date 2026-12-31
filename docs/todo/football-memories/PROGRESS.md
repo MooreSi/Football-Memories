@@ -1,3 +1,8 @@
+## Spec 2520: passes judged by trained weights (31 December 2026)
+
+- Done, live c360e402. Held out: 122 right / 48 wrong passes kept against the rule's 160 / 199. Refreshed 48 of 48
+  parts. Rules still to teach: [2520](2520-passes-by-trained-weights.md).
+
 ## Spec 2510: a goal keeps its shot, and the who-shot weights from eight matches (31 December 2026)
 
 - [x] The two goals with nobody: cause found, tests seen red first, live

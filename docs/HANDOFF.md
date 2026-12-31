@@ -1,3 +1,17 @@
+## 31 Dec: passes judged by trained weights (spec 2520)
+
+- 640 film cards read blind (`research/passes-2520`): the rule's shown passes were 160 right of 359. Most wrong ones
+  were the ball never seen going between the two. `passJudge.ts` measures each pass (58 numbers, including the ball
+  at each player's feet in the picture and whether the ball was seen at all); `passWeights.json` judges it.
+- Held out on all eight matches: 122 right, 48 wrong kept (rule 160, 199). Shown passes fall about 40% for us,
+  more for opponents. Crosses, goals, shots and balls won unchanged. Live c360e402 (admin by the update round, 8765
+  rebuilt). Refreshed: 48 of 48 published parts (backups `library_analytics.before-2520.json`); My Player recounted,
+  every score still Veo's.
+- To retrain: read more cards with `cards2.py` + `READ.md`, `labels.py`, `train.py` (held out), `ship.py CUT` on the
+  MacBook (Football-Video-Node venv has torch). The probe in passJudge is only set by research harnesses.
+- Not done: assists and chances made follow passes and were not measured after the change; the live page not looked
+  at signed in. Crosses, ball won and saves are still rules: the list is in the spec.
+
 ## 31 Dec: the two goals with nobody have their scorers, and the who-shot weights are taught from eight matches (spec 2510)
 
 Owner: "fix the two goals still showing nobody and ensure this learning is built into the weights so in the future it can all just be run from video lab".

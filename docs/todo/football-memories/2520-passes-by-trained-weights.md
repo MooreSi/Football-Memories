@@ -85,3 +85,22 @@ Still hand-written rules, and what each needs before weights can be taught:
 | Saves | worker, specs 1450/1460 | film-read saves | about 6 in 10 right |
 | Thirds and box entries | `analyticsTags.ts` | none | geometry of the ball's place; right when the ball path and pitch fit are right |
 | Possession % | `possession.ts` | none | a statistic of who is nearest the ball |
+
+## Live, 31 December 2026
+
+- c360e402 on main; the update round moved the admin library, 8765 rebuilt from a clean worktree.
+- Refreshed: 48 of 48 published parts (`library_analytics.before-2520.json` beside each). Only passes changed; My
+  Player recounted itself and every score still equals Veo's.
+
+| Match | Our passes | Their passes |
+|---|---|---|
+| Leamington | 277 to 160 | 54 to 25 |
+| Wolverhampton | 204 to 130 | 131 to 57 |
+| Stratford | 71 to 38 | 90 to 26 |
+| Studley | 188 to 110 | 68 to 31 |
+| Easington | 121 to 75 | 178 to 53 |
+| Cropredy | 137 to 87 | 92 to 37 |
+| Birmingham | 209 to 122 | 71 to 25 |
+| Sutton | 74 to 34 | 93 to 36 |
+
+- Not measured: assists and chances made, which the library works out from passes.
