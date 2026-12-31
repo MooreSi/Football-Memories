@@ -1,3 +1,15 @@
+## 31 Dec: the app's own stats lead, and no goal without a scorer (spec 2540)
+
+- Owner: "rely on your own stats". Where the app's model read the match, Veo's tags decide no goal, kick-off, throw-in,
+  corner or goal kick; they only confirm a goal whose shot and answering kick-off the app read itself (rule 90, decision 047).
+- Every score is unchanged on all eight matches. Of our 51 goals 4 named nobody, now none: Leamington 7 by a new rule
+  (`carriedToShot`, right for 180 of 180 known shooters), Sutton 8, Studley 5 and 6 read on film by eye (`struck_shirt`).
+  Five other shots are named by the same rule.
+- Cost, said plainly: 55 restarts only Veo had are no longer listed; some of them were real.
+- The goal weights were taught again and did not clearly win, so they stay. Research: `research/goals-2530`,
+  `scorer-model/near`, `refresh-2440/go2540.sh`.
+- Not done: the three scorers read by eye are answers, not learning; the live pages were not looked at signed in.
+
 ## 31 Dec: passes judged by trained weights (spec 2520)
 
 - 640 film cards read blind (`research/passes-2520`): the rule's shown passes were 160 right of 359. Most wrong ones

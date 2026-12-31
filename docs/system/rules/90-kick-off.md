@@ -34,6 +34,24 @@ subtracts the run's `source_offset_s`.
 Any new on-video graphic, strap or analytics surface goes through `preMatch` / `fromKickOff` (or
 `broadcastCallAt` with the kick-off), with a test that it shows nothing before kick-off.
 
+## The app's own reading leads; Veo only confirms (owner, 31 December 2026)
+
+"Veo is not always accurate and was only originally used for reference, your trained weights and models should now outdo
+the Veo stats so rely on your own stats". Where the app's moments model read the run (in the library, every part of the
+match), **Veo's tags decide nothing**: no goal, kick-off, throw-in, corner, goal kick or out-of-play is added, moved or
+dropped on Veo's word, and every hold below runs on the app's own calls. This overrides "the club's ... else the app's"
+in the sections below for those runs. Spec [2540](../../todo/football-memories/2540-own-stats-lead.md).
+
+- **One use is left**: a goal of Veo's the app did not call is added when the app itself read that side's shot within 3 s
+  and the other side's kick-off as the very next restart (`confirmedGoals` in `goalSettled.ts`). Both halves are the
+  app's; Veo confirms them. Seen on Studley at 68:06. Veo also still says which team a goal seen twice belongs to.
+- **Unchanged**: a run or part no model has read keeps Veo's tags, and a Hudl run keeps the club's own Hudl tags (they are
+  the club's coding, and no moments model reads Hudl). The first kick-off still comes from the match's halves.
+- **The effort that put the ball out** is kept up to 3 s after the app's own out-of-play (2 s after Veo's): the app's came more
+  than 2 s before Veo's for 35 of 494 (Cropredy 23:01, a real shot of ours 2.6 s after it).
+- **A restart after the next goal says nothing about this one**: Easington's goal at 19:56 was dropped because its kick-off
+  was not read and a throw-in came 95 s later, after another goal.
+
 ## After a goal (owner, 14 December 2026)
 
 "When a goal is scored the next analytics should be kick-off and not a pass, attacking, defensive

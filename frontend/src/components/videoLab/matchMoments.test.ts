@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMatchMoments, momentsAsAnalytics, strikersOf, type MatchMoments } from "./matchMoments";
+import { isMatchMoments, momentsAsAnalytics, shirtsOf, strikersOf, type MatchMoments } from "./matchMoments";
 
 const YELLOW = [150, 175], PURPLE = [137, 97];
 
@@ -82,5 +82,16 @@ describe("the film network's strikers", () => {
   it("are absent on a run whose film was not read for them", () => {
     expect(strikersOf(file(YELLOW, [shot("own")]))).toBeUndefined();
     expect(strikersOf({ ...file(YELLOW, [shot("own")]), strikers: { named: 0 } })).toBeUndefined();
+  });
+});
+
+describe("the shirt of who shot, read on film by eye (spec 2540)", () => {
+  const moment = (type: string, time_s: number, more = {}): MatchMoments["moments"][number] => ({ type, side: "own", time_s, source_time_s: time_s, score: 0.9, rule: null, label_origin: "model", confirmed: false, ...more });
+  it("is given for that shot alone, and never for anything but a shot", () => {
+    const file: MatchMoments = { version: 1, label_origin: "model", model_sha256: null, kits_ab: null, own_ref_ab: null, moments: [moment("SHOT", 30, { struck_shirt: 8 }), moment("SHOT", 60), moment("GOAL", 90, { struck_shirt: 5 })] };
+    expect(shirtsOf(file)(30)).toBe("8");
+    expect(shirtsOf(file)(60)).toBeNull();
+    expect(shirtsOf(file)(90)).toBeNull();
+    expect(shirtsOf(null)(30)).toBeNull();
   });
 });

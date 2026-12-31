@@ -23,6 +23,11 @@ const APP_GAP_S = 30;
 /** A shot or chance this soon after the club's out-of-play is the effort that put the ball out (Veo tags
  *  the ball going out a moment early: Cropredy 42:28.1 out, the app's shot at 42:28.3). */
 const OUT_GRACE_S = 2;
+/** The same after the app's own, which came over 2 s before Veo's for 35 of 494 and over 3 s for 14 (spec 2540). */
+const APP_OUT_GRACE_S = 3;
+/** A cross of the side taking it this soon before the app's own corner is the corner being taken: the app's came up to a
+ *  second after Veo's for 33 of 102 (spec 2540). */
+const TAKEN_S = 1;
 const PUT_OUT = new Set<AnalyticsType>(["shot", "chance", "on_target", "goal", "cross"]);
 /** An app restart this close to the club's is the same restart. */
 const SAME_THROW_S = 4;
@@ -127,7 +132,8 @@ export function holdBefore<T extends Called>(kind: AnalyticsType, tags: T[], clu
         if (t.end_s > h.to) kept.push({ ...t, id: `${t.id}-after`, time_s: h.to });
         continue;
       }
-      if (t.time_s > h.from && t.time_s < h.to && t.type !== "ball_out_of_play" && !(t.time_s - h.from <= OUT_GRACE_S && PUT_OUT.has(t.type))) continue;
+      if (!club && kind === "corner" && t.type === "cross" && t.team === h.team && t.time_s < h.to && h.to - t.time_s <= TAKEN_S) { kept.push(t); continue; }
+      if (t.time_s > h.from && t.time_s < h.to && t.type !== "ball_out_of_play" && !(t.time_s - h.from <= (club?.outs.includes(h.from) ? OUT_GRACE_S : APP_OUT_GRACE_S) && PUT_OUT.has(t.type))) continue;
       kept.push(t);
     }
     if (!h.called) kept.push(place({ id: `${kind}-club-${Math.round(h.to * 100)}`, type: kind, team: h.team, time_s: h.to, end_s: h.to, track_id: null, evidence }));

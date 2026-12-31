@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Film } from "../videoLab/followNumbers";
 import { KEEPER, type TagSeen } from "../videoLab/squadNumbers";
 import type { PitchPerson } from "../videoLab/veoPitch";
-import { whoFollowed, readAsStruck, sureSoon, whoByPerson } from "./whoFollowed";
+import { carriedToShot, whoFollowed, readAsStruck, sureSoon, whoByPerson } from "./whoFollowed";
 
 /** Follow-cam people a pitch track is linked to, three times a second. */
 const person = (id: number, links: (number | null)[]): PitchPerson => ({ id, samples: links.map((follow, i) => ({ t: i / 3, x: 10, y: 10, vx: 0, vy: 0, follow, lab: null })) });
@@ -86,5 +86,24 @@ describe("sureSoon (spec 2120)", () => {
     expect(sureSoon(null, 15, 39.55, his, soon)).toBeNull();
     expect(sureSoon(seen("4", true), 15, 39.55, his, soon)).toEqual(seen("4", true));
     expect(sureSoon(seen("16", false), 15, 39.55, { ...his, read: false }, soon)).toEqual(seen("16", false));
+  });
+});
+
+describe("carriedToShot (spec 2540)", () => {
+  // Leamington, 751.7 + 1:08.7: shirt 7 until half a second before the goal, then the tracker's number slid to the defender.
+  const at = (rows: [number, TagSeen | null][]) => (t: number) => [...rows].reverse().find(([from]) => from <= t)?.[1] ?? null;
+  it("is the number he surely carried up to a second before the shot", () => {
+    expect(carriedToShot(at([[60, seen("7", true)], [68.3, null]]), 68.7)).toEqual(seen("7", true));
+  });
+  it("is nobody where the number was only his after it (Stratford 15.7: it had jumped from another boy)", () => {
+    expect(carriedToShot(at([[60, null], [68.8, seen("4", true)]]), 68.7)).toBeNull();
+  });
+  it("is nobody where two numbers were sure round it (Wolverhampton 536: 7 before, 8 after)", () => {
+    expect(carriedToShot(at([[60, seen("7", true)], [68.5, null], [68.8, seen("8", true)]]), 68.7)).toBeNull();
+    expect(carriedToShot(at([[60, seen("8", true)], [68.1, seen("7", true)], [68.5, null]]), 68.7)).toBeNull();
+  });
+  it("is nobody where he was never sure, or longer ago than a second", () => {
+    expect(carriedToShot(at([[60, seen("7", false)]]), 68.7)).toBeNull();
+    expect(carriedToShot(at([[60, seen("7", true)], [67.6, null]]), 68.7)).toBeNull();
   });
 });

@@ -58,6 +58,18 @@ describe("afterSetPieces: from the ball going out to a goal kick or corner the a
     expect(at(out)).toEqual(["ball_out_of_play@50", "corner@60:own"]);
   });
 
+  // Sutton 3:05.4 (spec 2540): our corner was swung in, and the app timed the corner itself 0.6 s after the kick.
+  it("keeps the cross that is the app's own corner being taken, up to a second before the corner's time", () => {
+    const crossed = (t: number, team: Team = "own", c: ClubSetPieces | null = null) =>
+      at(afterSetPieces([tag("ball_out_of_play", null, 50), tag("cross", team, t), tag("corner", "own", 60)], c)).includes(`cross@${t}:${team}`);
+    expect(crossed(59.4)).toBe(true);
+    expect(crossed(58.8)).toBe(false);
+    expect(crossed(59.4, "opponent")).toBe(false);
+    expect(at(afterSetPieces([tag("ball_out_of_play", null, 50), tag("cross", "own", 59.4), tag("goal_kick", "own", 60)], null))).toEqual(["ball_out_of_play@50", "goal_kick@60:own"]);
+    // The club's corner is on the kick itself.
+    expect(crossed(59.4, "own", club([50], [], [[60, "own"]]))).toBe(false);
+  });
+
   it("cuts possession out of the dead ball", () => {
     const out = afterSetPieces([tag("possession", "own", 90, 120)], club([100], [[108, "opponent"]], []));
     expect(at(out)).toEqual(["possession@90-100:own", "goal_kick@108:opponent", "possession@108-120:own"]);

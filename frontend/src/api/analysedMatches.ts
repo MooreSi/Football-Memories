@@ -60,7 +60,11 @@ export function trialFrom(record: AnalysedRecord, files: (MatchMoments | null)[]
     file: files[i] ?? null, version: versions[i] ?? null }));
   const events = record.match.team_data?.events;
   const joined: JoinedGoal[] = [];
-  const analytics = appAnalytics(windows, recordKickOff(record), matchRestarts(events), matchThrowIns(events), matchSetPieces(events), j => joined.push(j));
+  // Spec 2540 (owner, 31 December 2026: "rely on your own stats"): where the app's model read every part, Veo's events
+  // decide nothing and only confirm; a match it has not read keeps them.
+  const own = windows.length > 0 && windows.every(w => w.file);
+  const analytics = own ? appAnalytics(windows, recordKickOff(record), null, null, null, j => joined.push(j), matchRestarts(events))
+    : appAnalytics(windows, recordKickOff(record), matchRestarts(events), matchThrowIns(events), matchSetPieces(events), j => joined.push(j));
   const app = asVeoMoments(analytics);
   const m = record.match;
   const club = m.team ?? "Us";

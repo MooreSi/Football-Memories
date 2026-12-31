@@ -2258,6 +2258,8 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 - About 6 in 10 balls won are right; the wrong ones are possession flickering to the nearest of the other side while one team keeps
   the ball, and restarts. Not changed yet.
 
+- Spec 2540 (31 Dec 2026): Veo's tags decide nothing where the app's model read the match (rule 90). A shooter the page is not sure of
+  is who he surely was within a second before the shot (`carriedToShot`), never after it; `struck_shirt` on a shot is a shirt read by eye.
 - Spec 2520 (31 Dec 2026): passes are the rule's candidates judged by `passWeights.json` (`passJudge.ts`). On film
   most wrong passes were the ball never seen between the two; the picture (ball at the feet, who is nearest it) told
   them apart far better than pitch places, which are a metre or two out. Ball points `carried` or `held` are not

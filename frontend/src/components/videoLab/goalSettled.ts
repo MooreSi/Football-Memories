@@ -48,7 +48,9 @@ function kickAfter(goal: Restart, kicks: Restart[], goals: Restart[]): number | 
 function verdict(goal: Restart, kicks: Restart[], others: number[], goals: Restart[], between: number[] = others): Verdict {
   const kick = kickAfter(goal, kicks, goals);
   if (kick !== null) return between.some(t => t > goal.time_s + AFTER_S && t < kick - SAME_KICK_S) ? "not" : "goal";
-  return others.some(t => t > goal.time_s + AFTER_S && t <= goal.time_s + OTHER_S) ? "not" : "unknown";
+  // A restart after the next goal answers that one, not this (Easington 19:56, whose kick-off was not read).
+  const next = Math.min(Infinity, ...goals.map(g => g.time_s).filter(t => t > goal.time_s + SAME_GOAL_S / 2));
+  return others.some(t => t > goal.time_s + AFTER_S && t <= goal.time_s + OTHER_S && t < next) ? "not" : "unknown";
 }
 
 /** Which of the club's goals each app goal is, nearest first and one to one (spec 2280): a second app goal beside one the
@@ -88,4 +90,21 @@ export function addMissedGoals<T extends Called>(tags: T[], club: ClubRestarts |
   if (!missed.length) return tags;
   return [...tags, ...missed.map(g => place({ id: `goal-club-${Math.round(g.time_s * 100)}`, type: "goal", team: g.team, time_s: g.time_s, end_s: g.time_s, track_id: null,
     evidence: "The club's goal, which the app missed; a kick-off followed it" }))].sort((a, b) => a.time_s - b.time_s || a.id.localeCompare(b.id));
+}
+
+/** The shot that was the goal is this close to it. */
+const ITS_SHOT_S = 3;
+
+/** Spec 2540 (owner, 31 December 2026: "rely on your own stats"): where the app's own model read the match, Veo decides
+ *  nothing. A goal of Veo's the app has not is added only when the app itself read that side's shot there and the other
+ *  side's kick-off as the very next restart: both halves of the goal are the app's own, and Veo confirms them. */
+export function confirmedGoals<T extends Called>(tags: T[], veo: ClubRestarts | null, place: (goal: AnalyticsTag) => T): T[] {
+  if (!veo?.goals.length) return tags;
+  const seen = tags.filter(t => t.type === "goal"), has = new Set(sameGoals(seen, veo.goals).values());
+  const kicks = tags.filter(t => t.type === "kick_off"), others = tags.filter(t => RESTARTS.has(t.type)).map(t => t.time_s);
+  const own = veo.goals.filter(g => g.team && !has.has(g) && tags.some(t => t.type === "shot" && t.team === g.team && Math.abs(t.time_s - g.time_s) <= ITS_SHOT_S)
+    && verdict(g, kicks, others, [...seen, ...veo.goals]) === "goal");
+  if (!own.length) return tags;
+  return [...tags, ...own.map(g => place({ id: `goal-confirmed-${Math.round(g.time_s * 100)}`, type: "goal", team: g.team, time_s: g.time_s, end_s: g.time_s, track_id: null,
+    evidence: "The app read the shot and the kick-off after it, and Veo has the goal" }))].sort((a, b) => a.time_s - b.time_s || a.id.localeCompare(b.id));
 }

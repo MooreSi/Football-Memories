@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnalyticsTag, AnalyticsType } from "./analyticsTags";
-import { addMissedGoals, settledGoals } from "./goalSettled";
+import { addMissedGoals, confirmedGoals, settledGoals } from "./goalSettled";
 import { matchRestarts } from "./goalRestart";
 import type { Team } from "./labTypes";
 import { matchSetPieces } from "./setPieceRestart";
@@ -54,6 +54,12 @@ describe("settledGoals: a goal is only a goal when the next restart is a kick-of
       .toEqual(["goal_kick@120:opponent", "goal@150:own", "kick_off@168:opponent"]);
   });
 
+  /* Easington, 7 Dec 2026, 19:56: the kick-off after the goal was not read, the next goal came 39 s later with its own
+   * kick-off, and a throw-in 95 s on, after both, was taken for the restart of the first. It was a real goal. */
+  it("does not judge a goal by a restart that came after the next goal", () => {
+    expect(settle([tag("goal", "own", 1196.3), tag("goal", "own", 1235.7), tag("kick_off", "opponent", 1252), tag("throw", "opponent", 1291.3)], null)).toHaveLength(4);
+  });
+
   it("does not take the scorers' own kick-off for the restart", () => {
     expect(settle([tag("goal", "own", 100), tag("corner", "own", 120), tag("kick_off", "own", 160)], null)).toEqual(["corner@120:own", "kick_off@160:own"]);
   });
@@ -99,6 +105,32 @@ describe("addMissedGoals: the club's goal the app did not see", () => {
     const tags = [tag("goal", "own", 2484.3), tag("goal", "opponent", 2573.5)];
     expect(addMissedGoals(tags, matchRestarts(VEO), matchSetPieces(VEO), t => t)).toBe(tags);
     expect(addMissedGoals(tags, null, null, t => t)).toBe(tags);
+  });
+});
+
+/* Owner, 31 December 2026: "veo is not always accurate and was only originally used for reference ... rely on your own stats".
+ * Studley, 20 Dec 2026, 68:06: the app read our shot and their kick-off 27 s later but no goal; it was one on the film. */
+describe("confirmedGoals: Veo only confirms what the app read itself (spec 2540)", () => {
+  const veo = matchRestarts([{ type: "GOAL", side: "own", time_s: 4086.3 }, { type: "KICK OFF", side: "opponent", time_s: 4113.6 }]);
+  const confirm = (tags: AnalyticsTag[]) => at(confirmedGoals(tags, veo, t => t)).filter(t => t.startsWith("goal@"));
+  const shot = tag("shot", "own", 4086.3), kick = tag("kick_off", "opponent", 4113.3);
+  it("adds the goal when the app read the shot and the kick-off that answers it", () => {
+    expect(confirm([shot, kick])).toEqual(["goal@4086.3:own"]);
+  });
+  it("adds nothing on Veo's word alone: no shot, the other team's shot, or no kick-off of the app's own", () => {
+    expect(confirm([kick])).toEqual([]);
+    expect(confirm([tag("shot", "opponent", 4086.3), kick])).toEqual([]);
+    expect(confirm([tag("shot", "own", 4078), kick])).toEqual([]);
+    expect(confirm([shot])).toEqual([]);
+    expect(confirm([shot, tag("kick_off", "own", 4113.3)])).toEqual([]);
+  });
+  it("adds nothing when the app read another restart before the kick-off", () => {
+    expect(confirm([shot, tag("goal_kick", "opponent", 4100), kick])).toEqual([]);
+  });
+  it("adds nothing beside a goal the app has, or with no Veo tags", () => {
+    const tags = [shot, tag("goal", "own", 4086.6), kick];
+    expect(confirmedGoals(tags, veo, t => t)).toBe(tags);
+    expect(confirmedGoals([shot, kick], null, t => t)).toHaveLength(2);
   });
 });
 

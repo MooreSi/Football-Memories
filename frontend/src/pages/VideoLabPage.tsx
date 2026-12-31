@@ -92,7 +92,7 @@ import { isAppearance, isAssignments, type Suggestion, type VeoTags } from "../c
 import { useHudlRun, type LabSample } from "../components/videoLab/useHudlRun";
 import { useRunKickOff } from "../components/videoLab/runKickOff";
 import { afterGoals, clubRestarts } from "../components/videoLab/goalRestart";
-import { settledGoals } from "../components/videoLab/goalSettled";
+import { confirmedGoals, settledGoals } from "../components/videoLab/goalSettled";
 import { oneGoalEach } from "../components/videoLab/oneGoal";
 import { afterThrowIns, clubThrowIns } from "../components/videoLab/throwRestart";
 import { afterSetPieces, clubSetPieces } from "../components/videoLab/setPieceRestart";
@@ -452,13 +452,16 @@ export function Workspace({ job, others, sample, onQueued, viewer, published, ba
   const hudl = useHudlRun(job, sample);
   // Owner, 14 December 2026: after a goal the next call is the kick-off (goalRestart.ts), placed by
   // the club's goal and kick-off tags where there are any.
-  const restarts = useMemo(() => clubRestarts(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
+  // Spec 2540: where the app's own model read the run, Veo's tags decide nothing; they only confirm a goal.
+  const veoDecides = matchMoments.data ? undefined : veoTags;
+  const restarts = useMemo(() => clubRestarts(hudl?.tags, veoDecides), [hudl?.tags, veoDecides]);
+  const crossCheck = useMemo(() => hudl?.tags?.length || veoDecides ? null : clubRestarts(null, veoTags), [hudl?.tags, veoDecides, veoTags]);
   // The same from the ball going out to a throw-in (throwRestart.ts).
-  const throwIns = useMemo(() => clubThrowIns(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
+  const throwIns = useMemo(() => clubThrowIns(hudl?.tags, veoDecides), [hudl?.tags, veoDecides]);
   // And to a goal kick or corner (setPieceRestart.ts).
-  const setPieces = useMemo(() => clubSetPieces(hudl?.tags, veoTags), [hudl?.tags, veoTags]);
-  const analytics = useMemo(() => fromKickOff(afterSetPieces(afterThrowIns(afterGoals(settledGoals(oneGoalEach(readAnalytics, restarts), restarts, setPieces), restarts), throwIns), setPieces), kickOff),
-    [readAnalytics, restarts, throwIns, setPieces, kickOff]);
+  const setPieces = useMemo(() => clubSetPieces(hudl?.tags, veoDecides), [hudl?.tags, veoDecides]);
+  const analytics = useMemo(() => fromKickOff(afterSetPieces(afterThrowIns(afterGoals(confirmedGoals(settledGoals(oneGoalEach(readAnalytics, restarts ?? crossCheck), restarts, setPieces), crossCheck, t => t), restarts), throwIns), setPieces), kickOff),
+    [readAnalytics, restarts, crossCheck, throwIns, setPieces, kickOff]);
   // Spec 980: the call on the video and, with the switch on, its graphic. Zones go through the pitch
   // placement the pitch reader used: on a whole-pitch run Veo's (or your corrected) placement, in its metres.
   const liveSource = useMemo(() => wholePitch ? veoView?.source ?? null : camera && (marks.length || camera.panorama || camera.proposal) ? pitchSource(camera, marks, pitchSize) : null, [wholePitch, veoView, camera, marks, pitchSize]);

@@ -16,7 +16,8 @@ import { settleFilm } from "../videoLab/filmSettle";
 import { withSides } from "../videoLab/filmSides";
 import { handedOver, momentIn, numbersInPicture, stretchAt, strikerAt, wornAt } from "../videoLab/filmPeople";
 import { readOnFilm, type Film } from "../videoLab/followNumbers";
-import { readAsStruck, sureSoon, whoByPerson, whoFollowed, whoOnFilm } from "./whoFollowed";
+import { shirtsOf } from "../videoLab/matchMoments";
+import { carriedToShot, readAsStruck, sureSoon, whoByPerson, whoFollowed, whoOnFilm } from "./whoFollowed";
 
 /* Specs 1540 and 1600: a match's numbered players and what each did, for Player Lab and the library. */
 
@@ -114,7 +115,15 @@ export async function matchPlayers(match: TrialMatch, files: Files): Promise<Mat
   const who: Who = (job, follow, t) => followed(job, follow, t)?.who ?? null;
   // Spec 2430: the run's own person for a look, named or not, so a pass is known to have reached whoever shot.
   const person = (job: string, follow: number, t: number) => { const film = filmAt(job), s = film?.who ? stretchAt(film.who, follow, t) : null; return s ? String(s.person) : null; };
-  const credits = creditPlayers(match.analytics, who, person), windows = match.record.windows, kickOff = recordKickOff(match.record) ?? 0;
+  // Spec 2540: at a shot, the shirt read on film by eye if there is one, else who he surely was as he came to it.
+  const shots = new Set(match.analytics.filter(t => t.type === "shot").map(t => `${t.job_id} ${t.run_time_s}`)), shirts = new Map(match.windows.map(w => [w.window.job_id, shirtsOf(w.file)]));
+  const credited: Who = (job, follow, t) => {
+    const at = who(job, follow, t);
+    if (!shots.has(`${job} ${t}`)) return at;
+    const shirt = shirts.get(job)?.(t);
+    return shirt ? { player: shirt, sure: true } : at?.sure ? at : carriedToShot(s => followed(job, follow, s)?.who ?? null, t) ?? at;
+  };
+  const credits = creditPlayers(match.analytics, credited, person), windows = match.record.windows, kickOff = recordKickOff(match.record) ?? 0;
   const pitch: MovementPart[] = windows.flatMap(w => people.has(w.job_id) ? [{ job: w.job_id, people: people.get(w.job_id)!, size: sizes.get(w.job_id)!,
     counts: (t: number) => w.offset_s + t >= kickOff && windowAt(windows, w.offset_s + t) === w }] : []);
   const right = new Map(pitch.map(p => [p.job, attacksRight(p, tagAt)]));

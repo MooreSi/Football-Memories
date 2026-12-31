@@ -53,3 +53,15 @@ export function sureSoon(seen: TagSeen | null, follow: number, t: number, person
   }
   return seen;
 }
+
+/** Looks this far apart, in seconds, and this many each way: a second. */
+const LOOK_S = 1 / 6, LOOKS = 6;
+/** Spec 2540: who shot, where the page is sure of nobody at that very moment: the player it was sure of on him up to a
+ *  second before, when no other was sure on him within a second either way. As a defender closes in, the tracker's number
+ *  slides over to him as the ball is struck. Only before it: a number seen first after the shot had twice come from
+ *  somebody else. In the eight matches it was the shooter in 180 of the 180 shots whose shooter was known. */
+export function carriedToShot(seen: (t: number) => TagSeen | null, t: number): TagSeen | null {
+  const sure = (way: 1 | -1) => Array.from({ length: LOOKS }, (_, i) => seen(t + way * (i + 1) * LOOK_S)).filter((s): s is TagSeen => !!s?.sure);
+  const [last, ...earlier] = sure(-1);
+  return last && [...earlier, ...sure(1)].every(s => s.player === last.player) ? last : null;
+}

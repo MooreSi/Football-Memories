@@ -73,6 +73,15 @@ describe("afterThrowIns: from the ball going out to the throw-in the app calls o
     expect(at(out)).toEqual(["ball_out_of_play@50", "throw@60:opponent", "pass@61-62:opponent"]);
   });
 
+  // Cropredy 23:01 (spec 2540): the app read the ball going out 2.6 s before our real shot, which had put it out.
+  it("keeps the shot that put the ball out, which the app's own out-of-play can come up to 3 s before", () => {
+    const shot = (t: number) => at(afterThrowIns([tag("ball_out_of_play", null, 50), tag("pass", "own", t - 0.2), tag("shot", "own", t), tag("throw", "own", 65)], null));
+    expect(shot(52.6)).toEqual(["ball_out_of_play@50", "shot@52.6:own", "throw@65:own"]);
+    expect(shot(53.4)).toEqual(["ball_out_of_play@50", "throw@65:own"]);
+    // Veo's is no more than 2 s early.
+    expect(at(afterThrowIns([tag("shot", "own", 52.6), tag("throw", "own", 65)], club([50], [[65, "own"]])))).toEqual(["throw@65:own"]);
+  });
+
   it("with no club tags, does not pair across another restart or a long gap (a missed out-of-play)", () => {
     // Cropredy 24:46 out, throws at 24:53 and 25:09: play between the two throws is real play.
     const across = [tag("ball_out_of_play", null, 1486), tag("throw", "own", 1493), tag("pass", "own", 1500, 1501), tag("throw", "own", 1509)];

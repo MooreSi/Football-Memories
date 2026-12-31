@@ -71,3 +71,24 @@ describe("from the ball going out to a goal kick or corner, only the restart (tr
     expect(trial.analytics.map(t => [t.type, t.time_s])).toEqual([["goal_kick", 315], ["pass", 318]]);
   });
 });
+
+/* Owner, 31 December 2026: "veo is not always accurate and was only originally used for reference ... rely on your own stats". */
+describe("the app's own reading leads, Veo only confirms (trialFrom, spec 2540)", () => {
+  const events: NonNullable<AnalysedRecord["match"]["team_data"]>["events"] = [{ type: "THROW IN", side: "own", time_s: 60, period: 1 }, { type: "OUT OF PLAY", side: "own", time_s: 50, period: 1 },
+    { type: "GOAL", side: "own", time_s: 200, period: 1 }, { type: "KICK OFF", side: "opponent", time_s: 230, period: 1 },
+    { type: "GOAL", side: "own", time_s: 400, period: 1 }, { type: "KICK OFF", side: "opponent", time_s: 430, period: 1 }];
+  const withVeo: AnalysedRecord = { ...record, match: { ...record.match, team_data: { stats: {}, events } } };
+  const saved: LibraryVersion = { source_sha256: "a".repeat(64), review_revision: 1, job_id: "p1", tags: [
+    { id: "p", type: "pass", team: "own", time_s: 55, end_s: 56, track_id: null, evidence: "reader" },
+    { id: "s", type: "shot", team: "own", time_s: 200.1, end_s: 200.1, track_id: null, evidence: "model" },
+    { id: "k", type: "kick_off", team: "opponent", time_s: 229.8, end_s: 229.8, track_id: null, evidence: "model" }] };
+  const read: MatchMoments = { ...part2, moments: [] };
+  it("takes no restart and no goal from Veo alone, and keeps the goal it read both halves of", () => {
+    const got = trialFrom(withVeo, [read, read], [saved, null]);
+    expect(got.analytics.map(t => [t.type, t.time_s])).toEqual([["pass", 55], ["goal", 200], ["shot", 200.1], ["kick_off", 229.8]]);
+    expect(got.score).toEqual({ ours: 1, theirs: 0 });
+  });
+  it("still uses Veo's where the app's model has not read every part", () => {
+    expect(trialFrom(withVeo, [read, null], [saved, null]).analytics.filter(t => t.type === "throw" || t.type === "goal").map(t => t.time_s)).toEqual([60, 200, 400]);
+  });
+});

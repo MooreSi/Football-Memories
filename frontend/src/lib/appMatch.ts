@@ -8,7 +8,7 @@ import { KINDS, trustedMoment, withoutReaderAttempts } from "../components/video
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
 import { estimatesOnTarget, isOnTargetEstimate, readOnFilm, savedShots, withEstimatedOnTarget } from "./onTargetEstimate";
 import { afterGoals, type ClubRestarts } from "../components/videoLab/goalRestart";
-import { addMissedGoals, settledGoals } from "../components/videoLab/goalSettled";
+import { addMissedGoals, confirmedGoals, settledGoals } from "../components/videoLab/goalSettled";
 import { type JoinedGoal, oneGoalEach } from "../components/videoLab/oneGoal";
 import { afterThrowIns, type ClubThrowIns } from "../components/videoLab/throwRestart";
 import { afterSetPieces, type ClubSetPieces } from "../components/videoLab/setPieceRestart";
@@ -157,7 +157,7 @@ export function withFilmSaves(tags: AppTag[]): AppTag[] {
 }
 
 export function appAnalytics(windows: WindowData[], kickOff: number | null, club: ClubRestarts | null = null, throwIns: ClubThrowIns | null = null,
-  setPieces: ClubSetPieces | null = null, joined?: (goal: JoinedGoal) => void): AppTag[] {
+  setPieces: ClubSetPieces | null = null, joined?: (goal: JoinedGoal) => void, crossCheck: ClubRestarts | null = null): AppTag[] {
   const sorted = [...windows].sort((a, b) => a.window.offset_s - b.window.offset_s);
   const spans = cuts(sorted.map(w => w.window));
   // Every part's analytics in match time, within the part and from kick-off.
@@ -211,8 +211,10 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
   };
   // Owner, 25 Dec 2026: a goal is only a goal when the next restart is a kick-off. Judged over the whole
   // match, since a part may end before the restart that settles it.
-  const once = oneGoalEach(sortedOut, club, joined);
-  const goals = oneGoalEach(addMissedGoals(settledGoals(once, club, setPieces), club, setPieces, place), club, joined);
+  // Spec 2540: with `crossCheck` the app's own reading decides, and Veo only confirms (`club` is then null).
+  const twice = club ?? crossCheck;
+  const once = oneGoalEach(sortedOut, twice, joined);
+  const goals = oneGoalEach(confirmedGoals(addMissedGoals(settledGoals(once, club, setPieces), club, setPieces, place), crossCheck, place), twice, joined);
   const held = afterSetPieces(afterThrowIns(afterGoals(goals, club, place), throwIns, place), setPieces, place);
   // A pass at the very moment of a kick-off or throw is that restart's own: the restart is listed first.
   const kickFirst = (t: AppTag) => t.type === "kick_off" || t.type === "throw" || t.type === "goal_kick" || t.type === "corner" ? 0 : 1;

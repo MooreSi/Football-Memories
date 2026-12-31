@@ -16,7 +16,9 @@ export type MatchMoment = { type: string; side: "own" | "opponent"; time_s: numb
   /** Spec 2070: shots read on film only, how likely each person near it struck it: [track, log odds], best first. */
   strikers?: [number, number][];
   /** Spec 2070: the follow-cam track of who struck it, checked on film by eye. The worker never writes this. */
-  struck_by?: number };
+  struck_by?: number;
+  /** Spec 2540: his shirt number, checked on film by eye where the app could not name him. The worker never writes this. */
+  struck_shirt?: number };
 export type MatchMoments = { version: number; label_origin: string; model_sha256: string | null; kits_ab: number[][] | null; own_ref_ab: number[] | null; moments: MatchMoment[];
   /** Spec 2070: how the worker read the strikers; `rule` is what the app's own answer counts beside their scores. */
   strikers?: { named: number; rule?: number } };
@@ -74,6 +76,12 @@ export function strikersOf(file: MatchMoments): Strikers | undefined {
   if (!finite(rule)) return undefined;
   return { rule, shots: new Map(file.moments.flatMap((m, i) => m.type === "SHOT" && Array.isArray(m.strikers) ? [[momentId(m, i), m.strikers] as const] : [])),
     checked: new Map(file.moments.flatMap((m, i) => m.type === "SHOT" && finite(m.struck_by) ? [[momentId(m, i), m.struck_by] as const] : [])) };
+}
+
+/** Spec 2540: the shirt of who took the shot at a moment of the run, where somebody read it on film; null everywhere else. */
+export function shirtsOf(file: MatchMoments | null | undefined): (t: number) => string | null {
+  const read = (file?.moments ?? []).flatMap(m => m.type === "SHOT" && finite(m.struck_shirt) ? [{ t: m.time_s, shirt: String(m.struck_shirt) }] : []);
+  return t => read.find(r => Math.abs(r.t - t) < 0.01)?.shirt ?? null;
 }
 
 export function momentsAsAnalytics(file: MatchMoments, ownKit?: number[], opponentKit?: number[]): AnalyticsTag[] {
