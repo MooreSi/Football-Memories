@@ -4,6 +4,7 @@ import { pointAt, type PitchPoint } from "./livePitch";
 import type { PitchSize } from "./metres";
 import type { BoxShare } from "./penaltyBox";
 import { inQuad, type Quads, type Side } from "./boxShapes";
+import { judgedPass, passFeatures, passProbe, type PassModel, type Picture } from "./passJudge";
 
 /* Pitch analytics tags: Hudl-style match tags read from the live 2D pitch (the ball's and every
  * placed player's ground position over time). They sit beside Hudl's, Veo's and your tags and are
@@ -177,12 +178,19 @@ type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: Pitch
   /** Spec 2470: which touchline the camera stands by, y = 0 ("low") or y = width ("high"), when known. People on the far
    *  wing are a few pixels tall there and the picture places them badly: of 18 crosses from the far wing judged on film,
    *  15 were not crosses (a ball in midfield placed on the far touchline), against 9 of 50 from the near wing. */
-  nearSide?: "low" | "high" };
+  nearSide?: "low" | "high";
+  /** Spec 2520: how each ball point was placed, by time (passJudge `kinds`). */
+  ballKinds?: Map<number, number>;
+  /** Spec 2520: the ball and people in the picture (passJudge `Picture`). */
+  picture?: Picture;
+  /** Spec 2520: trained weights that judge each pass the rule finds; without them the rule alone decides. */
+  passModel?: PassModel | null };
 
-export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt, nearSide }: Input): AnalyticsTag[] {
+export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt, nearSide, ballKinds, picture, passModel }: Input): AnalyticsTag[] {
   const BOX_DEPTH = box?.depth ?? DEFAULT_BOX_DEPTH, BOX_WIDTH = box?.width ?? DEFAULT_BOX_WIDTH;
   const p = { ...DEFAULT_PARAMS, ...params };
   if (!ball.length) return [];
+  passProbe.start?.();
   const { length_m: l, width_m: w } = size;
   const dir = attackDirection(paths, teamAt, size) ?? 1;
   /** How far up the pitch a point is for a team: 0 at its own goal line, 1 at the one it attacks. */
@@ -378,10 +386,15 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     // Pass length is passer to receiver; the ball is only seen near each of them.
     const passer = pointAt(paths.get(a.track) ?? [], a.time), receiver = pointAt(paths.get(b.track) ?? [], b.time);
     const dist = passer && receiver ? Math.hypot(receiver.x - passer.x, receiver.y - passer.y) : Math.hypot(to.x - from.x, to.y - from.y);
-    if (dist < p.pass_min_m || notAPass(s.touches, i, dist)) continue;
+    const why = dist < p.pass_min_m ? "short" : notAPass(s.touches, i, dist) ? "not" : "kept";
+    const x = passModel || passProbe.take ? passFeatures({ paths, ball: sorted, size, team: s.team, teamAt, touches: s.touches.map(c => ({ time: c.time, track: c.track ?? -1 })), step_s: p.step_s, kinds: ballKinds, picture }, i) : [];
+    if (passProbe.take) passProbe.take({ team: s.team, time_s: round(a.time), end_s: round(b.time), track_id: a.track, to_track_id: b.track, kept: why === "kept", why, x });
+    if (why !== "kept") continue;
     const wide = Math.abs(from.y - w / 2) > WING * w && third(s.team, from.x) === 2 && !farWing(from);
     const detail: TagDetail = { to_track_id: b.track, metres: Math.round(dist * 10) / 10 };
+    // Crosses keep their own rule (spec 2470); the weights judge only whether the ball went from one to the other.
     if (wide && inBox(s.team, to)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`, detail);
+    if (passModel && !judgedPass(passModel, x)) continue;
     add("pass", s.team, a.time, b.time, a.track, `Ball from one player to a team-mate, ${Math.round(dist)} m`, detail);
   }
 

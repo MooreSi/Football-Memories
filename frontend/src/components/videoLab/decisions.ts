@@ -11,6 +11,8 @@ import { mergeDense, type DenseTracks } from "./playArea";
 import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, plainlyOurs, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
 import { denseBalls, parseBalls, trackBall, type BallPoint } from "./ball";
+import type { PassModel, Picture } from "./passJudge";
+import passWeights from "./passWeights.json";
 import { carryBall } from "./ballCarrier";
 import { chainBall, readChains, type BallChains, type BallPerson, type ChainContext, type ChainReading } from "./ballChains";
 import type { GapContext } from "./ballGaps";
@@ -377,6 +379,8 @@ export type AnalyticsInputs = {
   shapes?: BoxShape[];
   /** Spec 2470: the touchline the camera stands by, when the run knows it (`nearSide` of a whole-pitch Veo run). */
   nearSide?: "low" | "high";
+  /** Spec 2520: the weights that judge passes; null for the rule alone. The trained file by default. */
+  passModel?: PassModel | null;
 };
 
 /** Who was where on the pitch and where the ball was, exactly as the live 2D pitch shows them: the same
@@ -392,10 +396,24 @@ export function labPlay({ rows, camera, marks, size, ball, frame, timeline, sour
     teamAt: (track: number, time: number) => timeline.at(track, time) ?? timeline.tracks.get(track) };
 }
 
+/** Spec 2520: everybody's box at the sample nearest a moment, for judging passes on the picture. */
+function picture(rows: Observation[], ball: BallPoint[]): Picture {
+  const byTime = new Map<number, Observation[]>();
+  for (const o of rows) if (o.image_box?.length === 4) (byTime.get(o.time_s) ?? byTime.set(o.time_s, []).get(o.time_s)!).push(o);
+  const times = [...byTime.keys()].sort((a, b) => a - b);
+  return { ball, boxesAt: t => {
+    let lo = 0, hi = times.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] < t) lo = mid + 1; else hi = mid; }
+    const near = [times[lo - 1], times[lo]].filter(v => v !== undefined && Math.abs(v - t) <= 0.15).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
+    return near === undefined ? null : byTime.get(near)!;
+  } };
+}
+
 /** Pitch analytics tags from that play. */
 export function labAnalytics(inputs: AnalyticsInputs, play = labPlay(inputs)): AnalyticsTag[] {
-  const { rows, marks, ball, params, shapes = [], nearSide } = inputs;
-  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), nearSide, ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
+  const { rows, marks, ball, params, shapes = [], nearSide, passModel = passWeights as PassModel } = inputs;
+  const ballKinds = new Map(ball.map(b => [b.time_s, b.held ? 1 : b.carried ? 2 : b.whole ? 3 : 0]));
+  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), nearSide, ballKinds, picture: picture(rows, ball), passModel, ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
 }
 
 export type RunFiles = {
