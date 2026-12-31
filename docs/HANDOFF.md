@@ -18,6 +18,8 @@
   `lib/playerPositions.ts` (kick-off positions, questions, size), `lib/matchRatings.ts`, `components/playerTags/*`;
   gateway `player_positions.py` and `.../player-positions`. Averages `lib/ratingBaselines.json` from
   `research/rating-2550` (63 games, all 7v7).
+- Live 302d2580 (admin library moved, 8765 rebuilt, player-numbers container on the same image; families take it in
+  their own update round). Gateway 3907935 live, override `~/fm-archive-gateway/images-positions.yaml`.
 - Not done: kick-off positions and assists/chances are not checked on film; averages come from guessed positions, so
   rebuild them once positions are chosen; still open from 2520/2530: assists, chances and per-player balls won not
   measured after the weights changes.
