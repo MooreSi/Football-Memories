@@ -5,7 +5,9 @@ specs and not others. [Rule 87](system/rules/87-improvements-reach-every-match.m
 Then, on the owner's "Yes": 39 of the 48 published parts' saved library versions were behind (saved 28 Dec, before the ring fixes 2080 to 2440); rebuilt with the page's own code on the MacBook,
 control part exact, goals unchanged, one shot credit moved between two labels of the same shirt 8. Spec [2450](todo/football-memories/2450-every-match-brought-up-to-2440.md).
 **State:** written 10:08, `library_analytics.before-r87.json` beside each; all 48 now equal today's code; counts done again, every score equal to Veo's. Worker files and the counting bundle were already current.
-Not done: spec 2030's goal kicks need each run rebuilt; regrouped passes not judged on film; live page not looked at signed in. Tool: `~/Football-Memories-Workspace/research/refresh-2440`.
+**Goal kicks on film (spec 2030), same day:** the seven older matches' 42 parts spotted again with the live worker, only the goal kicks taken (all else checked identical), `*.before-2030.json` beside each changed file.
+Against Veo's own: 122 to 130 of 145 found, better or the same in every match. Saved versions rebuilt (29 parts), one Veo-confirmed opponent shot added at Cropredy, goals unchanged, counts redone.
+Not done: regrouped passes not judged on film; live page not looked at signed in. Tool: `~/Football-Memories-Workspace/research/refresh-2440` (`spot.py`, `mwrite.py` for run files).
 
 ## 30 Dec: the pass to whoever scored is the assist (spec 2430)
 

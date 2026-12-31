@@ -1761,6 +1761,9 @@ kit taught again (or a per-window check like the publish step's) before its team
 - **A stored library version's side** can be read back without loading the part: its model moments
   keep their ids `moment-<kind>-<index>-...`, so their teams against `match_moments.json` sides give
   the side used (`versionSide`; Easington: every model moment agreed, 25-49 a part).
+- **Comparing library versions (spec 2450, 31 Dec 2026):** a model moment's tag id carries its place in `match_moments.json` (`moment-<kind>-<index>-...`), so one goal kick added
+  renumbers every later moment of the part. Compare tags without their ids, and numbers as numbers (`1` and `1.0`, `null` and missing are the same). A doubtful goal kick
+  just after a likely shot hides the shot on the page: with spec 2030's goal kicks one opponent shot at Cropredy came back (Veo has it).
 - **Refreshing a part hidden**: `Workspace background` loads a part and saves its library version
   exactly as the open Lab would; parts load one at a time (about 80 MB of JSON each from the
   MacBook share, 4-6 s each on the mini). React Query keeps each part's files for 5 minutes after.

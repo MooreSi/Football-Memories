@@ -75,6 +75,6 @@ MacBook without `tests/test_line_calibration_refit.py`; after the merge onto wor
 ## To deploy
 
 `code_digest()` does not cover the weights. Copy `restart_judge.npz` to the MacBook with the code and compare its SHA-256:
-`cf23bf2d07b520d80fc6c3defb7a43d4fd1daba1bbb991837a5cffba5b061f45`. Matches already analysed keep their goal kicks until rebuilt.
+`cf23bf2d07b520d80fc6c3defb7a43d4fd1daba1bbb991837a5cffba5b061f45`. Matches already analysed kept their goal kicks until 31 December 2026, when all seven published older matches were given them (spec [2450](2450-every-match-brought-up-to-2440.md)): 122 to 130 of Veo's 145 found, in 143 and 145 calls.
 
 Scripts, labels and sheets: `~/Football-Memories-Workspace/research/restarts-2030`.

@@ -8,7 +8,7 @@ Each published part's saved library version (`jobs/<id>/library_analytics.json`:
 41 of the 48 parts were last saved on 28 December (19:10 and 21:51), Sutton United's six on 30 December at 20:05. The ring, team and people fixes since then (specs 2080 to 2440) had reached the page but not those saved versions.
 
 The other layers were already current:
-- **Worker player files:** all seven older matches were renamed with `film-people` through spec 2200 (30 Dec, 14:11 to 14:30; `squad_tracks.json.before-*` beside each). Sutton United's players run is newer than every worker change. Spec 2200's reader is not rebuilt into finished matches (measured no better on film), and spec 2030's goal kicks need a full rebuild of each run: neither was done here.
+- **Worker player files:** all seven older matches were renamed with `film-people` through spec 2200 (30 Dec, 14:11 to 14:30; `squad_tracks.json.before-*` beside each). Sutton United's players run is newer than every worker change. Spec 2200's reader is not rebuilt into finished matches (measured no better on film), and spec 2030's goal kicks had never been read on film in the seven older matches: done the same day, below.
 - **My Player counts:** the live `player-numbers` container runs the committed `numbers.mjs` (same SHA-256).
 - **AI Commentary:** keyed by score and highlights, neither of which moved.
 
@@ -39,3 +39,26 @@ Saved parts' moments, summed before parts are joined (so goals here count a goal
 | Norton Lindsey vs Sutton United Tigers | 167 | 71 | 12 | 38 | 39 | 6 | 46.0% |
 
 To put one part back: copy its `library_analytics.before-r87.json` over `library_analytics.json`.
+
+## Goal kicks read on the film (spec 2030), 31 December 2026
+
+The seven older matches' 42 parts had their goal kicks from positions only (spec 2030 went live for new runs). Each part's moments were spotted again on the mini with the live worker
+(1b9b629, \`match_moments.spot\` as \`add_moments\` calls it, model v9, \`action-spotter.json\`, judge weights \`cf23bf2d\`), at low priority, about 5 to 10 minutes a part (\`spot.py\`, \`spotall.sh\`).
+- **Only goal kicks were taken** (\`mwrite.py\`): every other moment was checked identical first. The one thing that drifted is the shooter candidates' scores (spec 2070 wrote them with its research weights; the top candidate is the same), and those stay as they were.
+  \`match_moments.json\`, \`summary.json\` and \`manifest.json\` written at 13:45, each with a \`*.before-2030.json\` copy beside it.
+- **Against Veo's own goal kicks** (within 3 s, as the spec measured; overlaps between parts count twice):
+
+| Match | Veo's | Before | After |
+|---|---|---|---|
+| Racing Club Warwick vs. Easing (6 parts) | 11 | 10 in 10 calls (0.95) | 10 in 10 calls (0.95) |
+| Racing Club Warwick vs. Cropre (6 parts) | 12 | 11 in 16 calls (0.79) | 11 in 13 calls (0.88) |
+| Norton Lindsey vs Studley (6 parts) | 21 | 18 in 27 calls (0.75) | 20 in 29 calls (0.80) |
+| Racing Club Warwick vs. Wolver (7 parts) | 35 | 32 in 35 calls (0.91) | 32 in 34 calls (0.93) |
+| RCW vs Stratford Town (6 parts) | 17 | 12 in 13 calls (0.80) | 16 in 16 calls (0.94) |
+| NL vs Birmingham Rangers (6 parts) | 29 | 26 in 26 calls (0.95) | 28 in 28 calls (0.98) |
+| RCW vs Leamington (5 parts) | 20 | 13 in 16 calls (0.72) | 13 in 15 calls (0.74) |
+
+  In all: old found 122 of 145 in 143 calls, F1 about 0.847; new found 130 of 145 in 145 calls, F1 about 0.897. Better or the same in every match, like the spec's 0.851 to 0.879 on unseen matches.
+- **Saved library versions** rebuilt again with the page's code: 29 parts changed (\`library_analytics.before-2030.json\` beside each). Besides goal kicks: possession in 5 parts by a fraction, a few passes,
+  one opponent shot added at Cropredy (part \`085afd6a\`, 6:51, already in the moments at 68%; the doubtful goal kick after it had hidden it; Veo has the shot at 6:51.8) and one opponent foul gone (part \`9b39defb\`, 8:27; Veo has none there).
+  Goals unchanged. Counts done again; every score equal to Veo's. Corners and throw-ins are not read on film (spec 2030: no win).
