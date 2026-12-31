@@ -65,3 +65,18 @@ export function carriedToShot(seen: (t: number) => TagSeen | null, t: number): T
   const [last, ...earlier] = sure(-1);
   return last && [...earlier, ...sure(1)].every(s => s.player === last.player) ? last : null;
 }
+
+/** The worker's times are the shot's own, but for rounding. */
+const SAME_S = 0.05;
+/** A kicker in neither picture. */
+const UNSEEN = -1;
+/** Spec 2560: who shot, by the worker's trained weights, where no shirt says so: a kicker right under the camera, whom nobody
+ *  can see, or else who the one who shot is. `worn(player, but)`: that player's own shirt is on somebody in view then other
+ *  than `but`. Nobody is in two places, and the weights alone make too little of that. */
+export function namedAtShot(film: Film | undefined, follow: number, t: number, worn: (player: string, but: number | null) => boolean): TagSeen | null {
+  for (const who of [UNSEEN, follow]) {
+    const said = film?.shooters?.rows.find(r => r.follow === who && Math.abs(r.t - t) < SAME_S && r.chance >= film.shooters!.sure);
+    if (said && !worn(said.number, who === UNSEEN ? null : who)) return film!.tagOf(said.number);
+  }
+  return null;
+}

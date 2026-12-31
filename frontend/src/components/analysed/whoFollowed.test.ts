@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Film } from "../videoLab/followNumbers";
 import { KEEPER, type TagSeen } from "../videoLab/squadNumbers";
 import type { PitchPerson } from "../videoLab/veoPitch";
-import { carriedToShot, whoFollowed, readAsStruck, sureSoon, whoByPerson } from "./whoFollowed";
+import { carriedToShot, namedAtShot, whoFollowed, readAsStruck, sureSoon, whoByPerson } from "./whoFollowed";
 
 /** Follow-cam people a pitch track is linked to, three times a second. */
 const person = (id: number, links: (number | null)[]): PitchPerson => ({ id, samples: links.map((follow, i) => ({ t: i / 3, x: 10, y: 10, vx: 0, vy: 0, follow, lab: null })) });
@@ -105,5 +105,35 @@ describe("carriedToShot (spec 2540)", () => {
   it("is nobody where he was never sure, or longer ago than a second", () => {
     expect(carriedToShot(at([[60, seen("7", false)]]), 68.7)).toBeNull();
     expect(carriedToShot(at([[60, seen("7", true)], [67.6, null]]), 68.7)).toBeNull();
+  });
+});
+
+describe("namedAtShot (spec 2560)", () => {
+  const film = (rows: [number, number, number, number][], sure = 0.85): Film => ({ reads: new Map(), tagOf: player => player === "99" ? null : seen(player, true),
+    shooters: { sure, rows: rows.map(([t, follow, number, chance]) => ({ t, follow, number: String(number), chance })) } });
+  const nobody = () => false;
+  it("is who the trained weights say the one who shot is, where they are sure (Sutton 593.7: 8)", () => {
+    expect(namedAtShot(film([[593.667, 3727, 8, 0.957], [593.667, 12, 5, 0.99]]), 3727, 593.667, nobody)).toEqual(seen("8", true));
+  });
+  it("is nobody below the bar the worker wrote, at another moment, or for somebody else", () => {
+    expect(namedAtShot(film([[593.667, 3727, 8, 0.84]]), 3727, 593.667, nobody)).toBeNull();
+    expect(namedAtShot(film([[593.667, 3727, 8, 0.84]], 0.8), 3727, 593.667, nobody)).toEqual(seen("8", true));
+    expect(namedAtShot(film([[590, 3727, 8, 0.99]]), 3727, 593.667, nobody)).toBeNull();
+    expect(namedAtShot(film([[593.667, 12, 8, 0.99]]), 3727, 593.667, nobody)).toBeNull();
+  });
+  it("is the kicker nobody can see before anybody in view (Studley 121.3: 6 under the camera)", () => {
+    expect(namedAtShot(film([[121.333, 820, 17, 0.99], [121.333, -1, 6, 0.937]]), 820, 121.333, nobody)).toEqual(seen("6", true));
+    expect(namedAtShot(film([[121.333, 820, 17, 0.99], [121.333, -1, 6, 0.6]]), 820, 121.333, nobody)).toEqual(seen("17", true));
+  });
+  it("is never a player whose own shirt is on somebody else then, seen to shoot or not", () => {
+    const worn = (player: string, but: number | null) => player === "8" && but !== 5;
+    expect(namedAtShot(film([[60, 4, 8, 0.99]]), 4, 60, worn)).toBeNull();
+    expect(namedAtShot(film([[60, 5, 8, 0.99]]), 5, 60, worn)).toEqual(seen("8", true));
+    expect(namedAtShot(film([[60, -1, 8, 0.99]]), 5, 60, (player, but) => player === "8" && but === null)).toBeNull();
+  });
+  it("is nobody for a number the match has no player of, or a run made before the weights", () => {
+    expect(namedAtShot(film([[60, 4, 99, 0.99]]), 4, 60, nobody)).toBeNull();
+    expect(namedAtShot({ reads: new Map(), tagOf: () => null }, 4, 60, nobody)).toBeNull();
+    expect(namedAtShot(undefined, 4, 60, nobody)).toBeNull();
   });
 });

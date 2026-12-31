@@ -1,3 +1,13 @@
+## 31 Dec: the three film-read scorers are in the weights (spec 2560)
+
+- Owner: "build the three film-read scorers into the weights". Worker `namer.py` + `namer.npz` say who had each shot where no
+  shirt does (`film[].shooters`), at the end of `add_people`: new matches and `cli film-people` both get it. Page: `namedAtShot`.
+- Real page code without the stored answers: all scores and all 51 scorers the same, none blank, five more shots named.
+- Held out, 162 of 164 known shooters right. Studley's 5 is named without its match being taught; Studley's 6 and Sutton's 8
+  only once taught, so another goal like those would be blank, not wrong.
+- Worker deploy and refresh of the published matches follow this commit; see the note below or `git log`.
+- Training and film sheets: `research/namer-2560` (pictures of children: never in git). Its `lessons.py`, `learn.py`, `final.py`.
+
 ## 31 Dec: match ratings by position (spec 2550)
 
 - Owner asked for a player score out of 10 judged by position, chosen in Player Tags, with the working shown; then the
@@ -36,7 +46,6 @@
   `scorer-model/near`, `refresh-2440/go2540.sh`.
 - Live faa88214 (admin and 8765; families update themselves). Refreshed: 48 of 48 published parts, with spec 2530's balls won in the
   same pass (backups `library_analytics.before-2540.json`, `match_moments.before-2540.json`); counts redone, every score still right.
-- A part analysed again from the start loses its `struck_shirt`.
 - Not done: the three scorers read by eye are answers, not learning; the live pages were not looked at signed in.
 
 ## 31 Dec: passes judged by trained weights (spec 2520)

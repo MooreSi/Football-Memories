@@ -22,5 +22,12 @@ export function filmOf(doc: SquadTracks, job: string, tags: Map<string, number>)
       if (line) line.push([row[t], player]); else those.set(row[follow], [[row[t], player]]);
     }
   }
-  return { reads, sure, who: filmPeople(kept), looks: filmLooks(kept), pitch: doc.pitch, tagOf: player => tags.has(player) ? { player, tag: tags.get(player)!, sure: true, how: "read" } : null };
+  return { reads, sure, who: filmPeople(kept), looks: filmLooks(kept), shooters: filmShooters(kept), pitch: doc.pitch, tagOf: player => tags.has(player) ? { player, tag: tags.get(player)!, sure: true, how: "read" } : null };
+}
+
+/** Spec 2560: who had each shot, as the worker wrote it; undefined for a run made before it did. */
+function filmShooters({ shooters }: NonNullable<SquadTracks["film"]>[number]): Film["shooters"] {
+  const [t, follow, number, chance] = ["t", "follow", "number", "chance"].map(f => shooters?.fields?.indexOf(f) ?? -1);
+  if (!shooters || !Number.isFinite(shooters.sure) || [t, follow, number, chance].some(i => i < 0)) return undefined;
+  return { sure: shooters.sure, rows: shooters.rows.map(r => ({ t: r[t], follow: r[follow], number: String(r[number]), chance: r[chance] })) };
 }

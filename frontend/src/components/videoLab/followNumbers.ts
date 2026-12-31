@@ -63,6 +63,8 @@ export type Film = {
   tagOf: (player: string) => TagSeen | null;
   /** Spec 1860: who each stretch of the tracker's numbers is, where the players run says so. */
   who?: FilmPeople;
+  /** Spec 2560: which of ours the trained weights say each person near a shot is; `follow` -1 for a kicker nobody can see. */
+  shooters?: { sure: number; rows: { t: number; follow: number; number: string; chance: number }[] };
   /** Spec 1990: the lines, to tell who is off the pitch. */
   pitch?: { length_m: number; width_m: number };
   /** Spec 2080: whose side somebody is on, where the players run and the whole-pitch view agree (`withSides`). */

@@ -31,7 +31,7 @@ The eight published matches (48 parts) built twice with the real page, with and 
 | Leamington (`e826` 68.7) | 7 | read on his back | the rule below |
 | Sutton (`8615` 593.7) | 8 | read on his back 1.5 s later | film check |
 | Studley (`46b5` 256.3) | 5 | hair, gloves, leggings and boots match every picture of 5; the app's looks say 5 too; his back is not seen | film check |
-| Studley (`1477` 121.3) | 6 | worked out, not seen: he walked the ball to the near corner, was the only one of ours there, and came back from it with his arm up. The kick is under the camera, in neither picture, and so is any touch on the way in | film check |
+| Studley (`1477` 121.3) | 6 | worked out, not seen: he took the ball along the near touchline, was the only one of ours there, and came back from it with his arm up. (First written here as the near corner, which was wrong: the pitch's ball track has it by the touchline near half way.) The kick is under the camera, in neither picture, and so is any touch on the way in | film check |
 
 - **`carriedToShot`**: at a shot nobody is sure of, the number he surely carried up to a second before, when no other was sure within a second either way.
   Where the shooter was known it gave the same player in 180 of 180 shots. It names six more; the film contradicts none, and two cannot be read.
@@ -59,3 +59,5 @@ faa88214, 31 December 2026. **Refreshed: 48 of 48 published parts** (backups `be
 | Birmingham | 5-0 | 0 |
 | Leamington | 16-1 | 1, now 0 |
 | Sutton | 3-2 | 1, now 0 |
+
+Spec 2560 taught the three film-read scorers to the worker's weights; the stored answers are gone.

@@ -42,7 +42,9 @@ export type SquadTracks = {
    *  (`w`: the window; a row by `fields`: follow, t, number, p). */
   film?: { w: number; fields: string[]; reads: number[][];
     /** Spec 1860: who each stretch of the tracker's numbers is (`filmPeople.ts`). */ people?: { fields: string[]; rows: number[][] };
-    /** Spec 2130: whose side somebody is on by their whole look: 1 ours, 0 not (`filmSides.ts`). */ sides?: { fields: string[]; rows: number[][] } }[];
+    /** Spec 2130: whose side somebody is on by their whole look: 1 ours, 0 not (`filmSides.ts`). */ sides?: { fields: string[]; rows: number[][] };
+    /** Spec 2560: who had each shot, by the worker's trained weights: a row by `fields` t, follow (-1: a kicker in neither
+     *  picture), number, chance; `sure`: the chance to go by. */ shooters?: { fields: string[]; sure: number; rows: number[][] } }[];
 };
 /** Your answer: who this track is at this moment of its window (`null`: not one of ours). */
 export type SquadMark = { job_id: string; track: number; time_s: number; player: string | null };

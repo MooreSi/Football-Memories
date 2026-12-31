@@ -2260,6 +2260,9 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 
 - Spec 2540 (31 Dec 2026): Veo's tags decide nothing where the app's model read the match (rule 90). A shooter the page is not sure of
   is who he surely was within a second before the shot (`carriedToShot`), never after it; `struck_shirt` on a shot is a shirt read by eye.
+- **Who shot where no shirt says so (spec 2560).** The worker's `namer.npz` writes `film[].shooters` on the players document and the page asks it last
+  (`namedAtShot`). It follows the shot times: after changing a finished part's moments, run `cli film-people`. The network makes little of a number being on
+  somebody else in view when the looks are plain, so the page rules that out itself. A match with three players is not like a real one: test it with a full squad.
 - Spec 2520 (31 Dec 2026): passes are the rule's candidates judged by `passWeights.json` (`passJudge.ts`). On film
   most wrong passes were the ball never seen between the two; the picture (ball at the feet, who is nearest it) told
   them apart far better than pitch places, which are a metre or two out. Ball points `carried` or `held` are not
