@@ -74,7 +74,7 @@ export function WholePitchVideo({ src, videoRef, at, onTime, view, people, infoA
         return !inTheWay && (p.tag || p.id === asked) && <g key={p.id} style={{ pointerEvents: "auto", cursor: "pointer" }} onClick={() => { if (p.follow !== null) onSelect(p.follow); numbers.onPick(p.id, now); }}>
           <rect x={p.x - tagR} y={head} width={2 * tagR} height={p.y - head} fill="transparent" />
           {p.id === asked && <ellipse cx={p.x} cy={p.y} rx={tagR * 1.8} ry={tagR * 0.6} fill="none" stroke="var(--color-pin)" strokeWidth={tagR * 0.18} aria-label="The player asked about" role="img" />}
-          {p.tag && <NumberTag tag={p.tag} shirts={numbers.shirts} x={p.x} head={head} foot={p.y} r={tagR} />}
+          {p.tag && <NumberTag tag={p.tag} shirts={numbers.shirts} x={p.x} head={head} foot={p.y} r={tagR} at={now} />}
         </g>;
       })}
       {ball && <g aria-label={ball.whole ? "Ball seen on the whole pitch" : "Ball"} role="img">

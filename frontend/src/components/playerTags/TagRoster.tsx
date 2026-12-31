@@ -9,10 +9,15 @@ import { tagText } from "../videoLab/NumberTag";
 import { KEEPER } from "../videoLab/squadNumbers";
 import type { SquadPanel } from "../videoLab/useSquadNumbers";
 import { type Kept, useKept } from "./kept";
+import type { MatchRatings } from "../../lib/matchRatings";
+import type { Stretch } from "../../lib/playerPositions";
+import { RosterRating } from "./RosterRating";
 
 /** App spec 1720: the match's numbered players, each with a name box that saves when you leave it, how long the app
  *  saw them and a button to watch them. Names go where Player Stats keeps them: the match's one set (spec 1760). */
-export function TagRoster({ match, panel, run, kept }: { match: Named; panel: SquadPanel; run: string; kept?: Kept }) {
+/** Spec 2550: the match's positions and ratings, for the Player Tags roster. */
+export type RosterRatings = { ratings: MatchRatings; choose: (player: string, stretches: Stretch[]) => void; saving: boolean };
+export function TagRoster({ match, panel, run, kept, rated }: { match: Named; panel: SquadPanel; run: string; kept?: Kept; rated?: RosterRatings | null }) {
   const list = useId(), saved = useMatchNames(match).data ?? NO_NAMES, save = useSaveMatchNames(match);
   const [typed, setTyped] = useKept<Record<string, string>>(kept, "names-typed", {}), [last, setLast] = useKept<string | null>(kept, "name-last", null), [still, setStill] = useKept<Elsewhere[]>(kept, "names-still", []);
   const mine = usePrimaryPlayerName().name, offered = mine && !saved.used.some(n => sameName(n, mine)) ? [...saved.used, mine] : saved.used;
@@ -42,6 +47,8 @@ export function TagRoster({ match, panel, run, kept }: { match: Named; panel: Sq
             onChange={e => setTyped(t => ({ ...t, [player]: e.target.value }))} onBlur={() => keep(player)} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
             className="mt-1 block w-full rounded-lg border border-line bg-ink-900 px-2 py-1.5 text-sm text-fg placeholder:text-fg-subtle" /><CarriedFrom saved={saved} player={nameKey(player, run)} /></span>
         <Button className="shrink-0 px-2 py-1 text-xs" disabled={!on.length} aria-label={`Watch ${tag}, ${shirtOf(player)}`} onClick={() => panel.watchMatch(on[0][0])}>Watch</Button></div>
+        {rated && (() => { const entry = rated.ratings.players.find(e => e.player === player);
+          return entry && <RosterRating entry={entry} called={was(player) || `${shown(player, tag)}, ${shirtOf(player)}`} saving={rated.saving} onChoose={st => rated.choose(player, st)} />; })()}
         <Doubted match={match} saved={saved} player={nameKey(player, run)} />
         {asked && <OtherMatches match={match} still={asked} onAnswered={() => setStill(s => s.filter(x => x !== asked))} />}
       </li>; })}</ul>

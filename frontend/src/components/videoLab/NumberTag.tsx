@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import type { TagSeen } from "./squadNumbers";
 import type { VeoGeometry } from "./veoPitch";
 
@@ -33,11 +34,21 @@ const shirtOf = (player: string) => player === "gk" ? "GK" : player.startsWith("
 /** What a player's tag reads: the app's own number, or the shirt's where you chose shirt numbers. */
 export const tagText = (tag: Pick<TagSeen, "player" | "tag">, shirts: boolean): string => shirts ? shirtOf(tag.player) : String(tag.tag);
 
+/** Spec 2550 (owner): "mark the player shirt number to their actual position or player name if named in the app".
+ *  Player Tags gives each player's caption at a moment of the film shown (its own time): name and position then. */
+export const TagCaptions = createContext<((player: string, at: number) => string | undefined) | null>(null);
+
 /** App spec 1470: a player's number on the video. A dashed ring is one the app is only carrying. */
-export function NumberTag({ tag, shirts, x, head, foot, r }: { tag: TagSeen; shirts: boolean; x: number; head: number; foot: number; r: number }) {
+export function NumberTag({ tag, shirts, x, head, foot, r, at = 0 }: { tag: TagSeen; shirts: boolean; x: number; head: number; foot: number; r: number; at?: number }) {
   const { y, stem } = tagPlace(head, foot, r);
-  const text = tagText(tag, shirts);
-  return <g role="img" aria-label={`Number ${text}, ${tag.sure ? "sure" : "not sure"}`}>
+  const text = tagText(tag, shirts), caption = useContext(TagCaptions)?.(tag.player, at);
+  // Below the number when it sits above the head, above it when the number is down by the boots.
+  const cy = stem ? y - r * 1.75 : y + r * 1.75, wide = caption ? caption.length * r * 0.62 + r : 0;
+  return <g role="img" aria-label={`Number ${text}, ${tag.sure ? "sure" : "not sure"}${caption ? `, ${caption}` : ""}`}>
+    {caption && <g aria-hidden>
+      <rect x={x - wide / 2} y={cy - r * 0.62} width={wide} height={r * 1.24} rx={r * 0.62} fill="var(--color-ink-950)" fillOpacity={0.8} />
+      <text x={x} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={r * 0.95} fontWeight={600} fill="white">{caption}</text>
+    </g>}
     {stem && <line x1={x} x2={x} y1={stem[0]} y2={stem[1]} stroke={tag.sure ? "var(--color-accent)" : "var(--color-pin)"} strokeWidth={r * 0.14} />}
     <circle cx={x} cy={y} r={r} fill={tag.sure ? "var(--color-accent)" : "var(--color-ink-950)"} fillOpacity={tag.sure ? 1 : 0.75} stroke={tag.sure ? "var(--color-ink-950)" : "var(--color-pin)"} strokeWidth={r * 0.16} strokeDasharray={tag.sure ? undefined : `${r * 0.4} ${r * 0.25}`} />
     <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.15} fontWeight={700} fill={tag.sure ? "var(--color-ink-950)" : "white"}>{text}</text>

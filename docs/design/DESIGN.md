@@ -4,7 +4,7 @@
 Every screen names the reference it follows, and is checked side by side
 against it in the browser before it is called done. Take layout, hierarchy,
 density and mood from the references; never copy their sample photos, brand
-names or text, and never show invented data (no fake scores, odds or ratings).
+names or text, and never show invented data (no fake scores, odds or ratings; the calculated, explained match rating of spec 2550 is not invented, D-067).
 
 | Reference | Used for | What we take |
 |---|---|---|

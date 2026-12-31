@@ -34,7 +34,10 @@ export type MatchPlayers = { credits: Credits; share: number; learns: boolean; /
   /** Spec 1630: the match players run, which the app's own numbers (not the shirts) belong to. */ run: string;
   /** How far, how fast and where, while followed. */ movement: Map<string, Movement>;
   /** Our shots whose shooter is known, where he stood, on a pitch we attack to the right on. */ spots: ShotSpot[];
-  /** Passes from one known player to another. */ links: PassLink[] };
+  /** Passes from one known player to another. */ links: PassLink[];
+  /** Spec 2550: when the app saw each player on the pitch, in match time. */ spells?: Map<string, [number, number][]>;
+  /** Spec 2550: where each player was during a stretch of the match (match time), for positions. */ where?: (from: number, to: number) => Map<string, Movement>;
+  /** Spec 2550: the first kick-off and the end of what was analysed, in match time. */ kickOff?: number; end?: number };
 export type ShotSpot = { tag: AppTag; player: string; at: [number, number]; result: "goal" | "target" | "off" };
 export type PassLink = { from: string; to: string; passes: AppTag[] };
 
@@ -141,11 +144,14 @@ export async function matchPlayers(match: TrialMatch, files: Files): Promise<Mat
     const link = joined.get(`${l.player}>${to}`) ?? { from: l.player, to, passes: [] };
     link.passes.push(t); joined.set(`${l.player}>${to}`, link);
   }
-  const seconds = new Map([...spells(c)].map(([player, on]) => [player, on.reduce((all, [a, b]) => all + b - a, 0)]));
+  const on = spells(c), seconds = new Map([...on].map(([player, sp]) => [player, sp.reduce((all, [a, b]) => all + b - a, 0)]));
+  const offset = new Map(windows.map(w => [w.job_id, w.offset_s]));
+  const where = (from: number, to: number) => matchMovement(pitch.map(p => ({ ...p, counts: (t: number) => { const at = (offset.get(p.job) ?? 0) + t; return at >= from && at < to && p.counts(t); } })), tagAt);
+  const end = Math.max(0, ...windows.map(w => w.offset_s + w.duration_s));
   // A pass is its passer's moment; who received it is in the stats.
   const by = new Map(credits.lines.flatMap(l => [...l.passes, ...l.crosses, ...l.finalThird, ...l.shots, ...l.goals, ...l.saves, ...l.won].map(t => [t.id, l.player] as const)
     .concat(l.chances.map(t => [chanceId(t), l.player] as const), l.assists.map(t => [assistId(t), l.player] as const))));
-  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, oursAt, filmAt, whoAt: who, by, run, movement: matchMovement(pitch, tagAt), spots, links: [...joined.values()] };
+  return { credits, share, learns: canTeach(doc), tags, seconds, tagAt, oursAt, filmAt, whoAt: who, by, run, movement: matchMovement(pitch, tagAt), spots, links: [...joined.values()], spells: on, where, kickOff, end };
 }
 
 const query = (match: TrialMatch | undefined, from: "lab" | "shared") => ({ queryKey: ["match-players", from, match?.id], queryFn: () => matchPlayers(match!, from === "lab" ? LAB_FILES : SHARED_FILES), enabled: !!match, retry: false, staleTime: 5 * 60_000 });

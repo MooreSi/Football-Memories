@@ -7,6 +7,8 @@ import { CREDIT_KEYS, type CreditKey } from "../../lib/playerCredits";
 import { Card, Figure, Standouts, StatsHeader } from "../match/statsUi";
 import { CreditsTable } from "../player/CreditsTable";
 import { Button } from "../ui/Button";
+import { MatchRatingsCard } from "../playerTags/MatchRatingsCard";
+import type { AppTag } from "../../lib/appMatch";
 import { useLabIdentity } from "../PlayerLabAccess";
 import { ENOUGH, numberAndShirt, type MatchPlayers } from "./matchPlayers";
 import { Leaders } from "./playerStats/Leaders";
@@ -22,7 +24,7 @@ const HEADLINES: [CreditKey, string][] = [["goals", "Goals"], ["shots", "Shots"]
 
 /** Specs 1600 and 1630: a library match's Player Stats from the app's own analysis, by number, with the names
  *  you gave them (references 04 to 07). Counts, not ratings. */
-export function LibraryPlayerStats({ match, found, onSeek }: { match: Named; found: MatchPlayers; onSeek: (t: number) => void }) {
+export function LibraryPlayerStats({ match, found, onSeek }: { match: Named & { analytics?: AppTag[] }; found: MatchPlayers; onSeek: (t: number) => void }) {
   const { credits, share, seconds } = found, saved = useMatchNames(match).data ?? NO_NAMES;
   const [naming, setNaming] = useState(false), [picked, setPicked] = useState<string | null>(null);
   // Spec 1720: an account with the Player Tags switch puts a wrong number right there.
@@ -53,6 +55,7 @@ export function LibraryPlayerStats({ match, found, onSeek }: { match: Named; fou
         <div className="min-w-0 space-y-6">{notes.length > 0 && <Standouts notes={notes} footnote="From the moments whose player the app knows, so somebody it follows less well can be missing here." />}
           {found.spots.length > 0 && <ShotMap found={found} chosen={chosen} called={called} onSeek={onSeek} />}</div>
       </div>
+      {tagger && match.analytics && <MatchRatingsCard match={{ record: match.record, analytics: match.analytics }} found={found} called={called} />}
       <Card title="Every count" sub="Choose a number to see its moments"><div className="space-y-4">
         <CreditsTable credits={credits} minutes={seconds} columns={COLUMNS} called={called} moment={t => <button key={t.id} type="button" aria-label={`Play ${formatClock(t.time_s)}`} onClick={() => onSeek(Math.max(0, t.time_s - 3))}
           className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-accent hover:border-accent"><Play size={12} aria-hidden />{formatClock(t.time_s)}</button>} />

@@ -1,3 +1,9 @@
+## Spec 2550: match ratings by position (31 December 2026)
+
+- Built: kick-off positions, move questions, how many a side (asked when unsure), position and name beside each number
+  on the video, ratings out of 10 with their working; Player Tags accounts only. 7v7 on seven matches, Studley asked.
+  Not yet checked on film: kick-off positions, assists, chances. [2550](2550-match-ratings-by-position.md).
+
 ## Spec 2530: balls won by trained weights (31 December 2026)
 
 - Done, live bf9bb8d4. Held out 83 right / 65 wrong against the rule's 147 / 212. Crosses stay a rule (56 examples).

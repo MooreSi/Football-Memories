@@ -56,6 +56,7 @@ function serve({ records = [veo] as unknown[], refuse = 0, players = true, momen
     if (path === "/api/match-player-names") return Response.json({ names: {}, used: [] });
     if (path === "/api/preferences") return Response.json({ primary_player_id: null });
     if (path.endsWith("/player-names")) return Response.json({ names: {} });
+    if (path === `${BASE}/player-positions`) return Response.json({ positions: {}, settled: {} });
     if (path.endsWith("/samples")) return Response.json([]);
     if (path === `${BASE}/players/squad`) return Response.json(players ? { run: RUN, revision, squad } : { run: null, revision: 0, squad: null });
     if (path === `${BASE}/players/squad_tracks.json`) return Response.json(DOC);
@@ -282,6 +283,16 @@ it("works out who the goals and shots went to only when asked", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Goals and shots to check" }));
   await waitFor(() => expect(library()).toHaveLength(1));
   expect(await screen.findByText(/No goals or shots of ours were found in this match/)).toBeInTheDocument();
+});
+
+it("works out positions and ratings only when asked (spec 2550)", async () => {
+  serve(); await panel();
+  const library = () => asked.filter(url => url === `${BASE}/players`), positions = () => asked.filter(url => url === `${BASE}/player-positions`);
+  expect(library()).toHaveLength(0);
+  expect(positions()).toHaveLength(0);
+  await userEvent.click(screen.getByRole("button", { name: "Positions and ratings" }));
+  await waitFor(() => expect(library()).toHaveLength(1));
+  await waitFor(() => expect(positions()).toHaveLength(1));
 });
 
 it("says why a Hudl match has nothing to tag", async () => {

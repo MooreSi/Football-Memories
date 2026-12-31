@@ -4,6 +4,13 @@ Decisions made while building, newest first. Owner-only questions live in
 [owner-decisions/](owner-decisions/README.md). Format: ID, date, decision,
 why, consequence.
 
+## D-067 (2026-12-31) A calculated match rating, with its working, is not an invented rating
+Owner, 31 December 2026: a player score out of 10 by position, chosen in Player Tags, "and show how the score has been
+calculated". The rule against invented ratings (D-013, D-045, DESIGN.md) is about numbers copied from mockups or made
+up; it still stands for those. A rating calculated by the app's own published method from what it counted (spec 2550,
+`frontend/src/lib/matchRating.ts`), shown with every row of its working, is allowed, for the accounts decision 048
+names: the admin and Lambro.
+
 ## D-066 (2026-12-27) What a player looks like is kept between a team's matches, to check who a name belongs to
 
 Owner: a player should be identified by "their shirt number, boots, skin colour, hair style/colour, physical attributes ... ensure this

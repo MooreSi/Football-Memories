@@ -5,18 +5,26 @@ import { useSearchParams } from "react-router-dom";
 import { getAnalysed } from "../api/analysedFiles";
 import { analysedBase, recordKickOff, useTrialMatches, type TrialMatch } from "../api/analysedMatches";
 import { matchKits } from "../components/analysed/libraryVersion";
-import type { Kept } from "../components/playerTags/kept";
+import { useKept, type Kept } from "../components/playerTags/kept";
+import { Button } from "../components/ui/Button";
 import { MatchBar } from "../components/playerTags/MatchBar";
+import { MatchFormat } from "../components/playerTags/MatchFormat";
 import { MomentsToCheck } from "../components/playerTags/MomentsToCheck";
+import { PositionQuestions, whoIs } from "../components/playerTags/PositionQuestions";
 import { TagRoster } from "../components/playerTags/TagRoster";
+import { useMatchRatings } from "../components/playerTags/useMatchRatings";
+import { useLibraryPlayers } from "../components/analysed/matchPlayers";
 import { useSharedSquad, type TagSave } from "../components/playerTags/useSharedSquad";
 import type { AnalyticsTag } from "../components/videoLab/analyticsTags";
+import { TagCaptions } from "../components/videoLab/NumberTag";
 import type { KitPrototype } from "../components/videoLab/kits";
 import type { LabSample } from "../components/videoLab/useHudlRun";
 import { LabBaseContext } from "../components/videoLab/useLabData";
 import type { PartStart } from "../components/videoLab/useSquadNumbers";
 import { windowAt } from "../lib/appMatch";
 import { titleAndDate } from "../lib/hudlFixture";
+import { POSITION_SHORT } from "../lib/matchRating";
+import { positionAt } from "../lib/playerPositions";
 import { nameKey, useMatchNames } from "../lib/matchPlayerNames";
 import { Workspace, type LabJob } from "./VideoLabPage";
 
@@ -67,7 +75,18 @@ function TagMatch({ trial, picker }: { trial: TrialMatch; picker: ReactNode }) {
   const samples = useQuery({ queryKey: ["analysed-samples", record.id], queryFn: () => getAnalysed<LabSample[]>(`${base}/samples`), retry: false, staleTime: 60_000 });
   const shared = useSharedSquad(record.id, undefined, numbered), run = shared.numbers?.run;
   const names = useMatchNames(run ? trial : undefined).data?.names;
+  // Spec 2550: positions, the questions about a move, and each player's rating, from the library's count of who did what,
+  // which takes a few seconds for a whole match, so only once asked for.
+  const [rating, setRating] = useKept(kept, "ratings-open", false);
+  const players = useLibraryPlayers(numbered && rating ? trial : undefined), found = players.data, rated = useMatchRatings(trial, found, numbered && rating);
   const named = useCallback((player: string) => run ? names?.[nameKey(player, run)] : undefined, [names, run]);
+  // Owner: the number on a player says his name where named, and where he is playing at that moment of the match.
+  const stretches = useMemo(() => new Map((rated.ratings?.players ?? []).map(p => [p.player, p.stretches])), [rated.ratings]);
+  const caption = useCallback((player: string, t: number) => {
+    const where = stretches.get(player), position = where?.length ? positionAt(where, t) : null;
+    return [named(player), position && POSITION_SHORT[position]].filter(Boolean).join(" · ") || undefined;
+  }, [stretches, named]);
+  const sayWho = (player: string) => whoIs(player, found?.tags.get(player), named(player));
   const index = Math.max(0, record.windows.findIndex(w => w.job_id === selected)), part = record.windows[index], loaded = jobs[index], job = loaded?.data;
   const kickOff = recordKickOff(record);
   const windows = useMemo(() => [...record.windows].sort((a, b) => a.offset_s - b.offset_s), [record.windows]);
@@ -118,13 +137,23 @@ function TagMatch({ trial, picker }: { trial: TrialMatch; picker: ReactNode }) {
       {windows.map(w => {
         const shown = w.job_id === part.job_id, film = jobs[record.windows.indexOf(w)]?.data;
         if (!film || (!shown && w.job_id !== coming)) return null;
-        return <Workspace key={film.id} job={film} background={!shown} others={others} sample={samples.data ? samples.data.find(s => s.id === film.sample_id) ?? null : undefined} onQueued={() => undefined} published={published.get(w.job_id)}
+        return <TagCaptions.Provider key={film.id} value={(player, at) => caption(player, w.offset_s + at)}><Workspace job={film} background={!shown} others={others} sample={samples.data ? samples.data.find(s => s.id === film.sample_id) ?? null : undefined} onQueued={() => undefined} published={published.get(w.job_id)}
           viewer={{ rail: null, seek: null, kickOff: kickOff === null ? null : kickOff - w.offset_s, onTime: shown ? onTime : undefined, onEnded: goOn }}
           start={start?.job === film.id ? start.at : null} onStarted={() => setStart(null)} onOpenPart={openPart}
           tagger={{ squad: shared.numbers, named, kept, analytics, from: w.offset_s,
             bar: (at, on, onPlay) => <MatchBar now={w.offset_s + at} from={first} to={last} playing={on} inFilm={inFilm} onPlay={onPlay} onSeek={t => seek(t, on)} />,
             step: (at, by, play) => seek(w.offset_s + at + by, play), moment: (at, dir) => stepMoment(w.offset_s + at, dir), side: panel => <>
-              {panel && run && <TagRoster match={trial} panel={panel} run={run} kept={kept} />}
+              {numbered && <section className="panel space-y-2 p-3" aria-label="Positions and ratings">
+                <Button aria-expanded={rating} className="w-full justify-between" onClick={() => setRating(v => !v)}>Positions and ratings<span aria-hidden>{rating ? "−" : "+"}</span></Button>
+                {rating && (players.isLoading || rated.loading ? <p role="status" className="text-sm text-fg-muted">Working out who did what and where they played…</p>
+                  : players.isError || rated.failed ? <p role="alert" className="text-sm text-warn">The positions and ratings could not be worked out. Close this and open it again to retry.</p>
+                  : <>{rated.ratings && <MatchFormat format={rated.ratings.format} saving={rated.save.isPending} onChoose={rated.setFormat} />}
+                    <p className="text-xs text-fg-muted">Each player&rsquo;s position at kick-off, and their rating out of 10 for it, are in the list of players below, and beside their number on the video. Choose the right position where the app&rsquo;s guess is wrong.</p></>)}
+              </section>}
+              {rated.ratings && <PositionQuestions questions={rated.ratings.questions} called={sayWho} saving={rated.save.isPending}
+                stretchesOf={p => rated.ratings?.players.find(e => e.player === p)?.stretches ?? []} onWatch={t => seek(t - LEAD_S, true)} onAnswer={rated.answer} />}
+              {rated.save.isError && <p role="alert" className="panel p-3 text-sm text-warn">{rated.save.error.message}</p>}
+              {panel && run && <TagRoster match={trial} panel={panel} run={run} kept={kept} rated={rated.ratings ? { ratings: rated.ratings, choose: rated.choose, saving: rated.save.isPending } : null} />}
               {panel && <MomentsToCheck trial={trial} panel={panel} names={names} kept={kept} />}
               <section className="panel space-y-2 p-3 text-sm text-fg-muted" aria-label="How to check a player">
                 <h2 className="font-semibold text-fg">How to check a player</h2>
@@ -134,7 +163,7 @@ function TagMatch({ trial, picker }: { trial: TrialMatch; picker: ReactNode }) {
                   <li>A dashed ring is a number the app is not sure of: those are the ones worth checking first.</li>
                 </ol>
                 <p className="text-xs">An answer is for the whole match. Undo last answer takes the last one back. Space plays and pauses.</p>
-              </section></> }} />;
+              </section></> }} /></TagCaptions.Provider>;
       })}
     </LabBaseContext.Provider>
   </>;

@@ -11,7 +11,7 @@ Keep imports above other CSS rules. The phone feed restores dark tokens to avoid
 inheriting light colours. Main analysis filters use a sticky rail on desktop;
 on phones they follow the video/timeline and precede the potentially long list.
 Presentation must preserve existing media actions, keyboard labels, filters and
-real data. Never invent player ratings or copy people from design references.
+real data. Never invent player ratings or copy people from design references. A rating the app calculates and explains row by row (spec 2550, D-067) is not invented: Player Tags accounts only (decision 048).
 
 Spec 130 supersedes the spec 120 placement: connected Hudl cards belong inside
 Library's All matches panel, below offline cards, with shared search, age and
@@ -1082,3 +1082,17 @@ tags under a few hundred codes, so work per tag is what counts.
 Spec 1830, the same day: the gateway compares what the two players look like. `alike` on a match's names lists the carried ones that also look
 the same; `doubted` holds names not filled in because this player looks different, and both name panels ask. A name is never moved to
 another shirt by looks. The page never gets the looks themselves.
+
+## Positions, size of game and ratings (spec 2550, 31 December 2026)
+
+- Player Tags accounts only (decision 048). Positions, answered questions and how many a side are one set a match on
+  the gateway (`player_positions.json`, `GET/PUT .../player-positions`), keyed like the names (`nameKey`).
+- Nothing is worked out until "Positions and ratings" is opened: it needs the library's count of who did what, which
+  takes seconds for a whole match (`PlayerTagsPage.test.tsx` pins it).
+- A stretch's `from_s` is in the record's time, the same as `seek` and the pitch map, not time since kick-off.
+- How many a side comes from our players seen together; a sub coming on makes a stretch look one bigger and a player
+  out of shot one smaller, so the most common count decides and an unsteady one is asked.
+- Numbers on the video carry name and position through the `TagCaptions` context in `NumberTag.tsx`; Video Lab gives
+  none, so its numbers are unchanged.
+- `ratingBaselines.json` holds counts, minutes, position and size only. Rebuild with `research/rating-2550`
+  (`games.ts` on the mini, `build.py`) after analysis changes (rule 87) and once positions have been chosen.
