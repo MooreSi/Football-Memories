@@ -1955,6 +1955,8 @@ marker is **not** a good reason to refuse a pass: it cost as many right ones as 
   4 wrong. `image_box` and the chains' points are fractions of the picture, not pixels.
   **Since spec 2070 trained weights decide with those rules** (`strikers.npz` in the worker, `shooters.ts` in the app): on matches left out, 44 of 47
   goals right and 77 of 100 other shots (rules alone 40 and 67).
+  Taught again from eight matches (spec 2510): 46 of 50 goals and 81 of 105 shots on matches left out (rules 42 and 71).
+- A goal's scorer is whoever took its shot, so nothing may take that shot out: the club can time the goal before it (`afterGoals`, spec 2510).
 - Judge who-shot rules on ordinary shots too, not only goals: 40 of 47 goals right hid 33 of 100 other shots wrong or with nobody (spec 2070).
 - A network that knows who struck a ball by looking is worse alone than the rules on goals (35 of 47) and better with them: they err on different
   shots. Choose the weight between them on matches left out; on the training shots, less weight on the rules always looks better (spec 2070).

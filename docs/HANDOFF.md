@@ -1,3 +1,12 @@
+## 31 Dec: the two goals with nobody have their scorers, and the who-shot weights are taught from eight matches (spec 2510)
+
+Owner: "fix the two goals still showing nobody and ensure this learning is built into the weights so in the future it can all just be run from video lab".
+- The weights had both right; the app's dead-ball rule deleted the shot, because Veo timed the goal before it. Fixed for every match (cb9feb64). Now shirt 8 (Wolverhampton) and 14 (Leamington), both read on film.
+- Sutton, never seen by the weights, showed no gain over the rules and one wrong scorer. Taught again with it: on matches left out 46 of 50 goals, 81 of 105 shots (rules 42, 71).
+- Refreshed: 48 of 48 published parts. With no stored film answers Video Lab alone gets 48 of the 50 goals (tracker label, not shirt).
+- Four goals of 51 show nobody: two as before, and two that had shown the wrong player. Sutton's at 594 s is shirt 8 on film, which the app does not settle on. Open.
+Spec [2510](todo/football-memories/2510-a-goal-keeps-its-shot.md). **State:** app cb9feb64 live on the admin library and 8765; worker d570a60 live on both Macs since 17:38 (rollback: 1b9b629, MacBook `src.1b9b629`). Who shot does not teach itself: there is nowhere in Video Lab to say who it was.
+
 ## 31 Dec: weakest figures, round one (specs 2460 to 2490, in progress)
 
 Owner: "work through items 1-5" (ball, assists/crosses/balls won, saves, referee off screen, Hudl), unattended, no questions.

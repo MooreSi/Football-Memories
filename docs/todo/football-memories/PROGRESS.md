@@ -1,3 +1,11 @@
+## Spec 2510: a goal keeps its shot, and the who-shot weights from eight matches (31 December 2026)
+
+- [x] The two goals with nobody: cause found, tests seen red first, live
+- [x] Sutton's 40 shots read blind, the live weights tested on it, then taught with it
+- [x] 48 of 48 published parts refreshed, every changed shooter compared with the film readings (6 could not be judged)
+- [x] The worker live on both Macs
+- [ ] Sutton's goal at 594 s (shirt 8 on film) and three others still show nobody
+
 ## Spec 2450: every published match brought up to spec 2440 (31 December 2026)
 
 Rule 87's first refresh. 39 of 48 parts' saved library versions were behind the ring fixes since 28 Dec; rebuilt with the page's own code, before copies kept, all eight matches' counts done again, every score equal to Veo's. Then spec 2030's goal kicks on film for the seven older matches: 122 to 130 of Veo's 145 (four of the seven trained the judge; the unseen three gained less). Passes the rebuild moved, read on film: changed ones better, new ones mostly wrong; no clear win.
