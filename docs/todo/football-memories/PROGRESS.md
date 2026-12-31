@@ -1,3 +1,7 @@
+## Spec 2450: every published match brought up to spec 2440 (31 December 2026)
+
+Rule 87's first refresh. 39 of 48 parts' saved library versions were behind the ring fixes since 28 Dec; rebuilt with the page's own code, before copies kept, all eight matches' counts done again, every score equal to Veo's.
+
 ## Spec 2410: no numbers until a shirt is read (30 December 2026)
 
 App only. Owner decision 045: a match with no shirt of ours read draws no numbers and says why; the app's own numbers stay a choice. No published match changes today.

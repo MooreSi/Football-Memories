@@ -1,9 +1,11 @@
-## 31 Dec: rule 87, an improvement reaches every published match
+## 31 Dec: rule 87, and every published match brought up to spec 2440 (spec 2450)
 
 Owner asked whether analysis improvements also update the game stats and match profile of finished matches, and to make it a rule. It was done for some
-specs (1420, 1520, 1530/1540, 1860, 1300 on request) and not others. [Rule 87](system/rules/87-improvements-reach-every-match.md) now makes refreshing every
-published match part of going live, with the layers to refresh, before copies, a per-match table, and "Refreshed: N of N" in spec and HANDOFF.
-**State:** docs only. Not yet checked: whether the eight published matches carry every spec up to 2440; nothing was refreshed in this change.
+specs and not others. [Rule 87](system/rules/87-improvements-reach-every-match.md) now makes refreshing every published match part of going live.
+Then, on the owner's "Yes": 39 of the 48 published parts' saved library versions were behind (saved 28 Dec, before the ring fixes 2080 to 2440); rebuilt with the page's own code on the MacBook,
+control part exact, goals unchanged, one shot credit moved between two labels of the same shirt 8. Spec [2450](todo/football-memories/2450-every-match-brought-up-to-2440.md).
+**State:** written 10:08, `library_analytics.before-r87.json` beside each; all 48 now equal today's code; counts done again, every score equal to Veo's. Worker files and the counting bundle were already current.
+Not done: spec 2030's goal kicks need each run rebuilt; regrouped passes not judged on film; live page not looked at signed in. Tool: `~/Football-Memories-Workspace/research/refresh-2440`.
 
 ## 30 Dec: the pass to whoever scored is the assist (spec 2430)
 
