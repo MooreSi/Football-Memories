@@ -5,6 +5,7 @@ import type { PitchSize } from "./metres";
 import type { BoxShare } from "./penaltyBox";
 import { inQuad, type Quads, type Side } from "./boxShapes";
 import { judgedPass, passFeatures, passProbe, type PassModel, type Picture } from "./passJudge";
+import { CROSS_FEATURES, crossFeatures, judgedTouch, touchProbe, WON_FEATURES, wonFeatures, type TouchContext, type TouchModel } from "./touchJudge";
 
 /* Pitch analytics tags: Hudl-style match tags read from the live 2D pitch (the ball's and every
  * placed player's ground position over time). They sit beside Hudl's, Veo's and your tags and are
@@ -184,9 +185,11 @@ type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: Pitch
   /** Spec 2520: the ball and people in the picture (passJudge `Picture`). */
   picture?: Picture;
   /** Spec 2520: trained weights that judge each pass the rule finds; without them the rule alone decides. */
-  passModel?: PassModel | null };
+  passModel?: PassModel | null;
+  /** Spec 2530: trained weights that judge each cross and each ball won the rules find. */
+  crossModel?: TouchModel | null; wonModel?: TouchModel | null };
 
-export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt, nearSide, ballKinds, picture, passModel }: Input): AnalyticsTag[] {
+export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt, nearSide, ballKinds, picture, passModel, crossModel, wonModel }: Input): AnalyticsTag[] {
   const BOX_DEPTH = box?.depth ?? DEFAULT_BOX_DEPTH, BOX_WIDTH = box?.width ?? DEFAULT_BOX_WIDTH;
   const p = { ...DEFAULT_PARAMS, ...params };
   if (!ball.length) return [];
@@ -334,11 +337,26 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
   /** The last of the team on the ball at a moment of its spell: who carried or sent it there (spec 1870). */
   const lastOn = (s: Spell, t: number) => { let on: number | null = null; for (const c of s.touches) { if (c.time > t + 1e-9) break; on = c.track ?? on; } return on; };
   const where = (q: PitchPoint) => `${Math.round(q.x)} m along, ${Math.round(q.y)} m in`;
+  const touchCtx: TouchContext = { paths, ball: sorted, size, teamAt, kinds: ballKinds, picture };
+  /** Checks in a row the same track has the ball, from the first (way 1) or last (way -1) touch of a spell. */
+  const run = (touches: Control[], way: 1 | -1) => { const k = way > 0 ? 0 : touches.length - 1, track = touches[k]?.track; let n = 0; for (let j = k; j >= 0 && j < touches.length && touches[j].track === track; j += way) n++; return n; };
+  const carriersOf = (touches: Control[]) => new Set(touches.map(c => c.track).filter(t => t !== null)).size;
+  const wonPlay = (t: number, won: Control[], lostTouches: Control[]) => {
+    const since = stoppages.filter(x => x.end <= t + 1e-9).pop(), until = stoppages.find(x => x.start >= t - 1e-9);
+    return [activity(t) ?? -1, since ? Math.min(10, t - since.end) : 10, until ? Math.min(10, until.start - t) : 10, Math.min(carriersOf(won), 10), Math.min(carriersOf(lostTouches), 10)];
+  };
   for (const [n, s] of spells.entries()) {
     // Spec 1870: the ball won, when one team's touch ended the other's spell and both had it properly (no restart between).
     const lost = spells[n - 1];
-    if (lost && lost.team !== s.team && s.start - lost.end < p.step_s && lost.end - lost.start >= p.min_possession_s && s.end - s.start >= p.min_possession_s)
-      add("ball_won", s.team, s.start, s.start, s.touches[0]?.track ?? null, "First touch that took the ball from the other team");
+    if (lost && lost.team !== s.team && s.start - lost.end < p.step_s) {
+      const ruleOk = lost.end - lost.start >= p.min_possession_s && s.end - s.start >= p.min_possession_s, first = s.touches[0];
+      const loserTouch = [...lost.touches].reverse().find(c => c.track !== null);
+      const x = first?.track != null && (wonModel || touchProbe.take)
+        ? wonFeatures(touchCtx, s.team, { time: s.start, track: first.track }, loserTouch ? { time: loserTouch.time, track: loserTouch.track! } : null, lost.end - lost.start, s.end - s.start, ruleOk, [run(s.touches, 1), run(lost.touches, -1)], wonPlay(s.start, s.touches, lost.touches)) : [];
+      if (touchProbe.take && x.length) touchProbe.take({ kind: "ball_won", team: s.team, time_s: round(s.start), end_s: round(s.start), track_id: first!.track!, other_track_id: loserTouch?.track ?? null, kept: ruleOk, why: ruleOk ? "kept" : "short", x });
+      if (ruleOk && (!wonModel || (x.length && judgedTouch(wonModel, WON_FEATURES, x))))
+        add("ball_won", s.team, s.start, s.start, first?.track ?? null, "First touch that took the ball from the other team");
+    }
     // Spec 1270: a spell runs until the other team takes control or the ball goes dead (a stoppage
     // closes it at its start), and every one counts towards possession %, however short.
     const end = s.end;
@@ -392,8 +410,12 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     if (why !== "kept") continue;
     const wide = Math.abs(from.y - w / 2) > WING * w && third(s.team, from.x) === 2 && !farWing(from);
     const detail: TagDetail = { to_track_id: b.track, metres: Math.round(dist * 10) / 10 };
-    // Crosses keep their own rule (spec 2470); the weights judge only whether the ball went from one to the other.
-    if (wide && inBox(s.team, to)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`, detail);
+    // Spec 2530: crosses have their own weights; the pass weights judge only whether the ball went from one to the other.
+    if (wide && inBox(s.team, to)) {
+      const cx = crossModel || touchProbe.take ? crossFeatures(touchCtx, s.team, { time: a.time, track: a.track }, b.time, from, to, b.track, run(s.touches.slice(0, i), -1), q => progress(s.team, q)) : [];
+      if (touchProbe.take) touchProbe.take({ kind: "cross", team: s.team, time_s: round(a.time), end_s: round(b.time), track_id: a.track, other_track_id: b.track, kept: true, why: "met", x: cx });
+      if (!crossModel || judgedTouch(crossModel, CROSS_FEATURES, cx)) add("cross", s.team, a.time, b.time, a.track, `Ball from the wing into the box, ${Math.round(dist)} m`, detail);
+    }
     if (passModel && !judgedPass(passModel, x)) continue;
     add("pass", s.team, a.time, b.time, a.track, `Ball from one player to a team-mate, ${Math.round(dist)} m`, detail);
   }
@@ -409,6 +431,9 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     const there = sorted.find(q => q.time_s > a.time && q.time_s <= until && inBox(s.team, q) && Math.hypot(q.x - from.x, q.y - from.y) >= p.cross_m
       && (at => !at || Math.hypot(q.x - at.x, q.y - at.y) >= p.cross_left_m)(pointAt(path, q.time_s)));
     if (!there || stopped(there.time_s) || crossed.some(t => Math.abs(t.time_s - a.time) < p.pass_max_s)) continue;
+    const cx = crossModel || touchProbe.take ? crossFeatures(touchCtx, s.team, { time: a.time, track: a.track }, there.time_s, from, there, null, run(s.touches.slice(0, i + 1), -1), q => progress(s.team, q)) : [];
+    if (touchProbe.take) touchProbe.take({ kind: "cross", team: s.team, time_s: round(a.time), end_s: round(there.time_s), track_id: a.track, other_track_id: null, kept: true, why: "unmet", x: cx });
+    if (crossModel && !judgedTouch(crossModel, CROSS_FEATURES, cx)) continue;
     crossed.push(add("cross", s.team, a.time, there.time_s, a.track, `Ball from the wing into the box, ${Math.round(Math.hypot(there.x - from.x, there.y - from.y))} m, not met by a team-mate`));
   }
 

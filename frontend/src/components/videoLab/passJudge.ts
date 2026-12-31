@@ -27,11 +27,11 @@ export type PassContext = {
 };
 export type Picture = { ball: BallPoint[]; boxesAt: (t: number) => Observation[] | null };
 
-const FOOT_FAR = 10;
+export const FOOT_FAR = 10;
 /** How near the ball is to each person's feet in the picture, in heights of their box, over a window of ball sightings:
  *  the nearest it came to `track`, the share of sightings where `track` was the nearest person, and the nearest it came to
  *  anybody but `skip`. */
-function feet(pic: Picture, kinds: Map<number, number> | undefined, t0: number, t1: number, track: number, skip: Set<number>): [number, number, number] {
+export function feet(pic: Picture, kinds: Map<number, number> | undefined, t0: number, t1: number, track: number, skip: Set<number>): [number, number, number] {
   let mine = FOOT_FAR, firsts = 0, seen = 0, others = FOOT_FAR;
   for (const b of pic.ball) {
     if (b.time_s < t0 - 1e-9 || b.time_s > t1 + 1e-9 || b.held || b.carried || (kinds?.get(b.time_s) ?? 0) !== 0) continue;
@@ -52,9 +52,9 @@ function feet(pic: Picture, kinds: Map<number, number> | undefined, t0: number, 
   return [Math.min(mine, FOOT_FAR), seen ? firsts / seen : 0, Math.min(others, FOOT_FAR)];
 }
 
-const SOURCES = ["you", "kit", "group", "similar", "model", "none"] as const;
+export const SOURCES = ["you", "kit", "group", "similar", "model", "none"] as const;
 const SEEN_S = 0.3, FAR = 40;
-const cap = (v: number, most = FAR) => Math.min(most, Math.max(-most, v));
+export const cap = (v: number, most = FAR) => Math.min(most, Math.max(-most, v));
 const apart = (a: PitchPoint | null, b: PitchPoint | null) => a && b ? Math.hypot(a.x - b.x, a.y - b.y) : null;
 
 /** Names in order, so a trained file says what each number of its input is. */
@@ -69,15 +69,15 @@ export const PASS_FEATURES = [
 ] as const;
 
 /** How long a track is seen around a moment, seconds (both sides of it, at most 60). */
-function life(path: PitchPoint[]): number {
+export function life(path: PitchPoint[]): number {
   return path.length ? Math.min(600, path[path.length - 1].time_s - path[0].time_s) : 0;
 }
-function speedAt(path: PitchPoint[], t: number): number {
+export function speedAt(path: PitchPoint[], t: number): number {
   const a = pointAt(path, t - 0.5), b = pointAt(path, t + 0.5);
   return a && b ? cap(Math.hypot(b.x - a.x, b.y - a.y), 15) : -1;
 }
 /** Distance to the nearest line of the pitch: below 0 off it. */
-function edge(q: PitchPoint | null, { length_m: l, width_m: w }: PitchSize): number {
+export function edge(q: PitchPoint | null, { length_m: l, width_m: w }: PitchSize): number {
   return q ? cap(Math.min(q.x, l - q.x, q.y, w - q.y), 30) : -5;
 }
 

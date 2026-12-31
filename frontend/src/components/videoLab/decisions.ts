@@ -13,6 +13,8 @@ import { cleanAnchors, kitTimeline, plainlyOurs, learnKits, type KitObservation,
 import { denseBalls, parseBalls, trackBall, type BallPoint } from "./ball";
 import type { PassModel, Picture } from "./passJudge";
 import passWeights from "./passWeights.json";
+import type { TouchModel } from "./touchJudge";
+import wonWeights from "./wonWeights.json";
 import { carryBall } from "./ballCarrier";
 import { chainBall, readChains, type BallChains, type BallPerson, type ChainContext, type ChainReading } from "./ballChains";
 import type { GapContext } from "./ballGaps";
@@ -381,6 +383,8 @@ export type AnalyticsInputs = {
   nearSide?: "low" | "high";
   /** Spec 2520: the weights that judge passes; null for the rule alone. The trained file by default. */
   passModel?: PassModel | null;
+  /** Spec 2530: the weights that judge balls won; null for the rule alone. The trained file by default. */
+  wonModel?: TouchModel | null;
 };
 
 /** Who was where on the pitch and where the ball was, exactly as the live 2D pitch shows them: the same
@@ -411,9 +415,9 @@ function picture(rows: Observation[], ball: BallPoint[]): Picture {
 
 /** Pitch analytics tags from that play. */
 export function labAnalytics(inputs: AnalyticsInputs, play = labPlay(inputs)): AnalyticsTag[] {
-  const { rows, marks, ball, params, shapes = [], nearSide, passModel = passWeights as PassModel } = inputs;
+  const { rows, marks, ball, params, shapes = [], nearSide, passModel = passWeights as PassModel, wonModel = wonWeights as TouchModel } = inputs;
   const ballKinds = new Map(ball.map(b => [b.time_s, b.held ? 1 : b.carried ? 2 : b.whole ? 3 : 0]));
-  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), nearSide, ballKinds, picture: picture(rows, ball), passModel, ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
+  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), nearSide, ballKinds, picture: picture(rows, ball), passModel, wonModel, ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
 }
 
 export type RunFiles = {
