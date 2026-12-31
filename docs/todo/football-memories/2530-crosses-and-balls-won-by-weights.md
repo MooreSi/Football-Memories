@@ -46,3 +46,11 @@ matches: too few to trust weights with 41 inputs. The cross measures and probe a
 `refresh-2440/gopc.sh ARM` (the last commit plus the judge files only, so other sessions' unfinished edits stay out),
 `touch-2530/collect.py ARM`, `cards3.py` on the MacBook, blind readers with `READ.md`, `labels.py`, `train.py KIND`
 (held out), `ship.py KIND CUT OUT`.
+
+## Live, 31 December 2026
+
+- bf9bb8d4 on main, released inside faa88214 (spec 2540); admin moved by the update round, 8765 rebuilt from main.
+- Refreshed: 48 of 48 published parts, written once by the spec 2540 refresh built from main on top of this change
+  (backups `library_analytics.before-2540.json`). Live balls won 847 to 317; 38 parts are identical to this spec's own
+  build, the other 10 differ by two balls won in all, from the restarts spec 2540 changed.
+- Not measured: Player Stats per player after the change (balls won per shirt fall with the totals).

@@ -1,3 +1,15 @@
+## 31 Dec: balls won judged by trained weights; crosses stay a rule (spec 2530)
+
+- 456 film cards read blind (`research/touch-2530`): balls won shown were 147 right of 359, most wrong ones no change of
+  possession at all; crosses 30 right of 56. `touchJudge.ts` measures both; `wonWeights.json` judges balls won.
+- Held out: 83 right, 65 wrong kept (rule 147, 212); about half the real ones are lost too, and Wolverhampton and
+  Studley still show slightly more wrong than right. Crosses are not judged by weights: 56 in all is too few.
+- Live bf9bb8d4 (in faa88214). Refreshed: 48 of 48 parts, written by the spec 2540 refresh built on top of it
+  (backups `before-2540`); live balls won 847 to 317, 38 parts identical to this spec's own build, the other 10 differ
+  by restarts 2540 changed.
+- Research runs: `refresh-2440/gopc.sh` builds from the last commit plus the judge files only, so other sessions'
+  unfinished edits stay out (their edits in the shared checkout once changed 47 of 48 parts in a run).
+
 ## 31 Dec: the app's own stats lead, and no goal without a scorer (spec 2540)
 
 - Owner: "rely on your own stats". Where the app's model read the match, Veo's tags decide no goal, kick-off, throw-in,

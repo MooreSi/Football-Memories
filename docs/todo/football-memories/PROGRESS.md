@@ -1,3 +1,8 @@
+## Spec 2530: balls won by trained weights (31 December 2026)
+
+- Done, live bf9bb8d4. Held out 83 right / 65 wrong against the rule's 147 / 212. Crosses stay a rule (56 examples).
+  Refreshed 48 of 48 (by the 2540 refresh). [2530](2530-crosses-and-balls-won-by-weights.md).
+
 ## Spec 2520: passes judged by trained weights (31 December 2026)
 
 - Done, live c360e402. Held out: 122 right / 48 wrong passes kept against the rule's 160 / 199. Refreshed 48 of 48

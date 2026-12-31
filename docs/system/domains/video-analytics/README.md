@@ -2265,3 +2265,7 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
   them apart far better than pitch places, which are a metre or two out. Ball points `carried` or `held` are not
   sightings: `labAnalytics` hands their kind to the pass measures (`ballKinds`). A weights file trained on other
   measures is refused, so a new measure needs a retrain (`research/passes-2520`).
+
+- Spec 2530 (31 Dec 2026): balls won are the rule's candidates judged by `wonWeights.json` (`touchJudge.ts`). On film
+  most wrong ones were no change of possession (stoppages, goal kicks, the ball staying with one team). Crosses have
+  measures and a probe but stay a rule: 56 in eight matches is too few to train.
