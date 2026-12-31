@@ -46,3 +46,22 @@ export function matchRatings(found: MatchPlayers, analytics: AppTag[], players: 
   });
   return { players: out, questions: seen ? positionQuestions(seen, saved, settled).filter(q => players.includes(q.player)) : [], start, format };
 }
+
+/** Spec 2570: one named player's rating for a game, as Player Tags rates him, every one of the app's numbers carrying
+ *  his name in the match together. `player` is the number seen longest, whose positions the working shows. */
+export type NamedRating = { rating: Rating; player: string; stretches: Stretch[]; /** Every number's positions were chosen or answered. */ chosen: boolean;
+  format: number | null; /** Questions about a move of his still open in Player Tags. */ questions: number };
+export function namedRating(found: MatchPlayers, analytics: AppTag[], ids: string[], saved: Saved, settled: Settled, base: Baselines, chosen: number | null = null): NamedRating {
+  const all = matchRatings(found, analytics, ids, saved, settled, base, chosen);
+  const parts = all.players.flatMap(p => p.stretches.length ? stretchGames(found, analytics, p.player, p.stretches) : []);
+  const longest = [...all.players].sort((a, b) => (found.seconds.get(b.player) ?? 0) - (found.seconds.get(a.player) ?? 0))[0];
+  return { rating: all.players.length === 1 ? all.players[0].rating : parts.length ? rateStretches(parts, base, all.format.players) : { none: "nothing" },
+    player: longest?.player ?? ids[0], stretches: longest?.stretches ?? [], chosen: all.players.every(p => p.chosen), format: all.format.players, questions: all.questions.length };
+}
+
+/** The games rated, their average and the best; a game too short to rate is not one of them. */
+export function ratingSummary(ratings: Rating[]): { games: number; average: number | null; best: number | null } {
+  const rated = ratings.flatMap(r => "rating" in r ? [r.rating] : []);
+  if (!rated.length) return { games: 0, average: null, best: null };
+  return { games: rated.length, average: Math.round(rated.reduce((a, b) => a + b, 0) / rated.length * 10) / 10, best: Math.max(...rated) };
+}

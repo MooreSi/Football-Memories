@@ -1,3 +1,8 @@
+## Spec 2570: ratings over all games on My Player (31 December 2026)
+
+- Built: each game's rating where a number carries the player's name, average and best, the working per game;
+  Player Tags accounts only. Christian: 6.8 and 6.3, average 6.6. [2570](2570-ratings-over-all-games.md).
+
 ## Spec 2550: match ratings by position (31 December 2026)
 
 - Built: kick-off positions, move questions, how many a side (asked when unsure), position and name beside each number

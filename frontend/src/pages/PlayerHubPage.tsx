@@ -14,6 +14,7 @@ import { NamedInMatches } from "../components/player/NamedInMatches";
 import { ownMatchesOf } from "../components/player/ownMatches";
 import { OwnPanels } from "../components/player/OwnPanels";
 import { PlayerCard } from "../components/player/PlayerCard";
+import { RatingsOverGames } from "../components/player/RatingsOverGames";
 import { TeamTiles } from "../components/player/TeamTiles";
 import { useNamedMatches, useNamedNumbers } from "../components/player/useNamedNumbers";
 import { foundClubs } from "../lib/ownByTeam";
@@ -180,6 +181,8 @@ function Hub({ p, veo }: { p: PlayerProfile; veo: VeoSide | null }) {
 
           {/* Spec 1680: the player's own numbers where a match's Player Stats carries their name. */}
           <NamedInMatches name={p.display_name} hint={!!veo} clubs={clubs} playerId={p.id} />
+          {/* Spec 2570: their rating in each of those matches, for accounts with Player Tags. */}
+          <RatingsOverGames name={p.display_name} />
           {/* Spec 1920: with only Veo no tag names the player, so these come from the app's own analysis. */}
           {veo && <OwnPanels playerId={p.id} name={p.display_name} clubs={clubs} />}
           {veo ? veo.teams.map((t, i) => <VeoTeamMatches key={t.club ?? ""} team={t} name={p.display_name} of={veo.teams.length > 1 ? i : undefined} />) : <RecordsPanel library={remote.data} name={p.display_name} position={p.position} club={club} />}

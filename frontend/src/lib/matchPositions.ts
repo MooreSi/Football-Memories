@@ -25,8 +25,9 @@ async function call(recordId: string, change?: PositionChange): Promise<MatchPos
 }
 
 /** `wanted` false (no Player Tags switch, or a Hudl match) asks for nothing. */
-export const useMatchPositions = (recordId: string, wanted = true) =>
-  useQuery({ queryKey: key(recordId), queryFn: () => call(recordId), enabled: wanted, retry: false, staleTime: 60_000 });
+export const positionsQuery = (recordId: string, wanted = true) =>
+  ({ queryKey: key(recordId), queryFn: () => call(recordId), enabled: wanted, retry: false, staleTime: 60_000 });
+export const useMatchPositions = (recordId: string, wanted = true) => useQuery(positionsQuery(recordId, wanted));
 
 export function useSavePositions(recordId: string) {
   const cache = useQueryClient();

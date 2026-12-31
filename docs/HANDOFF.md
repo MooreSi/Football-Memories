@@ -1,3 +1,8 @@
+## 31 Dec: ratings over all games on My Player (spec 2570)
+
+- `components/player/RatingsOverGames.tsx`, `namedRating` and `ratingSummary` in `lib/matchRatings.ts`. Player Tags
+  accounts only, worked out when asked. Not looked at signed in (the stand-in has no library backend).
+
 ## 31 Dec: the three film-read scorers are in the weights (spec 2560)
 
 - Owner: "build the three film-read scorers into the weights". Worker `namer.py` + `namer.npz` say who had each shot where no
