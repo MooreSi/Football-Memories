@@ -5,7 +5,9 @@
 - Real page code without the stored answers: all scores and all 51 scorers the same, none blank, five more shots named.
 - Held out, 162 of 164 known shooters right. Studley's 5 is named without its match being taught; Studley's 6 and Sutton's 8
   only once taught, so another goal like those would be blank, not wrong.
-- Worker deploy and refresh of the published matches follow this commit; see the note below or `git log`.
+- LIVE 31 Dec 22:51: worker 2190915 on both Macs, app 2e932fe9 (every library on 302d2580), the 8 players runs have the rows, the three
+  `struck_shirt` answers are out (backups `*.before-2560.json`), counts redone by the service; checked on the live files with main's page code.
+  Only shots changed: 14 +1, Studley's 5 +3, Sutton's 7 +1.
 - Training and film sheets: `research/namer-2560` (pictures of children: never in git). Its `lessons.py`, `learn.py`, `final.py`.
 
 ## 31 Dec: match ratings by position (spec 2550)
