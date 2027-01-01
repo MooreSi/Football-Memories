@@ -11,6 +11,8 @@
   request and key, and `GET .../players/ratings` (Player Tags only). My Player reads them straight away.
 - Real requests of all 8 published matches through the new bundle in the live container: 6-17 s each on the server,
   numbers identical to those kept. Spec [2580](todo/football-memories/2580-ratings-kept-on-the-server.md).
+- LIVE 1 Jan 09:55: gateway ratings-13b52af (override `~/fm-archive-gateway/images-ratings.yaml`), player-numbers
+  container on fe73cdad (all 8 matches re-kept with ratings), admin library moved; families take it in their own round.
 
 ## 1 Jan: Veo matches name their scorers from the app's analysis
 
