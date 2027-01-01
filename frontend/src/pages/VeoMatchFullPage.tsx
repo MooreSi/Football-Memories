@@ -18,6 +18,7 @@ import { useVeoClubOf } from "../lib/useVeoClub";
 import { teamSplit, veoMomentum } from "../lib/veoTeamSplit";
 import { HeadToHeadRecord } from "../components/match/MatchInsights";
 import { GoalsPanel } from "../components/match/GoalsPanel";
+import { appScorers } from "../components/analysed/appScorers";
 import { QuickReels } from "../components/match/QuickReels";
 import { MatchSections } from "../components/match/MatchSections";
 import { MatchStatsPanel } from "../components/match/MatchStatsPanel";
@@ -239,7 +240,8 @@ export function VeoMatchFull({ id }: { id: string }) {
   // tags, named for the record's team); otherwise Veo's own figures.
   const app = trial ? appMatchStats(trial.moments ?? [], trial.team ?? "Us", match.halves, match.duration_s, match.team_data?.events) : null;
   // Spec 1450: the match's own numbers for both keepers; with the app's analytics, from the app's shots.
-  const keptMatch = trial && app ? { ...match, saves: appSaves(trial.moments ?? [], trial.team ?? "Us") } : match;
+  // Owner, 1 January 2027: and names our scorers from the app's own player credits.
+  const keptMatch = trial && app ? { ...match, saves: appSaves(trial.moments ?? [], trial.team ?? "Us"), scorers: appScorers(players, names) } : match;
   const matchTotals = matchGoals(keptMatch, null, goalEntries.data?.[id]), keeping = keepingOf(matchTotals);
   const veoRows = (m: typeof match) => withKeepingRows(teamSplit(m.team_data), keepingOf(matchGoals(m, null, goalEntries.data?.[m.id])));
   const teamRows = app ? app.rows : veoRows(match);

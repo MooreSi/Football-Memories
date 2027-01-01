@@ -43,7 +43,11 @@ export type Spell = { name: string; from_s: number; to_s: number | null };
 export type MatchGoals = { goals: Goal[]; keepers: Keeper[]; players: string[]; spells: Spell[]; saves?: MatchSaves };
 export type GoalsSource = { source?: string; moments?: HudlMoment[]; team_data?: VeoTeamData | null;
   /** Spec 1450: a Veo match shown with the app's analytics takes its saves from those, so one page has one number. */
-  saves?: MatchSaves };
+  saves?: MatchSaves;
+  /** Owner, 1 January 2027: a Veo match the app analysed names our scorers from the app's own goals, as its Player Stats does. */
+  scorers?: AppScorer[] };
+/** One of our goals as the app credits it, in the match's video time. */
+export type AppScorer = { time_s: number; name: string };
 
 export const EMPTY_ENTRY: GoalsEntry = { scorers: {}, added: [], removed: [], keepers: [], beaten: {} };
 
@@ -276,15 +280,25 @@ export function appSaves(moments: HudlMoment[], club: string | null): MatchSaves
   return { ours: by("theirs"), theirs: by("ours"), estimated: true, ...(film ? { film: true as const } : {}) };
 }
 
-function fromVeo(data: VeoTeamData | null | undefined, app: MatchSaves | null): Base {
+/** How far the app's goal may be from Veo's and still be the same goal. */
+const APP_SCORER_S = 20;
+
+function fromVeo(data: VeoTeamData | null | undefined, app: MatchSaves | null, scorers: AppScorer[] = []): Base {
+  const used = new Set<AppScorer>();
+  const nearest = (t: number) => {
+    const s = scorers.filter((x) => !used.has(x) && Math.abs(x.time_s - t) <= APP_SCORER_S).sort((a, b) => Math.abs(a.time_s - t) - Math.abs(b.time_s - t))[0];
+    if (s) used.add(s);
+    return s ? [s.name] : [];
+  };
   const goals = (data?.events ?? []).filter((e) => e.type === "GOAL" && (e.side === "own" || e.side === "opponent"))
-    .map((e) => ({ id: `t-${e.side}-goal-${Math.round(e.time_s * 1000)}`, side: e.side === "own" ? "ours" as const : "theirs" as const, time_s: e.time_s, candidates: [] }))
-    .sort((a, b) => a.time_s - b.time_s);
+    .map((e) => ({ id: `t-${e.side}-goal-${Math.round(e.time_s * 1000)}`, side: e.side === "own" ? "ours" as const : "theirs" as const, time_s: e.time_s, candidates: [] as string[] }))
+    .sort((a, b) => a.time_s - b.time_s)
+    .map((g) => (g.side === "ours" ? { ...g, candidates: nearest(g.time_s) } : g));
   return { goals, spells: [], saves: app ?? veoSaves(data?.events ?? []), players: [] };
 }
 
 export function matchGoals(match: GoalsSource, club: string | null, entry?: GoalsEntry | null): MatchGoals {
-  const base = match.source === "veo" || match.team_data ? fromVeo(match.team_data, match.saves ?? (match.source !== "veo" && match.moments?.length ? appSaves(match.moments, club) : null)) : fromHudl(match.moments ?? [], club);
+  const base = match.source === "veo" || match.team_data ? fromVeo(match.team_data, match.saves ?? (match.source !== "veo" && match.moments?.length ? appSaves(match.moments, club) : null), match.scorers) : fromHudl(match.moments ?? [], club);
   const e = entry ?? EMPTY_ENTRY;
   const removed = new Set(e.removed);
   const listed = [

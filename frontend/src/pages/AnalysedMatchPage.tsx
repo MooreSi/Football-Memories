@@ -27,6 +27,7 @@ import { AppPitch } from "../components/analysed/AppPitch";
 import { appMatchStats } from "../lib/appMatchStats";
 import { MatchStatsPanel } from "../components/match/MatchStatsPanel";
 import { GoalsPanel } from "../components/match/GoalsPanel";
+import { appScorers } from "../components/analysed/appScorers";
 import { Button } from "../components/ui/Button";
 import { ACTIVE_ROW } from "../components/match/statsUi";
 import { HUDL_STEM, matchAtVideo, segmentAtVideo, shiftOf, videoAtMatch, type AppTag } from "../lib/appMatch";
@@ -179,7 +180,9 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
   const label = fixtureLabel(record.title, team, age);
   const halves = record.match.halves ?? [];
   const periods = useMemo(() => veoPeriods(record.match.halves, record.match.team_data?.events), [record.match]);
-  const matchTotals = matchGoals(trial, team, goalEntries.data?.[trial.id]), goals = matchTotals.goals;
+  // Owner, 1 January 2027: our scorers from the app's own player credits.
+  const scored = { ...trial, scorers: appScorers(players, names) };
+  const matchTotals = matchGoals(scored, team, goalEntries.data?.[trial.id]), goals = matchTotals.goals;
   const hudlTags = useMemo(() => strapTags(tags), [tags]);
   const call = broadcastCallAt({ hudl: hudlTags }, matchNow, kickOff), scoreNow = scoreAt(goals, matchNow), clock = matchClock(matchNow, periods);
   const overlay = <BroadcastOverlay ours={team} theirs={opponent} score={scoreNow} fullTime={scoreAt(goals, Number.POSITIVE_INFINITY)} final={trial.score ?? null} clock={clock} call={call} graphics />;
@@ -262,7 +265,7 @@ function AnalysedMatch({ trial }: { trial: TrialMatch }) {
         </div> : null}
         players={players ? <LibraryPlayerStats match={trial} found={players} onSeek={seekMatch} /> : playersQuery.isLoading ? <PlayerStatsLoading /> : undefined}
         commentary={analysedCommentary(trial)}
-        goals={<GoalsPanel match={trial} club={team} onSeek={seekMatch} ours={team} theirs="Opponent" />} />
+        goals={<GoalsPanel match={scored} club={team} onSeek={seekMatch} ours={team} theirs="Opponent" />} />
     </div>
   </div>;
 }

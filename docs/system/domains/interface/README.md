@@ -850,6 +850,10 @@ is not in the title), so "NL v ..." shows Norton Lindsey, not "Us".
 - One place works out a match's goalkeeping: `lib/keeping.ts` `keepingOf` (spec 1450), both teams, for the
   report, Goals & Keepers, Match stats, the summary strip and the season. Add a new screen from it,
   not from the keepers' rows. The card is left out unless both keepers' saves are known.
+- Goals & Keepers on a match the app analysed (the Veo page with its analysis, and the analysed page) names our
+  scorers from the app's own player credits (`appScorers`, owner 1 Jan 2027): the same goal credits as Player Stats,
+  called as the rail calls a player, matched to each of Veo's goals within 20 s, shown as Likely. Nothing is named
+  when the app knows who is who less than `ENOUGH` of the time. The owner's saved scorer still wins.
 - `Keeper.estimated` marks a save count nobody gave: the edit box stays empty for it, so saving a
   keeper's name never stores a guess as the owner's count.
 - `SavesCard` (spec 1460) lists saves only where something says which shot was saved: the film reading on analysed

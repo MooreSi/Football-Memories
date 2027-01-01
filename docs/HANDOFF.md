@@ -1,3 +1,10 @@
+## 1 Jan: Veo matches name their scorers from the app's analysis
+
+- Owner: "for veo games it should populate the scorer from the app analytics for all games analysed". `components/analysed/appScorers.ts`
+  feeds `GoalsSource.scorers`; `fromVeo` in `lib/goals.ts` takes the nearest unused one within 20 s of each of our goals.
+  Wired on `VeoMatchFullPage` and `AnalysedMatchPage`. Checked on Studley in the stand-in: 5 of 5 named, same as Player Stats.
+  Every analysed match gets it as soon as the page loads (worked out in the browser, no refresh of published matches needed).
+
 ## 31 Dec: ratings over all games on My Player (spec 2570)
 
 - `components/player/RatingsOverGames.tsx`, `namedRating` and `ratingSummary` in `lib/matchRatings.ts`. Player Tags

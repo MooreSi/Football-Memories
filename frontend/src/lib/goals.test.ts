@@ -137,6 +137,20 @@ describe("goals from Veo", () => {
     ]);
     expect(keepers).toEqual([{ name: null, saves: null, conceded: 1, confirmed: false }]);
   });
+
+  // Owner, 1 January 2027: an analysed Veo match takes each of our goals' scorer from the app's own goal nearest it.
+  it("names our goals from the app's scorers near them, each used once, as likely", () => {
+    const scorers = [{ time_s: 55, name: "Shirt 9" }, { time_s: 63, name: "Sam" }, { time_s: 1201, name: "Shirt 4" }];
+    const { goals } = matchGoals({ ...veo, scorers }, null);
+    expect(goals.map((g) => [g.side, g.scorer, g.confirmed])).toEqual([["ours", "Sam", false], ["theirs", null, false]]);
+    const two = { ...veo, team_data: { ...veo.team_data, events: [...veo.team_data.events, { type: "GOAL", side: "own" as const, time_s: 70, period: 1 }] } };
+    expect(matchGoals({ ...two, scorers }, null).goals.filter((g) => g.side === "ours").map((g) => g.scorer)).toEqual(["Sam", "Shirt 9"]);
+  });
+  it("leaves a goal with no app scorer near it unnamed, and the owner's scorer wins", () => {
+    expect(matchGoals({ ...veo, scorers: [{ time_s: 120, name: "Sam" }] }, null).goals[0].scorer).toBeNull();
+    const entry: GoalsEntry = { scorers: { "t-own-goal-61000": "Pat Demo" }, added: [], removed: [], keepers: [], beaten: {} };
+    expect(matchGoals({ ...veo, scorers: [{ time_s: 61, name: "Sam" }] }, null, entry).goals[0]).toMatchObject({ scorer: "Pat Demo", confirmed: true });
+  });
 });
 
 describe("the owner's entry", () => {
