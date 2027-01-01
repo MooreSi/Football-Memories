@@ -109,6 +109,20 @@ describe("the pass to whoever scored (spec 2430)", () => {
     expect(made([at("corner", 96, { team: "opponent" }), at("shot", 98)])).toEqual([]);
     expect(made([at("corner", 90), at("shot", 98)])).toEqual([]);
   });
+  it("takes a corner or throw-in only after the ball was seen to go out, where the part reads the ball going out (spec 2590)", () => {
+    const out = (t: number, over: Partial<AppTag> = {}) => at("ball_out_of_play", t, { team: "opponent", ...over });
+    // Out 20 s before: a real corner, and the goal's assist.
+    expect(made([out(76), at("corner", 96), at("shot", 98, { track_id: 2 }), at("goal", 99)])).toMatchObject([{ type: "assist", time_s: 96 }, { type: "chance_made", time_s: 96 }]);
+    // The part reads the ball going out, but not before this one: open play taken for a restart.
+    expect(made([out(40), at("corner", 96), at("shot", 98, { track_id: 2 }), at("goal", 99)])).toEqual([]);
+    expect(made([at("corner", 96), at("shot", 98), out(120)])).toEqual([]);
+    // That time out was the first corner's; the second has none of its own.
+    expect(made([out(80), at("corner", 88), at("corner", 96), at("shot", 98)])).toEqual([]);
+    // The ball going out in another part of the match says nothing about this one.
+    expect(made([out(90, { job_id: "b" }), at("corner", 96), at("shot", 98), out(300)])).toEqual([]);
+    // A throw-in the same.
+    expect(made([out(93), at("throw", 95), at("shot", 98)])).toMatchObject([{ type: "chance_made", time_s: 95 }]);
+  });
   it("credits the passer when the players run says whoever took the pass and whoever shot are one person, shirt read or not", () => {
     // Tracks 9 and 12 are nobody the app can name, and the run's person 40 both times; track 13 is its person 41.
     const person = (_: string, k: number) => k === 9 || k === 12 ? "40" : k === 13 ? "41" : null;

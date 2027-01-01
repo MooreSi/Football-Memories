@@ -2246,6 +2246,12 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 - The scorer is often two of the tracker's numbers around the shot: his run reads as a pass to himself and his shot as a pass by another
   number. Compare people with `onePlayer` (tracker number, sure player, or the players run's person), never the tracker number alone.
 - Do not credit a passer because nothing says the receiver was somebody else: tried on eight matches, one of five such goals was wrong on film.
+- **A restart read by the moments model is often open play (spec 2590, 1 January 2027).** Of 30 corners and throw-ins that made chances, about 11
+  were open play on film, scored as high as the real ones. The app's own `ball_out_of_play` is what tells them apart: every real one had it within 30 s
+  before with no other restart between. `leadUp.ts` now asks for it (`OUT_BEFORE_S` 35 s) in parts that read the ball going out. Ball positions on
+  the pitch around restarts did not separate them (too many stray ball tracks).
+- The assists credited to players are mostly right on film (about 12 of 16, none plainly wrong); more of them need people joined across tracker breaks
+  (a receiver's number ending and the shooter's starting a third of a second later in the same place) and passes the app misses.
 
 ## Crosses, balls won and the far wing (spec 2470, 31 December 2026)
 

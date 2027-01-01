@@ -103,6 +103,16 @@ Owner: "fix the two goals still showing nobody and ensure this learning is built
 - Four goals of 51 show nobody: two as before, and two that had shown the wrong player. Sutton's at 594 s is shirt 8 on film, which the app does not settle on. Open.
 Spec [2510](todo/football-memories/2510-a-goal-keeps-its-shot.md). **State:** app cb9feb64 live on the admin library and 8765; worker d570a60 live on both Macs since 17:38 (rollback: 1b9b629, MacBook `src.1b9b629`). Who shot does not teach itself: there is nowhere in Video Lab to say who it was.
 
+## 1 Jan: assists, a corner or throw-in only after the ball went out (spec 2590)
+
+Owner: "go ahead and do assists". Today 51 goals, 31 with an assist in the match, 17 credited to a player (21 under spec 2430; the pass weights of
+2520 dropped some passes). The credited ones are mostly right on film. What was wrong: corners and throw-ins counted for the team that were open
+play on film (about 11 of 30). A restart now counts only when the app's own model saw the ball go out in the 35 s before it, with no other restart
+between; parts with no out-of-play readings keep every restart. Eight matches: our assists 31 to 30 (Birmingham Rangers 25:00, a run from midfield),
+chances made 98 to 93, theirs 26 to 24; player credits unchanged; of the seven dropped five judged open play, two unclear, none real.
+Spec [2590](todo/football-memories/2590-assists-a-restart-needs-the-ball-out.md). Assists are worked out when a match opens: no files rewritten.
+Left: a handover join (Studley 26:29) needs tracker positions in the library; seven restart chances still wrong because the restart itself is misread.
+
 ## 31 Dec: weakest figures, round one (specs 2460 to 2490, in progress)
 
 Owner: "work through items 1-5" (ball, assists/crosses/balls won, saves, referee off screen, Hudl), unattended, no questions.

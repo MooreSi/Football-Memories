@@ -33,6 +33,9 @@ export const SAME_KICK_S = 1.5;
 /** The longest from a corner or throw-in to a shot that came straight from it, with no pass seen between. */
 export const RESTART_S = 5;
 const DELIVERIES = new Set<AppTag["type"]>(["corner", "throw"]);
+/** Spec 2590: how long before a corner or throw-in the ball was seen to go out for it. On film, restarts read with no ball going
+ *  out before them were open play (5 of 5 judged), and every real one had it within 30 s. */
+export const OUT_BEFORE_S = 35;
 const RESTARTS = new Set<AppTag["type"]>(["throw", "goal_kick", "corner", "free_kick", "kick_off", "penalty"]);
 
 /** A shot, what led to it (a pass, or the corner or throw-in it came straight from), and whether it was a goal. */
@@ -40,7 +43,7 @@ export type LeadUp = { pass: AppTag; shot: AppTag; goal: boolean };
 
 /** What led to a shot: the last pass of its team before it that was not whoever shot keeping the ball, with nobody else's
  *  touch and no stop between (spec 1870). Spec 2430: that pass may be timed just after the shot if it went to whoever shot. */
-function before(play: AppTag[], shot: AppTag, sure: Known, person: Known): AppTag | null {
+function before(play: AppTag[], shot: AppTag, sure: Known, person: Known, readsOut: Set<string>): AppTag | null {
   const him = (t: AppTag, track: number | null | undefined, at: number) => onePlayer(sure, person, [t, track, at], [shot, shot.track_id, shot.run_time_s]);
   for (let i = play.length - 1; i >= 0; i--) {
     const t = play[i], ours = PASSES.has(t.type) && t.team === shot.team;
@@ -55,10 +58,24 @@ function before(play: AppTag[], shot: AppTag, sure: Known, person: Known): AppTa
       if (t.track_id !== t.to_track_id && onePlayer(sure, person, [t, t.track_id, t.run_time_s], [t, t.to_track_id, taken(t)])) continue; // somebody else, taken for two people
       return shot.time_s - t.end_s <= LEAD_UP_S ? t : null;
     }
-    if (DELIVERIES.has(t.type) && t.team === shot.team) return shot.time_s - t.time_s <= RESTART_S ? t : null;
+    if (DELIVERIES.has(t.type) && t.team === shot.team) return shot.time_s - t.time_s <= RESTART_S && wentOut(play, i, readsOut) ? t : null;
     if (PASSES.has(t.type) || ENDS.has(t.type)) return null;
   }
   return null;
+}
+
+/** Spec 2590: a corner or throw-in is one only when the ball went out for it, in a part that reads the ball going out at all:
+ *  the last stop or restart of its part before it is the ball going out, not long before. A part with no such readings (a club's
+ *  Hudl tags) keeps every restart. */
+function wentOut(play: AppTag[], i: number, readsOut: Set<string>): boolean {
+  const r = play[i];
+  if (!readsOut.has(r.job_id)) return true;
+  for (let j = i - 1; j >= 0; j--) {
+    const t = play[j];
+    if (t.job_id !== r.job_id || !(t.type === "ball_out_of_play" || RESTARTS.has(t.type))) continue;
+    return t.type === "ball_out_of_play" && r.time_s - t.time_s <= OUT_BEFORE_S;
+  }
+  return false;
 }
 
 /** Every shot with what led to it, one for each pass (the goal it led to first). */
@@ -70,9 +87,10 @@ export function leadUps(tags: AppTag[], sure: Known = () => null, person: Known 
     if (!shot) attempts.push(goal);
     goalOf.add(shot ?? goal);
   }
+  const readsOut = new Set(play.filter(t => t.type === "ball_out_of_play").map(t => t.job_id));
   const found = new Map<AppTag, LeadUp>();
   for (const shot of attempts) {
-    const last = before(play, shot, sure, person);
+    const last = before(play, shot, sure, person, readsOut);
     if (!last) continue;
     // A cross met by a team-mate is listed as a pass as well: one ball, and the one that knows who met it.
     const pass = play.find(t => PASSES.has(t.type) && t.team === last.team && t.time_s === last.time_s && typeof t.to_track_id === "number") ?? last;
