@@ -2272,3 +2272,10 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 - Spec 2530 (31 Dec 2026): balls won are the rule's candidates judged by `wonWeights.json` (`touchJudge.ts`). On film
   most wrong ones were no change of possession (stoppages, goal kicks, the ball staying with one team). Crosses have
   measures and a probe but stay a rule: 56 in eight matches is too few to train.
+
+## A video with graphics over it must play inline (1 January 2027)
+
+Every `<video>` with graphics drawn over it needs `playsInline`. Without it iPhone Safari plays the video in its own
+full-screen player and the rings, numbers and analytics stay behind on the page (the owner saw Player Tags on a phone
+with no graphics; `LabVideo` lacked it, `WholePitchVideo` had it). Android and desktop play inline either way, so only
+an iPhone shows the fault.

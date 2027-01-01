@@ -1,3 +1,8 @@
+## 1 Jan: Player Tags video keeps its graphics on a phone
+
+- Owner: on a mobile the Player Tags video showed none of the desktop's on-screen graphics. Cause: the follow-cam `<video>` in `components/videoLab/LabVideo.tsx` had no `playsInline`, so iPhone Safari played it in its own full-screen player and the SVG rings, numbers and analytics stayed behind on the page. Fixed in 4d688f9c (test `LabVideoInline.test.tsx`, red first); the whole-pitch view already had it.
+- Live: 8765 rebuilt from a clean worktree, admin moved to 4d688f9c with `_move`; families take it in their update round. Not checked on a real iPhone: the browser pane emulates Android, which plays inline anyway.
+
 ## 1 Jan: Veo matches name their scorers from the app's analysis
 
 - Owner: "for veo games it should populate the scorer from the app analytics for all games analysed". `components/analysed/appScorers.ts`
