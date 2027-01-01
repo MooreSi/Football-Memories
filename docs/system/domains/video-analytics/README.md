@@ -2292,3 +2292,12 @@ Every `<video>` with graphics drawn over it needs `playsInline`. Without it iPho
 full-screen player and the rings, numbers and analytics stay behind on the page (the owner saw Player Tags on a phone
 with no graphics; `LabVideo` lacked it, `WholePitchVideo` had it). Android and desktop play inline either way, so only
 an iPhone shows the fault.
+
+## How a ball was won (spec 2610, 1 January 2027)
+
+- `ball_won` tags carry `how` (tackle: taken at close quarters; interception: the loser played it at least
+  `pass_min_m` and stood at least `tackle_m` away) and `from_track_id`. The gateway's `LibraryTag` must list any new
+  tag field, or saving a library version is refused (extra fields forbidden).
+- The app sees very few of our passes intercepted (2-9 a match for the whole team): no pass accuracy from them.
+- Per-player pass counts are 20-30% of a person's log on the same games; the loss is in the pass rule's candidates,
+  not in naming players. Threshold changes (3 m passes, 1 s ball hold, 2 m reach) moved counts by 0-3.

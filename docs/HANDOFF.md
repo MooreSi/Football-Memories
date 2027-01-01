@@ -1,3 +1,22 @@
+## 1 Jan: tackles and interceptions; per-player counts checked against a person's log (spec 2610)
+
+- Owner: a rating breakdown showed one pass for their player; compare with an outside stats service (a person logs
+  the events) that has four of our games, research how to improve, and how pro clubs rate players. Reports:
+  `reports/Event attribution from amateur video.md`, `reports/Professional player evaluation for youth ratings.md`.
+- Found: goals agree; the app credits 20-30% of shirt 4's passes. Not identity (66 of 74 team passes credited), not
+  ball sightings (86-97% of frames), not the judge's cut (sum of probabilities = shown count), not settings. The pass
+  rule's candidates are about the log's number but under half are real; real passes are missed by the rule itself.
+  Next is model work (possession as one sequence, taught from random film cards): listed in the spec, not started.
+- Built: each ball won says `how` (tackle / interception) and `from_track_id`; Player Stats shows tackles,
+  interceptions, shot accuracy, shots scored. Pass accuracy dropped (2-9 intercepted passes a match seen for the
+  whole team). My Player's kept counts unchanged. Tackles/interceptions not checked on film.
+- LIVE: gateway won-bcf2c99 (override `~/fm-archive-gateway/images-won.yaml`, contains eb03886); 46 of 48 published
+  parts refreshed (only the new fields; backups `library_analytics.before-2610.json`); app 447abd38 (with spec 2590's
+  work, one release) on admin and the player-numbers service, 8765 rebuilt; families update themselves. Real page not
+  looked at signed in: the per-player counts were checked with the page code over the live library files. Research: `research/counts-2610` (figures with a child's name:
+  never in git). Owner: never name the outside service in git (commit d02fed99's title does; not rewritten).
+  Spec [2610](todo/football-memories/2610-counts-checked-and-tackles.md).
+
 ## 1 Jan: match ratings in the gateway's Postgres, one request on My Player (spec 2600)
 
 - Owner chose "Postgres table" over the files. Gateway migration 0014: `match_ratings` (a row a match) and
