@@ -11,10 +11,11 @@
   interceptions, shot accuracy, shots scored. Pass accuracy dropped (2-9 intercepted passes a match seen for the
   whole team). My Player's kept counts unchanged. Tackles/interceptions not checked on film.
 - LIVE: gateway won-bcf2c99 (override `~/fm-archive-gateway/images-won.yaml`, contains eb03886); 46 of 48 published
-  parts refreshed (only the new fields; backups `library_analytics.before-2610.json`); app 447abd38 (with spec 2590's
+  parts refreshed (only the new fields; backups `library_analytics.before-2610.json`); app 447abd38, now 2666eb16 (with spec 2590's
   work, one release) on admin and the player-numbers service, 8765 rebuilt; families update themselves. Real page not
   looked at signed in: the per-player counts were checked with the page code over the live library files. Research: `research/counts-2610` (figures with a child's name:
-  never in git). Owner: never name the outside service in git (commit d02fed99's title does; not rewritten).
+  never in git). Owner: never name the outside service in git; with the owner's word main was force-pushed 1 Jan ~18:25Z to reword
+  that commit (d02fed99 is now 1866e57e, 447abd38 is 2666eb16, same contents), and all 10 libraries moved to a73472bd.
   Spec [2610](todo/football-memories/2610-counts-checked-and-tackles.md).
 
 ## 1 Jan: match ratings in the gateway's Postgres, one request on My Player (spec 2600)
