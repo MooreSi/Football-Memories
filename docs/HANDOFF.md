@@ -7,6 +7,10 @@
 - Full frontend suite fails one test (`server/bundle.test.ts`) on the shared tree because of other sessions'
   uncommitted counting-code edits (playerCredits, appMatch, ownMoments, analyticsTags); HEAD plus this change alone
   passes 3415 of 3415.
+- LIVE 1 Jan 17:36: gateway pgratings-eb03886 (override `~/fm-archive-gateway/images-pgratings2.yaml`), migration
+  0014 applied, all 8 matches in the tables (63 players); admin library on d02fed99 (also carries spec 2610). The
+  first image (b47c319) stored nothing: it wanted `chosen` as a dict, real answers have true/false; fixed in eb03886.
+  d02fed99's new counting code re-worked all 8 matches and the rows followed within a minute.
 
 ## 1 Jan: Player Tags video keeps its graphics on a phone
 

@@ -37,6 +37,18 @@ postgres instead?? just advise first", then, offered the files with one request 
   stubbed is no longer asked) and checks only one ratings request is made; a new test for a match left out of the
   answer.
 
+## Live (1 January 2027)
+
+- Gateway `pgratings-eb03886` (override `~/fm-archive-gateway/images-pgratings2.yaml`), migration 0014 applied; all 8
+  published matches in `match_ratings`, 63 rows in `player_ratings`; admin library on d02fed99.
+- The first deploy (gateway b47c319) stored nothing: its check wanted a player's `chosen` as a dict, as this spec's
+  made-up test data had it, while the real answers (and `KeptPlayer`) have true or false. Fixed in gateway eb03886:
+  the test data has the real shape, and all 8 live kept files were stored and read back unchanged before deploying.
+- d02fed99 brought new counting code: the player-numbers service worked all 8 matches out again and the rows were
+  replaced within a minute, with the new `logic`. That is the automatic update path, seen live.
+- My Player not looked at signed in; the page code in the admin library calls the new route, which answers 401 to
+  nobody signed in.
+
 ## Said plainly
 
 - The ratings are in two places: the service's file (where they are worked out) and the tables (what the page reads).
