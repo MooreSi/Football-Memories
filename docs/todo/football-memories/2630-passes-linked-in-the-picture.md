@@ -3,7 +3,8 @@
 Owner, 1 Jan 2027: after spec 2620, asked "Shall I run the six film-reading rounds and train the linker?": "Yes". Goal:
 more of our real passes credited, no more false ones, measured on film held out by match; live only if it wins.
 
-**State:** live once released and refreshed (see the end). Adds passes; changes nothing else the app shows.
+**State:** live 1 Jan 2027 (app f713ca58). Refreshed: 47 of 48 published parts (the 48th had nothing to add), backups
+`library_analytics.before-2630.json`. Adds passes; changes nothing else the app shows.
 
 ## Film read
 

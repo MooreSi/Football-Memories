@@ -8,6 +8,9 @@
   226 passes added over 47 parts; nothing else changes; three goals' last pass changed, checked on film (two now credit
   the right player, one credits nobody as before). 12 new tests seen red first; frontend 3,444 tests, typecheck, build
   green on the MacBook. Spec [2630](todo/football-memories/2630-passes-linked-in-the-picture.md).
+- LIVE 1 Jan ~21:45: app f713ca58 on admin (the updater's round moved it) and the player-numbers service; 8765 rebuilt;
+  families update themselves. Refreshed 47 of 48 published parts (the 48th had nothing to add; backups
+  `library_analytics.before-2630.json`); diff against the new code is empty. Not looked at signed in.
 
 ## 1 Jan: passes on film, measured; nothing shipped (spec 2620)
 
