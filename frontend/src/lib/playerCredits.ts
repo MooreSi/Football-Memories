@@ -14,7 +14,7 @@ export const CREDIT_KEYS = ["passes", "received", "crosses", "finalThird"] as co
 /** Spec 1630: shots by who took them, a goal by who took our last shot before it, what led to them, and the ball won. */
 export const GOAL_KEYS = ["goals", "shots", "onTarget", "assists", "chances", "won", "saves"] as const;
 /** Spec 2610: balls won split by how. Passes of ours the other team intercepted are not counted: on the four matches
- *  KickStats also logged, the app found 2 to 9 a match for the whole team, far too few to give a pass accuracy. */
+ *  a person also logged, the app found 2 to 9 a match for the whole team, far too few to give a pass accuracy. */
 export const DEFEND_KEYS = ["tackles", "interceptions"] as const;
 export type CreditKey = typeof CREDIT_KEYS[number] | typeof GOAL_KEYS[number] | typeof DEFEND_KEYS[number];
 export type PlayerLine = { player: string } & Record<CreditKey, AppTag[]>;

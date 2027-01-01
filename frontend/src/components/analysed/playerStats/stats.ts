@@ -21,7 +21,7 @@ export function statsOf(found: MatchPlayers): Stat[] {
   const counts = CREDITS.map((key): Stat => { const c = credits[key];
     return { key, credit: key, label: CREDIT_LABEL[key], of: p => line.get(p)?.[key].length ?? 0, say: whole,
       note: [NOTES[key], NO_TOTAL.has(key) ? null : `Player known for ${c.credited} of ${c.all}`].filter(Boolean).join(". ") }; });
-  // Spec 2610: what KickStats shows that the app's own counts support. A share needs five tries before it says anything.
+  // Spec 2610: what a person logging a match would count that the app's own counts support. A share needs five tries before it says anything.
   // No pass accuracy: the app sees too few of our passes the other team intercepted (2 to 9 a match for the whole team).
   const n = (p: string, key: CreditKey) => line.get(p)?.[key].length ?? 0;
   const share = (made: number, tries: number) => tries >= LEAST_TRIES ? made / tries * 100 : 0;

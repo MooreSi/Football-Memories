@@ -4,7 +4,7 @@ import { creditPlayers } from "../../../lib/playerCredits";
 import type { MatchPlayers } from "../matchPlayers";
 import { statsOf } from "./stats";
 
-/* Spec 2610: what KickStats shows that the app's own counts can support: tackles and interceptions, and the share of a
+/* Spec 2610: what a person logging a match would count that the app's own counts can support: tackles and interceptions, and the share of a
  * player's shots that came off. Track 1 is shirt 4, 9 is one of theirs. */
 let n = 0;
 const tag = (type: AppTag["type"], over: Partial<AppTag> = {}): AppTag => ({ id: `${type}-${n++}`, type, team: "own", time_s: n, end_s: n, job_id: "a", run_time_s: n, evidence: "", track_id: 1, ...over });

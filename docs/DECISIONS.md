@@ -275,7 +275,7 @@ hosted admin library. Copy its editable identity/card style/photo, select it the
 verify both sides and leave original data intact; do not copy derived totals or footage.
 
 ## D-045 (2026-11-23) Player performance experiment is hosted-admin only
-Owner requests all feasible Kickstats-inspired review tools for admin testing.
+Owner requests all feasible review tools, modelled on an outside stats service, for admin testing.
 Use a separate `/player/lab` workspace guarded by the gateway's full admin identity;
 ordinary accounts and unauthenticated local installs are excluded. Existing public
 player pages stay intact. Experimental manual outcomes, feedback and goals are
