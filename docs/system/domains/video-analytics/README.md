@@ -2301,3 +2301,12 @@ an iPhone shows the fault.
 - The app sees very few of our passes intercepted (2-9 a match for the whole team): no pass accuracy from them.
 - Per-player pass counts are 20-30% of a person's log on the same games; the loss is in the pass rule's candidates,
   not in naming players. Threshold changes (3 m passes, 1 s ball hold, 2 m reach) moved counts by 0-3.
+
+## Who has the ball: picture, not pitch map (spec 2620, 1 January 2027)
+
+- On 47 passes read on film, the pitch-map rule (within 1.5 m) sees the passer and then the receiver with the ball
+  in 17; the ball chains plus the tracked boxes, in the picture (ball within one player height of the feet), in 27,
+  as good as detecting the ball 10 times a second. Build any new possession logic on the picture.
+- The ball flying over someone lands on their feet in the picture: ball size against the player's height and a bend
+  in the ball's path separate a touch from a fly-by only partly.
+- Tags, pitch tracks and film cards number people by detection track; `track_links.json` joins those to pitch tracks.

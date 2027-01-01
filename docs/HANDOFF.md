@@ -1,3 +1,12 @@
+## 1 Jan: passes on film, measured; nothing shipped (spec 2620)
+
+- Owner: "Do this task here: Pass detection as one possession sequence". 240 random moments of the four logged games
+  read blind: film shows 37 of our passes; the live app finds 5 (15%), and about two in three of its passes there are
+  not passes. Thresholds do not help. Deciding who has the ball in the picture (existing ball chains + player boxes)
+  sees passer and receiver in 27 of 47 film passes against 17 of 47 on the pitch map, with no new detection; joining
+  those into passes by hand rules stalls at 8 of 37 and halves whole-match counts, so not shipped. Next: a trained
+  linker, needing about six more rounds of film cards. Spec [2620](todo/football-memories/2620-passes-on-film.md).
+
 ## 1 Jan: tackles and interceptions; per-player counts checked against a person's log (spec 2610)
 
 - Owner: a rating breakdown showed one pass for their player; compare with an outside stats service (a person logs
