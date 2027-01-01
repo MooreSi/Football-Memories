@@ -58,7 +58,7 @@ function before(play: AppTag[], shot: AppTag, sure: Known, person: Known, readsO
       if (t.track_id !== t.to_track_id && onePlayer(sure, person, [t, t.track_id, t.run_time_s], [t, t.to_track_id, taken(t)])) continue; // somebody else, taken for two people
       return shot.time_s - t.end_s <= LEAD_UP_S ? t : null;
     }
-    if (DELIVERIES.has(t.type) && t.team === shot.team) return shot.time_s - t.time_s <= RESTART_S && wentOut(play, i, readsOut) ? t : null;
+    if (DELIVERIES.has(t.type) && t.team === shot.team) return shot.time_s - t.time_s <= RESTART_S && wentOut(play, i, readsOut) && placed(t) ? t : null;
     if (PASSES.has(t.type) || ENDS.has(t.type)) return null;
   }
   return null;
@@ -67,6 +67,14 @@ function before(play: AppTag[], shot: AppTag, sure: Known, person: Known, readsO
 /** Spec 2590: a corner or throw-in is one only when the ball went out for it, in a part that reads the ball going out at all:
  *  the last stop or restart of its part before it is the ball going out, not long before. A part with no such readings (a club's
  *  Hudl tags) keeps every restart. */
+/** Spec 2590: a corner or throw-in whose ball never stayed still for STILL_S in the seconds before it was
+ *  open play on film (blind, 24 unseen restarts: 2 of 12 such were plainly real, 9 of 12 with a stop). A part
+ *  whose ball the worker did not time keeps its restarts. */
+export const STILL_S = 1;
+function placed(r: AppTag): boolean {
+  return r.ball_still_s === undefined || r.ball_still_s >= STILL_S;
+}
+
 function wentOut(play: AppTag[], i: number, readsOut: Set<string>): boolean {
   const r = play[i];
   if (!readsOut.has(r.job_id)) return true;

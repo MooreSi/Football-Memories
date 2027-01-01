@@ -2250,8 +2250,15 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
   were open play on film, scored as high as the real ones. The app's own `ball_out_of_play` is what tells them apart: every real one had it within 30 s
   before with no other restart between. `leadUp.ts` now asks for it (`OUT_BEFORE_S` 35 s) in parts that read the ball going out. Ball positions on
   the pitch around restarts did not separate them (too many stray ball tracks).
-- The assists credited to players are mostly right on film (about 12 of 16, none plainly wrong); more of them need people joined across tracker breaks
-  (a receiver's number ending and the shooter's starting a third of a second later in the same place) and passes the app misses.
+- **Is the ball still before it? (spec 2590, second round).** Even after a real ball-out, the model names restarts in open play. On film a real corner
+  or throw-in has the ball placed or held; open play never stops it. The worker (`restart_ball.py`) writes `ball_still_s` on every corner and throw-in
+  of `match_moments.json`: the longest time one ball of the chains stays within 0.004 of the picture, 4 s before to 1 s after. The page drops a
+  restart under 1 s (`STILL_S`). Blind on 24 unseen restarts: under 1 s, 2 of 12 plainly real; 1 s or more, 9 of 12. The library version keeps no word
+  of it: `filmReading` in `appMatch.ts` takes it from the part's file by the moment's place and time, as for a shot's save. A real corner whose ball
+  the chains see moving (Wolverhampton 60:26, 0.4 s) is lost.
+- The assists credited to players are mostly right on film (about 12 of 16, none plainly wrong); more of them need passes the app misses. A receiver's
+  tracker number handing over to the shooter's is already joined by the players run's `person` (Studley 26:29 is credited); a positional join on top
+  changed nothing.
 
 ## Crosses, balls won and the far wing (spec 2470, 31 December 2026)
 

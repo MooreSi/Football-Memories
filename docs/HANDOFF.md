@@ -127,7 +127,15 @@ play on film (about 11 of 30). A restart now counts only when the app's own mode
 between; parts with no out-of-play readings keep every restart. Eight matches: our assists 31 to 30 (Birmingham Rangers 25:00, a run from midfield),
 chances made 98 to 93, theirs 26 to 24; player credits unchanged; of the seven dropped five judged open play, two unclear, none real.
 Spec [2590](todo/football-memories/2590-assists-a-restart-needs-the-ball-out.md). Assists are worked out when a match opens: no files rewritten.
-Left: a handover join (Studley 26:29) needs tracker positions in the library; seven restart chances still wrong because the restart itself is misread.
+**Second round, same day (owner: "fix this"), live:** the Studley 26:29 "handover" was already credited (shirt 6, the players run joins
+them; my harness had missed it), so nothing to fix there; a join built for it changed nothing on eight matches and was not kept. Restarts
+the model named in open play: on film a real one has the ball placed or held still first. Worker 55b9af9 (live on both Macs) writes
+`ball_still_s` on every corner and throw-in (`restart_ball.py`, from the ball chains); the page drops a restart still under 1 s (`STILL_S`
+in `lib/leadUp.ts`), parts without the reading keep theirs. Blind on 24 unseen restarts: under 1 s, 2 of 12 plainly real; 1 s or more, 9 of
+12. All 48 published parts' `match_moments.json` got the field (file and manifest hash only, backups `match_moments.before-2590.json`,
+tool `research/assists-2430/refresh2590.py`). Eight matches: our assists 30 to 29, chances 93 to 87, theirs assists 2 to 1, chances 24
+to 20, player credits unchanged; of the ten dropped nine open play on film, one real corner lost (Wolverhampton 60:26).
+Left: one open-play restart chance (Birmingham Rangers 52:46); more credited assists need passes the app misses.
 
 ## 31 Dec: weakest figures, round one (specs 2460 to 2490, in progress)
 

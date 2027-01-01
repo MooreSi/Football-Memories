@@ -138,14 +138,24 @@ export type AppTag = { id: string; type: AnalyticsType; team: Team | null; time_
   /** Spec 2610: a ball won's how, and whose touch it took the ball from. */
   how?: WonHow; from_track_id?: number;
   /** Shots read on film: the chance the keeper saved it (spec 1460). */
-  saved?: number };
+  saved?: number;
+  /** Corners and throw-ins: how long the ball was still before it, where the worker timed it (spec 2590). */
+  ball_still_s?: number };
 export type WindowData = { window: PublishedWindow; version: LibraryVersion | null; file?: MatchMoments | null };
 
-/** What the film said of a shot in the part's library version, which keeps no word of it: the version
- *  names each moment by its place in the part's file, and the time must agree too. */
-function filmReading(file: MatchMoments | null | undefined, tag: { id: string; time_s: number }): { saved?: number } {
-  const i = /^moment-shot-(\d+)-/.exec(tag.id)?.[1], m = i === undefined ? undefined : file?.moments[Number(i)];
-  return m?.type === "SHOT" && typeof m.saved === "number" && Math.abs(m.time_s - tag.time_s) < 0.01 ? { saved: m.saved } : {};
+/** What the film said of a shot, or how long the ball was still before a corner or throw-in (spec 2590), in
+ *  the part's library version, which keeps no word of either: the version names each moment by its place in
+ *  the part's file, and the time must agree too. */
+function filmReading(file: MatchMoments | null | undefined, tag: { id: string; time_s: number }): { saved?: number; ball_still_s?: number } {
+  const [, kind, i] = /^moment-(shot|corner|throw)-(\d+)-/.exec(tag.id) ?? [], m = i === undefined ? undefined : file?.moments[Number(i)];
+  if (!m || Math.abs(m.time_s - tag.time_s) >= 0.01) return {};
+  return momentReading(m, kind === "shot" ? "SHOT" : kind === "corner" ? "CORNER KICK" : "THROW IN");
+}
+
+function momentReading(m: MatchMoments["moments"][number], type: string): { saved?: number; ball_still_s?: number } {
+  if (m.type !== type) return {};
+  if (type === "SHOT") return typeof m.saved === "number" ? { saved: m.saved } : {};
+  return (type === "CORNER KICK" || type === "THROW IN") && typeof m.ball_still_s === "number" ? { ball_still_s: m.ball_still_s } : {};
 }
 
 /** Spec 1460 (owner, 23 December 2026: "build the watchable list of saves"): the match's analytics with a
@@ -178,7 +188,7 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
       if (!type || !trustedMoment(m) || !inPart(t)) return [];
       const team = w.own_kit_index === null ? null : (m.side === "own") === (w.own_kit_index === 0) ? "own" : "opponent";
       return [{ id: `${w.job_id.slice(0, 8)}-m${j}`, type, team, time_s: t, end_s: t, job_id: w.job_id, run_time_s: m.time_s,
-        evidence: `Match moments model, ${Math.round(m.score * 100)}%: trained on Veo's match events, unconfirmed`, ...(m.type === "SHOT" && typeof m.saved === "number" ? { saved: m.saved } : {}) }];
+        evidence: `Match moments model, ${Math.round(m.score * 100)}%: trained on Veo's match events, unconfirmed`, ...momentReading(m, m.type) }];
     });
   });
   // An overlap is cut at its middle: each side is counted from the part that owns it. A moment the

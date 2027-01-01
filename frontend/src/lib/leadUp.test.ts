@@ -123,6 +123,16 @@ describe("the pass to whoever scored (spec 2430)", () => {
     // A throw-in the same.
     expect(made([out(93), at("throw", 95), at("shot", 98)])).toMatchObject([{ type: "chance_made", time_s: 95 }]);
   });
+  it("takes no corner or throw-in whose ball never stopped for a second before it, where the part timed the ball (spec 2590)", () => {
+    const out = at("ball_out_of_play", 76, { team: "opponent" });
+    // Placed for 1.9 s: a real corner and the goal's assist.
+    expect(made([out, at("corner", 96, { ball_still_s: 1.9 }), at("shot", 98, { track_id: 2 }), at("goal", 99)])).toMatchObject([{ type: "assist", time_s: 96 }, { type: "chance_made", time_s: 96 }]);
+    // Never still: open play the model named a corner, whatever went out before it.
+    expect(made([out, at("corner", 96, { ball_still_s: 0.4 }), at("shot", 98, { track_id: 2 }), at("goal", 99)])).toEqual([]);
+    expect(made([at("ball_out_of_play", 90), at("throw", 95, { ball_still_s: 0 }), at("shot", 98)])).toEqual([]);
+    // A part whose ball was not timed keeps its restarts as before.
+    expect(made([out, at("corner", 96), at("shot", 98)])).toMatchObject([{ type: "chance_made", time_s: 96 }]);
+  });
   it("credits the passer when the players run says whoever took the pass and whoever shot are one person, shirt read or not", () => {
     // Tracks 9 and 12 are nobody the app can name, and the run's person 40 both times; track 13 is its person 41.
     const person = (_: string, k: number) => k === 9 || k === 12 ? "40" : k === 13 ? "41" : null;

@@ -12,7 +12,9 @@ Owner, 1 January 2027: "go ahead and do assists" (the second weakest figure in t
   - 5 where the pass went to one player and somebody else shot: on film the ball mostly reached somebody else first (a pass the
     app did not see, or a run with it). One (Easington 49:33) looks like one player with two tracker numbers.
   - 1 where the receiver's tracker number ends as the pass arrives and the shooter's starts a third of a second later in the same
-    place (Studley 26:29): plainly one player, not joined by the players run. One more handover is too far apart to be one.
+    place (Studley 26:29). Correction, same day: this goal is credited (to shirt 6). The harness that listed it read only the
+    shot's tracker number and missed the credit the players run gives; see "Second round" below. One more handover is too far
+    apart to be one.
   - 1 where the passer is nobody the app can name.
   - 4 with no pass, only a corner or throw-in counted for the team.
 
@@ -53,12 +55,57 @@ Assists and chances are worked out when a match is opened (`withLeadUp`), so eve
 the page does; no file is rewritten (rule 87). The player-numbers bundle was rebuilt because it contains this code; its counts
 are unchanged.
 
+## Second round, same day: a restart whose ball never stopped (owner: "fix this")
+
+### The handover (Studley 26:29): nothing to fix
+
+The goal at 26:32 is already credited: a pass from shirt 6 to the receiver, and the shooter's tracker number is the same person
+by the players run (`person`), so the assist goes to shirt 6. A join of a receiver's tracker number ending into a shooter's
+starting nearby (built and tested) changed nothing on any of the eight matches, so it was not kept. The claim above came from
+a harness column that ignored the players run's credit.
+
+### Restarts the model named in open play
+
+Seven restart chances were open play on film even with a real ball-out before them. What told them apart on film is how the
+ball behaves just before: at a real corner or throw-in it is placed or held still; in open play it never stops. Measured from
+the app's own ball chains (no Veo): the longest time one ball stays within 0.004 of the picture, from 4 s before the restart to
+1 s after.
+
+- On the 30 judged restarts: every real one but one was still for 1.1 s or more; the open-play ones mostly under 1 s.
+- Checked blind on 24 restarts not used to choose it (random, seed 2590, 12 each side of 1 s, judged before unblinding):
+  - still under 1 s: 2 plainly real, 10 open play or unclear;
+  - still 1 s or more: 9 plainly real, 3 unclear.
+
+What changed:
+- Worker (`restart_ball.py`, called from `match_moments.spot`): every corner and throw-in in `match_moments.json` carries
+  `ball_still_s`. New matches get it by themselves; the published parts had it added (file and manifest hash only, the moments
+  themselves unchanged).
+- Page (`lib/leadUp.ts`): a corner or throw-in with `ball_still_s` under 1 s (`STILL_S`) leads to no chance or assist. A part
+  without the reading (Hudl, an older run) keeps its restarts. The library version keeps no word of it, so the page takes it from
+  the part's file by the moment's place and time (`filmReading` in `lib/appMatch.ts`), as it does a shot's save.
+
+Measured, eight published matches, after the first round and after this one:
+
+| | First round | Now |
+|---|---|---|
+| Our assists in the match | 30 | 29 |
+| Our assists credited to a player | 17 | 17 |
+| Our chances made in the match | 93 | 87 |
+| Our chances made credited to a player | 51 | 51 |
+| Their assists | 2 | 1 |
+| Their chances made | 24 | 20 |
+
+The ten restart chances dropped, on film: nine open play (Easington 50:55, Stratford 43:36, Birmingham Rangers 11:11 and 23:52,
+Leamington 53:37 and 54:53, Sutton 34:09, 40:41 and 54:02) and one real corner lost (Wolverhampton 60:26, ball still 0.4 s by the
+chains though placed on film). The assists removed: ours before the Leamington goal at 53:42 (a throw that was open play) and
+theirs before Sutton's goal at 40:43 (no corner taken). Six of the seven open-play restarts of the first round are gone; Birmingham
+Rangers 52:46 (ball still 1.2 s) stays.
+
 ## Left
 
-- More credited assists need people joined across tracker breaks (the same-place handover) and passes the app misses; not
-  the assist rule. A handover join needs the tracker's positions in the library, which it does not load today.
-- Seven restart chances left are open play on film but have a real ball-out before them (the model timed or named the restart
-  wrongly). The restart reading itself is the next fault; spec 2020/2030 found corners and throw-ins hard on film.
+- More credited assists need passes the app misses (the ball mostly reached somebody else first on film), not the assist rule.
+- One open-play restart chance is left (Birmingham Rangers 52:46), and one real corner is lost (Wolverhampton 60:26). The
+  restart reading itself is still weak; spec 2020/2030 found corners and throw-ins hard on film.
 
 Tools: `~/Football-Memories-Workspace/research/assists-2430` (`diag.ts`, `relaxed.ts`, `restarts.ts`, `rs3.ts` gap to the
-ball going out, `restartsheet.py` whole frames at each restart, `film2.py`; sheets in `sheets/0101` and `sheets/rs`).
+ball going out, `restartsheet.py` whole frames at each restart, `restartclose.py` close frames, `mark2590.py` timed copies for the harness (`MM=1`), `rsl.ts` restart chances, `film2.py`; sheets in `sheets/0101` and `sheets/rs`).
