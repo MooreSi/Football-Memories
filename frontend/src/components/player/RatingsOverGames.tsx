@@ -1,7 +1,7 @@
-import { useQueries, type Query } from "@tanstack/react-query";
+import { useQuery, type Query } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { analysedBase, type TrialMatch } from "../../api/analysedMatches";
+import { ANALYSED_BASE } from "../../api/analysedMatches";
 import { LOOK_MS } from "../../api/followTrials";
 import { fixtureDate, fixtureParts, ukDate } from "../../lib/hudlFixture";
 import type { Baselines } from "../../lib/matchRating";
@@ -18,7 +18,9 @@ import { useNamedNumbers } from "./useNamedNumbers";
  * average and best. Accounts with the Player Tags switch only (decision 048).
  * Spec 2580 (owner, 1 January 2027): "loading the match ratings each time takes too long". The server works every
  * match's ratings out once, with its player numbers, and again when the match is reanalysed, the counting code changes
- * or a position is chosen; this page only reads them. */
+ * or a position is chosen; this page only reads them.
+ * Spec 2600 (owner, 1 January 2027): "Postgres table". The gateway keeps them in its database, and this page reads
+ * every match's in one request. */
 
 /** A game: `rated` null while it is still being worked out, "failed" where it could not be. */
 export type RatedGame = { id: string; title: string; date: string; rated: NamedRating | null | "failed" };
@@ -26,13 +28,22 @@ export type RatedGame = { id: string; title: string; date: string; rated: NamedR
 export type KeptAnswer = { current: boolean; overdue: boolean; ratings: KeptRatings | null };
 const LOOK_AGAIN_MS = 4_000;
 
-async function load(match: TrialMatch): Promise<KeptAnswer> {
-  const data = await read(`${analysedBase(match.record.id)}/players/ratings`) as Partial<KeptAnswer> | null;
-  if (typeof data?.current !== "boolean") throw new Error("ratings unreadable");
-  return { current: data.current, overdue: data.overdue === true, ratings: data.ratings ?? null };
+type KeptAnswers = Record<string, KeptAnswer>;
+
+async function load(ids: string[]): Promise<KeptAnswers> {
+  const data = await read(`${ANALYSED_BASE}/ratings?${ids.map(id => `ids=${encodeURIComponent(id)}`).join("&")}`) as { matches?: unknown } | null;
+  if (!data?.matches || typeof data.matches !== "object") throw new Error("ratings unreadable");
+  const out: KeptAnswers = {};
+  for (const [id, a] of Object.entries(data.matches as Record<string, Partial<KeptAnswer> | null>)) {
+    if (typeof a?.current === "boolean") out[id] = { current: a.current, overdue: a.overdue === true, ratings: a.ratings ?? null };
+  }
+  return out;
 }
-export const savedRatingsQuery = (match: TrialMatch) => ({ queryKey: ["player-ratings", match.id], queryFn: () => load(match), retry: false, staleTime: 30_000,
-  refetchInterval: ({ state: { data } }: Query<KeptAnswer>) => !data ? false as const : data.current || data.overdue ? LOOK_MS : LOOK_AGAIN_MS });
+/** Every match's ratings in one request, asked again every few seconds while any is being worked out. */
+export const savedRatingsQuery = (ids: string[]) => ({ queryKey: ["player-ratings", ...ids], queryFn: () => load(ids), retry: false, staleTime: 30_000,
+  enabled: ids.length > 0,
+  refetchInterval: ({ state: { data } }: Query<KeptAnswers>) => !data ? false as const
+    : Object.values(data).every(a => a.current || a.overdue) ? LOOK_MS : LOOK_AGAIN_MS });
 
 /** One game's rating for the numbers carrying the name. The last kept is shown while a changed match is worked out again. */
 export function gameRated(kept: KeptAnswer | undefined, failed: boolean, ids: string[], base: Baselines): NamedRating | null | "failed" {
@@ -47,12 +58,15 @@ export function RatingsOverGames({ name }: { name: string }) {
 
 function Ratings({ name }: { name: string }) {
   const { rows } = useNamedNumbers(name);
-  const kept = useQueries({ queries: rows.map(r => savedRatingsQuery(r.match)) });
+  const ids = [...new Set(rows.map(r => r.match.record.id))].sort();
+  const kept = useQuery(savedRatingsQuery(ids));
   if (!rows.length) return null;
-  const games: RatedGame[] = rows.map((r, i) => {
-    const parts = fixtureParts(r.match.title, r.match.team), date = fixtureDate(r.match.title);
-    return { id: r.match.record.id, title: parts ? `vs ${parts.opponent}` : r.match.title, date: date ? ukDate(date) : "",
-      rated: gameRated(kept[i]?.data, !!kept[i]?.isError, r.line.players, BASELINES) };
+  const games: RatedGame[] = rows.map(r => {
+    const parts = fixtureParts(r.match.title, r.match.team), date = fixtureDate(r.match.title), id = r.match.record.id;
+    // A match the answer leaves out is one the gateway could not give: not one to wait for.
+    const answer = kept.data?.[id], failed = kept.isError || (kept.data !== undefined && !answer);
+    return { id, title: parts ? `vs ${parts.opponent}` : r.match.title, date: date ? ukDate(date) : "",
+      rated: gameRated(answer, failed, r.line.players, BASELINES) };
   });
   return <RatingsOverGamesView first={name.trim().split(/\s+/)[0] || name} games={games} />;
 }

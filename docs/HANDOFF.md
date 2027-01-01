@@ -1,3 +1,13 @@
+## 1 Jan: match ratings in the gateway's Postgres, one request on My Player (spec 2600)
+
+- Owner chose "Postgres table" over the files. Gateway migration 0014: `match_ratings` (a row a match) and
+  `player_ratings` (a row a player), filled by `app/match_ratings.py` from the player-numbers answer, in the minute
+  round and on every read; a new answer replaces the rows. `GET /analysed-matches/ratings?ids=...` (Player Tags only)
+  gives My Player every match in one request. Spec [2600](todo/football-memories/2600-ratings-in-postgres.md).
+- Full frontend suite fails one test (`server/bundle.test.ts`) on the shared tree because of other sessions'
+  uncommitted counting-code edits (playerCredits, appMatch, ownMoments, analyticsTags); HEAD plus this change alone
+  passes 3415 of 3415.
+
 ## 1 Jan: Player Tags video keeps its graphics on a phone
 
 - Owner: on a mobile the Player Tags video showed none of the desktop's on-screen graphics. Cause: the follow-cam `<video>` in `components/videoLab/LabVideo.tsx` had no `playsInline`, so iPhone Safari played it in its own full-screen player and the SVG rings, numbers and analytics stayed behind on the page. Fixed in 4d688f9c (test `LabVideoInline.test.tsx`, red first); the whole-pitch view already had it.

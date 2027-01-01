@@ -1105,3 +1105,7 @@ another shirt by looks. The page never gets the looks themselves.
   counting code and a position change all redo it. `GET .../players/ratings` is Player Tags only and the numbers route
   strips `ratings`. The averages are applied on the page (`namedFromKept`). Anything added to `keptRatings`' imports
   lands in the server bundle: keep React out (`nameKey` lives in `lib/playerKey.ts` for that reason).
+- Spec 2600 (1 Jan 2027): the gateway copies each answer's ratings into its Postgres (`match_ratings`,
+  `player_ratings`, gateway `app/match_ratings.py`), and the ratings routes read the tables, never the file. A row
+  set is replaced only when the answer's `key` or `logic` changes. My Player asks `GET /analysed-matches/ratings?ids=`
+  once for all its matches (at most 200); a match left out of the answer shows "could not be worked out".

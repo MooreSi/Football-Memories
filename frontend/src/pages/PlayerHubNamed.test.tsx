@@ -50,12 +50,22 @@ it("puts the player's own numbers above the team's on a library with only Veo, f
 it("puts the match ratings above the player's own numbers for an account with Player Tags", async () => {
   setHostedPermissions({ hudl: false, veo: true });
   const kept = { format: 7, questions: [], players: { "8": { stretches: [{ from_s: 0, position: "midfielder" }], chosen: true, seconds: 200, games: [] } } };
+  // Spec 2600: every match's ratings in one request, read from the gateway's database.
   renderHub({ "8": "Sam Example" }, { "/_portal/api/me": { role: "user", stage: "full", email: "lambro@example.test", player_tags: true },
-    [`${BASE}/players/ratings`]: { current: true, overdue: false, ratings: kept } });
+    "/_portal/api/analysed-matches/ratings": { matches: { [RECORD]: { current: true, overdue: false, ratings: kept } } } });
   const rated = await screen.findByRole("region", { name: "Match ratings over all games" });
-  await within(rated).findByRole("listitem", { name: "vs Northgate CB" });
+  await within(rated).findByRole("button", { name: /vs Northgate CB/ });
   const own = await screen.findByRole("region", { name: "Own numbers from analysed matches" });
   expect(rated.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const calls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+  expect(calls.filter(u => u.includes("/ratings"))).toEqual([`/_portal/api/analysed-matches/ratings?ids=${RECORD}`]);
+});
+it("says a match the ratings answer leaves out could not be worked out, instead of waiting for it", async () => {
+  setHostedPermissions({ hudl: false, veo: true });
+  renderHub({ "8": "Sam Example" }, { "/_portal/api/me": { role: "user", stage: "full", email: "lambro@example.test", player_tags: true },
+    "/_portal/api/analysed-matches/ratings": { matches: {} } });
+  const rated = await screen.findByRole("region", { name: "Match ratings over all games" });
+  expect(await within(rated).findByText(/could not be worked out/)).toBeInTheDocument();
 });
 it("says how to name the player there when nobody carries the name", async () => {
   setHostedPermissions({ hudl: false, veo: true });

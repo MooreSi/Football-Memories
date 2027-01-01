@@ -1,3 +1,8 @@
+## Spec 2600: match ratings in Postgres (1 January 2027)
+
+- Built: the gateway keeps every match's ratings in `match_ratings`/`player_ratings` (migration 0014), copied from
+  the player-numbers answer; My Player reads all its matches in one request. [2600](2600-ratings-in-postgres.md).
+
 ## Spec 2580: match ratings kept on the server (1 January 2027)
 
 - Built: every match's ratings worked out once by the player-numbers service and again when the match, the code or a
