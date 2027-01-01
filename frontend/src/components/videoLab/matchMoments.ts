@@ -17,6 +17,8 @@ export type MatchMoment = { type: string; side: "own" | "opponent"; time_s: numb
   strikers?: [number, number][];
   /** Spec 2590: corners and throw-ins only, the longest the ball stayed still in the 4 s before (and 1 s after), seconds. */
   ball_still_s?: number;
+  /** Spec 2640: at a shot or goal, the picture's spells with the ball before it, [track, from, to, sightings]. */
+  holders?: unknown;
   /** Spec 2070: the follow-cam track of who struck it, checked on film by eye. The worker never writes this. */
   struck_by?: number;
   /** Spec 2540: his shirt number, checked on film by eye where the app could not name him. The worker never writes this. */

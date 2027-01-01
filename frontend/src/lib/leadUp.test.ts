@@ -133,6 +133,23 @@ describe("the pass to whoever scored (spec 2430)", () => {
     // A part whose ball was not timed keeps its restarts as before.
     expect(made([out, at("corner", 96), at("shot", 98)])).toMatchObject([{ type: "chance_made", time_s: 96 }]);
   });
+  it("credits the one who took the pass and played it on, where the picture saw him with the ball and then whoever shot (spec 2640)", () => {
+    // Our 4 (track 1) to our 6 (track 3); our 8 (track 2) shoots. The picture: 6 with the ball, then 8 for two sightings.
+    const holders: [number, number, number, number][] = [[1, 94.5, 95.0, 3], [3, 96.2, 97.0, 5], [2, 97.6, 97.9, 2]];
+    const goal = (h: [number, number, number, number][]) => [pass(95, { to_track_id: 3 }), at("shot", 98, { track_id: 2, holders: h }), at("goal", 99)];
+    expect(line(goal(holders), "6")).toMatchObject({ assists: [{ track_id: 3, to_track_id: 2, run_time_s: 97.0 }], chances: [{ track_id: 3 }] });
+    expect(line(goal(holders), "4")?.assists ?? []).toEqual([]);
+    expect(made(goal(holders))).toMatchObject([{ type: "assist", track_id: 3, to_track_id: 2, time_s: 97, end_s: 97.6 }, { type: "chance_made", track_id: 3 }]);
+    // Whoever shot seen with it only once: on film that was as often him missing it as a pass.
+    expect(creditPlayers(withLeadUp(goal([[3, 96.2, 97.0, 5], [2, 97.6, 97.6, 1]])), who).assists).toEqual({ credited: 0, all: 1 });
+    // Somebody else had it for a while between.
+    expect(creditPlayers(withLeadUp(goal([[3, 96.2, 96.8, 5], [7, 97.0, 97.4, 3], [2, 97.6, 97.9, 2]])), who).assists).toEqual({ credited: 0, all: 1 });
+    // He had it before the pass only, or the picture never saw him with it.
+    expect(creditPlayers(withLeadUp(goal([[3, 90.0, 93.0, 9], [2, 97.6, 97.9, 2]])), who).assists).toEqual({ credited: 0, all: 1 });
+    expect(creditPlayers(withLeadUp(goal([])), who).assists).toEqual({ credited: 0, all: 1 });
+    // A part whose shots carry no holders is as before.
+    expect(creditPlayers(withLeadUp([pass(95, { to_track_id: 3 }), at("shot", 98, { track_id: 2 }), at("goal", 99)]), who).assists).toEqual({ credited: 0, all: 1 });
+  });
   it("credits the passer when the players run says whoever took the pass and whoever shot are one person, shirt read or not", () => {
     // Tracks 9 and 12 are nobody the app can name, and the run's person 40 both times; track 13 is its person 41.
     const person = (_: string, k: number) => k === 9 || k === 12 ? "40" : k === 13 ? "41" : null;

@@ -86,6 +86,36 @@ function wentOut(play: AppTag[], i: number, readsOut: Set<string>): boolean {
   return false;
 }
 
+/** Spec 2640: the pass to whoever shot that the passes missed. Where the last pass known went to a team-mate and not to
+ *  whoever shot, the picture's spells with the ball before the shot (`holders`, the worker's) may show that team-mate with
+ *  it after the pass and then whoever shot holding it for more than a glimpse, with nobody else holding it a while
+ *  between: he played it on. On film, of 10 such, 7 were that pass, none was not, 3 were too small to tell; with whoever
+ *  shot seen only once, as many were him missing it, or the shot misnamed, as were a pass. */
+export const HELD = 2, BETWEEN = 3;
+const SPELLS_FROM_S = 0.5, SPELLS_TO_S = 0.7;
+function playedOn(pass: AppTag, shot: AppTag, sure: Known, person: Known): AppTag | null {
+  const spells = shot.holders, to = pass.to_track_id;
+  if (!spells?.length || typeof to !== "number" || typeof shot.track_id !== "number" || pass.job_id !== shot.job_id) return null;
+  const arrived = taken(pass), is = (track: number, t: number, who: [AppTag, number, number]) => onePlayer(sure, person, [shot, track, t], who);
+  if (is(shot.track_id, shot.run_time_s, [pass, to, arrived])) return null; // it went to whoever shot
+  let had: [number, number, number, number] | null = null;
+  for (const spell of spells) {
+    const [track, from, until, seen] = spell;
+    if (until < arrived - SPELLS_FROM_S || from > shot.run_time_s + SPELLS_TO_S) continue;
+    if (is(track, from, [pass, to, arrived])) { had = spell; continue; }
+    if (is(track, from, [shot, shot.track_id, shot.run_time_s])) {
+      if (!had) continue;
+      if (seen < HELD) return null;
+      const off = pass.time_s - pass.run_time_s;
+      // It keeps the known pass's id: the page lists lead-ups before it knows who anybody is, and names them from the credits.
+      return { ...pass, type: "pass", track_id: had[0], to_track_id: shot.track_id, run_time_s: had[2], time_s: off + had[2], end_s: off + from,
+        evidence: "Played on to whoever shot, seen in the picture" };
+    }
+    if (seen >= BETWEEN) had = null;
+  }
+  return null;
+}
+
 /** Every shot with what led to it, one for each pass (the goal it led to first). */
 export function leadUps(tags: AppTag[], sure: Known = () => null, person: Known = () => null): LeadUp[] {
   const play = tags.filter(t => PASSES.has(t.type) || ENDS.has(t.type)).sort((a, b) => a.time_s - b.time_s);
@@ -101,7 +131,8 @@ export function leadUps(tags: AppTag[], sure: Known = () => null, person: Known 
     const last = before(play, shot, sure, person, readsOut);
     if (!last) continue;
     // A cross met by a team-mate is listed as a pass as well: one ball, and the one that knows who met it.
-    const pass = play.find(t => PASSES.has(t.type) && t.team === last.team && t.time_s === last.time_s && typeof t.to_track_id === "number") ?? last;
+    const known = play.find(t => PASSES.has(t.type) && t.team === last.team && t.time_s === last.time_s && typeof t.to_track_id === "number") ?? last;
+    const pass = PASSES.has(known.type) ? playedOn(known, shot, sure, person) ?? known : known;
     if (!found.has(pass) || (goalOf.has(shot) && !found.get(pass)!.goal)) found.set(pass, { pass, shot, goal: goalOf.has(shot) });
   }
   return [...found.values()];

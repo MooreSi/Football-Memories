@@ -1,3 +1,14 @@
+## 1 Jan: the pass the scorer was played, where the passes missed it (spec 2640)
+
+- Owner: "fix the passes the app misses before goals". The missing ones are in goals with a lead-up and nobody credited:
+  the known pass went to a team-mate B and a third player shot. The worker now writes at every shot and goal who had the
+  ball at their feet in the picture (`holders`, worker `shot_holders.py`); the page credits B when the picture has B with
+  the ball after the pass and then whoever shot for two sightings or more, with nobody else holding it a while between
+  (`playedOn`, `lib/leadUp.ts`). On film 7 right, none wrong, 3 too small, of 10 taken (7 of them shots not used to choose
+  the rule). On the eight matches: chances credited 54 to 59 (with spec 2630's passes), no credit lost, no team count moved; no goal gained an
+  assist on these eight (the page's join of one player across tracker numbers is stricter). Goals with no lead-up are
+  mostly not passes (runs, scrambles, a kick-off strike; the ball's "holder" before the scorer mostly an opponent), no
+  rule for them. Spec [2640](todo/football-memories/2640-the-pass-the-scorer-was-played.md).
 ## 1 Jan: passes the pitch map misses, found in the picture (spec 2630)
 
 - Owner said yes to six more rounds of film reading and a trained linker. 1,440 more cards read blind (1,598 in all,

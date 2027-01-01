@@ -140,21 +140,29 @@ export type AppTag = { id: string; type: AnalyticsType; team: Team | null; time_
   /** Shots read on film: the chance the keeper saved it (spec 1460). */
   saved?: number;
   /** Corners and throw-ins: how long the ball was still before it, where the worker timed it (spec 2590). */
-  ball_still_s?: number };
+  ball_still_s?: number;
+  /** Spec 2640: at a shot, the picture's spells with the ball before it, [track, from, to, sightings] in its run's time. */
+  holders?: [number, number, number, number][] };
 export type WindowData = { window: PublishedWindow; version: LibraryVersion | null; file?: MatchMoments | null };
 
 /** What the film said of a shot, or how long the ball was still before a corner or throw-in (spec 2590), in
  *  the part's library version, which keeps no word of either: the version names each moment by its place in
  *  the part's file, and the time must agree too. */
-function filmReading(file: MatchMoments | null | undefined, tag: { id: string; time_s: number }): { saved?: number; ball_still_s?: number } {
-  const [, kind, i] = /^moment-(shot|corner|throw)-(\d+)-/.exec(tag.id) ?? [], m = i === undefined ? undefined : file?.moments[Number(i)];
+type Reading = { saved?: number; ball_still_s?: number; holders?: [number, number, number, number][] };
+const MOMENT_OF: Record<string, string> = { shot: "SHOT", goal: "GOAL", corner: "CORNER KICK", throw: "THROW IN" };
+function filmReading(file: MatchMoments | null | undefined, tag: { id: string; time_s: number }): Reading {
+  const [, kind, i] = /^moment-(shot|goal|corner|throw)-(\d+)-/.exec(tag.id) ?? [], m = i === undefined ? undefined : file?.moments[Number(i)];
   if (!m || Math.abs(m.time_s - tag.time_s) >= 0.01) return {};
-  return momentReading(m, kind === "shot" ? "SHOT" : kind === "corner" ? "CORNER KICK" : "THROW IN");
+  return momentReading(m, MOMENT_OF[kind]);
 }
 
-function momentReading(m: MatchMoments["moments"][number], type: string): { saved?: number; ball_still_s?: number } {
+/** Spec 2640: a shot's or goal's spells with the ball, where the worker wrote them whole. */
+const spells = (h: unknown): Reading => Array.isArray(h) && h.every(s => Array.isArray(s) && s.length === 4 && s.every(v => typeof v === "number")) ? { holders: h as [number, number, number, number][] } : {};
+
+function momentReading(m: MatchMoments["moments"][number], type: string): Reading {
   if (m.type !== type) return {};
-  if (type === "SHOT") return typeof m.saved === "number" ? { saved: m.saved } : {};
+  if (type === "SHOT") return { ...(typeof m.saved === "number" ? { saved: m.saved } : {}), ...spells(m.holders) };
+  if (type === "GOAL") return spells(m.holders);
   return (type === "CORNER KICK" || type === "THROW IN") && typeof m.ball_still_s === "number" ? { ball_still_s: m.ball_still_s } : {};
 }
 

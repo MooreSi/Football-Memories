@@ -2256,6 +2256,13 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
   restart under 1 s (`STILL_S`). Blind on 24 unseen restarts: under 1 s, 2 of 12 plainly real; 1 s or more, 9 of 12. The library version keeps no word
   of it: `filmReading` in `appMatch.ts` takes it from the part's file by the moment's place and time, as for a shot's save. A real corner whose ball
   the chains see moving (Wolverhampton 60:26, 0.4 s) is lost.
+- **The pass the scorer was played, from the picture (spec 2640, 1 January 2027).** Where the known lead-up pass went to a team-mate and a
+  third player shot, the ball at somebody's feet in the picture (ball chains + tracked boxes, within one body height of the feet, the ball's
+  size fitting the person) shows who had it: the receiver then whoever shot for two sightings or more, nobody else for three between, was the
+  receiver's pass on film (7 right, none wrong, 3 unreadable of 10). With whoever shot seen once it was as often the shot misnamed. The same
+  picture holders are poor at finding passes from nothing: before goals with no lead-up the nearest feet are mostly an opponent's the ball
+  rolled past, and a team-mate standing by a placed ball at kick-off looks like a passer. `track_links.json` joins tracker numbers more
+  freely than the players run; the page uses the players run.
 - The assists credited to players are mostly right on film (about 12 of 16, none plainly wrong); more of them need passes the app misses. A receiver's
   tracker number handing over to the shooter's is already joined by the players run's `person` (Studley 26:29 is credited); a positional join on top
   changed nothing.
