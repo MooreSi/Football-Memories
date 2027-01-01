@@ -11,6 +11,8 @@
   0014 applied, all 8 matches in the tables (63 players); admin library on d02fed99 (also carries spec 2610). The
   first image (b47c319) stored nothing: it wanted `chosen` as a dict, real answers have true/false; fixed in eb03886.
   d02fed99's new counting code re-worked all 8 matches and the rows followed within a minute.
+- 1 Jan ~17:50: owner asked to move the other libraries now: all 9 family libraries moved to d02fed99 with `_move`
+  (no downloads running); all 30 containers on d02fed99, all 10 backends answer health 200.
 
 ## 1 Jan: Player Tags video keeps its graphics on a phone
 
