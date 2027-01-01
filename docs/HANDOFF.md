@@ -9,6 +9,10 @@
   assist on these eight (the page's join of one player across tracker numbers is stricter). Goals with no lead-up are
   mostly not passes (runs, scrambles, a kick-off strike; the ball's "holder" before the scorer mostly an opponent), no
   rule for them. Spec [2640](todo/football-memories/2640-the-pass-the-scorer-was-played.md).
+- Live: worker c94ae85 on both Macs (its message says app spec 2630; renumbered when the other spec 2630 landed);
+  all 48 published parts' `match_moments.json` carry `holders` (backups `match_moments.before-2630.json`, manifests
+  updated, nothing else changed); admin library on 8753efd7, families update themselves; the counting bundle has it.
+  Rating baselines (`ratingBaselines.json`, spec 2550) not rebuilt: five chances across eight matches.
 ## 1 Jan: passes the pitch map misses, found in the picture (spec 2630)
 
 - Owner said yes to six more rounds of film reading and a trained linker. 1,440 more cards read blind (1,598 in all,
