@@ -250,7 +250,7 @@ export function LabVideo({ src, videoRef, at, onTime, assignments, teams, select
   const { calls, scene } = callSceneAt(live, { index, ball, w, h, hidden: editing || !!boxEdit }, now);
   return <div className="@container relative overflow-hidden rounded-xl bg-black">
     <div className="relative transition-transform" style={shrunk ? { transform: `scale(${1 - 2 * PAD})` } : undefined}>
-    <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime - shift)} onSeeked={e => onTime(e.currentTarget.currentTime - shift)} className="aspect-video w-full" controls={controls && !lines && !boxEdit} preload="metadata" src={src} aria-label="Match video" />
+    <video ref={videoRef} onTimeUpdate={e => onTime(e.currentTarget.currentTime - shift)} onSeeked={e => onTime(e.currentTarget.currentTime - shift)} className="aspect-video w-full" controls={controls && !lines && !boxEdit} playsInline preload="metadata" src={src} aria-label="Match video" />
     {((showBoxes && assignments) || ballNow || guess || sighting || tags.length > 0 || (showOutline && !!(outline || boxesNow.length)) || boxesNow.length > 0) && <svg className="pointer-events-none absolute inset-x-0 top-0 aspect-video w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-label="People on screen">
       <defs>{glows.map(([key, colour]) => <linearGradient key={key} id={`lab-glow-${key}`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor={colour} stopOpacity="0" /><stop offset="0.55" stopColor={colour} stopOpacity="0.22" /><stop offset="1" stopColor={colour} stopOpacity="0.55" />
