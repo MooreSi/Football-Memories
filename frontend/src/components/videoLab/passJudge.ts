@@ -25,7 +25,10 @@ export type PassContext = {
    *  the passer's feet and reaches the receiver's; the pitch places people a metre or two out, the picture does not. */
   picture?: Picture;
 };
-export type Picture = { ball: BallPoint[]; boxesAt: (t: number) => Observation[] | null };
+export type Picture = { ball: BallPoint[]; boxesAt: (t: number) => Observation[] | null;
+  /** Spec 2630: everybody's box at a moment, moved in a straight line between the samples either side (people are
+   *  sampled three times a second, the ball seven and a half). */
+  boxesNear?: (t: number) => Pick<Observation, "track_id" | "image_box">[] };
 
 export const FOOT_FAR = 10;
 /** How near the ball is to each person's feet in the picture, in heights of their box, over a window of ball sightings:

@@ -1,3 +1,14 @@
+## 1 Jan: passes the pitch map misses, found in the picture (spec 2630)
+
+- Owner said yes to six more rounds of film reading and a trained linker. 1,440 more cards read blind (1,598 in all,
+  327 of our passes). Correction to spec 2620: the live rule finds about a third (114 of 327), not one in six.
+- Built `passLinker.ts` + `passLinkWeights.json`: ball at a player's feet in the picture, runs joined into possible
+  passes, trained weights judge them, added where the pitch map has no pass of that team within 1 s and play is not
+  restarting. Held out by match: 135 film passes found against 114, passer right 125 against 106, same 42% real.
+  226 passes added over 47 parts; nothing else changes; three goals' last pass changed, checked on film (two now credit
+  the right player, one credits nobody as before). 12 new tests seen red first; frontend 3,444 tests, typecheck, build
+  green on the MacBook. Spec [2630](todo/football-memories/2630-passes-linked-in-the-picture.md).
+
 ## 1 Jan: passes on film, measured; nothing shipped (spec 2620)
 
 - Owner: "Do this task here: Pass detection as one possession sequence". 240 random moments of the four logged games

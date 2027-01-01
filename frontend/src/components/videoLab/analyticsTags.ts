@@ -5,6 +5,7 @@ import type { PitchSize } from "./metres";
 import type { BoxShare } from "./penaltyBox";
 import { inQuad, type Quads, type Side } from "./boxShapes";
 import { judgedPass, passFeatures, passProbe, type PassModel, type Picture } from "./passJudge";
+import { atRestart, linkCandidates, linkedPasses, type LinkModel } from "./passLinker";
 import { CROSS_FEATURES, crossFeatures, judgedTouch, touchProbe, WON_FEATURES, wonFeatures, type TouchContext, type TouchModel } from "./touchJudge";
 
 /* Pitch analytics tags: Hudl-style match tags read from the live 2D pitch (the ball's and every
@@ -188,10 +189,12 @@ type Input = { paths: Map<number, PitchPoint[]>; ball: PitchPoint[]; size: Pitch
   picture?: Picture;
   /** Spec 2520: trained weights that judge each pass the rule finds; without them the rule alone decides. */
   passModel?: PassModel | null;
+  /** Spec 2630: weights for passes found in the picture, added where the pitch map has none (passLinker). */
+  linkModel?: LinkModel | null;
   /** Spec 2530: trained weights that judge each cross and each ball won the rules find. */
   crossModel?: TouchModel | null; wonModel?: TouchModel | null };
 
-export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt, nearSide, ballKinds, picture, passModel, crossModel, wonModel }: Input): AnalyticsTag[] {
+export function analyticsTags({ paths, ball, size, teamAt, params, held = [], box, shapedAt, nearSide, ballKinds, picture, passModel, linkModel, crossModel, wonModel }: Input): AnalyticsTag[] {
   const BOX_DEPTH = box?.depth ?? DEFAULT_BOX_DEPTH, BOX_WIDTH = box?.width ?? DEFAULT_BOX_WIDTH;
   const p = { ...DEFAULT_PARAMS, ...params };
   if (!ball.length) return [];
@@ -429,6 +432,19 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     }
     if (passModel && !judgedPass(passModel, x)) continue;
     add("pass", s.team, a.time, b.time, a.track, `Ball from one player to a team-mate, ${Math.round(dist)} m`, detail);
+  }
+  // Spec 2630: passes the picture shows from one player's feet to a team-mate's, where the pitch map has none of that
+  // team's within a second and play is not restarting.
+  if (linkModel && picture) {
+    const live = tags.filter(t => t.type === "pass");
+    const teamNow = (track: number, t: number) => { const a = teamAt(track, t); return playing(a) ? a.team : null; };
+    for (const k of linkedPasses(linkModel, linkCandidates(picture, teamNow, stopped))) {
+      if (atRestart(stoppages, k.time_s) || live.some(q => q.team === k.team && Math.abs(q.time_s - k.time_s) <= 1)) continue;
+      const passer = pointAt(paths.get(k.track_id) ?? [], k.time_s), receiver = pointAt(paths.get(k.to_track_id) ?? [], k.end_s);
+      const dist = passer && receiver ? Math.hypot(receiver.x - passer.x, receiver.y - passer.y) : null;
+      add("pass", k.team, k.time_s, k.end_s, k.track_id, dist === null ? "Ball from one player to a team-mate, seen in the picture" : `Ball from one player to a team-mate, ${Math.round(dist)} m`,
+        { to_track_id: k.to_track_id, ...(dist === null ? {} : { metres: Math.round(dist * 10) / 10 }) });
+    }
   }
 
   // Spec 1870: a cross is a cross whoever gets to it. The ball leaves one of ours on the wing in the last third and is

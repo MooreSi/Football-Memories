@@ -2310,3 +2310,7 @@ an iPhone shows the fault.
 - The ball flying over someone lands on their feet in the picture: ball size against the player's height and a bend
   in the ball's path separate a touch from a fly-by only partly.
 - Tags, pitch tracks and film cards number people by detection track; `track_links.json` joins those to pitch tracks.
+- Spec 2630: passes found in the picture (`passLinker.ts`) are added to the pitch map's where it has none within 1 s.
+  A synthetic scene where everybody stands still reads as play stopped (`slow_players`), so no picture pass is added
+  there: give a test scene people running. More film cards stopped helping the judge after about 1,000: the measures
+  are the limit. Passes added change lead-ups, so check changed goals on film after any pass change.

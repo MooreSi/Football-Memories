@@ -12,7 +12,9 @@ import { propagateTeams } from "./teams";
 import { cleanAnchors, kitTimeline, plainlyOurs, learnKits, type KitObservation, type KitPrototype, type TeamTimeline } from "./kits";
 import { denseBalls, parseBalls, trackBall, type BallPoint } from "./ball";
 import type { PassModel, Picture } from "./passJudge";
+import type { LinkModel } from "./passLinker";
 import passWeights from "./passWeights.json";
+import passLinkWeights from "./passLinkWeights.json";
 import type { TouchModel } from "./touchJudge";
 import wonWeights from "./wonWeights.json";
 import { carryBall } from "./ballCarrier";
@@ -383,6 +385,8 @@ export type AnalyticsInputs = {
   nearSide?: "low" | "high";
   /** Spec 2520: the weights that judge passes; null for the rule alone. The trained file by default. */
   passModel?: PassModel | null;
+  /** Spec 2630: weights for passes found in the picture (passLinker); null for none. */
+  linkModel?: LinkModel | null;
   /** Spec 2530: the weights that judge balls won; null for the rule alone. The trained file by default. */
   wonModel?: TouchModel | null;
 };
@@ -410,14 +414,29 @@ function picture(rows: Observation[], ball: BallPoint[]): Picture {
     while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] < t) lo = mid + 1; else hi = mid; }
     const near = [times[lo - 1], times[lo]].filter(v => v !== undefined && Math.abs(v - t) <= 0.15).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
     return near === undefined ? null : byTime.get(near)!;
+  }, boxesNear: t => {
+    let lo = 0, hi = times.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] < t) lo = mid + 1; else hi = mid; }
+    const t1 = times[lo], t0 = times[lo - 1] ?? t1;
+    if (t1 === undefined) return [];
+    const A = new Map((byTime.get(t0) ?? []).map(o => [o.track_id, o])), B = new Map((byTime.get(t1) ?? []).map(o => [o.track_id, o]));
+    // Moved between two samples a second or less apart; otherwise only a sample within 0.4 s of the moment counts.
+    const f = t1 > t0 && t1 - t0 <= 1 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : null, out: Pick<Observation, "track_id" | "image_box">[] = [];
+    for (const id of new Set([...A.keys(), ...B.keys()])) {
+      const a = A.get(id)?.image_box, b = B.get(id)?.image_box;
+      if (a && b && f !== null) out.push({ track_id: id, image_box: a.map((n, i) => n + (b[i] - n) * f) });
+      else if (a && t - t0 <= 0.4) out.push({ track_id: id, image_box: a });
+      else if (b && t1 - t <= 0.4) out.push({ track_id: id, image_box: b });
+    }
+    return out;
   } };
 }
 
 /** Pitch analytics tags from that play. */
 export function labAnalytics(inputs: AnalyticsInputs, play = labPlay(inputs)): AnalyticsTag[] {
-  const { rows, marks, ball, params, shapes = [], nearSide, passModel = passWeights as PassModel, wonModel = wonWeights as TouchModel } = inputs;
+  const { rows, marks, ball, params, shapes = [], nearSide, passModel = passWeights as PassModel, linkModel = passLinkWeights as LinkModel, wonModel = wonWeights as TouchModel } = inputs;
   const ballKinds = new Map(ball.map(b => [b.time_s, b.held ? 1 : b.carried ? 2 : b.whole ? 3 : 0]));
-  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), nearSide, ballKinds, picture: picture(rows, ball), passModel, wonModel, ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
+  return play ? analyticsTags({ ...play, params, held: ballsHeld(rows, ball), box: marksBox(marks), nearSide, ballKinds, picture: picture(rows, ball), passModel, linkModel, wonModel, ...(shapes.length ? { shapedAt: (t: number) => shapedAt(shapes, t) } : {}) }) : [];
 }
 
 export type RunFiles = {

@@ -4,6 +4,9 @@ Owner, 1 Jan 2027: "Do this task here: Pass detection as one possession sequence
 where the app credited 20-30% of the passes a person logged for the owner's player). Goal: find more real passes
 without adding false ones, measured on film, live only if it wins.
 
+**Correction (spec 2630, same day):** on 1,598 cards the live rule finds about a third of our passes (114 of 327), not
+one in six; the 161 cards here look unrepresentative. The trained linker below was built in spec 2630.
+
 **State:** measured, not shipped. Nothing in the app changed. The rule the app uses is still the best shippable one;
 the way forward is a trained model, which needs more film reading first (see the end).
 
