@@ -14,8 +14,7 @@ export type Doubt = { name: string; from: string };
 export const NO_NAMES: MatchNames = { names: {}, used: [], seen_by: [], shared: false, carried: {}, alike: [], doubted: {} };
 export type Named = Pick<TrialMatch, "id" | "record">;
 
-/** What a name is kept under: a shirt lasts, but the app's own number for an unread shirt is that run's alone. */
-export const nameKey = (player: string, run: string): string => player.startsWith("x") ? `${player}@${run}` : player;
+export { nameKey } from "./playerKey";
 
 const words = (v: unknown): v is Record<string, string> => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(x => typeof x === "string");
 async function local(matchId: string, entry?: { player: string; name: string }): Promise<Pick<MatchNames, "names" | "used">> {

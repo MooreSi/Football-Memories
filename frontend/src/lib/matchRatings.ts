@@ -52,11 +52,30 @@ export function matchRatings(found: MatchPlayers, analytics: AppTag[], players: 
 export type NamedRating = { rating: Rating; player: string; stretches: Stretch[]; /** Every number's positions were chosen or answered. */ chosen: boolean;
   format: number | null; /** Questions about a move of his still open in Player Tags. */ questions: number };
 export function namedRating(found: MatchPlayers, analytics: AppTag[], ids: string[], saved: Saved, settled: Settled, base: Baselines, chosen: number | null = null): NamedRating {
-  const all = matchRatings(found, analytics, ids, saved, settled, base, chosen);
-  const parts = all.players.flatMap(p => p.stretches.length ? stretchGames(found, analytics, p.player, p.stretches) : []);
-  const longest = [...all.players].sort((a, b) => (found.seconds.get(b.player) ?? 0) - (found.seconds.get(a.player) ?? 0))[0];
-  return { rating: all.players.length === 1 ? all.players[0].rating : parts.length ? rateStretches(parts, base, all.format.players) : { none: "nothing" },
-    player: longest?.player ?? ids[0], stretches: longest?.stretches ?? [], chosen: all.players.every(p => p.chosen), format: all.format.players, questions: all.questions.length };
+  return namedFromKept(keptRatings(found, analytics, ids, saved, settled, chosen), ids, base);
+}
+
+/** Spec 2580 (owner, 1 January 2027): "work out the player ratings for every player for every match analysed and
+ *  store this". What the server keeps of a match's ratings (`server/playerNumbers.ts`): each number's positions and
+ *  what was counted for him in each, so a page rates him without working the match out again. */
+export type KeptPlayer = { stretches: Stretch[]; chosen: boolean; /** Seconds the app saw him. */ seconds: number; games: { position: Position; game: PlayerGame }[] };
+export type KeptRatings = { format: number | null; players: Record<string, KeptPlayer>; /** Moves still to settle in Player Tags. */ questions: { player: string; at_s: number }[] };
+
+export function keptRatings(found: MatchPlayers, analytics: AppTag[], players: string[], saved: Saved, settled: Settled, chosen: number | null = null): KeptRatings {
+  const seen = seenOf(found), start = seen ? kickOffPositions(seen) : new Map<string, Position | null>();
+  const format = chosen ?? (seen ? guessFormat(seen).players : null);
+  const kept = players.map(player => { const { stretches, chosen } = stretchesOf(player, saved, start);
+    return [player, { stretches, chosen, seconds: found.seconds.get(player) ?? 0, games: stretches.length ? stretchGames(found, analytics, player, stretches) : [] }] as const; });
+  const questions = seen ? positionQuestions(seen, saved, settled).filter(q => players.includes(q.player)).map(q => ({ player: q.player, at_s: q.at_s })) : [];
+  return { format, players: Object.fromEntries(kept), questions };
+}
+
+/** One named player's rating for a game from what was kept: every number carrying his name together. */
+export function namedFromKept(kept: KeptRatings, ids: string[], base: Baselines): NamedRating {
+  const mine = ids.flatMap(id => kept.players[id] ? [{ id, ...kept.players[id] }] : []);
+  const parts = mine.flatMap(p => p.games), longest = [...mine].sort((a, b) => b.seconds - a.seconds)[0];
+  return { rating: parts.length ? rateStretches(parts, base, kept.format) : { none: "nothing" }, player: longest?.id ?? ids[0], stretches: longest?.stretches ?? [],
+    chosen: mine.length > 0 && mine.every(p => p.chosen), format: kept.format, questions: kept.questions.filter(q => ids.includes(q.player)).length };
 }
 
 /** The games rated, their average and the best; a game too short to rate is not one of them. */

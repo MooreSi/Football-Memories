@@ -24,8 +24,8 @@ const profile: PlayerProfile = {
   first_match_date: null, latest_match_date: null,
 };
 /** `theirs`: the names the match's owner shows this library (spec 1640). */
-function renderHub(theirs: Record<string, string>) {
-  stubFetch({
+function renderHub(theirs: Record<string, string>, more: Record<string, unknown> = {}) {
+  stubFetch({ ...more,
     "/api/players/5": profile, "/api/players/5/moments": { total: 0, items: [] }, "/api/scores": {}, "/api/settings/home-teams": { hudl: null, veo: null },
     [`${H}/library`]: [], [`${H}/veo/library`]: [{ id: "veo-a", source: "veo", title: record.title, age_group: "U11", season_label: "2026/27", available: true }],
     "/_portal/api/analysed-matches": [record], [`${BASE}/jobs/${JOB}/library-analytics`]: version, [`${BASE}/media/timeline.json`]: { segments: [{ job_id: JOB, match_from: 600, match_to: 800, run_from: 0, video_from: 0 }] },
@@ -44,6 +44,18 @@ it("puts the player's own numbers above the team's on a library with only Veo, f
   expect(within(row).getAllByRole("cell").map(c => c.textContent)).toEqual(["3", "0", "0", "0", "0", "0", "3", "0", "0", "0", "0", "0"]);
   const team = screen.getByRole("region", { name: "Team matches on Veo" });
   expect(own.compareDocumentPosition(team) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+// Spec 2580 (owner, 1 January 2027): "move the player's match ratings above the player's own numbers". Read as the
+// server kept them, for an account with Player Tags.
+it("puts the match ratings above the player's own numbers for an account with Player Tags", async () => {
+  setHostedPermissions({ hudl: false, veo: true });
+  const kept = { format: 7, questions: [], players: { "8": { stretches: [{ from_s: 0, position: "midfielder" }], chosen: true, seconds: 200, games: [] } } };
+  renderHub({ "8": "Sam Example" }, { "/_portal/api/me": { role: "user", stage: "full", email: "lambro@example.test", player_tags: true },
+    [`${BASE}/players/ratings`]: { current: true, overdue: false, ratings: kept } });
+  const rated = await screen.findByRole("region", { name: "Match ratings over all games" });
+  await within(rated).findByRole("listitem", { name: "vs Northgate CB" });
+  const own = await screen.findByRole("region", { name: "Own numbers from analysed matches" });
+  expect(rated.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 it("says how to name the player there when nobody carries the name", async () => {
   setHostedPermissions({ hudl: false, veo: true });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MatchPlayers } from "../components/analysed/matchPlayers";
 import type { AppTag } from "./appMatch";
 import { baselinesFrom, NO_COUNTS, rateStretches, type Position, type Rated } from "./matchRating";
-import { matchRatings, namedRating, ratingSummary } from "./matchRatings";
+import { keptRatings, matchRatings, namedFromKept, namedRating, ratingSummary } from "./matchRatings";
 
 /* Spec 2570: My Player's ratings over all games. A player named in a match is rated for it the same way Player Tags
  * rates him; one named on two of the app's numbers in a match is one player for the whole of it. */
@@ -33,6 +33,24 @@ describe("a named player's rating for a game", () => {
   });
   it("is not chosen while any of its numbers has only the app's guess", () => {
     expect(namedRating(found, [], ["9", "x1"], { "9": striker }, {}, base).chosen).toBe(false);
+  });
+});
+
+describe("a match's ratings kept on the server (spec 2580)", () => {
+  // Owner, 1 January 2027: "work out the player ratings for every player for every match analysed and store this".
+  const kept = keptRatings(found, [], ["9", "x1"], { "9": striker }, { x1: [900] }, 7);
+  it("rate a named player as working it out on the page does, from what was kept alone", () => {
+    const stored = JSON.parse(JSON.stringify(kept));
+    for (const ids of [["9"], ["x1"], ["9", "x1"]])
+      expect(namedFromKept(stored, ids, base)).toEqual(namedRating(found, [], ids, { "9": striker }, { x1: [900] }, base, 7));
+  });
+  it("keep each number's positions, whether somebody chose them, and how many a side", () => {
+    expect(kept.players["9"]).toMatchObject({ stretches: striker, chosen: true, seconds: 1200 });
+    expect(kept.players.x1).toMatchObject({ stretches: [], chosen: false });
+    expect(kept.format).toBe(7);
+  });
+  it("rate nobody the match does not have", () => {
+    expect(namedFromKept(kept, ["77"], base).rating).toEqual({ none: "nothing" });
   });
 });
 

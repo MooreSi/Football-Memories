@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { baselinesFrom, NO_COUNTS, rate, type Position, type Rated } from "../../lib/matchRating";
-import type { NamedRating } from "../../lib/matchRatings";
-import { RatingsOverGamesView, type RatedGame } from "./RatingsOverGames";
+import type { KeptRatings, NamedRating } from "../../lib/matchRatings";
+import { gameRated, RatingsOverGamesView, type RatedGame } from "./RatingsOverGames";
 
 /* Spec 2570 (owner, 31 December 2026): "add ratings over all games to My Player". Player Tags accounts only. */
 
@@ -20,15 +20,15 @@ const games: RatedGame[] = [
   { id: "d", title: "vs Leamington", date: "29 Nov 2026", rated: null },
 ];
 const shown = (props: Partial<Parameters<typeof RatingsOverGamesView>[0]> = {}) =>
-  render(<MemoryRouter><RatingsOverGamesView first="Sam" name="Sam Example" games={games} started onStart={vi.fn()} {...props} /></MemoryRouter>);
+  render(<MemoryRouter><RatingsOverGamesView first="Sam" games={games} {...props} /></MemoryRouter>);
 
 describe("Sam's ratings over all games", () => {
-  it("are worked out only when asked: a few seconds a match", () => {
-    const onStart = vi.fn();
-    shown({ started: false, onStart });
-    expect(screen.queryByText(/Average/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Work out Sam’s ratings in 4 matches" }));
-    expect(onStart).toHaveBeenCalled();
+  // Spec 2580 (owner, 1 January 2027): "loading the match ratings each time takes too long". The server keeps them,
+  // so they are shown straight away; spec 2570's button to work them out is gone.
+  it("are shown straight away, with nothing to click to work them out", () => {
+    shown();
+    expect(screen.queryByRole("button", { name: /Work out/ })).toBeNull();
+    expect(screen.getByRole("group", { name: "Over all games" })).toBeTruthy();
   });
   it("give the average and best of the games rated, and leave out one too short to rate", () => {
     shown();
@@ -46,5 +46,22 @@ describe("Sam's ratings over all games", () => {
     expect(screen.getByRole("region", { name: "How Sam's rating was worked out" })).toBeTruthy();
     const sutton = screen.getByRole("listitem", { name: "vs Sutton" });
     expect(within(sutton).getByRole("link", { name: /Settle it in Player Tags/ })).toHaveAttribute("href", "/player-tags?match=b");
+  });
+});
+
+describe("a game's rating from what the server kept (spec 2580)", () => {
+  const kept: KeptRatings = { format: 7, questions: [{ player: "9", at_s: 900 }],
+    players: { "9": { stretches: [{ from_s: 0, position: "striker" }], chosen: true, seconds: 3000, games: [{ position: "striker", game: game(50, { goals: 2, shots: 4, passes: 9 }) }] } } };
+  it("is the kept working, rated against the averages", () => {
+    expect(gameRated({ current: true, overdue: false, ratings: kept }, false, ["9"], base)).toEqual({ ...named(scored, 1), chosen: true });
+  });
+  it("is still being worked out while the server has none, and failed only when it should have had them", () => {
+    expect(gameRated(undefined, false, ["9"], base)).toBeNull();
+    expect(gameRated({ current: false, overdue: false, ratings: null }, false, ["9"], base)).toBeNull();
+    expect(gameRated({ current: false, overdue: true, ratings: null }, false, ["9"], base)).toBe("failed");
+    expect(gameRated(undefined, true, ["9"], base)).toBe("failed");
+  });
+  it("keeps the last ratings shown while a changed match is worked out again", () => {
+    expect(gameRated({ current: false, overdue: false, ratings: kept }, false, ["9"], base)).toEqual({ ...named(scored, 1), chosen: true });
   });
 });

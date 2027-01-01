@@ -28,6 +28,17 @@ it("keeps each number's minutes and counts, and no name", async () => {
   expect(saved.players["8"].moments).toEqual([{ k: "passes", t: 620, to: "4" }, { k: "passes", t: 650, to: "4" }, { k: "passes", t: 680 }]);
   expect(JSON.parse(JSON.stringify(saved))).toEqual(saved);
 });
+it("keeps every number's rating working, from the positions chosen in Player Tags (spec 2580)", async () => {
+  const positions = { positions: { "8": [{ from_s: 0, position: "striker" as const }] }, settled: {}, format: 7 };
+  const saved = await savedNumbers({ ...wanted, positions }, read);
+  expect(saved.ratings.format).toBe(7);
+  expect(saved.ratings.players["8"]).toMatchObject({ stretches: [{ from_s: 0, position: "striker" }], chosen: true });
+  expect(saved.ratings.players["8"].games[0].game.counts).toMatchObject({ passes: 3 });
+  expect(saved.ratings.players["4"].chosen).toBe(false);
+  // No positions sent (an older gateway): still rated, from the app's guesses.
+  expect((await savedNumbers(wanted, read)).ratings.players["8"].chosen).toBe(false);
+  expect(JSON.parse(JSON.stringify(saved))).toEqual(saved);
+});
 it("fails rather than count a part it cannot read as one where nothing happened", async () => {
   const part = wanted.parts[0];
   await expect(savedNumbers({ ...wanted, parts: [{ ...part, analytics: "/gone" }] }, read)).rejects.toThrow("/gone");

@@ -1100,3 +1100,8 @@ another shirt by looks. The page never gets the looks themselves.
   none, so its numbers are unchanged.
 - `ratingBaselines.json` holds counts, minutes, position and size only. Rebuild with `research/rating-2550`
   (`games.ts` on the mini, `build.py`) after analysis changes (rule 87) and once positions have been chosen.
+- Spec 2580 (1 Jan 2027): My Player's ratings are read, not worked out. The player-numbers service keeps each match's
+  rating working (`keptRatings`) beside its numbers; the saved positions are in its request and key, so reanalysis, new
+  counting code and a position change all redo it. `GET .../players/ratings` is Player Tags only and the numbers route
+  strips `ratings`. The averages are applied on the page (`namedFromKept`). Anything added to `keptRatings`' imports
+  lands in the server bundle: keep React out (`nameKey` lives in `lib/playerKey.ts` for that reason).

@@ -3,6 +3,15 @@
 - Owner: on a mobile the Player Tags video showed none of the desktop's on-screen graphics. Cause: the follow-cam `<video>` in `components/videoLab/LabVideo.tsx` had no `playsInline`, so iPhone Safari played it in its own full-screen player and the SVG rings, numbers and analytics stayed behind on the page. Fixed in 4d688f9c (test `LabVideoInline.test.tsx`, red first); the whole-pitch view already had it.
 - Live: 8765 rebuilt from a clean worktree, admin moved to 4d688f9c with `_move`; families take it in their update round. Not checked on a real iPhone: the browser pane emulates Android, which plays inline anyway.
 
+## 1 Jan: match ratings kept on the server, shown first on My Player (spec 2580)
+
+- Owner: store every player's rating for every analysed match instead of working it out on each click, update it on
+  reanalysis or new weights, and move the ratings above the own numbers. `keptRatings`/`namedFromKept` in
+  `lib/matchRatings.ts`, kept by the player-numbers service (bundle rebuilt); gateway adds saved positions to the
+  request and key, and `GET .../players/ratings` (Player Tags only). My Player reads them straight away.
+- Real requests of all 8 published matches through the new bundle in the live container: 6-17 s each on the server,
+  numbers identical to those kept. Spec [2580](todo/football-memories/2580-ratings-kept-on-the-server.md).
+
 ## 1 Jan: Veo matches name their scorers from the app's analysis
 
 - Owner: "for veo games it should populate the scorer from the app analytics for all games analysed". `components/analysed/appScorers.ts`

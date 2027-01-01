@@ -1,3 +1,8 @@
+## Spec 2580: match ratings kept on the server (1 January 2027)
+
+- Built: every match's ratings worked out once by the player-numbers service and again when the match, the code or a
+  position changes; My Player reads them, no button, above the own numbers. [2580](2580-ratings-kept-on-the-server.md).
+
 ## Spec 2570: ratings over all games on My Player (31 December 2026)
 
 - Built: each game's rating where a number carries the player's name, average and best, the working per game;
