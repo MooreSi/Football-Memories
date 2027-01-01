@@ -1,7 +1,8 @@
 # 2460: the ball detector taught the balls it misses
 
-**Status:** LIVE for new matches 31 December 2026 (worker restarted 22:10, ball model ball-v3a-1920, tree e913ba60...). Published matches: ball search with it running (rule 87).
-**Sensitive:** no. Analysed runs only. Pictures of children stay in the research folder, never in the repo.
+**Status:** HELD BACK 1 January 2027. Live for new matches 31 Dec 22:10 to 1 Jan 15:00 and applied to all 48 published parts, then
+put back everywhere: on film the passes it led to were worse (see "Passes on film"). ball-v2 is live again; the round A files are kept
+beside the old ones (`*.after-2460.json`, `models/detector.json.after-2460`) for when the pass and ball-won weights learn the new ball.
 
 Owner, 31 December 2026: item 1 of the weakest figures (the ball drawn in the wrong place about 1 moment in 5, spec 2010 truth frames).
 
@@ -95,3 +96,51 @@ Three held-out matches, all whole-pitch Veo. Not measured on Hudl.
 
 Tools and data: `~/Football-Memories-Workspace/research/ball-2460` on both Macs (the MacBook copy has the training venv `.venv`;
 Core ML export needs the mini's `research/Football-Ball-Model/.venv`, torch 2.7: the MacBook's torch 2.16 breaks coremltools 9).
+
+## Published matches (rule 87, 1 January 2027)
+
+**Ball chains.** The round A ball search ran on all 48 published parts on the MacBook (`rows-v3p/`, people kept, because the gap fill reads
+their poses: a first run without them gave 0 posed rows). `tools/rechain.py SRC DETECTOR RESULT ROWS --backup 2460` then calls the worker's
+own `ball_chains.add` (chains, summary, manifest, bundle, gap fill) with the age group the part's live run used (the old summary's
+`ball_fill.age_group`; the sample ids of published parts are not in samples.json). Control: the live detector's rows through the same tool
+gave 324 chains against the live 327, gap fill 190 gaps against 197, posed rows equal. Every part checked after: round A named, every manifest
+file's hash right, backups `*.before-2460.json` (ball_chains, ball_fill, summary, manifest).
+
+**Downstream worker outputs are not rebuilt**: `match_moments.json` (moments, shots, trained `strikers`), squad tracks and the namer still hold
+what the old ball gave. Redoing `strikers` alone with the new chains (`tools/restrike.py`, nothing written) changed one top name of seven shots
+on Sutton's goal part and fixed nothing.
+
+**Library versions** (refresh-2440 `go.sh b2460 origin/main`, 07ad3536): goals unchanged on all eight matches, possession moves up to 3 points,
+passes 493 gone / 613 new, balls won 177 / 219, crosses 41 / 35, six shots moved. Written with backups `library_analytics.before-2460.json`.
+Scorers on the page code (copy of spec 2560's checker in `scorers/`): against the 46 goals with a film answer (`rebounds-1970/truth.py`) old
+and new both 46 right. Two goals outside that table changed: **Sutton 32:03** (part 840b at 192.0 s) went from shirt 7 to 9; on film the
+player in the box the old answer named strikes it at 191.3 s and his shirt reads 7 (`shotlook/sutton2.jpg`), so 9 is wrong.
+**Studley 41:22** (part 40fd at 561.0 s) lost its scorer: the new detector misses the ball in flight after the long shot and marks a boot at the
+striker's feet, so the ball is next seen by a player at the goal mouth with no shirt read (the film table marks this goal unclear).
+Both parts' library versions were put back from the backups (the refreshed ones kept as `library_analytics.b2460-held.json`); all 51 goals
+have a scorer again and every score is the same as before. Video Lab on those two parts already uses the new chains.
+
+**Hazard found:** the storage tidy (spec 2270) moved three mini parts to the share while they were being refreshed. A run on the mini path then
+writes into a folder that no longer exists. Refresh published parts where they will be (the share), or check the folder still exists.
+The harness's MacBook copies (`refresh-2440/rt/jobs`) of moved parts must be removed or the page reads the old files.
+
+## Passes on film, and why it was put back
+
+The pass weights (spec 2520) learnt the old ball's paths. Blind cards (`passes/`, 72 cards, two subagent readers, 2 unreadable; strict:
+passer and receiver both seen and both in the claimed kit): of 24 passes the refresh **removed**, 13 were right; of 24 it **added**, 8
+were right; changed passes old 5 / new 9 of 22. Scaled to the 145 removed and 265 added: right passes about the same (+9), wrong passes up
+about 110. Passer alone: removed 17 of 24 right, added 12 of 24. Most answers were marked unsure; the direction is clear, the size is not.
+
+So on 1 January, 15:00: all 45 refreshed library versions put back (`tools/unwrite.py`, refreshed copies kept as
+`library_analytics.b2460-held.json`); ball chains, gap fill, summary and manifest of all 48 parts swapped back (`tools/swap.py back`,
+every manifest hash checked; the round A set kept as `*.after-2460.json`); `detector.json` put back to ball-v2 (round A kept as
+`detector.json.after-2460`) and the worker kickstarted while idle. Control: today's page code (07ad3536) on the restored files gives
+exactly the served library versions on all 48 parts. All 51 goals have their scorer.
+
+Also cleaned: `ball_chains.add` wrote a 0.5 to 1.5 GB `bundle.zip` into 30 share parts that had none (downloads are off for published
+parts), 32 GB in all, none in a manifest: removed. Its manifests also listed every backup file in the folder.
+
+**To use round A:** teach the pass weights (and `wonWeights.json`, spec 2530) on candidates built from the round A chains, re-judge on
+blind cards, then `tools/swap.py forward --write`, restore `detector.json.after-2460`, refresh the library versions and check scorers
+(the Studley and Sutton goals above). Saves were not re-scored: `saves-1450/fit2.py` reads features cached in spec 1440, and published
+saves come from `match_moments.json`, which this did not rebuild.
