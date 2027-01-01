@@ -3,7 +3,8 @@ import type { AppTag } from "../../lib/appMatch";
 import { CREDIT_KEYS, type CreditKey, type Credits } from "../../lib/playerCredits";
 
 export const CREDIT_LABEL: Record<CreditKey, string> = { passes: "Passes", received: "Received", crosses: "Crosses", finalThird: "Into final third",
-  goals: "Goals", shots: "Shots", onTarget: "On target", assists: "Assists", chances: "Chances made", won: "Ball won", saves: "Saves" };
+  goals: "Goals", shots: "Shots", onTarget: "On target", assists: "Assists", chances: "Chances made", won: "Ball won", saves: "Saves",
+  tackles: "Tackles", interceptions: "Interceptions" };
 const LABEL = CREDIT_LABEL;
 /** Always the goalkeeper's, so there is no total to compare with. */
 export const NO_TOTAL: ReadonlySet<CreditKey> = new Set(["saves"]);

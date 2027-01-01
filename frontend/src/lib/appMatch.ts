@@ -2,7 +2,7 @@ import type { VeoHighlight } from "../api/veo";
 import type { MatchMoments } from "../components/videoLab/matchMoments";
 import type { VeoSide, VeoTeamData, VeoTeamEvent } from "./veoTeamSplit";
 import type { HudlMoment } from "../api/hudl";
-import type { AnalyticsTag, AnalyticsType } from "../components/videoLab/analyticsTags";
+import type { AnalyticsTag, AnalyticsType, WonHow } from "../components/videoLab/analyticsTags";
 import type { Team } from "../components/videoLab/labTypes";
 import { KINDS, trustedMoment, withoutReaderAttempts } from "../components/videoLab/matchMoments";
 import type { LibraryVersion } from "../components/analysed/libraryVersion";
@@ -135,6 +135,8 @@ export function videoAtMatch(t: MatchTimeline, time: number): number | null {
  *  the Lab shows them) or, where none was saved, the window's match moments (teams by the record). */
 export type AppTag = { id: string; type: AnalyticsType; team: Team | null; time_s: number; end_s: number; job_id: string; run_time_s: number; evidence: string;
   track_id?: number | null; to_track_id?: number; metres?: number;
+  /** Spec 2610: a ball won's how, and whose touch it took the ball from. */
+  how?: WonHow; from_track_id?: number;
   /** Shots read on film: the chance the keeper saved it (spec 1460). */
   saved?: number };
 export type WindowData = { window: PublishedWindow; version: LibraryVersion | null; file?: MatchMoments | null };
@@ -168,7 +170,8 @@ export function appAnalytics(windows: WindowData[], kickOff: number | null, club
       const t = at(tag.time_s);
       return inPart(t) ? [{ id: `${w.job_id.slice(0, 8)}-${tag.id}`, type: tag.type, team: tag.team ?? null, time_s: t, end_s: Math.max(t, at(tag.end_s)), job_id: w.job_id,
         run_time_s: tag.time_s, evidence: tag.evidence ?? "", track_id: tag.track_id ?? null,
-        ...(tag.to_track_id !== undefined ? { to_track_id: tag.to_track_id } : {}), ...(tag.metres !== undefined ? { metres: tag.metres } : {}), ...filmReading(file, tag) }] : [];
+        ...(tag.to_track_id !== undefined ? { to_track_id: tag.to_track_id } : {}), ...(tag.metres !== undefined ? { metres: tag.metres } : {}),
+        ...(tag.how !== undefined ? { how: tag.how } : {}), ...(tag.from_track_id !== undefined ? { from_track_id: tag.from_track_id } : {}), ...filmReading(file, tag) }] : [];
     });
     return (file?.moments ?? []).flatMap((m, j) => {
       const type = KINDS[m.type], t = at(m.time_s);

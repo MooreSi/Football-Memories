@@ -30,6 +30,11 @@ describe("a window's library version (libraryVersion)", () => {
     expect(v.possession).toBeUndefined();
   });
 
+  it("spec 2610: keeps how a ball was won and whose touch it came from", () => {
+    const v = libraryVersion([tag({ id: "w", type: "ball_won", how: "interception", from_track_id: 9 })], "d".repeat(64), 0);
+    expect(v.tags[0]).toMatchObject({ how: "interception", from_track_id: 9 });
+  });
+
   it("leaves out a moment placed before the run starts (a rule that looks back from the first seconds)", () => {
     const v = libraryVersion([tag({ id: "early", type: "shot", time_s: -0.367, end_s: -0.367 }), tag({ id: "ok", time_s: 0, end_s: 0 })], "c".repeat(64), 0);
     expect(v.tags.map(t => t.id)).toEqual(["ok"]);

@@ -6,6 +6,8 @@ import type { MatchPlayers } from "../matchPlayers";
 export type Stat = { key: string; label: string; of: (player: string) => number; say: (v: number) => string; note: string; credit?: CreditKey };
 const whole = (v: number) => String(Math.round(v));
 const LEAST_S = 300;
+/** Tries before a share is worth showing. */
+const LEAST_TRIES = 5;
 
 const CREDITS: CreditKey[] = ["goals", "shots", "onTarget", "assists", "chances", "passes", "received", "crosses", "finalThird", "won", "saves"];
 const NOTES: Partial<Record<CreditKey, string>> = {
@@ -19,7 +21,18 @@ export function statsOf(found: MatchPlayers): Stat[] {
   const counts = CREDITS.map((key): Stat => { const c = credits[key];
     return { key, credit: key, label: CREDIT_LABEL[key], of: p => line.get(p)?.[key].length ?? 0, say: whole,
       note: [NOTES[key], NO_TOTAL.has(key) ? null : `Player known for ${c.credited} of ${c.all}`].filter(Boolean).join(". ") }; });
-  return [...counts,
+  // Spec 2610: what KickStats shows that the app's own counts support. A share needs five tries before it says anything.
+  // No pass accuracy: the app sees too few of our passes the other team intercepted (2 to 9 a match for the whole team).
+  const n = (p: string, key: CreditKey) => line.get(p)?.[key].length ?? 0;
+  const share = (made: number, tries: number) => tries >= LEAST_TRIES ? made / tries * 100 : 0;
+  const percent = (v: number) => v > 0 ? `${Math.round(v)}%` : "Too few";
+  const defending: Stat[] = [
+    { key: "tackles", credit: "tackles", label: CREDIT_LABEL.tackles, of: p => n(p, "tackles"), say: whole, note: `A ball won off an opponent's feet (not checked on film yet). Player known for ${credits.tackles.credited} of ${credits.tackles.all}` },
+    { key: "interceptions", credit: "interceptions", label: CREDIT_LABEL.interceptions, of: p => n(p, "interceptions"), say: whole, note: `A ball an opponent played, taken before it reached one of theirs (not checked on film yet). Player known for ${credits.interceptions.credited} of ${credits.interceptions.all}` },
+    { key: "shotAccuracy", label: "Shot accuracy", of: p => share(n(p, "onTarget"), n(p, "shots")), say: percent, note: "Shots on target (an estimate) out of all shots (five or more)" },
+    { key: "conversion", label: "Shots scored", of: p => share(n(p, "goals"), n(p, "shots")), say: percent, note: "Goals out of shots (five or more)" },
+  ];
+  return [...counts, ...defending,
     { key: "pace", label: "Metres a minute", of: p => { const m = moved(p); return m ? m.distance_m / m.seconds * 60 : 0; }, say: whole, note: "How far each covered a minute, while the app was sure who it was" },
   ];
 }

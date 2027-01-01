@@ -15,7 +15,8 @@ export type OwnMoment = KeptMoment & { match: OwnMatchMoments };
 const RANK: Partial<Record<CreditKey, number>> = { goals: 6, assists: 5, chances: 3, shots: 2 };
 const rank = (m: KeptMoment) => m.k === "shots" && m.on ? 4 : RANK[m.k] ?? 0;
 export const MOMENT_LABEL: Record<CreditKey, string> = { goals: "Goal", assists: "Assist", shots: "Shot", onTarget: "Shot on target", chances: "Chance made", passes: "Pass", received: "Pass received",
-  crosses: "Cross", finalThird: "Into the final third", won: "Ball won", saves: "Save" };
+  crosses: "Cross", finalThird: "Into the final third", won: "Ball won", saves: "Save",
+  tackles: "Tackle", interceptions: "Interception" };
 export const momentLabel = (m: KeptMoment): string => m.k === "shots" && m.on ? MOMENT_LABEL.onTarget : MOMENT_LABEL[m.k];
 export const momentLink = (m: OwnMoment): string => `/analysed/${encodeURIComponent(m.match.record)}?t=${Math.floor(m.t)}`;
 

@@ -50,10 +50,11 @@ function StackedCrest({ club, size }: { club: string; size: string }) {
 }
 
 /** Spec 1730: the player's own numbers from the matches the app analysed, where a numbered player carries their name. */
-export type CardOwn = { matches: number; counts: Record<CreditKey, number> };
+/** Counts kept for My Player have no tackles or interceptions (spec 2610). */
+export type CardOwn = { matches: number; counts: Partial<Record<CreditKey, number>> };
 const OWN_NAME: Partial<Record<CreditKey, string>> = { goals: "Goals", shots: "Shots", assists: "Assists", passes: "Passes", chances: "Chances", won: "Ball won", saves: "Saves" };
 /** Six fit the card: three in each column. A player with saves is a keeper, whose saves say more than ball won. */
-const ownSix = (counts: CardOwn["counts"]): CreditKey[] => ["goals", "shots", "assists", "passes", "chances", counts.saves > 0 ? "saves" : "won"];
+const ownSix = (counts: CardOwn["counts"]): CreditKey[] => ["goals", "shots", "assists", "passes", "chances", (counts.saves ?? 0) > 0 ? "saves" : "won"];
 
 /** Reference 03's shield card: headline Moments and Games, then the most frequent tag counts. */
 export function PlayerCard({ player, moments, games, caption = "Tag counts, not ratings", own, clubs = playerClubs(player) }: { player: PlayerProfile; moments?: number; games?: number;
@@ -113,7 +114,7 @@ export function PlayerCard({ player, moments, games, caption = "Tag counts, not 
           <ul aria-label="Own numbers" className="grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-4">
             {ownSix(own.counts).map((key, i) => (
               <li key={key} className={`flex items-baseline gap-1.5 py-px whitespace-nowrap ${i < 3 ? "card-divider justify-end border-r pr-4" : ""}`}>
-                <span className="text-xl font-bold tabular-nums">{own.counts[key]}</span>
+                <span className="text-xl font-bold tabular-nums">{own.counts[key] ?? 0}</span>
                 <span className="card-muted text-[11px] font-semibold tracking-wide uppercase">{OWN_NAME[key]}</span>
               </li>
             ))}

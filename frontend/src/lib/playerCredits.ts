@@ -13,11 +13,14 @@ export type Who = (job: string, follow: number, t: number) => { player: string; 
 export const CREDIT_KEYS = ["passes", "received", "crosses", "finalThird"] as const;
 /** Spec 1630: shots by who took them, a goal by who took our last shot before it, what led to them, and the ball won. */
 export const GOAL_KEYS = ["goals", "shots", "onTarget", "assists", "chances", "won", "saves"] as const;
-export type CreditKey = typeof CREDIT_KEYS[number] | typeof GOAL_KEYS[number];
+/** Spec 2610: balls won split by how. Passes of ours the other team intercepted are not counted: on the four matches
+ *  KickStats also logged, the app found 2 to 9 a match for the whole team, far too few to give a pass accuracy. */
+export const DEFEND_KEYS = ["tackles", "interceptions"] as const;
+export type CreditKey = typeof CREDIT_KEYS[number] | typeof GOAL_KEYS[number] | typeof DEFEND_KEYS[number];
 export type PlayerLine = { player: string } & Record<CreditKey, AppTag[]>;
 export type Coverage = { credited: number; all: number };
 export type Credits = { lines: PlayerLine[] } & Record<CreditKey, Coverage>;
-const KEYS: readonly CreditKey[] = [...CREDIT_KEYS, ...GOAL_KEYS];
+const KEYS: readonly CreditKey[] = [...CREDIT_KEYS, ...GOAL_KEYS, ...DEFEND_KEYS];
 /** The longest from theirs to our pass that won the ball. */
 const WON_S = 8;
 const TOUCHES = new Set<AppTag["type"]>(["pass", "cross"]);
@@ -55,7 +58,7 @@ export function creditPlayers(tags: AppTag[], who: Who, person: Person = () => n
       credit("received", to, tag);
     } else if (tag.type === "cross") credit("crosses", by, tag);
     else if (tag.type === "attacking_third_entry") credit("finalThird", by, tag);
-    else if (tag.type === "ball_won") credit("won", by, tag);
+    else if (tag.type === "ball_won") { credit("won", by, tag); if (tag.how) credit(tag.how === "tackle" ? "tackles" : "interceptions", by, tag); }
     else if (tag.type === "save") credit("saves", KEEPER, tag);
   }
   const same: Known = (tag, track, t) => typeof track === "number" ? person(tag.job_id, track, t) : null;

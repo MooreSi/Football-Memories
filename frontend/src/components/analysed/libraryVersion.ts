@@ -11,7 +11,7 @@ import { BASE, csrfToken } from "../videoLab/useLabData";
  * so the library lists the whole match's analytics without loading every window's tracking files,
  * and an edit in the Lab reaches the library without analysing again. */
 
-export type LibraryTag = Pick<AnalyticsTag, "id" | "type" | "team" | "time_s" | "end_s" | "track_id" | "evidence" | "to_track_id" | "metres" | "speed_ms">;
+export type LibraryTag = Pick<AnalyticsTag, "id" | "type" | "team" | "time_s" | "end_s" | "track_id" | "evidence" | "to_track_id" | "metres" | "speed_ms" | "how" | "from_track_id">;
 export type LibraryVersion = {
   source_sha256: string; review_revision: number; tags: LibraryTag[];
   possession?: { own: number; opponent: number }; job_id?: string; saved_at?: string;
@@ -30,6 +30,8 @@ export function libraryVersion(analytics: AnalyticsTag[], sourceSha: string, rev
     if (typeof t.to_track_id === "number") tag.to_track_id = t.to_track_id;
     if (typeof t.metres === "number" && Number.isFinite(t.metres)) tag.metres = Math.round(Math.min(500, Math.max(0, t.metres)) * 10) / 10;
     if (typeof t.speed_ms === "number" && Number.isFinite(t.speed_ms)) tag.speed_ms = Math.round(Math.min(100, Math.max(0, t.speed_ms)) * 10) / 10;
+    if (t.how === "tackle" || t.how === "interception") tag.how = t.how;
+    if (typeof t.from_track_id === "number") tag.from_track_id = t.from_track_id;
     return tag;
   });
   const held = possessionShare(analytics)?.held_s;

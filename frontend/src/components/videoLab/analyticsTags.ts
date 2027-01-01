@@ -36,7 +36,9 @@ export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
  *  the team attacks along x). */
 export type Zone = { x0: number; x1: number; y0: number; y1: number };
 export type Carrier = { time_s: number; track_id: number };
-export type TagDetail = { to_track_id?: number; metres?: number; speed_ms?: number; carriers?: Carrier[]; zone?: Zone; attack?: 1 | -1 };
+/** Spec 2610: how a ball won was won: off the loser's feet (a tackle) or from a ball they played away (an interception). */
+export type WonHow = "tackle" | "interception";
+export type TagDetail = { to_track_id?: number; metres?: number; speed_ms?: number; carriers?: Carrier[]; zone?: Zone; attack?: 1 | -1; how?: WonHow; from_track_id?: number };
 export type AnalyticsTag = { id: string; type: AnalyticsType; team: Team | null; time_s: number; end_s: number; track_id: number | null; evidence: string } & TagDetail;
 export type TeamAt = (track: number, time: number) => Assignment | undefined;
 
@@ -345,6 +347,15 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
     const since = stoppages.filter(x => x.end <= t + 1e-9).pop(), until = stoppages.find(x => x.start >= t - 1e-9);
     return [activity(t) ?? -1, since ? Math.min(10, t - since.end) : 10, until ? Math.min(10, until.start - t) : 10, Math.min(carriersOf(won), 10), Math.min(carriersOf(lostTouches), 10)];
   };
+  /** Spec 2610: a tackle when the ball went from one to the other at close quarters; an interception when the loser played it
+   *  at least a pass away (pass_min_m) and stood at least tackle_m from whoever took it. */
+  const wonHow = (lost: Control | null, won: Control | null): TagDetail => {
+    if (lost?.track == null || won?.track == null) return {};
+    const from = ballAt.get(round(lost.time)), to = ballAt.get(round(won.time));
+    const loser = pointAt(paths.get(lost.track) ?? [], won.time, SEEN_S), winner = pointAt(paths.get(won.track) ?? [], won.time, SEEN_S);
+    const travelled = from && to ? Math.hypot(to.x - from.x, to.y - from.y) : 0, apart = loser && winner ? Math.hypot(winner.x - loser.x, winner.y - loser.y) : 0;
+    return { how: travelled >= p.pass_min_m && apart >= p.tackle_m ? "interception" : "tackle", from_track_id: lost.track };
+  };
   for (const [n, s] of spells.entries()) {
     // Spec 1870: the ball won, when one team's touch ended the other's spell and both had it properly (no restart between).
     const lost = spells[n - 1];
@@ -355,7 +366,7 @@ export function analyticsTags({ paths, ball, size, teamAt, params, held = [], bo
         ? wonFeatures(touchCtx, s.team, { time: s.start, track: first.track }, loserTouch ? { time: loserTouch.time, track: loserTouch.track! } : null, lost.end - lost.start, s.end - s.start, ruleOk, [run(s.touches, 1), run(lost.touches, -1)], wonPlay(s.start, s.touches, lost.touches)) : [];
       if (touchProbe.take && x.length) touchProbe.take({ kind: "ball_won", team: s.team, time_s: round(s.start), end_s: round(s.start), track_id: first!.track!, other_track_id: loserTouch?.track ?? null, kept: ruleOk, why: ruleOk ? "kept" : "short", x });
       if (ruleOk && (!wonModel || (x.length && judgedTouch(wonModel, WON_FEATURES, x))))
-        add("ball_won", s.team, s.start, s.start, first?.track ?? null, "First touch that took the ball from the other team");
+        add("ball_won", s.team, s.start, s.start, first?.track ?? null, "First touch that took the ball from the other team", wonHow(loserTouch ?? null, first ?? null));
     }
     // Spec 1270: a spell runs until the other team takes control or the ball goes dead (a stoppage
     // closes it at its start), and every one counts towards possession %, however short.

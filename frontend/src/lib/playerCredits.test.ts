@@ -31,6 +31,14 @@ describe("creditPlayers", () => {
     expect(got.lines).toEqual([]);
     expect(got.passes).toEqual({ credited: 0, all: 0 });
   });
+  it("spec 2610: splits our balls won into tackles and interceptions, and gives the other team's none", () => {
+    const tackle = tag("ball_won", { how: "tackle", from_track_id: 9 }), cut = tag("ball_won", { time_s: 200, how: "interception", from_track_id: 9 });
+    const theirs = tag("ball_won", { time_s: 300, team: "opponent", track_id: 9, how: "interception", from_track_id: 2 });
+    const got = creditPlayers([tackle, cut, theirs], who);
+    expect(got.lines.find(l => l.player === "4")).toMatchObject({ won: [tackle, cut], tackles: [tackle], interceptions: [cut] });
+    expect(got.lines.find(l => l.player === "8")).toBeUndefined();
+    expect(got.interceptions).toEqual({ credited: 1, all: 1 });
+  });
   it("lists the players by shirt, the goalkeeper first and those with no number last", () => {
     const names: Record<number, string> = { 1: "x1", 2: "11", 3: "4", 4: "gk" };
     const got = creditPlayers([1, 2, 3, 4].map(n => tag("cross", { track_id: n, time_s: n })), (_, n) => ({ player: names[n], sure: true }));

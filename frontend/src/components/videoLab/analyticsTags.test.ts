@@ -116,6 +116,18 @@ describe("analyticsTags", () => {
     expect(of(tags, "possession").map(t => t.team)).toEqual(["own", "opponent"]);
   });
 
+  it("spec 2610: a ball played 15 m to the other team is their interception and names who lost it", () => {
+    const ball = [...still(0, 2, 20, 20), ...move([2.2, 3, 22, 20, 35, 20]), ...still(3.2, 6, 35, 20)];
+    const tags = run({ 3: still(0, 6, 20, 20.4), 5: still(0, 6, 35, 20.4) }, ball, { 3: ["own", "player"], 5: ["opponent", "player"] });
+    expect(of(tags, "ball_won")).toEqual([expect.objectContaining({ team: "opponent", track_id: 5, how: "interception", from_track_id: 3 })]);
+  });
+
+  it("spec 2610: the ball taken off a player's feet is a tackle", () => {
+    const ball = [...move([0, 4, 20, 20, 28, 20]), ...move([4.2, 10, 28.5, 20, 22, 25])];
+    const tags = run({ 3: move([0, 4, 20, 20.5, 28, 20.5], [4.2, 10, 28, 20.5, 28, 20.5]), 4: move([0, 4, 32, 21, 29, 21], [4.2, 10, 28.5, 20.5, 22, 25.5]) }, ball, { 3: ["own", "player"], 4: ["opponent", "player"] });
+    expect(of(tags, "ball_won")).toEqual([expect.objectContaining({ team: "opponent", track_id: 4, how: "tackle", from_track_id: 3 })]);
+  });
+
   it("puts the ball out of play over a touchline and gives the throw to the other team", () => {
     // Our 3 plays it over the far touchline at about 2 s; their 4 throws it in at 8 s.
     const ball = [...move([0, 1, 30, 30, 30, 36]), ...move([1.2, 2.4, 30, 37, 30, 44]), ...move([8, 9, 30, 40, 30, 34])];
