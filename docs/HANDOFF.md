@@ -1,3 +1,11 @@
+## 2 Jan: research on accuracy for every phase of play; spec 2700 drafted
+
+- Report `reports/Game phase accuracy and pro metrics.md` (research only, nothing run on film): ten changes ranked. Top three: check
+  possession % and box entries on film (never checked), restarts as a legal chain from the ball going out, free kicks and fouls
+  from the stoppage they cause. Team shape, set-piece outcomes and keeper distribution next; packing, pitch control, sprints left out.
+- Spec [2700](todo/football-memories/2700-possession-and-box-entries-on-film.md), Draft: possession and box entries read blind on the
+  2620 cards. Not started. Leaves spec 2690's reads alone.
+
 ## 2 Jan: a shot belongs to the side attacking that end (spec 2680)
 
 - Owner: opponents' clearances counted as our shots, "ensure this is built into rules and weights". Shots, corners and goal kicks are now
