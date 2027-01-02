@@ -53,4 +53,29 @@ changed its player; the film is too far away to say which is right.
 - **Ball round A** (spec 2460's better-placed ball, read from the kept `ball_chains.after-2460.json` copies, nothing
   live touched): with today's weights, passes on the 1,598 cards 135 found against 133, passer right 126 against
   125, share real 41% against 43%; every other count moves (hundreds of entries and balls won across 48 parts); no
-  goal changed, six shots moved. The linker retrained on round A's picture is being measured (added to this file when done).
+  goal changed, six shots moved.
+
+## Round A, retried
+
+With the pass linker retrained on round A's picture (same code, round A chains only, held out by match on the
+1,598 cards):
+
+| Linker cut | Live ball: found, real | Round A ball: found, real |
+|---|---|---|
+| -2.0 | 134, 114 of 278 (41%) | 143, 127 of 291 (44%) |
+| -1.5 | 101, 88 of 186 (47%) | 111, 100 of 213 (47%) |
+| -1.0 | 74, 66 of 114 (58%) | 73, 66 of 132 (50%) |
+
+The pitch-map rule alone finds the same 114 on either ball. So round A is worth about ten more film passes once
+the linker learns it, at the cuts below the live one. Still held back: balls won move by about 200 each way
+across 48 parts with weights taught on the old ball and not yet checked on film with round A, six shots change
+player, and new matches need the worker's detector swapped too. To take it on: retrain `passLinkWeights.json` on
+round A picture rows (`PICARM=<round A arm> ship.py`), read balls won and the changed shots on film, then
+`ball-2460/tools/swap.py` forward on every part and the worker's `detector.json` (backups stay as
+`*.after-2460.json` and v2).
+
+## Live, 2 January 2027
+
+- App d5e92570 on all ten libraries (updater 10:22Z); 8765 rebuilt; player-numbers and crests restarted on it.
+- Rule 87: 47 of 48 parts written (backups `library_analytics.before-2660.json`); a fresh diff is empty. Rating
+  averages (`ratingBaselines.json`) not rebuilt: about 40 fewer entries across 48 parts.
