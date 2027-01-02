@@ -2287,6 +2287,9 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 
 - Spec 2540 (31 Dec 2026): Veo's tags decide nothing where the app's model read the match (rule 90). A shooter the page is not sure of
   is who he surely was within a second before the shot (`carriedToShot`), never after it; `struck_shirt` on a shot is a shirt read by eye.
+- **Who shot, measured again (spec 2670, 2 Jan 2027).** Held out, the live weights and rule name 129 of 155 of our shots. Strikes 0.75 s or more from
+  the marked time are half wrong; other blends, a strike moment from the ball's picture, eight networks and the rule asked at the network's time
+  gained nothing. Four "our shots" are their defenders' clearances. More matches to learn from, or a strike time read from the film itself, would help.
 - **Who shot where no shirt says so (spec 2560).** The worker's `namer.npz` writes `film[].shooters` on the players document and the page asks it last
   (`namedAtShot`). It follows the shot times: after changing a finished part's moments, run `cli film-people`. The network makes little of a number being on
   somebody else in view when the looks are plain, so the page rules that out itself. A match with three players is not like a real one: test it with a full squad.

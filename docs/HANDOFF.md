@@ -1,3 +1,10 @@
+## 2 Jan: who shot, measured again; nothing shipped (spec 2670)
+
+- Owner: "Fix shot naming" (everything into the weights and rules). Held out, live names 129 of 155 of our shots.
+- Tried: other blends, a strike moment from the ball's picture, eight networks, the rule at the network's time: none better
+  (121 to 129). 4 of the 26 misses are their defenders' clearances filed as our shots (a side fault); most of the rest strike
+  far from the marked time. Nothing deployed. Spec [2670](todo/football-memories/2670-shot-naming-measured.md).
+
 ## 2 Jan: the held ball only near a sighting; height, facing, kicks, crosses, Hudl gaps measured (spec 2660)
 
 - Owner: "do all of them and don't stop to ask me any questions". 360 cards read blind again for ball height and
