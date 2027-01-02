@@ -852,6 +852,9 @@ held a black referee, coats and a dark player), so most stayed "Mixed / leave".
 - Gotcha (pitch tracker, found while measuring): `PitchTracker` takes velocity from raw
   position differences, so more frames a second make it worse. Do not raise the whole-pitch
   sample rate before replacing it.
+- Sample rate (spec 2650, 2 January 2027): 5 and 10 fps measured on three whole-pitch Veo parts. 5 fps takes
+  about 1.2x the time, 10 fps 2x; the drawn ball does not improve; tracks break up much less; at 10 fps the moments
+  model finds about twice the fouls (tuned on 3 fps samples). Ball chains take the same time at any rate.
 - Checking a change: `frontend/scripts/export-lab-decisions.mjs` reads `identities.json` from
   the job's result (`--no-people` gives the old decisions on the same run).
 - Whole-pitch runs (29 Nov 2026): `KalmanTracker` replaced `PitchTracker` for people; TFA Lions

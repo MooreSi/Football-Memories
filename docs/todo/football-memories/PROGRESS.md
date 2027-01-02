@@ -1,3 +1,8 @@
+## Spec 2650: 5 and 10 frames a second, measured (2 January 2027)
+
+- Trial, nothing shipped. Three parts at 3/5/10 fps through the worker's own route: 5 fps x1.2 time, 10 fps x2; ball
+  drawn no better (58/56/56% of 77 frames); tracks much steadier; fouls rise at 10 fps. [2650](2650-frame-rate-trial.md).
+
 ## Spec 2600: match ratings in Postgres (1 January 2027)
 
 - Built: the gateway keeps every match's ratings in `match_ratings`/`player_ratings` (migration 0014), copied from

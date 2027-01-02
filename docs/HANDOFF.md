@@ -1,3 +1,14 @@
+## 2 Jan: analysing at 5 or 10 frames a second, measured; nothing shipped (spec 2650)
+
+- Owner: "run a 5 and 10 fps and benchmark". Three whole-pitch Veo parts with spec 1300 ball frames, each at 3, 5
+  and 10 fps through `worker.process_one` (worker 55b9af9, all on the MacBook, only the rate changed).
+- Time x1.17-1.26 at 5 fps and x1.9-2.1 at 10; result data +13% and +65% (videos unchanged, so +1% / +5% a part);
+  memory the same. Ball drawn 45 / 43 / 43 right of 77 (no gain). Tracklets fall by a third to a half and people
+  are followed longer. Fouls at 10 fps roughly double with no more agreement with Veo (moments tuned on 3 fps).
+- Verdict: keep 3 fps. 5 fps only if a whole-match trial shows better numbers or rings on film (not run).
+  Spec [2650](todo/football-memories/2650-frame-rate-trial.md); scripts and scores in `research/fps-bench` on both
+  Macs; full runs (about 15 GB) on the MacBook only, safe to delete.
+
 ## 1 Jan: the pass the scorer was played, where the passes missed it (spec 2640)
 
 - Owner: "fix the passes the app misses before goals". The missing ones are in goals with a lead-up and nobody credited:
