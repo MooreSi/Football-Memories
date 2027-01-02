@@ -1,3 +1,15 @@
+## 2 Jan: the held ball only near a sighting; height, facing, kicks, crosses, Hudl gaps measured (spec 2660)
+
+- Owner: "do all of them and don't stop to ask me any questions". 360 cards read blind again for ball height and
+  touches (`research/possession-2620/READH.md`).
+- Shipped: the Lab carries an unseen ball with a player only within 0.5 s of a real sighting (`CARRY_REACH_S`,
+  `ballCarrier.ts`). On the spec 1300 frames the ball in the wrong place fell from 22.7% to 15.0% of match time,
+  right 68.2% to 68.7%. All 48 parts rebuilt: passes on 1,598 film cards unchanged, no goal changed, about 40 fewer
+  entries, one shot's player changed (unclear on film).
+- Measured, not shipped: ball height (judge AUC 0.83, no help to passes or crosses), facing (pose on crops agrees 44%),
+  kicks (no help), crosses (still too few), Hudl gap filler (no rule separates cones). Ball round A: being measured.
+  Spec [2660](todo/football-memories/2660-ball-height-facing-and-the-held-ball.md).
+
 ## 2 Jan: analysing at 5 or 10 frames a second, measured; nothing shipped (spec 2650)
 
 - Owner: "run a 5 and 10 fps and benchmark". Three whole-pitch Veo parts with spec 1300 ball frames, each at 3, 5

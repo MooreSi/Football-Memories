@@ -17,7 +17,7 @@ import passWeights from "./passWeights.json";
 import passLinkWeights from "./passLinkWeights.json";
 import type { TouchModel } from "./touchJudge";
 import wonWeights from "./wonWeights.json";
-import { carryBall } from "./ballCarrier";
+import { CARRY_REACH_S, carryBall } from "./ballCarrier";
 import { chainBall, readChains, type BallChains, type BallPerson, type ChainContext, type ChainReading } from "./ballChains";
 import type { GapContext } from "./ballGaps";
 import type { WholeCheck } from "./ballWhole";
@@ -328,7 +328,7 @@ export function labBall(dense: DenseTracks | undefined, detections: string | und
   // Carriers are players and keepers: never a sideline person or someone standing off the pitch.
   const rows = (who?.rows ?? assignments?.observations ?? []).filter(o => !who || (!who.offPitch.has(o.track_id)
     && (who.timeline.at(o.track_id, o.time_s) ?? who.timeline.tracks.get(o.track_id))?.role !== "other"));
-  return carryBall(path, rows, w / h);
+  return carryBall(path, rows, w / h, CARRY_REACH_S);
 }
 
 function seenBall(dense: DenseTracks | undefined, detections: string | undefined, assignments: Assignments | undefined, camera: LabCamera | undefined, chains?: BallChains, who?: BallWho, readings?: ChainReading[], whole?: WholeCheck, trial?: BallOptions["chain"], gaps?: GapContext): BallPoint[] {

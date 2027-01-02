@@ -2324,3 +2324,7 @@ an iPhone shows the fault.
   A synthetic scene where everybody stands still reads as play stopped (`slow_players`), so no picture pass is added
   there: give a test scene people running. More film cards stopped helping the judge after about 1,000: the measures
   are the limit. Passes added change lead-ups, so check changed goals on film after any pass change.
+- Spec 2660: the Lab carries an unseen ball with a player only within 0.5 s of a real sighting (`CARRY_REACH_S`);
+  further out the player had usually passed it on (21 right, 82 wrong on the spec 1300 frames). Ball height from
+  picture size, facing from the pose model on crops (players ~84 px), and a kick measure all added nothing to the pass
+  linker held out. The research probe reads other ball chains with `CHAINS=after-2460` (refresh-2440), nothing live.

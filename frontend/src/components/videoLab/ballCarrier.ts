@@ -15,6 +15,12 @@
  * - someone beside it only where it is seen again: a straight line to them, then at their feet;
  * - nobody beside it: the path is left exactly as it was.
  * Carrying stops where the person drops out of the samples.
+ *
+ * Spec 2660: with a reach, the ball is carried only that close in time to a real sighting. On 360
+ * frames read by eye the carried ball was right 21 times and wrong 82; most of the wrong ones were a
+ * second or more from a sighting, where the player had long since passed it on. The Lab passes
+ * CARRY_REACH_S: the ball drawn in the wrong place fell from 22.7% of match time to 14.5%, drawn
+ * right stayed at 69%, and passes found on film did not change.
  */
 import type { BallPoint } from "./ball";
 
@@ -28,10 +34,12 @@ const NEAR_S = 0.4;    // people sampled this close to a sighting are "there" at
 const LOST_S = 0.6;    // a person missing from the samples this long: stop carrying
 const REACH = 0.7;     // beside a person: within this many of their heights from their feet
 const EPS = 1e-6;
+/** Spec 2660: how long either side of a real sighting the Lab carries an unseen ball with a player. */
+export const CARRY_REACH_S = 0.5;
 
 type Feet = { track: number; t: number; x: number; y: number; h: number };
 
-export function carryBall(path: BallPoint[], rows: CarrierRow[], aspect: number): BallPoint[] {
+export function carryBall(path: BallPoint[], rows: CarrierRow[], aspect: number, reachS = Infinity): BallPoint[] {
   if (path.length < 2 || !rows.length) return path;
   const byTrack = new Map<number, Feet[]>(), byTime = new Map<number, Feet[]>();
   for (const r of rows) {
@@ -72,9 +80,10 @@ export function carryBall(path: BallPoint[], rows: CarrierRow[], aspect: number)
       const r = (t: number) => a.r + (b.r - a.r) * (t - a.time_s) / gap;
       const at = (f: Feet): BallPoint => ({ time_s: f.t, x: f.x, y: f.y, r: r(f.t), carried: true });
       const glide = Math.min(GLIDE_S, gap / 2);
-      if (ca && cb && ca.track === cb.track) result.push(...ride(ca.track, a.time_s, b.time_s, true).map(at));
-      else if (ca) result.push(...ride(ca.track, a.time_s, b.time_s - glide, true).map(at));
-      else if (cb) result.push(...ride(cb.track, a.time_s + glide, b.time_s, false).map(at));
+      const nearA = (f: Feet) => f.t - a.time_s <= reachS + EPS, nearB = (f: Feet) => b.time_s - f.t <= reachS + EPS;
+      if (ca && cb && ca.track === cb.track) result.push(...ride(ca.track, a.time_s, b.time_s, true).filter(f => nearA(f) || nearB(f)).map(at));
+      else if (ca) result.push(...ride(ca.track, a.time_s, b.time_s - glide, true).filter(nearA).map(at));
+      else if (cb) result.push(...ride(cb.track, a.time_s + glide, b.time_s, false).filter(nearB).map(at));
     }
     result.push(b);
   }

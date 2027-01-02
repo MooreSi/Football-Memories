@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BallPoint } from "./ball";
 import { ballAt } from "./ball";
-import { carryBall, type CarrierRow } from "./ballCarrier";
+import { CARRY_REACH_S, carryBall, type CarrierRow } from "./ballCarrier";
 
 // Fractions of the picture, 16:9. A person 0.2 of the height tall, feet at (x, y).
 const ASPECT = 16 / 9;
@@ -70,4 +70,18 @@ describe("carryBall", () => {
     const carried = carryBall([pt(0, 0.4, 0.6), pt(1, 0.4, 0.6), pt(3, 0.4, 0.6)], rows, ASPECT);
     for (let i = 1; i < carried.length; i++) expect(carried[i].time_s).toBeGreaterThan(carried[i - 1].time_s);
   });
+
+  it("with a reach, carries only within that time of a real sighting and draws nothing in the middle of a long gap (spec 2660)", () => {
+    // Spec 2660: on 360 frames read by eye the carried ball was right 21 times and wrong 82; near a real
+    // sighting it was mostly right, a second or more away mostly wrong.
+    const rows = times(0, 3).map(t => person(7, t, 0.4 + 0.2 * Math.sin(Math.PI * t / 3), 0.6));
+    const path = [pt(0, 0.4, 0.6), pt(3, 0.4, 0.6)];
+    const carried = carryBall(path, rows, ASPECT, CARRY_REACH_S);
+    const inside = carried.filter(p => p.carried).map(p => p.time_s);
+    expect(inside.length).toBeGreaterThan(0);
+    expect(inside.every(t => t <= CARRY_REACH_S + 1e-9 || t >= 3 - CARRY_REACH_S - 1e-9)).toBe(true);
+    expect(ballAt(carried, 1.5)).toBeNull();
+    expect(CARRY_REACH_S).toBe(0.5);
+  });
 });
+
