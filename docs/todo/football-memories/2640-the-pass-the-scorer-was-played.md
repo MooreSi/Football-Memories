@@ -30,7 +30,9 @@ alike. Team counts do not change: the lead-up was there already; only who made i
 
 - Goals (the rule was chosen here): of 8 receivers the picture saw with the ball and then the scorer, a reader of close
   frames (A, B, C boxed, asked who struck it and who last played it to him, not what any software thought) saw B play it
-  to C in 2, plainly not in 3 (in two of those B struck it himself: the shot's player is misnamed), and could not tell 3.
+  to C in 2, plainly not in 3, and could not tell 3. (The reader thought B struck it himself in two of the three. Whole frames
+  through the finish, 2 Jan, show otherwise: B's shot was saved and C put the rebound in, so there was no pass and the scorer
+  is named right. The close frames stopped before the rebound.)
   The three wrong ones all had C seen once; with `HELD` 2 the right two stay and the wrong three go.
 - Shots that were not goals (not used to choose it): 13 uncredited, 7 the rule takes, 6 it does not, shuffled and read the
   same way. Of the 7 taken: B to C in 5 (2 of them sure), none plainly not, 2 too small to tell. Of the 6 left out, 1 was
@@ -50,7 +52,8 @@ as shots on any match analysed or refreshed from now.
 
 ## Left
 
-- Goals whose scorer is misnamed (two of the eight: B struck it) belong to the who-shot namer (spec 2560), not this rule.
+- No goal here is misnamed. Checked 2 Jan on whole frames through the finish: both "B struck it" goals (b460 at 78 s, 420d at
+  524 s) were B's shot saved and C's rebound, and the page names C. Judge a scorer on frames that run past the ball going in.
 - The goals with no lead-up are mostly not passes; the ones that are need a reader of passes in the picture (spec 2620).
 
 Tools (outside git, film of children): `~/Football-Memories-Workspace/research/goalpass-2630` (`holders.py` spells,

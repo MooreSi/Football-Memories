@@ -2262,10 +2262,14 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
 - **The pass the scorer was played, from the picture (spec 2640, 1 January 2027).** Where the known lead-up pass went to a team-mate and a
   third player shot, the ball at somebody's feet in the picture (ball chains + tracked boxes, within one body height of the feet, the ball's
   size fitting the person) shows who had it: the receiver then whoever shot for two sightings or more, nobody else for three between, was the
-  receiver's pass on film (7 right, none wrong, 3 unreadable of 10). With whoever shot seen once it was as often the shot misnamed. The same
+  receiver's pass on film (7 right, none wrong, 3 unreadable of 10). With whoever shot seen once it was as often no pass at all (the receiver's own shot saved, whoever shot scoring the rebound). The same
   picture holders are poor at finding passes from nothing: before goals with no lead-up the nearest feet are mostly an opponent's the ball
   rolled past, and a team-mate standing by a placed ball at kick-off looks like a passer. `track_links.json` joins tracker numbers more
   freely than the players run; the page uses the players run.
+  Picture holders cannot name a scorer by themselves either (2 Jan): of 13 goals where somebody else held the ball near the shot,
+  film showed the named scorer striking it in 8, could not tell 5, and never showed anyone else (the other holder was a false
+  ball, a spectator, a coach, an opponent, or the player whose shot was saved before the rebound went in).
+  Judge any scorer on whole frames that run past the ball going in: cropped frames ending at the marked shot miss rebounds.
 - The assists credited to players are mostly right on film (about 12 of 16, none plainly wrong); more of them need passes the app misses. A receiver's
   tracker number handing over to the shooter's is already joined by the players run's `person` (Studley 26:29 is credited); a positional join on top
   changed nothing.
