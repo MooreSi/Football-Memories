@@ -1,3 +1,9 @@
+## Spec 2690: tackles and interceptions checked on film (2 January 2027)
+
+- Measured, nothing shipped. 156 live balls won and 200 random moments read blind: about 6 in 10 shown are real (tackles
+  60%, interceptions 58%), the kind right about 2 in 3 of those; about 1 in 7 film changes found, the misses mostly
+  never candidates. [2690](2690-tackles-and-interceptions-on-film.md).
+
 ## Spec 2650: 5 and 10 frames a second, measured (2 January 2027)
 
 - Trial, nothing shipped. Three parts at 3/5/10 fps through the worker's own route: 5 fps x1.2 time, 10 fps x2; ball

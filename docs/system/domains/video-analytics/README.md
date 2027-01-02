@@ -2322,6 +2322,11 @@ an iPhone shows the fault.
 - Per-player pass counts are 20-30% of a person's log on the same games; the loss is in the pass rule's candidates,
   not in naming players. Threshold changes (3 m passes, 1 s ball hold, 2 m reach) moved counts by 0-3.
 
+- Checked on film (spec 2690, 2 Jan): about 6 in 10 shown balls won are real whichever the kind, and the kind is right
+  about two in three of those; about 1 in 7 film changes of possession are found, and 67 of 72 misses have no
+  candidate at all (spells never change team there). A track labelled with both teams makes a ball won whose winner
+  and loser are the same track (24 of 310): the loser is then wrong.
+
 ## Who has the ball: picture, not pitch map (spec 2620, 1 January 2027)
 
 - On 47 passes read on film, the pitch-map rule (within 1.5 m) sees the passer and then the receiver with the ball

@@ -1,3 +1,14 @@
+## 2 Jan: tackles and interceptions checked on film; nothing shipped (spec 2690)
+
+- Owner: "check tackles and interceptions on film". Live code rebuilt on all 48 parts (`refresh-2440` arm `live2690`:
+  310 balls won, 224 tackles, 86 interceptions). 156 cards of shown ones and 200 random in-play moments read blind.
+- Shown: right team won it 60% of tackles, 58% of interceptions (76% of those read sure); winner right on 83 of 92 real.
+  Kind right about 2 in 3 of real ones (loose balls land in either). Found: 12 of 84 film changes (14%); 67 of the 72
+  misses never became candidates, 5 dropped by the judge. So counts are low from the pitch-map possession step, as
+  with passes (spec 2620). Readers were rarely sure: rough rates, clear shape.
+- Player Stats' notes still say "not checked on film yet": left for the owner. Next, if wanted: possession spells from
+  picture holders. Tools in `research/won-2690` (outside git). Spec [2690](todo/football-memories/2690-tackles-and-interceptions-on-film.md).
+
 ## 2 Jan: research on accuracy for every phase of play; spec 2700 drafted
 
 - Report `reports/Game phase accuracy and pro metrics.md` (research only, nothing run on film): ten changes ranked. Top three: check
