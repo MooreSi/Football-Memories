@@ -13,7 +13,7 @@ more come right at the same setting on the same networks.
 
 | Cause | Shots |
 |---|---|
-| The one who struck it is one of theirs: a defender's clearance or block filed as our shot (`0a34-20`, `1c18-13`, `a36e-26`, `e826-32`) | 4 |
+| The one who struck it wears their ring (`0a34-20`, `1c18-13`, `a36e-26`, `e826-32`). Two are clearances, one is ours with the wrong ring, one is a real shot with the wrong player: spec 2680 | 4 |
 | One of ours with no team ring at the time, so never a candidate (`6556-19`) | 1 |
 | The network right, the rule overruling it (`3d9e-5`, `3d9e-16`, `7245-41`, `8615-57`, `e826-29`) | 5 |
 | Both wrong: mostly the strike far from the shot's marked time, a few with two of ours striking a second apart | 16 |
@@ -41,8 +41,7 @@ off), and the person nearest the ball then is the striker 103 times in 234. The 
 
 ## What would move it
 
-- **The four that are not our shots** are a fault in which side a shot is given to, not in naming. They also count as our shots in
-  every figure.
+- **The four with their ring** were first put down to the wrong side; looked at again in spec 2680 none was, and two are not shots.
 - **More matches to learn from.** Eight matches and 282 shots is the limit here; every change above sits within three shots of the
   live one. The 40 Hudl parts on the MacBook are no help as they are: old analysis, no moments file, teams too often wrong.
 - **A better strike time** would help most (the 27 shots 0.75 s or more off are half wrong), but it has to come from the film at

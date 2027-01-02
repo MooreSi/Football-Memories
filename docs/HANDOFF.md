@@ -1,3 +1,13 @@
+## 2 Jan: a shot belongs to the side attacking that end (spec 2680)
+
+- Owner: opponents' clearances counted as our shots, "ensure this is built into rules and weights". Shots, corners and goal kicks are now
+  checked against the end each side attacks, as goals already were (`goal_judge.events_by_end`, worker rule; weights unchanged). 21 unseen
+  matches: 28 right, 4 wrong; the eight published: 6 right, 0 wrong.
+- Of the four "clearances" in spec 2670 two are clearances, one is a real shot with the wrong player, one is ours with the wrong ring.
+  Dropping clearances by who struck the ball was measured and left out: it loses more real shots than it removes.
+- LIVE: worker 21a6c0c on both Macs (rollback c94ae85), 48 of 48 parts checked, 5 changed (backups `before-2680`), score and goals the same.
+  Spec [2680](todo/football-memories/2680-a-shot-belongs-to-the-end.md).
+
 ## 2 Jan: who shot, measured again; nothing shipped (spec 2670)
 
 - Owner: "Fix shot naming" (everything into the weights and rules). Held out, live names 129 of 155 of our shots.

@@ -1737,6 +1737,9 @@ kit taught again (or a per-window check like the publish step's) before its team
 - **A missed goal is usually a rule's doing.** Look at the model's raw probabilities first: on unseen matches it
   saw nearly all of Veo's goals and the football rules dropped them. A goal is now settled by the next
   restart (`goal_judge.py`), and its side by the end it was scored at.
+- **A shot, corner or goal kick goes to the side whose end it was at** (spec 2680, `events_by_end`): all the others in the part vote, never
+  itself. 28 right and 4 wrong on 21 unseen matches. Before measuring sides against Veo: `2f6e`'s log has the teams swapped, `acaa`'s has one
+  period throughout. Dropping clearances by who struck the ball was tried and loses more real shots than it removes.
 - **Parts end between a goal and its kick-off.** Any rule that needs both must work without one.
 - **A chance is the model's shot.** The pitch reader's "chance" (fast ball towards goal) is near a Veo shot a
   third of the time. It is used only where no moments model ran (Hudl runs).
@@ -2289,7 +2292,7 @@ longer do. `cli film-people` gives a finished run the rule in under a minute and
   is who he surely was within a second before the shot (`carriedToShot`), never after it; `struck_shirt` on a shot is a shirt read by eye.
 - **Who shot, measured again (spec 2670, 2 Jan 2027).** Held out, the live weights and rule name 129 of 155 of our shots. Strikes 0.75 s or more from
   the marked time are half wrong; other blends, a strike moment from the ball's picture, eight networks and the rule asked at the network's time
-  gained nothing. Four "our shots" are their defenders' clearances. More matches to learn from, or a strike time read from the film itself, would help.
+  gained nothing. Two "our shots" are their defenders' clearances (spec 2680). More matches to learn from, or a strike time read from the film itself, would help.
 - **Who shot where no shirt says so (spec 2560).** The worker's `namer.npz` writes `film[].shooters` on the players document and the page asks it last
   (`namedAtShot`). It follows the shot times: after changing a finished part's moments, run `cli film-people`. The network makes little of a number being on
   somebody else in view when the looks are plain, so the page rules that out itself. A match with three players is not like a real one: test it with a full squad.
