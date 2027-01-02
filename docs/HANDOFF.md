@@ -16,6 +16,10 @@
 - Measured, not shipped: ball height (judge AUC 0.83, no help to passes or crosses), facing (pose on crops agrees 44%),
   kicks (no help), crosses (still too few), Hudl gap filler (no rule separates cones). Ball round A with the linker
   retrained on it: about ten more film passes held out, still held back (balls won unchecked on film; steps in the spec).
+- Round A checked on film the same day (owner: "Check round A"): not taken on. End to end on 1,598 cards it finds 132
+  passes against live's 133 at the live cut (146 against 141 at -1.5). Changed balls won read blind (122 cards): added
+  53% real, gone 50%, mostly unsure, so the same rate. Six changed shots: the one clear card has round A naming a
+  player 20 m away from a run-through shot. Live chains and `detector.json` stay. Tools in `research/roundA-2661`.
 - LIVE: app d5e92570 on all ten libraries, 8765 rebuilt, 47 of 48 parts refreshed (backups `before-2660`).
   Spec [2660](todo/football-memories/2660-ball-height-facing-and-the-held-ball.md).
 

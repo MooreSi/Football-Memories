@@ -74,6 +74,28 @@ round A picture rows (`PICARM=<round A arm> ship.py`), read balls won and the ch
 `ball-2460/tools/swap.py` forward on every part and the worker's `detector.json` (backups stay as
 `*.after-2460.json` and v2).
 
+## Round A, checked on film (2 January 2027)
+
+The owner asked to check round A. Arm `a2661`: the current app with `passLinkWeights.json` retrained on round A picture
+rows (`PICARM=da2660 ship.py -1.0`, 17,142 candidates), round A chains (`CHAINS=after-2460`), all 48 parts. Control
+`new2660` (live) and the same weights at looser cuts on both balls (`a2662`, `a2663`, `l2662`, `l2663`).
+
+| Linker cut | Live ball: found, real | Round A: found, real |
+|---|---|---|
+| -1.0 (live) | 133, 103 of 240 (43%) | 132, 101 of 239 (42%) |
+| -1.5 | 141, 107 of 263 (41%) | 146, 112 of 273 (41%) |
+| -2.0 | 155, 118 of 316 (37%) | 157, 121 of 325 (37%) |
+
+These are in-sample for both balls (weights taught on all cards), so the held-out gain of about ten does not survive end
+to end. Balls won: 225 kept, 133 only with round A, 85 only live. 122 blind cards (up to 8 of each per match,
+`research/roundA-2661`): added 34 of 64 the claimed team winning the ball (53%), gone 29 of 58 (50%); only 12 reads
+sure (added 4 of 6, gone 5 of 6). So round A shows about 48 more balls won at the same rate, roughly half of them real.
+Six shots change player and no goal: the one sure card (267b at 207 s) has live right, a player running through and
+shooting, and round A naming a team-mate 20 m away; four unsure reads lean round A, one unclear.
+
+Not taken on: no pass gain, balls won no more accurate, and a clear shot error. Live chains, fill and the worker's
+`detector.json` stay; nothing live was touched.
+
 ## Live, 2 January 2027
 
 - App d5e92570 on all ten libraries (updater 10:22Z); 8765 rebuilt; player-numbers and crests restarted on it.
